@@ -303,12 +303,12 @@ describe("Equipment template", () => {
             expect(screen.getByRole("status")).toHaveTextContent("Upgraded Frostbolt to L3");
         });
 
-        it("keeps Learn disabled off-class and at or below the learned level", () => {
+        it("keeps Learn disabled outside the schools and at or below the learned level", () => {
             openScrolls({
                 learnedSpells: { Frostbolt: 2 },
-                scrolls: { Whirlwind: { 1: 1 }, Frostbolt: { 2: 1 } },
+                scrolls: { Heal: { 1: 1 }, Frostbolt: { 2: 1 } },
             });
-            fireEvent.click(screen.getByRole("button", { name: "Whirlwind Scroll L1 ×1" }));
+            fireEvent.click(screen.getByRole("button", { name: "Heal Scroll L1 ×1" }));
             expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();
             fireEvent.click(screen.getByRole("button", { name: "Frostbolt Scroll L2 ×1" }));
             expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();

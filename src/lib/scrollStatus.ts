@@ -2,7 +2,8 @@ import { SCROLL_MERGE_COUNT, SPELL_DEFS, SPELL_LEVELS } from "@/types/game";
 import type { SpellLevel } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
-import { isOnClass } from "./classKits";
+import { canLearn } from "./classKits";
+import { schoolLabel } from "@/config/classes";
 
 // Phaser-free rules for the Equipment → Scrolls tab (spec: docs/specs/abilities-ui.md
 // → Equipment → Scrolls tab). Mirrors the `readScroll` reducer's guards so the
@@ -32,11 +33,11 @@ export const scrollStatus = (
     level: SpellLevel
 ): ScrollStatus => {
     const def = SPELL_DEFS[spell];
-    if (!isOnClass(character, spell)) {
+    if (!canLearn(character, spell)) {
         return {
             state: "offClass",
             readable: false,
-            hint: `${def.classes.join(", ")} only. Sell it or use it at the Arcanum.`,
+            hint: `Needs the ${schoolLabel(def.school)} school. Sell it or use it at the Arcanum.`,
         };
     }
     const current = learnedSpells[spell];

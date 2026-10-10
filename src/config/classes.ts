@@ -1,6 +1,9 @@
+import type { PlayerName } from "@entities/Player/AssignClass";
+
 export type ClassType = "warrior" | "cleric" | "mage" | "occultist" | "ranger";
 export type CombatType = "melee" | "ranged" | "healer";
-type SchoolType = "arcane" | "fire" | "light" | "frost" | "earth" | "dark";
+// The six base spell schools. Every spell belongs to one (SpellDef.school).
+export type SchoolType = "arcane" | "fire" | "light" | "frost" | "earth" | "dark";
 type AscendedClassType =
     | "knight"
     | "paladin"
@@ -47,6 +50,14 @@ const class_schools: Record<ClassType, SchoolType[]> = {
     occultist: ["frost", "dark"],
     ranger: ["arcane", "earth"],
 };
+
+// The schools a base class can learn spells from (docs/specs/ascension.md).
+export const classSchools = (name: PlayerName): readonly SchoolType[] =>
+    class_schools[name.toLowerCase() as Lowercase<PlayerName>];
+
+// Display name of a school: "fire" → "Fire".
+export const schoolLabel = (school: string): string =>
+    school.charAt(0).toUpperCase() + school.slice(1);
 
 const ascended_classes: Record<AscendedClassType, [ClassType, ClassType]> = {
     knight: ["warrior", "warrior"],

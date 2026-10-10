@@ -7,7 +7,7 @@ import AbilityCard from "@components/AbilityCard";
 import SpellIcon from "@components/SpellIcon";
 import { ABILITY_SLOTS, SPELL_DEFS } from "@/types/game";
 import type { SpellCost, SpellType } from "@/types/game";
-import { isOnClass } from "@/lib/classKits";
+import { canLearn } from "@/lib/classKits";
 import type { RootState } from "@store";
 import styles from "./Abilities.module.css";
 
@@ -47,12 +47,12 @@ const Abilities: React.FC = () => {
     // The spell highlighted inside the picker.
     const [previewed, setPreviewed] = useState<SpellType | null>(null);
 
-    // Learned, on-class spells (an off-class spell can't be learned anyway).
+    // Learned spells the character can use (dormant spells are never offered).
     const choices = useMemo(
         () =>
             pickerOrder(
                 (Object.keys(learned) as SpellType[]).filter(
-                    (s) => learned[s] && isOnClass(character, s)
+                    (s) => learned[s] && canLearn(character, s)
                 ),
                 loadout
             ),

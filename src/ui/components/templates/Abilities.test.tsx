@@ -53,7 +53,7 @@ describe("Abilities template", () => {
 
         expect(slot(1)).toHaveAttribute("aria-pressed", "true");
         expect(within(card()).getByRole("heading", { name: "Fireball" })).toBeInTheDocument();
-        expect(card()).toHaveTextContent("Level 2 · Mage, Occultist");
+        expect(card()).toHaveTextContent("Level 2 · Fire");
         expect(card()).toHaveTextContent("Cost50 mana");
         expect(card()).toHaveTextContent("Cooldown1s");
         expect(card()).toHaveTextContent("Range250");
@@ -67,7 +67,7 @@ describe("Abilities template", () => {
         expect(slot(4)).toHaveAttribute("aria-pressed", "true");
         expect(slot(1)).toHaveAttribute("aria-pressed", "false");
         expect(within(card()).getByRole("heading", { name: "Mana Shield" })).toBeInTheDocument();
-        expect(card()).toHaveTextContent("Level 3 · Mage");
+        expect(card()).toHaveTextContent("Level 3 · Arcane");
         expect(card()).toHaveTextContent("RangeSelf");
         // Max level: no next-level preview.
         expect(card()).not.toHaveTextContent("Next:");
@@ -166,17 +166,17 @@ describe("Abilities picker", () => {
         expect(slot(2)).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("lists learned, on-class spells: equipped first in slot order, then by name", () => {
+    it("lists learned, usable spells: equipped first in slot order, then by name", () => {
         renderWithProviders(<Abilities />, {
             preloadedGame: withSpare({
-                // An off-class (Warrior) spell is not offered.
+                // A dormant spell (Heal: light, not a Mage school) is not offered.
                 learnedSpells: {
                     Fireball: 2,
                     Frostbolt: 1,
                     ManaShield: 3,
                     Invocation: 1,
                     EarthShield: 1,
-                    Whirlwind: 1,
+                    Heal: 1,
                 },
             }),
         });

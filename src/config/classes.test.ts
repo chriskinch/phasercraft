@@ -1,5 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { matchAscended, getSpellSchools, getAscendedClass, getAscendedSchools } from "./classes";
+import {
+    matchAscended,
+    getSpellSchools,
+    getAscendedClass,
+    getAscendedSchools,
+    classSchools,
+    schoolLabel,
+} from "./classes";
 
 // Pure config-factory logic for the class/ascended-class/school system. These
 // are deterministic table lookups and combinatorics, so they're tested directly
@@ -72,5 +79,18 @@ describe("getAscendedSchools", () => {
         expect(schools).toContain("smite");
         expect(schools).toContain("flare");
         expect(schools).toContain("holy");
+    });
+});
+
+describe("classSchools", () => {
+    it("maps a player class name to its base schools", () => {
+        expect(classSchools("Warrior")).toEqual(["arcane", "fire"]);
+        expect(classSchools("Occultist")).toEqual(["frost", "dark"]);
+    });
+});
+
+describe("schoolLabel", () => {
+    it("capitalises a school name", () => {
+        expect(schoolLabel("fire")).toBe("Fire");
     });
 });

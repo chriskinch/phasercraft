@@ -71,11 +71,11 @@ describe("SPELL_DEFS", () => {
         expect(def.name).toBeTruthy();
         expect(def.description).toBeTruthy();
         expect(def.effect).toBeTruthy();
-        expect(def.classes.length).toBeGreaterThan(0);
+        expect(["arcane", "fire", "light", "frost", "earth", "dark"]).toContain(def.school);
     });
 
-    it("lists Fireball under both Mage and Occultist", () => {
-        expect(SPELL_DEFS.Fireball.classes).toEqual(["Mage", "Occultist"]);
+    it("puts Fireball in the fire school", () => {
+        expect(SPELL_DEFS.Fireball.school).toBe("fire");
     });
 
     it.each(ALL_SPELLS)("%s instance defaults come from its def", (type) => {

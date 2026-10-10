@@ -42,13 +42,21 @@ describe("scrollStatus", () => {
         expect(s.hint).toBe("Max level — sell or keep for recipes.");
     });
 
-    it("off-class: not readable, names the classes", () => {
-        const s = scrollStatus(mage, "Whirlwind", 1);
+    it("outside the character's schools: not readable, names the school", () => {
+        const s = scrollStatus(mage, "Heal", 1);
         expect(s).toMatchObject({ state: "offClass", readable: false });
-        expect(s.hint).toBe("Warrior only. Sell it or use it at the Arcanum.");
-        expect(scrollStatus({ ...mage, character: "Warrior" }, "Fireball", 1).hint).toBe(
-            "Mage, Occultist only. Sell it or use it at the Arcanum."
+        expect(s.hint).toBe("Needs the Light school. Sell it or use it at the Arcanum.");
+        expect(scrollStatus({ ...mage, character: "Warrior" }, "Frostbolt", 1).hint).toBe(
+            "Needs the Frost school. Sell it or use it at the Arcanum."
         );
+    });
+
+    it("another class's spell in a shared school is readable", () => {
+        // Whirlwind: Warrior kit, arcane school — a Mage school too.
+        expect(scrollStatus(mage, "Whirlwind", 1)).toMatchObject({
+            state: "learn",
+            readable: true,
+        });
     });
 });
 
