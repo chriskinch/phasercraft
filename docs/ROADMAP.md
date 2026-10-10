@@ -504,7 +504,7 @@ come later; until then an area never clears).
 - [x] Distance-weighted pack odds + safe start pocket (#599)
 - [x] Debug: miniboss % per cell override + overlay clusters/difficulty/exploration (#600)
 
-Follow-up: monster-parts signature loot (#601).
+Follow-up: monster-parts signature loot (#601, superseded by Phase 16 / #620).
 
 ### Decisions (2026-10-05) — Enemy spawn overhaul (Phase 15)
 
@@ -519,6 +519,35 @@ Follow-up: monster-parts signature loot (#601).
 | Loot rarity    | Rate × `1 + (mult − 1) × k`: common 0, uncommon (gem/ichor) 0.5, rare (scroll) 1, epic (special) 2. Miniboss pinned rates unchanged.                                                                                                                                                      |
 | Species        | New `tier` field (not `level`, to avoid clashing with `Lv`); weakest 2× likelier at start, strongest 3× at the far edge. Phase 13 "mob level" reads `tier`.                                                                                                                               |
 | Extras         | Pack weight 8% → 20% with distance; no packs/miniboss within ~1500 px of `player-start`.                                                                                                                                                                                                  |
+
+## Phase 16 — Bestiary expansion (epic #620)
+
+15 new enemies, 5 per existing biome, from `assets/source/` (fantasy\_ series + KingBell SET 2), each
+distinct in stats, AI, ability, location and drops. Absorbs #601 (signature monster parts). Draft
+roster with placeholder numbers lives in #620; each biome wave's numbers are reviewed before build.
+
+- [ ] Foundations: art bake (#621), ability framework (#622), debug spawn picker (#623), player
+      debuffs (#624), abilities — on-hit debuff (#625), aura (#626), death blast (#627),
+      summon/split (#628), support (#629); monster parts (#630)
+- [ ] Biome waves: forest (#631), desert (#632), tundra (#633)
+- [ ] Sinks & UI: Blacksmith recipes (#634), specials (#635), bestiary (#636)
+
+### Decisions (2026-10-10) — Bestiary expansion (Phase 16)
+
+| Topic          | Decision                                                                                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Art            | fantasy\_ + KingBell mixed; baked by script (like #617) to one normalised cell; optional per-mob `scale` for a few big mobs. Right-facing frames, `flipX` for left.                      |
+| Roster         | Existing 7 mobs stay. New species join the 3 existing biome pools only, weighted by `tier` (#598).                                                                                       |
+| Abilities      | Data-driven `abilities: [...]` in `enemies.json` + registry; cleanup per lifecycle rules. Kinds: summon/split, support (haste/shield/flee), death blast, aura, on-hit debuff, self-buff. |
+| Summons        | No loot/XP from minions or split children; per-summoner cap; count to the area live cap.                                                                                                 |
+| Death blast    | Telegraphed fuse; damages player **and** enemies.                                                                                                                                        |
+| Aura           | Constant tick while the player is in radius.                                                                                                                                             |
+| Miniboss       | Ability mobs promotable; ability params scale with promotion.                                                                                                                            |
+| Player debuffs | Poison, burn (DoT), slow, weaken.                                                                                                                                                        |
+| Drops          | One signature part per new mob (15 `COMPONENT_DEFS`), rarity by tier so #597's boost applies; loot tables stay per-mob; parts hunt-only (Merchant doesn't sell them).                    |
+| Sinks          | ~6–8 Blacksmith recipes using parts; 3 new specials (one per biome, 3% from that biome's summoner).                                                                                      |
+| Bestiary       | `bestiary` save slice (species → kills, seen drops), defaulted `{}` in `loadGame` — **save-format change**. Unlock on first kill; drops revealed once looted.                            |
+| Balance        | Agent proposes, maintainer reviews per wave.                                                                                                                                             |
 
 ## Deferred / backlog
 
