@@ -16,23 +16,23 @@ for coins + a **Soul Prism**.
 
 ## Decisions (maintainer-confirmed)
 
-| Topic              | Decision                                                                                                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spell gating       | **School-gated.** Each spell has exactly one school; learnable iff the character has that school. `SpellDef.classes` is replaced by `school`. Cross-class learning is intended (experimentation). |
-| Base schools       | Keep the draft: Warrior arcane/fire · Cleric light/fire · Mage fire/frost/arcane/earth · Occultist frost/dark · Ranger arcane/earth.                                                              |
-| Ascension trigger  | Player level **50** (new cap **100**). Altar POI in town → trial arena.                                                                                                                           |
-| Second class       | Any of the 5 (incl. own class). Pair → ascended class via `ascended_classes`; order-independent name.                                                                                             |
-| Schools gained     | Base schools of both classes + every combo school from pairing them (`getAscendedSchools`). Pure paths double up: Priest (cleric×cleric) = light, fire, divine, holy, flare.                      |
-| Stats              | **Unchanged** — base stats stay the starting class's, an independent system.                                                                                                                      |
-| Resource           | **Fixed per ascended class** (table below), replacing the base class's resource.                                                                                                                  |
-| Identity           | Ascended title + unique sprite (KingBell pack) with a per-class weapon row.                                                                                                                       |
-| Trial              | Altar → 1-room arena vs **one new boss shared by all paths**. A minor memorable moment, simple to beat. Death = back to town, no loss; the second class is confirmed only on a win.               |
-| Respec             | Coins + 1 **Soul Prism**, then win the trial again for the new pick.                                                                                                                              |
-| Soul Prism         | Special item. Very rare drop, **minibosses only** (~1%). Also craftable at the Arcanum: many rare materials + coins (expensive).                                                                  |
-| Lost-school spells | **Kept, dormant**: stay in `learnedSpells` at their level, can't be slotted until the school is regained; unslotted on load/respec.                                                               |
-| New spells         | **None in this epic.** Combo schools are wired and shown; ascended spells land later, one PR each (scaling + recipe per CLAUDE.md).                                                               |
-| Save format        | Add `ascension: { class: AscendedClass; second: PlayerName } \| null`. `character` stays the base class. Old saves load `null`. Dormancy is derived, no field.                                    |
-| UI                 | School badge on ability cards, scrolls and Arcanum. Character screen lists the player's schools. **Nothing greyed/locked** pre-ascension (the future pick is unknown).                            |
+| Topic              | Decision                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spell gating       | **School-gated.** Each spell has exactly one school; learnable iff the character has that school. `SpellDef.classes` is replaced by `school`. Cross-class learning is intended (experimentation).                                                                                                                                                        |
+| Base schools       | Keep the draft: Warrior arcane/fire · Cleric light/fire · Mage fire/frost/arcane/earth · Occultist frost/dark · Ranger arcane/earth.                                                                                                                                                                                                                     |
+| Ascension trigger  | Player level **50** (new cap **100**; XP past 100 is discarded). Altar POI in town → trial arena.                                                                                                                                                                                                                                                        |
+| Second class       | Any of the 5 (incl. own class). Pair → ascended class via `ascended_classes`; order-independent name.                                                                                                                                                                                                                                                    |
+| Schools gained     | Base schools of both classes + every combo school from pairing them (`getAscendedSchools`). Pure paths double up: Priest (cleric×cleric) = light, fire, divine, holy, flare.                                                                                                                                                                             |
+| Stats              | **Unchanged** — base stats stay the starting class's, an independent system.                                                                                                                                                                                                                                                                             |
+| Resource           | **Fixed per ascended class** (table below), replacing the base class's resource.                                                                                                                                                                                                                                                                         |
+| Identity           | Ascended title + unique sprite (KingBell pack) with a per-class weapon row.                                                                                                                                                                                                                                                                              |
+| Trial              | Altar → 1-room arena vs **one new boss shared by all paths**. A minor memorable moment, simple to beat: **large HP pool, modest damage**; one ability, a **big spell nuke that slowly charges** (telegraphed). Death = back to town, no loss; the second class is confirmed only on a win. Loadout changes stay **town-only** (none at the altar/arena). |
+| Respec             | **1000 coins** + 1 **Soul Prism**, then win the trial again for the new pick.                                                                                                                                                                                                                                                                            |
+| Soul Prism         | Special item. Very rare drop, **minibosses only, 0.25%**. Also craftable at the Arcanum from **5 Ember Core + 5 Frost Shard + 5 Void Pearl**.                                                                                                                                                                                                            |
+| Lost-school spells | **Kept, dormant**: stay in `learnedSpells` at their level, can't be slotted until the school is regained; unslotted on load/respec.                                                                                                                                                                                                                      |
+| New spells         | **None in this epic.** Combo schools are wired and shown; ascended spells land later, one PR each (scaling + recipe per CLAUDE.md).                                                                                                                                                                                                                      |
+| Save format        | Add `ascension: { class: AscendedClass; second: PlayerName } \| null`. `character` stays the base class. Old saves load `null`. Dormancy is derived, no field.                                                                                                                                                                                           |
+| UI                 | School badge on ability cards, scrolls and Arcanum. Character screen lists the player's schools. **Nothing greyed/locked** pre-ascension (the future pick is unknown).                                                                                                                                                                                   |
 
 ## Spell → school (approved; editable in the PR)
 
@@ -74,13 +74,9 @@ tweak after seeing them in game.
 | Hunter       | ranger × ranger       | 27 Archer_A  | short bow      | Energy   |
 | Trial boss   | —                     | 49 Oni_C     | — (2× scale)   | —        |
 
-## Open questions (balance — ask before the PR that needs them)
+## Open questions
 
-1. Trial boss: HP/damage/abilities ("simple to beat" at L50).
-2. Respec coin cost; Soul Prism Arcanum recipe (materials, coins).
-3. Soul Prism exact miniboss drop rate (proposed 1%).
-4. XP at level 100: discard, or bank for later use?
-5. Does the trial arena allow loadout changes before entering (town-only rule)?
+None open. Boss HP/damage/charge-time numbers are set in the boss PR for review.
 
 ## Build order (one PR each)
 
