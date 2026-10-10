@@ -504,7 +504,7 @@ come later; until then an area never clears).
 - [x] Distance-weighted pack odds + safe start pocket (#599)
 - [x] Debug: miniboss % per cell override + overlay clusters/difficulty/exploration (#600)
 
-Follow-up: monster-parts signature loot (#601, superseded by Phase 16 / #620).
+Follow-up: monster-parts signature loot (#601, superseded by Phase 17 / #620).
 
 ### Decisions (2026-10-05) — Enemy spawn overhaul (Phase 15)
 
@@ -520,7 +520,27 @@ Follow-up: monster-parts signature loot (#601, superseded by Phase 16 / #620).
 | Species        | New `tier` field (not `level`, to avoid clashing with `Lv`); weakest 2× likelier at start, strongest 3× at the far edge. Phase 13 "mob level" reads `tier`.                                                                                                                               |
 | Extras         | Pack weight 8% → 20% with distance; no packs/miniboss within ~1500 px of `player-start`.                                                                                                                                                                                                  |
 
-## Phase 16 — Bestiary expansion (epic #620)
+## Phase 16 — Ascension & spell schools (issue TBD)
+
+Spec: [`docs/specs/ascension.md`](specs/ascension.md). Spells become school-gated; at level 50 a
+town altar trial unlocks a second class → one of 15 ascended classes (sprite, resource, combo
+schools). No new spells in this phase.
+
+- [ ] Spell schools: `school` on every spell replaces `classes`; school-gated learning; Occultist kit Fireball → Frostbolt; dormant spells
+- [ ] School badges on spells + schools on Character screen
+- [ ] Level cap 100
+- [ ] Ascended class sprites (15 + trial boss) baked from the KingBell pack
+- [ ] Ascension save state (`ascension` field), ascend/respec reducers, derived schools/resource/sprite
+- [ ] Altar of Ascension POI + trial arena + boss
+- [ ] Soul Prism (miniboss drop + Arcanum craft) + respec
+
+### Decisions (2026-10-10) — Ascension (Phase 16)
+
+See the spec's decisions table. Headline: school-gated spells (cross-class intended), gate L50 /
+cap 100, stats unchanged, resource fixed per ascended class, permanent with Soul Prism respec,
+lost-school spells kept dormant, additive `ascension` save field.
+
+## Phase 17 — Bestiary expansion (epic #620)
 
 15 new enemies, 5 per existing biome, from `assets/source/` (fantasy\_ series + KingBell SET 2), each
 distinct in stats, AI, ability, location and drops. Absorbs #601 (signature monster parts). Draft
@@ -532,7 +552,7 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 - [ ] Biome waves: forest (#631), desert (#632), tundra (#633)
 - [ ] Sinks & UI: Blacksmith recipes (#634), specials (#635), bestiary (#636)
 
-### Decisions (2026-10-10) — Bestiary expansion (Phase 16)
+### Decisions (2026-10-10) — Bestiary expansion (Phase 17)
 
 | Topic          | Decision                                                                                                                                                                                                               |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
