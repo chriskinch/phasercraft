@@ -534,20 +534,23 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 
 ### Decisions (2026-10-10) — Bestiary expansion (Phase 16)
 
-| Topic          | Decision                                                                                                                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Art            | fantasy\_ + KingBell mixed; baked by script (like #617) to one normalised cell; optional per-mob `scale` for a few big mobs. Right-facing frames, `flipX` for left.                      |
-| Roster         | Existing 7 mobs stay. New species join the 3 existing biome pools only, weighted by `tier` (#598).                                                                                       |
-| Abilities      | Data-driven `abilities: [...]` in `enemies.json` + registry; cleanup per lifecycle rules. Kinds: summon/split, support (haste/shield/flee), death blast, aura, on-hit debuff, self-buff. |
-| Summons        | No loot/XP from minions or split children; per-summoner cap; count to the area live cap.                                                                                                 |
-| Death blast    | Telegraphed fuse; damages player **and** enemies.                                                                                                                                        |
-| Aura           | Constant tick while the player is in radius.                                                                                                                                             |
-| Miniboss       | Ability mobs promotable; ability params scale with promotion.                                                                                                                            |
-| Player debuffs | Poison, burn (DoT), slow, weaken.                                                                                                                                                        |
-| Drops          | One signature part per new mob (15 `COMPONENT_DEFS`), rarity by tier so #597's boost applies; loot tables stay per-mob; parts hunt-only (Merchant doesn't sell them).                    |
-| Sinks          | ~6–8 Blacksmith recipes using parts; 3 new specials (one per biome, 3% from that biome's summoner).                                                                                      |
-| Bestiary       | `bestiary` save slice (species → kills, seen drops), defaulted `{}` in `loadGame` — **save-format change**. Unlock on first kill; drops revealed once looted.                            |
-| Balance        | Agent proposes, maintainer reviews per wave.                                                                                                                                             |
+| Topic          | Decision                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Art            | fantasy\_ + KingBell mixed; baked by script (like #617) to one normalised cell; optional per-mob `scale` for a few big mobs. Right-facing frames, `flipX` for left.                                                    |
+| Roster         | Existing 7 mobs stay. New species join the 3 existing biome pools only, weighted by `tier` (#598).                                                                                                                     |
+| Abilities      | Data-driven `abilities: [...]` in `enemies.json` + registry; cleanup per lifecycle rules. Kinds: summon/split, support (haste/shield/flee), death blast, aura, on-hit debuff, self-buff.                               |
+| Summons        | No loot/XP from minions or split children; per-summoner cap; count to the area live cap.                                                                                                                               |
+| Death blast    | Telegraphed fuse; damages player **and** enemies.                                                                                                                                                                      |
+| Aura           | Constant tick while the player is in radius.                                                                                                                                                                           |
+| Miniboss       | Ability mobs promotable; ability params scale with promotion.                                                                                                                                                          |
+| Player debuffs | Poison, burn (DoT), slow, weaken.                                                                                                                                                                                      |
+| Drops          | One signature part per new mob (15 `COMPONENT_DEFS`), rarity by tier so #597's boost applies; loot tables stay per-mob; parts hunt-only (Merchant doesn't sell them).                                                  |
+| Sinks          | ~6–8 Blacksmith recipes using parts; 3 new specials (one per biome, 3% from that biome's summoner).                                                                                                                    |
+| Bestiary       | `bestiary` save slice (species → kills, seen drops), defaulted `{}` in `loadGame` — **save-format change**. Unlock on first kill; drops revealed once looted.                                                          |
+| Balance        | Agent proposes, maintainer reviews per wave.                                                                                                                                                                           |
+| Part icons     | Any `assets/source/` art, but one family with the 16×16 crafting icons (same resolution/style); build new icons from source pieces where nothing fits.                                                                 |
+| Debuff state   | Player debuffs Phaser-side on the shared `StatusEffects` base, one data-defined effect shape; Redux mirrors active debuffs for the HUD only. Keeps the later boons + banes, player + enemy unification (#639) a merge. |
+| Miniboss scale | Aura + death-blast radius ×1.5; summon count +1, summon cap ×2.                                                                                                                                                        |
 
 ## Deferred / backlog
 
