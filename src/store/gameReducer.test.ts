@@ -845,11 +845,12 @@ describe("grantStarterItems", () => {
 
 describe("starterScrolls", () => {
     it("covers merge, upgrade and off-class states for the class", () => {
-        // Mage kit: Fireball, Frostbolt, …; Aimed Shot is the first off-class spell.
+        // Mage kit: Fireball, Frostbolt, …; Blood Furnace (dark) is the first
+        // spell outside the Mage's schools.
         expect(starterScrolls("Mage")).toEqual({
             Fireball: { 1: 3, 2: 1 },
             Frostbolt: { 3: 1 },
-            AimedShot: { 1: 2 },
+            BloodFurnace: { 1: 2 },
         });
     });
 
@@ -953,10 +954,10 @@ describe("abilities", () => {
                 currentArea: "forest",
                 learnedSpells: {},
                 abilityLoadout: [null, null, null, null, null],
-                scrolls: { Fireball: { 1: 1 } },
+                scrolls: { Frostbolt: { 1: 1 } },
             });
-            const state = gameReducer(before, readScroll("Fireball", 1));
-            expect(state.abilityLoadout[0]).toBe("Fireball");
+            const state = gameReducer(before, readScroll("Frostbolt", 1));
+            expect(state.abilityLoadout[0]).toBe("Frostbolt");
         });
 
         it("upgrades a learned spell to a higher scroll level without moving it", () => {
@@ -976,9 +977,15 @@ describe("abilities", () => {
             expect(gameReducer(before, readScroll("Fireball", 1))).toEqual(before);
         });
 
-        it("refuses an off-class scroll", () => {
+        it("refuses a scroll outside the character's schools", () => {
+            const before = mage({ scrolls: { Heal: { 1: 1 } } });
+            expect(gameReducer(before, readScroll("Heal", 1))).toEqual(before);
+        });
+
+        it("learns another class's spell in a shared school", () => {
+            // Whirlwind is a Warrior kit spell in arcane, a Mage school.
             const before = mage({ scrolls: { Whirlwind: { 1: 1 } } });
-            expect(gameReducer(before, readScroll("Whirlwind", 1))).toEqual(before);
+            expect(gameReducer(before, readScroll("Whirlwind", 1)).learnedSpells.Whirlwind).toBe(1);
         });
 
         it("refuses a scroll the player doesn't hold", () => {
@@ -1037,6 +1044,11 @@ describe("abilities", () => {
                 "Fireball",
                 "Invocation",
             ]);
+        });
+
+        it("refuses a dormant spell (learned, school not available)", () => {
+            const before = mage({ learnedSpells: { ...mage().learnedSpells, Heal: 1 } });
+            expect(gameReducer(before, equipAbility(0, "Heal"))).toEqual(before);
         });
 
         it("moves a slotted spell into an empty slot, leaving its old slot empty", () => {
@@ -1279,6 +1291,18 @@ describe("abilities", () => {
             } as unknown as Parameters<typeof loadGame>[0];
             const loaded = gameReducer(init(), loadGame(save));
             expect(loaded.spellRecipes).toEqual(["Fireball", "Whirlwind"]);
+        });
+
+        it("keeps an old Occultist's Fireball learned but unslots it (dormant)", () => {
+            const save = {
+                ...init(),
+                character: "Occultist",
+                learnedSpells: { Fireball: 2, SiphonSoul: 1 },
+                abilityLoadout: ["Fireball", "SiphonSoul", null, null, null],
+            } as unknown as Parameters<typeof loadGame>[0];
+            const loaded = gameReducer(init(), loadGame(save));
+            expect(loaded.learnedSpells).toEqual({ Fireball: 2, SiphonSoul: 1 });
+            expect(loaded.abilityLoadout).toEqual([null, "SiphonSoul", null, null, null]);
         });
 
         it("loads a save with no character without throwing", () => {

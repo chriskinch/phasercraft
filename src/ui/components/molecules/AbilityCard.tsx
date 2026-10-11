@@ -1,5 +1,6 @@
 import React from "react";
 import { SPELL_DEFS } from "@/types/game";
+import { schoolLabel } from "@/config/classes";
 import { levelSummary } from "@/lib/levelScaling";
 import type { SpellCost, SpellLevel, SpellType } from "@/types/game";
 import styles from "./AbilityCard.module.css";
@@ -62,7 +63,7 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
         >
             <h3 className={styles.name}>{def.name}</h3>
             <p className={styles.muted}>
-                Level {level} · {def.classes.join(", ")}
+                Level {level} · {schoolLabel(def.school)}
             </p>
             {note && <p className={styles.note}>{note}</p>}
             <p className={styles.description}>{def.description}</p>
