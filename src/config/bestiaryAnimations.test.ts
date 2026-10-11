@@ -27,7 +27,7 @@ const ROSTER = [
     "fungiant",
     "bandit",
     "orc",
-    "ember-oni",
+    "bog-horror",
     "devil",
     "dinosaur",
     "frost-ninja",
@@ -47,7 +47,7 @@ const EXTRAS: Record<string, string[]> = {
     devil: ["spawn"],
     dinosaur: ["attack"],
     "gel-slime": ["spawn", "attack"],
-    "ember-oni": ["spawn", "cast"],
+    "bog-horror": ["spawn", "cast"],
     "frost-ninja": ["spawn", "cast"],
 };
 const SHEET_W = sheets.columns * BESTIARY_FRAME_WIDTH;

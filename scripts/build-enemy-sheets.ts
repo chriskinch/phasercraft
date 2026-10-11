@@ -116,7 +116,7 @@ const CREATURES: Creature[] = [
         death: row(7, 4),
     },
     {
-        ...creature("ember-oni", `${KINGBELL_SET_2}/45_Monsters_C.png`, [16, 24]),
+        ...creature("bog-horror", `${KINGBELL_SET_2}/45_Monsters_C.png`, [16, 24]),
         ...KINGBELL,
         cast: row(53, 8),
     },
