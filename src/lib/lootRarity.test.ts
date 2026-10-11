@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import enemyTypes from "@config/enemies.json";
 import { MINIBOSS_PINNED_LOOT, promoteToMiniboss } from "@config/area";
 import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";
-import { LOOT_RARITY, RARITY_BOOST, boostLootTable, rarityBoost } from "./lootRarity";
+import { MONSTER_PART_SOURCES, MONSTER_PART_TYPES } from "@/types/game";
+import { LOOT_RARITY, RARITY_BOOST, boostLootTable, rarityBoost, tierRarity } from "./lootRarity";
 
 const TABLE: LootTable = [
     { name: "coin", rate: 60, bonus: 2 },
@@ -30,6 +31,35 @@ describe("LOOT_RARITY", () => {
         expect(LOOT_RARITY.ichor).toBe("uncommon");
         expect(LOOT_RARITY.scroll).toBe("rare");
         expect(LOOT_RARITY.special).toBe("epic");
+    });
+});
+
+describe("monster part rarity (#630)", () => {
+    it("maps species tier to rarity: 1–2 common, 3 uncommon, 4–5 rare, 6 epic", () => {
+        expect([1, 2, 3, 4, 5, 6].map(tierRarity)).toEqual([
+            "common",
+            "common",
+            "uncommon",
+            "rare",
+            "rare",
+            "epic",
+        ]);
+    });
+
+    it("registers every monster part at its species' tier rarity", () => {
+        for (const type of MONSTER_PART_TYPES) {
+            expect(LOOT_RARITY[type]).toBe(tierRarity(MONSTER_PART_SOURCES[type].tier));
+        }
+        expect(LOOT_RARITY["spore-cap"]).toBe("common");
+        expect(LOOT_RARITY["orc-tooth"]).toBe("uncommon");
+        expect(LOOT_RARITY["troll-hide"]).toBe("rare");
+        expect(LOOT_RARITY["rune-shard"]).toBe("rare");
+        expect(LOOT_RARITY["grave-dust"]).toBe("epic");
+    });
+
+    it("boosts a monster part by its rarity", () => {
+        const table: LootTable = [{ name: "grave-dust", rate: 10, bonus: 1 }];
+        expect(boostLootTable(table, 3)[0].rate).toBe(50); // epic: 1 + 2 × 2
     });
 });
 

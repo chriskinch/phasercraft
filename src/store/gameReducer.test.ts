@@ -336,6 +336,43 @@ describe("gameReducer", () => {
             expect(next.coins).toBe(100 - componentBuyPrice("scrap"));
         });
 
+        it("buyComponent refuses monster parts — they are hunt-only (#630)", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const state = {
+                ...initial,
+                coins: 10000,
+                components: [],
+                merchant: { ...stockedMerchant(), partsDelta: { "troll-hide": 50 } },
+            };
+            const next = gameReducer(state, buyComponent("troll-hide"));
+            expect(next.coins).toBe(10000);
+            expect(next.components).toEqual([]);
+        });
+
+        it("sells a monster part stack at its sell value", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const stack = { id: "stack-1", type: "dino-scale" as const, quantity: 3 };
+            const next = gameReducer(
+                { ...initial, components: [stack] },
+                sellComponent("stack-1", 2)
+            );
+            expect(next.coins).toBe(initial.coins + COMPONENT_DEFS["dino-scale"].sellValue * 2);
+            expect(next.components[0].quantity).toBe(1);
+        });
+
+        it("picks up a monster part into its own stack", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const next = gameReducer({ ...initial, components: [] }, addComponent("spore-cap"));
+            expect(next.components).toMatchObject([{ type: "spore-cap", quantity: 1 }]);
+        });
+
+        it("loadGame keeps saved monster-part stacks", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const components = [{ id: "s", type: "gel-core" as const, quantity: 7 }];
+            const next = gameReducer(initial, loadGame({ components }));
+            expect(next.components).toEqual(components);
+        });
+
         it("buyComponent refuses the purchase when coins are insufficient", () => {
             const initial = gameReducer(undefined, { type: "@@INIT" });
             const stateBroke = {

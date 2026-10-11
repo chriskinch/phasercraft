@@ -1,4 +1,5 @@
-import type { LootDropRate, LootTable } from "@/types/game";
+import { MONSTER_PART_SOURCES } from "@/types/game";
+import type { LootDropRate, LootTable, MonsterPartType } from "@/types/game";
 
 // Loot rarity by difficulty (#597): the further out and the harsher the biome,
 // the more freely an enemy drops its rarer loot — rare on the forest's doorstep,
@@ -15,6 +16,15 @@ export const RARITY_BOOST: Record<LootRarity, number> = {
     epic: 2,
 };
 
+// A monster part's rarity follows its species' tier (#630): tiers 1–2 common,
+// 3 uncommon, 4–5 rare, 6 epic.
+export const tierRarity = (tier: number): LootRarity =>
+    tier <= 2 ? "common" : tier === 3 ? "uncommon" : tier <= 5 ? "rare" : "epic";
+
+const MONSTER_PART_RARITY = Object.fromEntries(
+    Object.entries(MONSTER_PART_SOURCES).map(([type, { tier }]) => [type, tierRarity(tier)])
+) as Record<MonsterPartType, LootRarity>;
+
 // Every kind of loot needs one (a test checks), so new parts (#601) declare a
 // rarity and pick up the boost with no more code.
 export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
@@ -26,6 +36,7 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     ichor: "uncommon",
     scroll: "rare",
     special: "epic",
+    ...MONSTER_PART_RARITY,
 };
 
 /** How much a drop of `name` is boosted at `multiplier` (1 at multiplier 1). */

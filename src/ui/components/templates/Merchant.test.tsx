@@ -2,7 +2,14 @@ import { describe, it, expect } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Merchant from "@components/Merchant";
-import { componentBuyPrice, merchantWindow, merchantPartsBase } from "@/types/game";
+import {
+    COMPONENT_DEFS,
+    MERCHANT_PART_TYPES,
+    MONSTER_PART_TYPES,
+    componentBuyPrice,
+    merchantWindow,
+    merchantPartsBase,
+} from "@/types/game";
 import type { GameState, MerchantState, MerchantMode } from "@store/gameReducer";
 import type { ComponentType, LootItem } from "@/types/game";
 
@@ -85,6 +92,20 @@ describe("Merchant template", () => {
             expect(state.components.find((s) => s.type === "scrap")?.quantity).toBe(2);
         });
 
+        it("stocks only the generic parts — never monster parts (#630)", () => {
+            render({ coins: 100, components: [] });
+
+            const grid = within(screen.getByTestId("parts-shop-grid"));
+            expect(grid.getAllByRole("button")).toHaveLength(MERCHANT_PART_TYPES.length);
+            for (const type of MONSTER_PART_TYPES) {
+                expect(
+                    grid.queryByRole("button", {
+                        name: new RegExp(`^${COMPONENT_DEFS[type].name}`),
+                    })
+                ).toBeNull();
+            }
+        });
+
         it("cannot select or buy a sold-out part", () => {
             const window = merchantWindow(Date.now());
             const type: ComponentType = "scrap";
@@ -144,6 +165,25 @@ describe("Merchant template", () => {
             expect(state.coins).toBe(100 + Math.round(sellable.cost / 3));
             // Sold gear becomes buyable back from the merchant.
             expect(state.merchant.gearStock.map((l) => l.id)).toContain("sell-me");
+        });
+
+        it("sells a monster-part stack, shown with its own icon (#630)", () => {
+            const { store } = render(
+                { components: [{ id: "stack-1", type: "troll-hide", quantity: 2 }], coins: 0 },
+                "sell"
+            );
+
+            const slot = screen.getByRole("button", { name: "Troll Hide ×2" });
+            expect(slot.querySelector("img")).toHaveAttribute(
+                "src",
+                "graphics/images/loot/crafting/troll-hide.png"
+            );
+            fireEvent.click(slot);
+            fireEvent.click(actions().getByRole("button", { name: "Sell All" }));
+
+            const state = store.getState().game;
+            expect(state.components).toEqual([]);
+            expect(state.coins).toBe(COMPONENT_DEFS["troll-hide"].sellValue * 2);
         });
 
         it("sells a component stack and raises the merchant's stock", () => {
