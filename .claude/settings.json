@@ -7,6 +7,9 @@
             }
         }
     },
+    "worktree": {
+        "symlinkDirectories": ["node_modules"]
+    },
     "enabledPlugins": {
         "concise-replies@chriskinch": true,
         "event-driven-prs@chriskinch": true

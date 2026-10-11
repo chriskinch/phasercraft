@@ -25,6 +25,8 @@ const eslintConfig = [
             "services/**",
             "assets/**",
             "public/**",
+            // Claude Code agent worktrees: full checkouts of other branches.
+            ".claude/worktrees/**",
         ],
     },
     {
