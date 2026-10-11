@@ -41,6 +41,7 @@ import {
     craftSpell,
     dispelScroll,
     setArcanumTab,
+    setPlayerDebuffs,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
 import type { LootItem, SpellLevel, SpellType } from "@/types/game";
@@ -177,6 +178,27 @@ describe("gameReducer", () => {
                 loadGame(legacySave as Parameters<typeof loadGame>[0])
             );
             expect(next.travelRequest).toBeNull();
+        });
+    });
+
+    describe("player debuff mirror", () => {
+        const poison = { kind: "poison" as const, durationMs: 8000, expiresAt: 9000 };
+
+        it("starts empty and mirrors whatever list it is given", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            expect(initial.playerDebuffs).toEqual([]);
+
+            const next = gameReducer(initial, setPlayerDebuffs([poison]));
+            expect(next.playerDebuffs).toEqual([poison]);
+            expect(gameReducer(next, setPlayerDebuffs([])).playerDebuffs).toEqual([]);
+        });
+
+        it("loadGame resets it — debuffs belong to the run that applied them", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const save = { ...initial, playerDebuffs: [poison] };
+
+            const next = gameReducer(initial, loadGame(save));
+            expect(next.playerDebuffs).toEqual([]);
         });
     });
 

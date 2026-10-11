@@ -44,6 +44,7 @@ interface PlayerUnderTest {
     resource: { cleanup: ReturnType<typeof vi.fn> };
     shield: { cleanup: ReturnType<typeof vi.fn> };
     boons: { cleanup: ReturnType<typeof vi.fn> };
+    debuffs: { cleanup: ReturnType<typeof vi.fn> };
     death(): void;
     hit(power: number): void;
     gameDownHandler(): void;
@@ -68,6 +69,7 @@ function makePlayer(): PlayerUnderTest {
     player.resource = { cleanup: vi.fn() };
     player.shield = { cleanup: vi.fn() };
     player.boons = { cleanup: vi.fn() };
+    player.debuffs = { cleanup: vi.fn() };
     return player;
 }
 
@@ -129,6 +131,7 @@ describe("Player.cleanup", () => {
         expect(player.resource.cleanup).toHaveBeenCalled();
         expect(player.shield.cleanup).toHaveBeenCalled();
         expect(player.boons.cleanup).toHaveBeenCalled();
+        expect(player.debuffs.cleanup).toHaveBeenCalled();
     });
 
     it("is idempotent — a second cleanup does not throw", () => {
@@ -153,6 +156,7 @@ interface RangedPlayerUnderTest {
     y: number;
     scene: unknown;
     stats: { range: number; speed: number };
+    debuffs: { modify: <T>(stats: T) => T };
     attack_ready: boolean;
     attack_delay: unknown;
     destination: { x: number | null; y: number | null };
@@ -171,6 +175,7 @@ function makeRangedPlayer(enemy: { x: number; y: number }, scrollX: number, scro
     player.x = 0;
     player.y = 0;
     player.stats = { range: 10, speed: 100 };
+    player.debuffs = { modify: (stats) => stats };
     player.attack_ready = false;
     player.attack_delay = null;
     player.destination = { x: null, y: null };
@@ -268,6 +273,7 @@ describe("Player.attack sound", () => {
             stats: { attack_power: number; attack_speed: number; critical_chance: number };
             attack_projectile?: { key: string; frame: number; speed: number };
             weapon: { swoosh: ReturnType<typeof vi.fn> };
+            debuffs: { modify: <T>(stats: T) => T };
             positionWeapon: ReturnType<typeof vi.fn>;
             scene: {
                 time: { addEvent: ReturnType<typeof vi.fn> };
@@ -280,6 +286,7 @@ describe("Player.attack sound", () => {
         player.stats = { attack_power: 10, attack_speed: 1, critical_chance: 0 };
         if (ranged) player.attack_projectile = { key: "multishot-effect", frame: 0, speed: 500 };
         player.weapon = { swoosh: vi.fn() };
+        player.debuffs = { modify: (stats) => stats };
         player.positionWeapon = vi.fn();
         player.scene = { time: { addEvent: vi.fn() }, events: { emit: vi.fn() } };
         return player;

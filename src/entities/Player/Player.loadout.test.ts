@@ -37,6 +37,7 @@ interface PlayerUnderTest {
     resource: { cleanup: () => void };
     shield: { cleanup: () => void };
     boons: { cleanup: () => void };
+    debuffs: { cleanup: () => void };
     syncSpells(
         loadout: readonly (SpellType | null)[],
         levelOf: (type: SpellType) => SpellLevel | undefined
@@ -60,6 +61,7 @@ function makePlayer(): PlayerUnderTest {
     player.resource = { cleanup: vi.fn() };
     player.shield = { cleanup: vi.fn() };
     player.boons = { cleanup: vi.fn() };
+    player.debuffs = { cleanup: vi.fn() };
     return player;
 }
 
