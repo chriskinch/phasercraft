@@ -24,6 +24,8 @@ import {
     loadGame,
     requestTravel,
     clearTravelRequest,
+    requestDebugSpawn,
+    clearDebugSpawnRequest,
     equipLoot,
     unequipLoot,
     setBaseStats,
@@ -177,6 +179,30 @@ describe("gameReducer", () => {
                 loadGame(legacySave as Parameters<typeof loadGame>[0])
             );
             expect(next.travelRequest).toBeNull();
+        });
+    });
+
+    describe("debug spawn requests (#623)", () => {
+        it("requestDebugSpawn records the species and miniboss flag; clear nulls it", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            expect(initial.debugSpawnRequest).toBeNull();
+
+            const requested = gameReducer(initial, requestDebugSpawn("satyr", true));
+            expect(requested.debugSpawnRequest).toEqual({ id: "satyr", miniboss: true });
+
+            const cleared = gameReducer(requested, clearDebugSpawnRequest());
+            expect(cleared.debugSpawnRequest).toBeNull();
+        });
+
+        it("loadGame drops a captured request so it cannot spawn on load", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const save = {
+                ...initial,
+                debugSpawnRequest: { id: "imp", miniboss: false },
+            } as Record<string, unknown>;
+
+            const next = gameReducer(initial, loadGame(save as Parameters<typeof loadGame>[0]));
+            expect(next.debugSpawnRequest).toBeNull();
         });
     });
 

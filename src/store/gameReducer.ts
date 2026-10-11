@@ -14,6 +14,7 @@ import type {
     SpecialItem,
     SpellLevel,
     PassiveType,
+    EnemyType,
 } from "@/types/game";
 import {
     COMPONENT_DEFS,
@@ -46,6 +47,14 @@ import type { BiomeId } from "@/scenes/biomes/biomes";
 // two halves of the app. Temporary shape: the dedicated portal travel screen
 // will replace the biome picker that sets it.
 export type TravelDestination = BiomeId | "town";
+
+// A God-mode request to spawn one creature beside the player (#623). Same bridge
+// as `travelRequest`: the Settings debug picker writes it, the biome scene
+// spawns it and clears it. Transient — reset on load.
+export interface DebugSpawnRequest {
+    id: EnemyType;
+    miniboss: boolean;
+}
 
 interface Level {
     xpRemaining: number;
@@ -112,6 +121,7 @@ export interface GameState {
     xp: number;
     currentArea: string;
     travelRequest: TravelDestination | null;
+    debugSpawnRequest: DebugSpawnRequest | null;
     playerPosition: { x: number; y: number };
     merchant: MerchantState;
     // Which Arcanum tab is showing. Ephemeral UI state (reset on load), in the
@@ -274,6 +284,7 @@ const initState: GameState = {
     xp: 0,
     currentArea: "town",
     travelRequest: null,
+    debugSpawnRequest: null,
     playerPosition: { x: 400, y: 300 },
     merchant: freshMerchant(),
     arcanumTab: "merge",
@@ -432,6 +443,13 @@ export const requestTravel = createAction("REQUEST_TRAVEL", (destination: Travel
 }));
 
 export const clearTravelRequest = createAction("CLEAR_TRAVEL_REQUEST");
+
+export const requestDebugSpawn = createAction(
+    "REQUEST_DEBUG_SPAWN",
+    (id: EnemyType, miniboss: boolean) => ({ payload: { id, miniboss } })
+);
+
+export const clearDebugSpawnRequest = createAction("CLEAR_DEBUG_SPAWN_REQUEST");
 
 export const setCurrentArea = createAction("SET_CURRENT_AREA", (area: string) => ({
     payload: { area },
@@ -816,6 +834,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                 // Transient: a request captured mid-save would teleport the
                 // player on load.
                 travelRequest: null,
+                debugSpawnRequest: null,
                 // Ephemeral shop stock — loading a save is a reset, so the
                 // Merchant starts fresh rather than restoring any saved stock.
                 merchant: freshMerchant(),
@@ -1043,6 +1062,12 @@ export const gameReducer = createReducer(initState, (builder) => {
         )
         .addCase(clearTravelRequest, (state) => {
             state.travelRequest = null;
+        })
+        .addCase(requestDebugSpawn, (state, action: PayloadAction<DebugSpawnRequest>) => {
+            state.debugSpawnRequest = action.payload;
+        })
+        .addCase(clearDebugSpawnRequest, (state) => {
+            state.debugSpawnRequest = null;
         })
         .addCase(setCurrentArea, (state, action: PayloadAction<{ area: string }>) => {
             state.currentArea = action.payload.area;
