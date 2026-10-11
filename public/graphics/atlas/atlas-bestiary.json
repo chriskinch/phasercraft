@@ -6,7 +6,7 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -14,11 +14,11 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
@@ -27,7 +27,7 @@
                 "x": 192,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -35,11 +35,11 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
@@ -48,7 +48,7 @@
                 "x": 384,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -56,20 +56,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "fairy",
             "frame": {
                 "x": 0,
-                "y": 128,
+                "y": 224,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -77,20 +77,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "fungiant",
             "frame": {
                 "x": 192,
-                "y": 128,
+                "y": 224,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -98,20 +98,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "bandit",
             "frame": {
                 "x": 384,
-                "y": 128,
+                "y": 224,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -119,20 +119,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "orc",
             "frame": {
                 "x": 0,
-                "y": 256,
+                "y": 448,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -140,20 +140,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "ember-oni",
             "frame": {
                 "x": 192,
-                "y": 256,
+                "y": 448,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -161,20 +161,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "devil",
             "frame": {
                 "x": 384,
-                "y": 256,
+                "y": 448,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -182,20 +182,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "dinosaur",
             "frame": {
                 "x": 0,
-                "y": 384,
+                "y": 672,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -203,20 +203,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "frost-ninja",
             "frame": {
                 "x": 192,
-                "y": 384,
+                "y": 672,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -224,20 +224,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "gel-slime",
             "frame": {
                 "x": 384,
-                "y": 384,
+                "y": 672,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -245,20 +245,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "troll",
             "frame": {
                 "x": 0,
-                "y": 512,
+                "y": 896,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -266,20 +266,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "hexer",
             "frame": {
                 "x": 192,
-                "y": 512,
+                "y": 896,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -287,20 +287,20 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         },
         {
             "filename": "bonecaller",
             "frame": {
                 "x": 384,
-                "y": 512,
+                "y": 896,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "rotated": false,
             "trimmed": false,
@@ -308,11 +308,11 @@
                 "x": 0,
                 "y": 0,
                 "w": 192,
-                "h": 128
+                "h": 224
             },
             "sourceSize": {
                 "w": 192,
-                "h": 128
+                "h": 224
             }
         }
     ],
@@ -321,7 +321,7 @@
         "format": "RGBA8888",
         "size": {
             "w": 576,
-            "h": 640
+            "h": 1120
         },
         "scale": 1
     }

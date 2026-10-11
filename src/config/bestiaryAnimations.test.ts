@@ -8,9 +8,11 @@ import enemyTypes from "./enemies.json";
 import { animationKeys } from "@entities/Enemy/animationKeys";
 import {
     BESTIARY_CREATURES,
+    BESTIARY_EXTRAS,
     BESTIARY_FRAME_HEIGHT,
     BESTIARY_FRAME_WIDTH,
     bestiaryAnimations,
+    bestiaryExtraKey,
 } from "./bestiaryAnimations";
 
 // scripts/build-enemy-sheets.ts bakes the atlas and the manifest together; these
@@ -35,7 +37,19 @@ const ROSTER = [
     "bonecaller",
 ];
 
-const ROWS = 4;
+const ROWS = 7;
+
+// The one-shots each source sheet has (#621: spawn/attack/cast where present).
+const EXTRAS: Record<string, string[]> = {
+    fungant: ["spawn"],
+    fungiant: ["spawn"],
+    bandit: ["spawn"],
+    devil: ["spawn"],
+    dinosaur: ["attack"],
+    "gel-slime": ["spawn", "attack"],
+    "ember-oni": ["spawn", "cast"],
+    "frost-ninja": ["spawn", "cast"],
+};
 const SHEET_W = sheets.columns * BESTIARY_FRAME_WIDTH;
 const SHEET_H = ROWS * BESTIARY_FRAME_HEIGHT;
 
@@ -64,23 +78,37 @@ describe("bestiary sheets", () => {
         expect({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }).toEqual(atlas.meta.size);
     });
 
-    it.each(ROSTER)("%s registers the four keys Enemy plays, inside its sheet", (id) => {
-        const keys = animationKeys(id);
-        const anims = bestiaryAnimations(id as (typeof BESTIARY_CREATURES)[number]);
+    it.each(ROSTER)(
+        "%s registers the keys Enemy plays and its one-shots, inside its sheet",
+        (id) => {
+            const keys = animationKeys(id);
+            const anims = bestiaryAnimations(id as (typeof BESTIARY_CREATURES)[number]);
+            const extras = EXTRAS[id] ?? [];
 
-        expect(anims.map((a) => a.key)).toEqual([
-            keys.walkRight,
-            keys.walkLeft,
-            keys.idle,
-            keys.death,
-        ]);
-        anims.forEach(({ frames }, row) => {
-            expect(frames.start).toBe(row * sheets.columns);
-            expect(frames.end).toBeGreaterThanOrEqual(frames.start);
-            expect(frames.end).toBeLessThan((row + 1) * sheets.columns);
-        });
-        expect(anims.map((a) => a.repeat)).toEqual([-1, -1, -1, 0]);
-    });
+            expect(anims.map((a) => a.key)).toEqual([
+                keys.walkRight,
+                keys.walkLeft,
+                keys.idle,
+                keys.death,
+                ...extras.map((extra) =>
+                    bestiaryExtraKey(id, extra as (typeof BESTIARY_EXTRAS)[number])
+                ),
+            ]);
+            const rows = [
+                0,
+                1,
+                2,
+                3,
+                ...extras.map((e) => 4 + BESTIARY_EXTRAS.indexOf(e as never)),
+            ];
+            anims.forEach(({ frames }, i) => {
+                expect(frames.start).toBe(rows[i] * sheets.columns);
+                expect(frames.end).toBeGreaterThanOrEqual(frames.start);
+                expect(frames.end).toBeLessThan((rows[i] + 1) * sheets.columns);
+            });
+            expect(anims.map((a) => a.repeat)).toEqual([-1, -1, -1, 0, ...extras.map(() => 0)]);
+        }
+    );
 
     it("draws something in every frame an animation plays", async () => {
         const { data, info } = await sharp(atlasPng)

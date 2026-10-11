@@ -16,8 +16,9 @@
 // anything past the cell edge is clipped.
 //
 // Only right-facing frames are read; the walk-left row is walk-right mirrored
-// (as the player sheets do), so the four rows match the frame ranges
-// src/config/animations.ts registers: walk-right, walk-left, idle, death.
+// (as the player sheets do), so the rows match the frame ranges
+// src/config/bestiaryAnimations.ts registers: walk-right, walk-left, idle,
+// death, then spawn, attack and cast for the creatures whose sheet has them.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,8 +35,11 @@ const CELL_W = 24;
 const CELL_H = 32;
 /** Longest row any creature uses (the fantasy_ desert/taiga runs). */
 const COLS = 8;
-/** walk-right, walk-left, idle, death. */
-const ROWS = 4;
+/**
+ * walk-right, walk-left, idle, death, then the optional one-shots — spawn,
+ * attack, cast — for the creatures whose sheet has them (left empty otherwise).
+ */
+const ROWS = 7;
 /** Creatures per atlas row. */
 const ATLAS_COLS = 3;
 
@@ -44,7 +48,15 @@ const KINGBELL_SET_2 = "50_Characters_KingBell/__SET 2 50 Enemies and Rivals";
 interface Row {
     row: number;
     frames: number;
+    /**
+     * Frames per source row before the animation carries on at the start of
+     * the next one: the cave sheets split their 8-frame anims over two rows of 4.
+     */
+    perRow?: number;
 }
+
+type Extra = "spawn" | "attack" | "cast";
+const EXTRAS: Extra[] = ["spawn", "attack", "cast"];
 
 interface Creature {
     /** Enemy id: texture key, animation key prefix and `enemies.json` key. */
@@ -56,45 +68,113 @@ interface Creature {
     idle: Row;
     walk: Row;
     death: Row;
+    spawn?: Row;
+    attack?: Row;
+    cast?: Row;
 }
 
 // Row numbers are 0-indexed. The fantasy_ readmes list each sheet's rows (the
 // forest and dungeon packs ship none; theirs were read off the v1.4 per-frame
 // folders and the sheets themselves). KingBell rows come from the pack's
-// __Anims_Order_List: 0 idle, 1 run, 3 die. Rows with a `spawn` row first start
-// idle at 1.
+// __Anims_Order_List (1-indexed there): 0 idle, 1 run, 3 die, 15 spawn from
+// ground, 53 casting / spell-send. The forest/dungeon and cave sheets hold the
+// right-facing frames in columns 0–3 and the left in 4–7; only 0–3 are read.
+// Rows the source does not name (the boar's and gnome's third row, the troll's
+// roll) are left out rather than guessed at.
+const KINGBELL = { idle: row(0, 4), walk: row(1, 4), death: row(3, 4), spawn: row(15, 6) };
 const CREATURES: Creature[] = [
     // Forest
-    c("fungant", "forestSprites_ v1.2/fungant_.png", 24, [1, 4], [2, 4], [6, 4]),
-    c("gnome", "forestSprites_ v1.2/gnome_.png", 24, [0, 4], [1, 4], [5, 4]),
-    c("boar", "forestSprites_ v1.2/boar_.png", 28, [0, 4], [1, 4], [5, 4]),
-    c("fairy", "forestSprites_ v1.2/fFairy_.png", 24, [0, 4], [1, 4], [5, 4]),
-    c("fungiant", "forestSprites_ v1.2/fungiant_.png", 28, [1, 4], [2, 4], [6, 4]),
+    {
+        ...creature("fungant", "forestSprites_ v1.2/fungant_.png", 24),
+        spawn: row(0, 4),
+        idle: row(1, 4),
+        walk: row(2, 4),
+        death: row(6, 4),
+    },
+    { ...creature("gnome", "forestSprites_ v1.2/gnome_.png", 24), ...plain(0, 1, 5) },
+    { ...creature("boar", "forestSprites_ v1.2/boar_.png", 28), ...plain(0, 1, 5) },
+    { ...creature("fairy", "forestSprites_ v1.2/fFairy_.png", 24), ...plain(0, 1, 5) },
+    {
+        ...creature("fungiant", "forestSprites_ v1.2/fungiant_.png", 28),
+        spawn: row(0, 4),
+        idle: row(1, 4),
+        walk: row(2, 4),
+        death: row(6, 4),
+    },
     // Desert
-    c("bandit", "desertSprites_ [version 1.0]/bandit_.png", 32, [1, 4], [2, 8], [8, 4]),
-    c("orc", "desertSprites_ [version 1.0]/orc_.png", 32, [0, 4], [1, 8], [7, 4]),
-    c("ember-oni", `${KINGBELL_SET_2}/45_Monsters_C.png`, [16, 24], [0, 4], [1, 4], [3, 4]),
-    c("devil", "desertSprites_ [version 1.0]/devil_.png", 32, [1, 4], [2, 8], [8, 4]),
-    c("dinosaur", "desertSprites_ [version 1.0]/dinosaur_.png", 32, [0, 4], [1, 8], [9, 4]),
+    {
+        ...creature("bandit", "desertSprites_ [version 1.0]/bandit_.png", 32),
+        spawn: row(0, 4),
+        idle: row(1, 4),
+        walk: row(2, 8),
+        death: row(8, 4),
+    },
+    {
+        ...creature("orc", "desertSprites_ [version 1.0]/orc_.png", 32),
+        idle: row(0, 4),
+        walk: row(1, 8),
+        death: row(7, 4),
+    },
+    {
+        ...creature("ember-oni", `${KINGBELL_SET_2}/45_Monsters_C.png`, [16, 24]),
+        ...KINGBELL,
+        cast: row(53, 8),
+    },
+    {
+        ...creature("devil", "desertSprites_ [version 1.0]/devil_.png", 32),
+        spawn: row(0, 8),
+        idle: row(1, 4),
+        walk: row(2, 8),
+        death: row(8, 4),
+    },
+    {
+        ...creature("dinosaur", "desertSprites_ [version 1.0]/dinosaur_.png", 32),
+        idle: row(0, 4),
+        walk: row(1, 8),
+        attack: row(5, 4),
+        death: row(9, 4),
+    },
     // Tundra
-    c("frost-ninja", `${KINGBELL_SET_2}/17_Scout_C.png`, [16, 24], [0, 4], [1, 4], [3, 4]),
-    c("gel-slime", "caveSprites_/slime_.png", 32, [1, 4], [2, 4], [12, 4]),
-    c("troll", "taigaSprites_ [version 1.0]/troll_.png", 32, [0, 4], [1, 8], [8, 4]),
-    c("hexer", "dungeonSprites_ v1.5/warlock_.png", 24, [0, 4], [1, 4], [4, 4]),
-    c("bonecaller", "dungeonSprites_ v1.5/necromancer_.png", 24, [0, 4], [1, 4], [4, 4]),
+    {
+        ...creature("frost-ninja", `${KINGBELL_SET_2}/17_Scout_C.png`, [16, 24]),
+        ...KINGBELL,
+        cast: row(53, 8),
+    },
+    {
+        ...creature("gel-slime", "caveSprites_/slime_.png", 32),
+        spawn: row(0, 4),
+        idle: row(1, 4),
+        walk: row(2, 8, 4),
+        attack: row(6, 8, 4),
+        death: row(12, 4),
+    },
+    {
+        ...creature("troll", "taigaSprites_ [version 1.0]/troll_.png", 32),
+        idle: row(0, 4),
+        walk: row(1, 8),
+        death: row(8, 4),
+    },
+    { ...creature("hexer", "dungeonSprites_ v1.5/warlock_.png", 24), ...plain(0, 1, 4) },
+    { ...creature("bonecaller", "dungeonSprites_ v1.5/necromancer_.png", 24), ...plain(0, 1, 4) },
 ];
 
-function c(
-    id: string,
-    sheet: string,
-    cell: number | [number, number],
-    idle: [number, number],
-    walk: [number, number],
-    death: [number, number]
-): Creature {
+function creature(id: string, sheet: string, cell: number | [number, number]) {
     const [cellW, cellH] = typeof cell === "number" ? [cell, cell] : cell;
-    const row = ([r, frames]: [number, number]): Row => ({ row: r, frames });
-    return { id, sheet, cellW, cellH, idle: row(idle), walk: row(walk), death: row(death) };
+    return { id, sheet, cellW, cellH };
+}
+
+function row(r: number, frames: number, perRow?: number): Row {
+    return { row: r, frames, perRow };
+}
+
+/** Idle, walk and death rows of 4 frames each. */
+function plain(idle: number, walk: number, death: number) {
+    return { idle: row(idle, 4), walk: row(walk, 4), death: row(death, 4) };
+}
+
+/** Source cell (column, row) of frame `i` of `r`. */
+function sourceCell({ row: r, frames, perRow = frames }: Row, i: number) {
+    return { col: i % perRow, row: r + Math.floor(i / perRow) };
 }
 
 interface Raster {
@@ -120,8 +200,9 @@ function contentBounds(img: Raster, creature: Creature, rows: Row[]) {
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (const { row, frames } of rows) {
-        for (let col = 0; col < frames; col++) {
+    for (const r of rows) {
+        for (let i = 0; i < r.frames; i++) {
+            const { col, row } = sourceCell(r, i);
             for (let y = 0; y < creature.cellH; y++) {
                 for (let x = 0; x < creature.cellW; x++) {
                     const sx = col * creature.cellW + x;
@@ -139,7 +220,7 @@ function contentBounds(img: Raster, creature: Creature, rows: Row[]) {
     return { x0, y0, x1, y1 };
 }
 
-/** One creature's 8 × 4 sheet of 24×32 cells. */
+/** One creature's 8 × 7 sheet of 24×32 cells. */
 async function buildSheet(creature: Creature): Promise<Raster> {
     const img = await load(creature.sheet);
     const bounds = contentBounds(img, creature, [creature.idle, creature.walk]);
@@ -150,15 +231,20 @@ async function buildSheet(creature: Creature): Promise<Raster> {
     const width = COLS * CELL_W;
     const height = ROWS * CELL_H;
     const out = Buffer.alloc(width * height * 4);
-    const rows = [
+    const rows: (Row & { mirror: boolean })[] = [
         { ...creature.walk, mirror: false },
         { ...creature.walk, mirror: true },
         { ...creature.idle, mirror: false },
         { ...creature.death, mirror: false },
     ];
+    // The one-shots keep their fixed output rows even when absent.
+    const extras = EXTRAS.map((extra) => creature[extra]);
 
-    rows.forEach(({ row, frames, mirror }, r) => {
-        for (let col = 0; col < frames; col++) {
+    [...rows, ...extras].forEach((source, r) => {
+        if (!source) return;
+        const mirror = "mirror" in source && source.mirror;
+        for (let i = 0; i < source.frames; i++) {
+            const { col, row } = sourceCell(source, i);
             for (let ty = 0; ty < CELL_H; ty++) {
                 for (let tx = 0; tx < CELL_W; tx++) {
                     // Mirror inside the output cell, so a mirrored frame stays centred.
@@ -168,7 +254,7 @@ async function buildSheet(creature: Creature): Promise<Raster> {
                     if (x < 0 || y < 0 || x >= creature.cellW || y >= creature.cellH) continue;
                     const src =
                         ((row * creature.cellH + y) * img.width + col * creature.cellW + x) * 4;
-                    const dst = ((r * CELL_H + ty) * width + col * CELL_W + tx) * 4;
+                    const dst = ((r * CELL_H + ty) * width + i * CELL_W + tx) * 4;
                     img.data.copy(out, dst, src, src + 4);
                 }
             }
@@ -229,9 +315,19 @@ const manifest = {
     frameHeight: CELL_H,
     columns: COLS,
     creatures: Object.fromEntries(
-        CREATURES.map(({ id, walk, idle, death }) => [
-            id,
-            { walk: walk.frames, idle: idle.frames, death: death.frames },
+        CREATURES.map((creature) => [
+            creature.id,
+            {
+                walk: creature.walk.frames,
+                idle: creature.idle.frames,
+                death: creature.death.frames,
+                ...Object.fromEntries(
+                    EXTRAS.filter((extra) => creature[extra]).map((extra) => [
+                        extra,
+                        creature[extra]!.frames,
+                    ])
+                ),
+            },
         ])
     ),
 };
