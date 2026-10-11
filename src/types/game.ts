@@ -1,7 +1,7 @@
 import type { Scene, GameObjects, Math as PhaserMath, Types, Physics, Tilemaps } from "phaser";
 import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { PlayerName } from "@entities/Player/AssignClass";
+import type { SchoolType } from "@/config/classes";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -808,8 +808,9 @@ export interface SpellDef {
     name: string;
     description: string;
     effect: string;
-    // Classes whose ability list includes the spell.
-    classes: PlayerName[];
+    // The spell's school: any character with this school can learn it
+    // (docs/specs/ascension.md).
+    school: SchoolType;
     icon_name: string;
     cooldown: number;
     cost: SpellCost;
@@ -827,7 +828,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Aimed Shot",
         description: "A steadied shot that hits hard.",
         effect: "Wind-up, then fires a homing arrow at an enemy.",
-        classes: ["Ranger"],
+        school: "arcane",
         icon_name: "icon_0029_aimed-shot",
         cooldown: 6,
         cost: { rage: 40, mana: 60, energy: 50 },
@@ -839,7 +840,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Battle Stomp",
         description: "Shake the ground underfoot.",
         effect: "Stuns nearby enemies.",
-        classes: ["Warrior"],
+        school: "arcane",
         icon_name: "icon_0027_battle-stomp",
         cooldown: 6,
         cost: { rage: 30, mana: 60, energy: 40 },
@@ -850,7 +851,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Blood Furnace",
         description: "Burn your own blood for power.",
         effect: "Trades health for mana over time.",
-        classes: ["Occultist"],
+        school: "dark",
         icon_name: "icon_0036_blood-furnace",
         cooldown: 15,
         cost: { rage: 0, mana: 0, energy: 0 },
@@ -861,7 +862,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Charge",
         description: "Close the distance.",
         effect: "Rush a distant enemy, striking and briefly stunning it.",
-        classes: ["Warrior"],
+        school: "arcane",
         icon_name: "icon_0031_charge",
         cooldown: 8,
         cost: { rage: 15, mana: 40, energy: 20 },
@@ -873,7 +874,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Consecration",
         description: "Hallow the ground around you.",
         effect: "Damages enemies standing in the area over time.",
-        classes: ["Cleric"],
+        school: "fire",
         icon_name: "icon_0003_decay",
         cooldown: 30,
         cost: { rage: 60, mana: 100, energy: 70 },
@@ -884,7 +885,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Earth Shield",
         description: "Stone armour that soaks blows.",
         effect: "Grants a recharging damage shield.",
-        classes: ["Mage"],
+        school: "earth",
         icon_name: "icon_0008_ki",
         cooldown: 10,
         cost: { rage: 75, mana: 120, energy: 70 },
@@ -895,7 +896,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Enrage",
         description: "Let the fury take over.",
         effect: "Boosts crit, attack power and health regen for a short time.",
-        classes: ["Warrior"],
+        school: "fire",
         icon_name: "icon_0019_fire-wall",
         cooldown: 10,
         cost: { rage: 10, mana: 80, energy: 30 },
@@ -910,7 +911,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Enfeeble",
         description: "Sap an enemy's strength.",
         effect: "Greatly reduces an enemy's damage for a time.",
-        classes: ["Occultist"],
+        school: "dark",
         icon_name: "icon_0028_enfeeble",
         cooldown: 5,
         cost: { rage: 10, mana: 15, energy: 10 },
@@ -922,7 +923,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Faith",
         description: "Trust in the light.",
         effect: "Heals you periodically for a time.",
-        classes: ["Cleric"],
+        school: "light",
         icon_name: "icon_0026_regen",
         cooldown: 20,
         cost: { rage: 15, mana: 30, energy: 20 },
@@ -933,7 +934,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Fireball",
         description: "A ball of roaring flame.",
         effect: "Launches a homing fireball at an enemy.",
-        classes: ["Mage", "Occultist"],
+        school: "fire",
         icon_name: "icon_0017_fire-ball",
         cooldown: 1,
         cost: { rage: 30, mana: 50, energy: 40 },
@@ -945,7 +946,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Focus",
         description: "Steady your breathing.",
         effect: "Boosts your combat stats for a short time.",
-        classes: ["Ranger"],
+        school: "arcane",
         icon_name: "icon_0030_focus",
         cooldown: 20,
         cost: { rage: 15, mana: 80, energy: 25 },
@@ -956,7 +957,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Frostbolt",
         description: "A shard of biting ice.",
         effect: "Damages and slows an enemy.",
-        classes: ["Mage"],
+        school: "frost",
         icon_name: "icon_0012_beam",
         cooldown: 1,
         cost: { rage: 20, mana: 35, energy: 25 },
@@ -968,7 +969,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Heal",
         description: "Mend your wounds.",
         effect: "Wind-up, then restores health.",
-        classes: ["Cleric"],
+        school: "light",
         icon_name: "icon_0015_heal",
         cooldown: 5,
         cost: { rage: 25, mana: 40, energy: 30 },
@@ -979,7 +980,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Invocation",
         description: "Call on deep reserves.",
         effect: "Greatly boosts resource regen for a short time.",
-        classes: ["Mage"],
+        school: "arcane",
         icon_name: "icon_0014_haste",
         cooldown: 60,
         cost: { rage: 0, mana: 0, energy: 0 },
@@ -990,7 +991,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Mana Shield",
         description: "A barrier woven from mana.",
         effect: "Absorbs incoming damage.",
-        classes: ["Mage"],
+        school: "arcane",
         icon_name: "icon_0011_freeze",
         cooldown: 10,
         cost: { rage: 75, mana: 120, energy: 70 },
@@ -1001,7 +1002,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Multishot",
         description: "Loose a volley of arrows.",
         effect: "Fires at several nearby enemies at once.",
-        classes: ["Ranger"],
+        school: "arcane",
         icon_name: "icon_0004_corpse-explode",
         cooldown: 0,
         cost: { rage: 50, mana: 100, energy: 60 },
@@ -1012,7 +1013,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Power Infusion",
         description: "Radiant power floods your body.",
         effect: "Boosts many of your stats for a time.",
-        classes: ["Cleric"],
+        school: "fire",
         icon_name: "icon_0009_blind",
         cooldown: 30,
         cost: { rage: 20, mana: 100, energy: 40 },
@@ -1029,7 +1030,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Siphon Soul",
         description: "Drain the life from a foe.",
         effect: "Channels damage into an enemy, healing you.",
-        classes: ["Occultist"],
+        school: "dark",
         icon_name: "icon_0000_death",
         cooldown: 5,
         cost: { rage: 60, mana: 100, energy: 60 },
@@ -1041,7 +1042,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Smite",
         description: "Holy wrath strikes a foe.",
         effect: "Damages an enemy.",
-        classes: ["Cleric"],
+        school: "light",
         icon_name: "icon_0007_bolt",
         cooldown: 3,
         cost: { rage: 30, mana: 50, energy: 40 },
@@ -1053,7 +1054,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Snare Trap",
         description: "A hidden jaw of iron.",
         effect: "Places a trap that roots and bleeds an enemy.",
-        classes: ["Ranger"],
+        school: "earth",
         icon_name: "icon_0020_shackle",
         cooldown: 0,
         cost: { rage: 20, mana: 30, energy: 20 },
@@ -1065,7 +1066,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Retaliation",
         description: "Punish those who strike you.",
         effect: "Reflects part of each hit back at the attacker and takes that much less.",
-        classes: ["Warrior"],
+        school: "fire",
         icon_name: "icon_0032_retaliation",
         cooldown: 20,
         cost: { rage: 10, mana: 80, energy: 30 },
@@ -1079,7 +1080,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         name: "Whirlwind",
         description: "Spin into the fray.",
         effect: "Strikes several nearby enemies.",
-        classes: ["Warrior"],
+        school: "arcane",
         icon_name: "icon_0005_coil",
         cooldown: 2,
         cost: { rage: 50, mana: 80, energy: 60 },

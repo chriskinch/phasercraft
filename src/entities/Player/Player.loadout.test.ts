@@ -166,9 +166,9 @@ describe("Player loadout store subscription", () => {
         store.dispatch(
             loadGame({
                 character: "Occultist",
-                learnedSpells: { Fireball: 1 },
-                abilityLoadout: ["Fireball", null, null, null, null],
-                scrolls: { Fireball: { 2: 1 }, SiphonSoul: { 1: 1 } },
+                learnedSpells: { Frostbolt: 1 },
+                abilityLoadout: ["Frostbolt", null, null, null, null],
+                scrolls: { Frostbolt: { 2: 1 }, SiphonSoul: { 1: 1 } },
             })
         );
     };
@@ -184,28 +184,28 @@ describe("Player loadout store subscription", () => {
     afterEach(() => player.cleanup());
 
     it("builds the stored loadout", () => {
-        expect(player.spells.map((s) => [s.type, s.slot, s.level])).toEqual([["Fireball", 0, 1]]);
+        expect(player.spells.map((s) => [s.type, s.slot, s.level])).toEqual([["Frostbolt", 0, 1]]);
     });
 
     it("reading a new scroll spawns that spell in the auto-equipped slot", () => {
-        const [fireball] = player.spells;
+        const [frostbolt] = player.spells;
 
         store.dispatch(readScroll("SiphonSoul", 1));
 
         expect(player.spells.map((s) => [s.type, s.slot])).toEqual([
-            ["Fireball", 0],
+            ["Frostbolt", 0],
             ["SiphonSoul", 1],
         ]);
-        expect(player.spells[0]).toBe(fireball);
+        expect(player.spells[0]).toBe(frostbolt);
     });
 
     it("reading a higher scroll raises the spell's level in place", () => {
-        const [fireball] = player.spells;
+        const [frostbolt] = player.spells;
 
-        store.dispatch(readScroll("Fireball", 2));
+        store.dispatch(readScroll("Frostbolt", 2));
 
-        expect(player.spells[0]).toBe(fireball);
-        expect(fireball.level).toBe(2);
+        expect(player.spells[0]).toBe(frostbolt);
+        expect(frostbolt.level).toBe(2);
     });
 
     it("cleanup releases the subscription", () => {
@@ -214,6 +214,6 @@ describe("Player loadout store subscription", () => {
 
         store.dispatch(readScroll("SiphonSoul", 1));
 
-        expect(player.spells.map((s) => s.type)).toEqual(["Fireball"]);
+        expect(player.spells.map((s) => s.type)).toEqual(["Frostbolt"]);
     });
 });

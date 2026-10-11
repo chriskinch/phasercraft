@@ -32,7 +32,7 @@ import {
     SPELL_RECIPES,
     SPELL_TYPES,
 } from "@/types/game";
-import { CLASS_KITS, isKnownClass, isKnownSpell, isOnClass } from "@/lib/classKits";
+import { CLASS_KITS, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
 import { appliedStatValue } from "@/lib/statConversion";
 import { componentTotal, missingMaterials } from "@/lib/materials";
 import { craftStatus, dispelStatus, dispelYield, tradeStatus } from "@/lib/spellCraft";
@@ -167,7 +167,7 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
 export const starterScrolls = (character: PlayerName | null): GameState["scrolls"] => {
     if (!isKnownClass(character)) return {};
     const [first, second] = CLASS_KITS[character];
-    const offClass = SPELL_TYPES.find((s) => !isOnClass(character, s));
+    const offClass = SPELL_TYPES.find((s) => !canLearn(character, s));
     const scrolls: GameState["scrolls"] = {};
     if (first) scrolls[first] = { 1: 3, 2: 1 };
     if (second) scrolls[second] = { 3: 1 };
@@ -184,7 +184,7 @@ const isSpellLevel = (value: unknown): value is SpellLevel =>
 // Normalise the abilities slices of a loaded save. A field the save doesn't
 // carry falls back to the character's seed; unknown spell ids, bad levels and
 // non-positive counts are dropped; loadouts are forced to ABILITY_SLOTS length
-// and only hold learned spells, each at most once. Never throws.
+// and only hold learned, non-dormant spells, each at most once. Never throws.
 export const migrateAbilities = (
     character: PlayerName | null,
     loaded: Record<string, unknown>
@@ -220,7 +220,12 @@ export const migrateAbilities = (
         : seed.abilityLoadout;
     const abilityLoadout: (SpellType | null)[] = emptySlots();
     source.slice(0, ABILITY_SLOTS).forEach((spell, i) => {
-        if (isKnownSpell(spell) && learnedSpells[spell] && !abilityLoadout.includes(spell)) {
+        if (
+            isKnownSpell(spell) &&
+            learnedSpells[spell] &&
+            canLearn(character, spell) &&
+            !abilityLoadout.includes(spell)
+        ) {
             abilityLoadout[i] = spell;
         }
     });
@@ -839,7 +844,7 @@ export const gameReducer = createReducer(initState, (builder) => {
             (state, action: PayloadAction<{ spell: SpellType; level: SpellLevel }>) => {
                 const { spell, level } = action.payload;
                 if (!isKnownSpell(spell) || !isSpellLevel(level)) return;
-                if (!isOnClass(state.character, spell)) return;
+                if (!canLearn(state.character, spell)) return;
                 if ((state.scrolls[spell]?.[level] ?? 0) < 1) return;
                 const current = state.learnedSpells[spell];
                 if (current !== undefined && level <= current) return;
@@ -871,7 +876,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                     state.abilityLoadout[slot] = null;
                     return;
                 }
-                if (!state.learnedSpells[spell]) return;
+                // A dormant spell (school not available) can't be slotted.
+                if (!state.learnedSpells[spell] || !canLearn(state.character, spell)) return;
                 const from = state.abilityLoadout.indexOf(spell);
                 // Swap: the slot's previous occupant (or empty) moves to where the
                 // spell was.

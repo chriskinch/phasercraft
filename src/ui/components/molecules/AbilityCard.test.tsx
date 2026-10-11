@@ -26,7 +26,7 @@ describe("AbilityCard", () => {
     it("shows name, level line, description, effect and stat rows", () => {
         render(<AbilityCard spell="Whirlwind" level={1} resourceType="rage" />);
         expect(screen.getByRole("heading", { name: "Whirlwind" })).toBeInTheDocument();
-        expect(card()).toHaveTextContent("Level 1 · Warrior");
+        expect(card()).toHaveTextContent("Level 1 · Arcane");
         expect(screen.getByText("Spin into the fray.")).toBeInTheDocument();
         expect(screen.getByText("Strikes several nearby enemies.")).toBeInTheDocument();
         // Cost in the player's resource; no cast range and not self-cast → dash.
