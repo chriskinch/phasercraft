@@ -65,7 +65,19 @@ before starting work; link PRs to the relevant phase issue.
   where possible. No narrative, no recap of the diff. PR comments and replies: same,
   one or two lines.
 - Agent teams: use parallel read-only subagents for exploration, audits, and review;
-  keep a single writer per branch/PR to avoid conflicting edits.
+  keep a single writer per branch/PR to avoid conflicting edits. Parallel writers each
+  get their own worktree + branch (see below).
+- **Worktrees** (`claude --worktree <name>`, `EnterWorktree`, subagent `isolation: worktree`)
+  live in gitignored `.claude/worktrees/`, branched from `origin/main`:
+    - `.worktreeinclude` copies `.env*` and `graphify-out/` in; run `graphify update .`
+      before querying. `node_modules` is a symlink to the main checkout's
+      (`worktree.symlinkDirectories`) — a branch that changes `package.json`/lockfile must
+      `rm node_modules && npm ci` in its worktree first, or it rewrites the shared deps.
+    - Rename the auto `worktree-<name>` branch to `<type>/<desc>` before pushing
+      (`git branch -m`).
+    - Ports collide across worktrees: Vite dev falls back from :8080 to the next free
+      port (read its log); e2e/perf reuse any server already on :3000/:3100 locally and
+      would test another worktree's build — set a unique `PLAYWRIGHT_PORT` / `PERF_PORT`.
 - **QA gate (agent-authored PRs only):** after pushing a branch and opening a PR, every
   agent must run `/qa-review <pr-number>` (the slash command defined in
   `.claude/commands/qa-review.md`) before the PR is considered ready for the
