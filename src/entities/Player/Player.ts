@@ -248,7 +248,6 @@ class Player extends GameObjects.Container {
         // mapStateToData("stats", s => this.stats = s);
     }
 
-    // The live spells in HUD slot order (empty slots skipped).
     /**
      * The stats with active debuff deltas applied (#624). Read this, not
      * `stats`, where a debuff should bite: move speed and basic-attack power
@@ -258,6 +257,7 @@ class Player extends GameObjects.Container {
         return this.debuffs.modify(this.stats);
     }
 
+    // The live spells in HUD slot order (empty slots skipped).
     get spells(): Spell[] {
         return this.slotted.flatMap((entry) => (entry ? [entry.spell] : []));
     }
