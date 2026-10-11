@@ -271,8 +271,9 @@ export default function createAnimations(scene: Phaser.Scene): void {
         });
     });
 
-    // Phase 17 creatures (#621): same per-creature spritesheet + four
-    // animations as above, laid out by scripts/build-enemy-sheets.ts.
+    // Phase 17 creatures (#621): same per-creature spritesheet and four core
+    // animations as above, plus any spawn/attack/cast one-shots, laid out by
+    // scripts/build-enemy-sheets.ts.
     BESTIARY_CREATURES.forEach((id) => {
         scene.textures.addSpriteSheetFromAtlas(id, {
             atlas: BESTIARY_ATLAS,
