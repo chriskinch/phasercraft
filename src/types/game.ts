@@ -2,6 +2,7 @@ import type { Scene, GameObjects, Math as PhaserMath, Types, Physics, Tilemaps }
 import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SchoolType } from "@/config/classes";
+import type enemySpecies from "@config/enemies.json";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -363,7 +364,27 @@ export interface ResourceStats {
     missing?: number;
 }
 
-export type EnemyType = "baby-ghoul" | "egbert" | "ghoul" | "imp" | "satyr" | "skeleton" | "slime";
+// Derived from the species keys in enemies.json, so adding a species is data
+// + art only (#622): no type edit needed.
+export type EnemyType = keyof typeof enemySpecies;
+
+// Data-driven enemy abilities (#622), declared per species as `abilities` in
+// enemies.json and attached on spawn by the registry in
+// @entities/Enemy/abilities. A discriminated union by `kind`: each new kind
+// adds its interface here, a handler to the registry, a validator and a
+// miniboss scaler (src/config/enemyAbilities.ts) — the mapped types there fail
+// to compile until all three exist.
+//
+// enrage: a one-off self-buff once health drops to `threshold` × max
+// (0 < threshold < 1); speed is multiplied by `speed`.
+export interface EnrageAbilityDef {
+    kind: "enrage";
+    threshold: number;
+    speed: number;
+}
+export type AbilityDef = EnrageAbilityDef;
+export type AbilityKind = AbilityDef["kind"];
+export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";
 export type TargetType = Enemy | Player | GameObjects.GameObject | { x: number; y: number } | null;
 export interface EnemyAttributes {
@@ -386,6 +407,9 @@ export interface EnemyConfig extends EnemyAttributes {
     // loom larger (#621). Scales the body and the spawn footprint with it. A
     // miniboss is drawn at MINIBOSS_SCALE whatever its creature's own scale.
     scale?: number;
+    // Attached on spawn (#622); none by default. Promotion to miniboss scales
+    // their params (MINIBOSS_ABILITY_SCALERS).
+    abilities?: AbilityDef[];
 }
 
 export interface EnemyOptions {
@@ -406,6 +430,7 @@ export interface EnemyOptions {
     // Distance × biome stat multiplier (#596); 1 (the default) leaves stats as is.
     difficulty?: number;
     vector?: EntityWithVector;
+    abilities?: AbilityDef[];
 }
 
 // How a spell acquires its target when cast:
