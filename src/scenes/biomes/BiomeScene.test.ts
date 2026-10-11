@@ -10,6 +10,8 @@ import { DEFAULT_SETTINGS, writeSettings } from "@services/settingsStorage";
 import { BIOMES, BIOME_IDS, DEFAULT_BIOME, resolveBiome } from "./biomes";
 import { OverlayWindows, type Bounds, type ViewRect } from "./propOverlayWindows";
 import store from "@store";
+import enemyTypes from "@config/enemies.json";
+import type { EnemyConfig } from "@/types/game";
 
 // The area loop: a SpawnDirector (tested on its own in SpawnDirector.test.ts)
 // populates the area, counts kills and brings on the miniboss. These tests cover
@@ -452,6 +454,24 @@ describe("BiomeScene.spawnHost", () => {
             height: 24 * MINIBOSS_SCALE,
         });
         expect(scene.textures.getFrame).toHaveBeenCalledWith("imp");
+    });
+
+    it("sizes a creature at its own scale, but a miniboss at miniboss scale only", () => {
+        const imp = (enemyTypes as Record<string, EnemyConfig>).imp;
+        imp.scale = 1.5;
+        try {
+            const { scene } = makeScene();
+            scene.textures = { getFrame: vi.fn(() => ({ width: 20, height: 24 })) };
+            const host = scene.spawnHost();
+
+            expect(host.footprint("imp", false)).toEqual({ width: 30, height: 36 });
+            expect(host.footprint("imp", true)).toEqual({
+                width: 20 * MINIBOSS_SCALE,
+                height: 24 * MINIBOSS_SCALE,
+            });
+        } finally {
+            delete imp.scale;
+        }
     });
 
     it("checks spawn footprints against the area's spawn grid", () => {

@@ -1,0 +1,328 @@
+{
+    "frames": [
+        {
+            "filename": "fungant",
+            "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "gnome",
+            "frame": {
+                "x": 192,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "boar",
+            "frame": {
+                "x": 384,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "fairy",
+            "frame": {
+                "x": 0,
+                "y": 224,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "fungiant",
+            "frame": {
+                "x": 192,
+                "y": 224,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "bandit",
+            "frame": {
+                "x": 384,
+                "y": 224,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "orc",
+            "frame": {
+                "x": 0,
+                "y": 448,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "bog-horror",
+            "frame": {
+                "x": 192,
+                "y": 448,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "devil",
+            "frame": {
+                "x": 384,
+                "y": 448,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "dinosaur",
+            "frame": {
+                "x": 0,
+                "y": 672,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "frost-ninja",
+            "frame": {
+                "x": 192,
+                "y": 672,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "gel-slime",
+            "frame": {
+                "x": 384,
+                "y": 672,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "troll",
+            "frame": {
+                "x": 0,
+                "y": 896,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "hexer",
+            "frame": {
+                "x": 192,
+                "y": 896,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "bonecaller",
+            "frame": {
+                "x": 384,
+                "y": 896,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        }
+    ],
+    "meta": {
+        "image": "atlas-bestiary.png",
+        "format": "RGBA8888",
+        "size": {
+            "w": 576,
+            "h": 1120
+        },
+        "scale": 1
+    }
+}

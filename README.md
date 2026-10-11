@@ -156,6 +156,9 @@ Pixel art asset packs in `assets/source/` (the `fantasy_` series, `dungeon_`,
 `picoPlatformer_/` and more) are by **Kevin's Mom's House** — get them at
 [kevins-moms-house.itch.io](https://kevins-moms-house.itch.io/). Thank you!
 
+The player classes and some creatures come from the **50 Characters** packs
+(`50_Characters_KingBell/`) by **KingBell** — [kingbell.itch.io](https://kingbell.itch.io/).
+
 ## 📜 License
 
 MIT License - see [LICENSE](LICENSE) file for details. Third-party art assets
