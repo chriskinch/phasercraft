@@ -3,7 +3,9 @@ import { useSelector } from "react-redux";
 import Slot from "@components/Slot";
 import DetailedLoot from "@components/DetailedLoot";
 import GroupedAttributes from "@components/GroupedAttributes";
+import SchoolBadge from "@components/SchoolBadge";
 import StatBar from "@components/StatBar";
+import { classSchools } from "@/config/classes";
 import theme from "@ui/themes.module.css";
 import type { RootState } from "@store";
 import styles from "./Character.module.css";
@@ -39,6 +41,15 @@ const Character: React.FC = () => {
                         value={stats.resource_max || 0}
                     />
                 </div>
+                {character && (
+                    <ul className={styles.characterSchools} aria-label="Schools">
+                        {classSchools(character).map((school) => (
+                            <li key={school}>
+                                <SchoolBadge school={school} />
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 <GroupedAttributes stats={stats} />
             </section>
             <section className={`${theme.pixelEmboss} ${styles.equipmentDisplay}`}>
