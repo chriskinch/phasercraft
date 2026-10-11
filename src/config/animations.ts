@@ -1,4 +1,11 @@
 import type { Game } from "phaser";
+import {
+    BESTIARY_ATLAS,
+    BESTIARY_CREATURES,
+    BESTIARY_FRAME_HEIGHT,
+    BESTIARY_FRAME_WIDTH,
+    bestiaryAnimations,
+} from "./bestiaryAnimations";
 
 interface AnimationConfig {
     key: string;
@@ -258,6 +265,25 @@ export default function createAnimations(scene: Phaser.Scene): void {
             scene.anims.create({
                 key: animation.key,
                 frames: scene.anims.generateFrameNames(enemy.frame, animation.frames),
+                frameRate: 12,
+                repeat: animation.repeat,
+            });
+        });
+    });
+
+    // Phase 17 creatures (#621): same per-creature spritesheet + four
+    // animations as above, laid out by scripts/build-enemy-sheets.ts.
+    BESTIARY_CREATURES.forEach((id) => {
+        scene.textures.addSpriteSheetFromAtlas(id, {
+            atlas: BESTIARY_ATLAS,
+            frame: id,
+            frameWidth: BESTIARY_FRAME_WIDTH,
+            frameHeight: BESTIARY_FRAME_HEIGHT,
+        });
+        bestiaryAnimations(id).forEach((animation) => {
+            scene.anims.create({
+                key: animation.key,
+                frames: scene.anims.generateFrameNames(id, animation.frames),
                 frameRate: 12,
                 repeat: animation.repeat,
             });

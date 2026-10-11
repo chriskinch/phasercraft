@@ -382,6 +382,10 @@ export interface EnemyConfig extends EnemyAttributes {
     coin_multiplier: number;
     loot_table: LootTable;
     aggro_radius?: number;
+    // Drawn this many times over (default 1), for the few creatures meant to
+    // loom larger (#621). Scales the body and the spawn footprint with it. A
+    // miniboss is drawn at MINIBOSS_SCALE whatever its creature's own scale.
+    scale?: number;
 }
 
 export interface EnemyOptions {

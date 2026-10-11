@@ -1,0 +1,83 @@
+{
+    "atlas": "bestiary",
+    "frameWidth": 24,
+    "frameHeight": 32,
+    "columns": 8,
+    "creatures": {
+        "fungant": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "gnome": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "boar": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "fairy": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "fungiant": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "bandit": {
+            "walk": 8,
+            "idle": 4,
+            "death": 4
+        },
+        "orc": {
+            "walk": 8,
+            "idle": 4,
+            "death": 4
+        },
+        "ember-oni": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "devil": {
+            "walk": 8,
+            "idle": 4,
+            "death": 4
+        },
+        "dinosaur": {
+            "walk": 8,
+            "idle": 4,
+            "death": 4
+        },
+        "frost-ninja": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "gel-slime": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "troll": {
+            "walk": 8,
+            "idle": 4,
+            "death": 4
+        },
+        "hexer": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "bonecaller": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        }
+    }
+}

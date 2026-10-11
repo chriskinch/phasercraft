@@ -1,0 +1,241 @@
+// Bakes the Phase 17 bestiary creatures (#621) from assets/source into one atlas:
+//   public/graphics/atlas/atlas-bestiary.{png,json}   — one frame per creature
+//   src/config/bestiarySheets.json                     — frame counts per row
+//
+//   npm run enemies:build
+//
+// Sources mix the fantasy_ series (forest/desert/taiga/cave/dungeonSprites_) and
+// the KingBell pack's Set 2. Their cells differ (16×24, 24×24, 28×28, 32×32) and
+// so does where the feet sit in them, so every creature is re-laid into the
+// 24×32 cell the player and the original enemies use: an Enemy sizes its body to
+// that cell, and so does the spawner's footprint check.
+//
+// Each creature's art is shifted by one offset for the whole sheet — content
+// centred on the cell from its idle and walk frames, feet on the cell's floor —
+// so frames never jitter against each other. Death frames may lean further out;
+// anything past the cell edge is clipped.
+//
+// Only right-facing frames are read; the walk-left row is walk-right mirrored
+// (as the player sheets do), so the four rows match the frame ranges
+// src/config/animations.ts registers: walk-right, walk-left, idle, death.
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { encodePng } from "./png.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SOURCE = path.join(ROOT, "assets/source");
+const ATLAS_DIR = path.join(ROOT, "public/graphics/atlas");
+const MANIFEST = path.join(ROOT, "src/config/bestiarySheets.json");
+
+/** Output cell: the player's and the original enemies'. */
+const CELL_W = 24;
+const CELL_H = 32;
+/** Longest row any creature uses (the fantasy_ desert/taiga runs). */
+const COLS = 8;
+/** walk-right, walk-left, idle, death. */
+const ROWS = 4;
+/** Creatures per atlas row. */
+const ATLAS_COLS = 3;
+
+const KINGBELL_SET_2 = "50_Characters_KingBell/__SET 2 50 Enemies and Rivals";
+
+interface Row {
+    row: number;
+    frames: number;
+}
+
+interface Creature {
+    /** Enemy id: texture key, animation key prefix and `enemies.json` key. */
+    id: string;
+    sheet: string;
+    /** Source cell size. */
+    cellW: number;
+    cellH: number;
+    idle: Row;
+    walk: Row;
+    death: Row;
+}
+
+// Row numbers are 0-indexed. The fantasy_ readmes list each sheet's rows (the
+// forest and dungeon packs ship none; theirs were read off the v1.4 per-frame
+// folders and the sheets themselves). KingBell rows come from the pack's
+// __Anims_Order_List: 0 idle, 1 run, 3 die. Rows with a `spawn` row first start
+// idle at 1.
+const CREATURES: Creature[] = [
+    // Forest
+    c("fungant", "forestSprites_ v1.2/fungant_.png", 24, [1, 4], [2, 4], [6, 4]),
+    c("gnome", "forestSprites_ v1.2/gnome_.png", 24, [0, 4], [1, 4], [5, 4]),
+    c("boar", "forestSprites_ v1.2/boar_.png", 28, [0, 4], [1, 4], [5, 4]),
+    c("fairy", "forestSprites_ v1.2/fFairy_.png", 24, [0, 4], [1, 4], [5, 4]),
+    c("fungiant", "forestSprites_ v1.2/fungiant_.png", 28, [1, 4], [2, 4], [6, 4]),
+    // Desert
+    c("bandit", "desertSprites_ [version 1.0]/bandit_.png", 32, [1, 4], [2, 8], [8, 4]),
+    c("orc", "desertSprites_ [version 1.0]/orc_.png", 32, [0, 4], [1, 8], [7, 4]),
+    c("ember-oni", `${KINGBELL_SET_2}/45_Monsters_C.png`, [16, 24], [0, 4], [1, 4], [3, 4]),
+    c("devil", "desertSprites_ [version 1.0]/devil_.png", 32, [1, 4], [2, 8], [8, 4]),
+    c("dinosaur", "desertSprites_ [version 1.0]/dinosaur_.png", 32, [0, 4], [1, 8], [9, 4]),
+    // Tundra
+    c("frost-ninja", `${KINGBELL_SET_2}/17_Scout_C.png`, [16, 24], [0, 4], [1, 4], [3, 4]),
+    c("gel-slime", "caveSprites_/slime_.png", 32, [1, 4], [2, 4], [12, 4]),
+    c("troll", "taigaSprites_ [version 1.0]/troll_.png", 32, [0, 4], [1, 8], [8, 4]),
+    c("hexer", "dungeonSprites_ v1.5/warlock_.png", 24, [0, 4], [1, 4], [4, 4]),
+    c("bonecaller", "dungeonSprites_ v1.5/necromancer_.png", 24, [0, 4], [1, 4], [4, 4]),
+];
+
+function c(
+    id: string,
+    sheet: string,
+    cell: number | [number, number],
+    idle: [number, number],
+    walk: [number, number],
+    death: [number, number]
+): Creature {
+    const [cellW, cellH] = typeof cell === "number" ? [cell, cell] : cell;
+    const row = ([r, frames]: [number, number]): Row => ({ row: r, frames });
+    return { id, sheet, cellW, cellH, idle: row(idle), walk: row(walk), death: row(death) };
+}
+
+interface Raster {
+    width: number;
+    height: number;
+    data: Buffer;
+}
+
+async function load(sheet: string): Promise<Raster> {
+    const { data, info } = await sharp(path.join(SOURCE, sheet))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    return { width: info.width, height: info.height, data };
+}
+
+const alphaAt = (img: Raster, x: number, y: number): number =>
+    img.data[(y * img.width + x) * 4 + 3];
+
+/** Opaque bounds of the given rows' frames, in source-cell coordinates. */
+function contentBounds(img: Raster, creature: Creature, rows: Row[]) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const { row, frames } of rows) {
+        for (let col = 0; col < frames; col++) {
+            for (let y = 0; y < creature.cellH; y++) {
+                for (let x = 0; x < creature.cellW; x++) {
+                    const sx = col * creature.cellW + x;
+                    const sy = row * creature.cellH + y;
+                    if (alphaAt(img, sx, sy) === 0) continue;
+                    x0 = Math.min(x0, x);
+                    x1 = Math.max(x1, x + 1);
+                    y0 = Math.min(y0, y);
+                    y1 = Math.max(y1, y + 1);
+                }
+            }
+        }
+    }
+    if (x1 < 0) throw new Error(`${creature.id}: idle/walk frames are empty`);
+    return { x0, y0, x1, y1 };
+}
+
+/** One creature's 8 × 4 sheet of 24×32 cells. */
+async function buildSheet(creature: Creature): Promise<Raster> {
+    const img = await load(creature.sheet);
+    const bounds = contentBounds(img, creature, [creature.idle, creature.walk]);
+    // Shift from source cell to output cell: centred, feet on the floor.
+    const dx = Math.round(CELL_W / 2 - (bounds.x0 + bounds.x1) / 2);
+    const dy = CELL_H - bounds.y1;
+
+    const width = COLS * CELL_W;
+    const height = ROWS * CELL_H;
+    const out = Buffer.alloc(width * height * 4);
+    const rows = [
+        { ...creature.walk, mirror: false },
+        { ...creature.walk, mirror: true },
+        { ...creature.idle, mirror: false },
+        { ...creature.death, mirror: false },
+    ];
+
+    rows.forEach(({ row, frames, mirror }, r) => {
+        for (let col = 0; col < frames; col++) {
+            for (let ty = 0; ty < CELL_H; ty++) {
+                for (let tx = 0; tx < CELL_W; tx++) {
+                    // Mirror inside the output cell, so a mirrored frame stays centred.
+                    const ux = mirror ? CELL_W - 1 - tx : tx;
+                    const x = ux - dx;
+                    const y = ty - dy;
+                    if (x < 0 || y < 0 || x >= creature.cellW || y >= creature.cellH) continue;
+                    const src =
+                        ((row * creature.cellH + y) * img.width + col * creature.cellW + x) * 4;
+                    const dst = ((r * CELL_H + ty) * width + col * CELL_W + tx) * 4;
+                    img.data.copy(out, dst, src, src + 4);
+                }
+            }
+        }
+    });
+
+    return { width, height, data: out };
+}
+
+const sheets = await Promise.all(CREATURES.map(buildSheet));
+const sheetW = COLS * CELL_W;
+const sheetH = ROWS * CELL_H;
+const atlasW = ATLAS_COLS * sheetW;
+const atlasH = Math.ceil(CREATURES.length / ATLAS_COLS) * sheetH;
+const atlas = Buffer.alloc(atlasW * atlasH * 4);
+
+const frames = CREATURES.map((creature, i) => {
+    const x = (i % ATLAS_COLS) * sheetW;
+    const y = Math.floor(i / ATLAS_COLS) * sheetH;
+    for (let row = 0; row < sheetH; row++) {
+        const src = row * sheetW * 4;
+        sheets[i].data.copy(atlas, ((y + row) * atlasW + x) * 4, src, src + sheetW * 4);
+    }
+    return {
+        filename: creature.id,
+        frame: { x, y, w: sheetW, h: sheetH },
+        rotated: false,
+        trimmed: false,
+        spriteSourceSize: { x: 0, y: 0, w: sheetW, h: sheetH },
+        sourceSize: { w: sheetW, h: sheetH },
+    };
+});
+
+writeFileSync(
+    path.join(ATLAS_DIR, "atlas-bestiary.png"),
+    encodePng({ width: atlasW, height: atlasH, data: atlas })
+);
+writeFileSync(
+    path.join(ATLAS_DIR, "atlas-bestiary.json"),
+    JSON.stringify(
+        {
+            frames,
+            meta: {
+                image: "atlas-bestiary.png",
+                format: "RGBA8888",
+                size: { w: atlasW, h: atlasH },
+                scale: 1,
+            },
+        },
+        null,
+        4
+    ) + "\n"
+);
+
+const manifest = {
+    atlas: "bestiary",
+    frameWidth: CELL_W,
+    frameHeight: CELL_H,
+    columns: COLS,
+    creatures: Object.fromEntries(
+        CREATURES.map(({ id, walk, idle, death }) => [
+            id,
+            { walk: walk.frames, idle: idle.frames, death: death.frames },
+        ])
+    ),
+};
+writeFileSync(MANIFEST, JSON.stringify(manifest, null, 4) + "\n");
+
+for (const { id, sheet } of CREATURES) console.log(`${id.padEnd(12)} ← ${sheet}`);
+console.log(`atlas-bestiary.png ${atlasW}×${atlasH}, ${CREATURES.length} creatures`);
