@@ -1,5 +1,5 @@
 import enemyTypes from "@config/enemies.json";
-import { SPECIAL_DROP_RATE } from "@/types/game";
+import { SOUL_PRISM_DROP_RATE, SPECIAL_DROP_RATE } from "@/types/game";
 import { SCROLL_DROP_RATE } from "@/lib/scrollDrops";
 import { scaleAbilitiesForMiniboss } from "@config/enemyAbilities";
 import type { EnemyConfig, EnemyType, LootDropRate, LootTable } from "@/types/game";
@@ -198,6 +198,9 @@ export function scaleLootTable(loot_table: LootTable, multiplier: number): LootT
 const MINIBOSS_PINNED_RATES: Partial<Record<LootDropRate["name"], number>> = {
     special: SPECIAL_DROP_RATE.miniboss,
     scroll: SCROLL_DROP_RATE.miniboss,
+    // A 0.25% chance, not a guaranteed one; pinned so neither scaling nor
+    // difficulty (which rounds) can change it.
+    "soul-prism": SOUL_PRISM_DROP_RATE.miniboss,
 };
 
 // The loot a miniboss drops exactly one of, which difficulty must not boost either.
@@ -219,10 +222,14 @@ export function promoteToMiniboss(id: EnemyType): EnemyConfig {
         aggro_radius: MINIBOSS_SCALING.aggro_radius,
         coin_multiplier: MINIBOSS_SCALING.coin_multiplier,
         // Special items and scrolls are not scaled with the rest (MINIBOSS_PINNED_RATES).
-        loot_table: scaleLootTable(base.loot_table, MINIBOSS_SCALING.loot).map((item) => {
-            const rate = MINIBOSS_PINNED_RATES[item.name];
-            return rate === undefined ? item : { ...item, rate, bonus: 0 };
-        }),
+        // The Soul Prism is miniboss-only, so it is appended here, never in enemies.json.
+        loot_table: [
+            ...scaleLootTable(base.loot_table, MINIBOSS_SCALING.loot).map((item) => {
+                const rate = MINIBOSS_PINNED_RATES[item.name];
+                return rate === undefined ? item : { ...item, rate, bonus: 0 };
+            }),
+            { name: "soul-prism", rate: SOUL_PRISM_DROP_RATE.miniboss, bonus: 0 },
+        ],
         // Ability params scale per kind (MINIBOSS_ABILITY_SCALERS, #622).
         ...(base.abilities && { abilities: scaleAbilitiesForMiniboss(base.abilities) }),
     };

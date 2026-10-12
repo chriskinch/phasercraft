@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import Special, { specialTextureKey } from "./Special";
 import store from "@store";
 import { playSfx } from "@services/sfx";
+import { SPECIAL_DROP_POOL, SPECIAL_ITEMS } from "@/types/game";
 
 // Special item world drop (Blacksmith Step 4d). Constructor-free fake on the
 // real prototype, per the lifecycle-test convention.
@@ -28,6 +29,21 @@ function makeSpecial(id = "void-pearl"): SpecialUnderTest {
     };
     return special;
 }
+
+describe("SPECIAL_DROP_POOL", () => {
+    // The random `special` drop samples this pool, so the Soul Prism (its own
+    // miniboss-only entry) never shifts the existing specials' odds.
+    it("is every special except the Soul Prism", () => {
+        expect(SPECIAL_DROP_POOL.map((s) => s.id)).not.toContain("soul-prism");
+        expect(SPECIAL_DROP_POOL).toEqual(SPECIAL_ITEMS.filter((s) => s.id !== "soul-prism"));
+        expect(SPECIAL_DROP_POOL.map((s) => s.id).sort()).toEqual([
+            "ember-core",
+            "frost-shard",
+            "troll-heart",
+            "void-pearl",
+        ]);
+    });
+});
 
 describe("Special", () => {
     it("keys its texture by the special's id", () => {

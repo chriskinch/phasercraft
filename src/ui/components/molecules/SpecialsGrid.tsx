@@ -48,7 +48,8 @@ const SpecialsGrid: React.FC = () => {
             >
                 {pageItems.map((special) => {
                     const bonus = specialBonusRow(special);
-                    const label = `${special.name} ×${specials[special.id]}: ${bonus.display} ${bonus.label}`;
+                    const effect = bonus ? `${bonus.display} ${bonus.label}` : special.description;
+                    const label = `${special.name} ×${specials[special.id]}: ${effect}`;
                     const tooltipId = `special-${special.id}`;
                     return (
                         <React.Fragment key={special.id}>
