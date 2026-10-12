@@ -5,7 +5,7 @@ import store from "@store";
 import { loadGame } from "@store/gameReducer";
 import ArcanumCraft from "@components/ArcanumCraft";
 import type { GameState } from "@store/gameReducer";
-import { SPELL_RECIPES, specialById } from "@/types/game";
+import { SPECIAL_RECIPES, SPELL_RECIPES, specialById } from "@/types/game";
 
 // Seeds the singleton store (as Arcanum.test); restored after each test.
 const initialGame: GameState = JSON.parse(JSON.stringify(store.getState().game));
@@ -36,11 +36,12 @@ afterEach(() => {
 });
 
 describe("ArcanumCraft", () => {
-    it("picker lists only learnt recipes", () => {
+    it("picker lists the Soul Prism first, then only learnt recipes", () => {
         open({ spellRecipes: ["Fireball", "Heal"] });
         fireEvent.click(screen.getByTestId("spell-recipe-card"));
         const list = within(screen.getByRole("listbox", { name: "Your spell recipes" }));
         expect(list.getAllByRole("option").map((o) => o.textContent)).toEqual([
+            expect.stringContaining("Soul Prism"),
             expect.stringContaining("Fireball"),
             expect.stringContaining("Heal"),
         ]);
@@ -50,6 +51,8 @@ describe("ArcanumCraft", () => {
         open({ spellRecipes: [] });
         fireEvent.click(screen.getByTestId("spell-recipe-card"));
         expect(screen.getByText(/No recipes yet/)).toBeInTheDocument();
+        // The Soul Prism needs no recipe, so it is always offered.
+        expect(screen.getByRole("option", { name: /Soul Prism/ })).toBeInTheDocument();
     });
 
     it("requires the recipe's special item", () => {
@@ -87,5 +90,40 @@ describe("ArcanumCraft", () => {
         expect(game.coins).toBe(0);
         expect(screen.getByText("Crafted 1 Fireball L1")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Can't craft/ })).toBeDisabled();
+    });
+
+    describe("Soul Prism", () => {
+        const prism = SPECIAL_RECIPES["soul-prism"];
+
+        function slotPrism() {
+            fireEvent.click(screen.getByTestId("spell-recipe-card"));
+            fireEvent.click(screen.getByRole("option", { name: /Soul Prism/ }));
+            fireEvent.click(screen.getByRole("button", { name: "Use recipe" }));
+        }
+
+        it("fills the forge line with its specials and shows the shortfall", () => {
+            open({ spellRecipes: [], specials: { "ember-core": 5 }, coins: 0 });
+            slotPrism();
+            const slots = within(screen.getByTestId("spell-component-slots"));
+            expect(slots.getByText("Ember Core")).toBeInTheDocument();
+            expect(slots.getByText("5/5")).toBeInTheDocument();
+            expect(slots.getAllByText("0/5")).toHaveLength(2);
+            expect(screen.queryByTestId("spell-special-slot")).toBeNull();
+            expect(screen.getByRole("button", { name: /Can't craft · 200 coins/ })).toBeDisabled();
+            expect(screen.getByTestId("spell-shortfall")).toHaveTextContent(
+                "Need 5 more Frost Shard, 5 more Void Pearl, 200 more coins."
+            );
+        });
+
+        it("crafts 1 Soul Prism and spends the inputs", () => {
+            open({ spellRecipes: [], specials: { ...prism.specials }, coins: prism.coins });
+            slotPrism();
+            fireEvent.click(screen.getByRole("button", { name: `Craft · ${prism.coins} coins` }));
+
+            const game = store.getState().game;
+            expect(game.specials).toEqual({ "soul-prism": 1 });
+            expect(game.coins).toBe(0);
+            expect(screen.getByText("Crafted 1 Soul Prism")).toBeInTheDocument();
+        });
     });
 });

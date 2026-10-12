@@ -41,10 +41,11 @@ import {
     craftSpell,
     dispelScroll,
     setArcanumTab,
+    craftSpecial,
     setPlayerBanes,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
-import type { LootItem, SpellLevel, SpellType } from "@/types/game";
+import type { LootItem, SlottableSpecial, SpellLevel, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { CLASS_KITS } from "@/lib/classKits";
 import { MAX_PLAYER_XP } from "@/lib/playerLevel";
@@ -60,6 +61,7 @@ import {
     specialById,
     SPELL_RECIPES,
     SCROLL_DISPEL_COST,
+    SPECIAL_RECIPES,
 } from "@/types/game";
 
 // A fixed restock window with a large positive stock delta layered on, so buy
@@ -547,8 +549,8 @@ describe("gameReducer", () => {
         describe("special items", () => {
             // Scrapper's Blade rolls attack_power and critical_chance, so the Void
             // Pearl (critical_chance) merges and the Frost Shard (defence) appends.
-            const pearl = specialById("void-pearl")!;
-            const shard = specialById("frost-shard")!;
+            const pearl = specialById("void-pearl") as SlottableSpecial;
+            const shard = specialById("frost-shard") as SlottableSpecial;
             const withSpecials = (specials: Record<string, number>, multiplier = 1) => ({
                 ...stocked(multiplier),
                 specials,
@@ -614,6 +616,11 @@ describe("gameReducer", () => {
                 const next = gameReducer(short, craftItem(RECIPE_ID, "void-pearl"));
                 expect(next.inventory).toEqual([]);
                 expect(next.specials).toEqual({ "void-pearl": 1 });
+            });
+
+            it("refuses a special with no bonus (Soul Prism is not a Blacksmith modifier)", () => {
+                const before = withSpecials({ "soul-prism": 1 });
+                expect(gameReducer(before, craftItem(RECIPE_ID, "soul-prism"))).toEqual(before);
             });
         });
     });
@@ -1230,6 +1237,36 @@ describe("abilities", () => {
             ];
             for (const before of cases) {
                 expect(gameReducer(before, craftSpell("Fireball"))).toEqual(before);
+            }
+        });
+    });
+
+    describe("craftSpecial", () => {
+        const prism = SPECIAL_RECIPES["soul-prism"];
+        // Exactly the recipe's specials, a spare Troll Heart, and 5 coins over.
+        const ready = (overrides: Partial<GameState> = {}) =>
+            mage({
+                spellRecipes: [],
+                specials: { ...prism.specials, "troll-heart": 1 },
+                coins: prism.coins + 5,
+                ...overrides,
+            });
+
+        it("consumes the specials and coins and adds 1 Soul Prism, no recipe needed", () => {
+            const state = gameReducer(ready(), craftSpecial("soul-prism"));
+            expect(state.specials).toEqual({ "troll-heart": 1, "soul-prism": 1 });
+            expect(state.coins).toBe(5);
+        });
+
+        it("refuses short specials or coins, and outside town", () => {
+            const cases = [
+                ready({ specials: { ...prism.specials, "void-pearl": 4 } }),
+                ready({ specials: { "ember-core": 5, "frost-shard": 5 } }),
+                ready({ coins: prism.coins - 1 }),
+                ready({ currentArea: "forest" }),
+            ];
+            for (const before of cases) {
+                expect(gameReducer(before, craftSpecial("soul-prism"))).toEqual(before);
             }
         });
     });
