@@ -4,7 +4,14 @@ import { playSfx } from "@services/sfx";
 import { addComponent } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import type { GameSceneLike } from "@/types/scene";
+import { MONSTER_PART_SOURCES } from "@/types/game";
 import type { ComponentType } from "@/types/game";
+
+// Monster parts (#630) live in their own gutter-padded atlas; the base parts
+// stay in `crafting`.
+export const MONSTER_PARTS_ATLAS = "monster-parts";
+export const craftingTexture = (key: string): string =>
+    Object.hasOwn(MONSTER_PART_SOURCES, key) ? MONSTER_PARTS_ATLAS : "crafting";
 
 interface CraftingConfig {
     scene: Scene;
@@ -20,7 +27,7 @@ class Crafting extends GameObjects.Sprite {
     public collider?: Physics.Arcade.Collider;
 
     constructor(config: CraftingConfig) {
-        super(config.scene, config.x, config.y, "crafting", config.key);
+        super(config.scene, config.x, config.y, craftingTexture(config.key), config.key);
         config.scene.physics.world.enable(this);
         config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
 

@@ -2,7 +2,7 @@ import React from "react";
 import { useSelector } from "react-redux";
 import LootIcon from "@components/LootIcon";
 import PartTooltip from "./PartTooltip";
-import { COMPONENT_DEFS, COMPONENT_TYPES, merchantPartsBase } from "@/types/game";
+import { COMPONENT_DEFS, MERCHANT_PART_TYPES, merchantPartsBase } from "@/types/game";
 import type { ComponentType } from "@/types/game";
 import type { RootState } from "@store";
 import { ICON_TILE, ICON_TILE_GAP } from "@ui/themes";
@@ -17,7 +17,8 @@ interface PartsShopGridProps {
 // and a price/flavour tooltip. Stock is the wall-clock window's base roll plus
 // the run's net sold/bought delta (kept current by the Merchant's refresh tick),
 // so it matches exactly what `buyComponent` will allow. A sold-out type (0 in
-// stock) is shown greyed and cannot be selected.
+// stock) is shown greyed and cannot be selected. Monster parts are hunt-only
+// and never listed (MERCHANT_PART_TYPES).
 const PartsShopGrid: React.FC<PartsShopGridProps> = ({ selectedType, onSelectType }) => {
     const { partsWindow, partsDelta } = useSelector((state: RootState) => state.game.merchant);
 
@@ -35,7 +36,7 @@ const PartsShopGrid: React.FC<PartsShopGridProps> = ({ selectedType, onSelectTyp
             }
             data-testid="parts-shop-grid"
         >
-            {COMPONENT_TYPES.map((type) => {
+            {MERCHANT_PART_TYPES.map((type) => {
                 const def = COMPONENT_DEFS[type];
                 const stock = stockOf(type);
                 const soldOut = stock <= 0;
