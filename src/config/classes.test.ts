@@ -6,7 +6,20 @@ import {
     getAscendedSchools,
     classSchools,
     schoolLabel,
+    ASCENDED_CLASSES,
+    ASCENDED_CLASS_DEFS,
+    ascendedClassFor,
+    ascendedTitle,
+    isAscendedClass,
+    playerLook,
+    playerSchools,
+    schoolParents,
+    type AscendedClass,
+    type AscendedResource,
 } from "./classes";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import type { PlayerName } from "@entities/Player/AssignClass";
 
 // Pure config-factory logic for the class/ascended-class/school system. These
 // are deterministic table lookups and combinatorics, so they're tested directly
@@ -92,5 +105,105 @@ describe("classSchools", () => {
 describe("schoolLabel", () => {
     it("capitalises a school name", () => {
         expect(schoolLabel("fire")).toBe("Fire");
+    });
+});
+
+describe("ascended class table", () => {
+    // docs/specs/ascension.md → Ascended classes.
+    const SPEC: [AscendedClass, PlayerName, PlayerName, AscendedResource, string][] = [
+        ["knight", "Warrior", "Warrior", "Rage", "knight"],
+        ["paladin", "Cleric", "Warrior", "Rage", "paladin"],
+        ["death knight", "Occultist", "Warrior", "Rage", "death-knight"],
+        ["enchanter", "Mage", "Warrior", "Mana", "enchanter"],
+        ["warden", "Ranger", "Warrior", "Energy", "warden"],
+        ["priest", "Cleric", "Cleric", "Mana", "priest"],
+        ["elementalist", "Cleric", "Mage", "Mana", "elementalist"],
+        ["monk", "Cleric", "Occultist", "Energy", "monk"],
+        ["druid", "Cleric", "Ranger", "Mana", "druid"],
+        ["wizard", "Mage", "Mage", "Mana", "wizard"],
+        ["warlock", "Mage", "Occultist", "Mana", "warlock"],
+        ["conjurer", "Mage", "Ranger", "Mana", "conjurer"],
+        ["necromancer", "Occultist", "Occultist", "Mana", "necromancer"],
+        ["assassin", "Occultist", "Ranger", "Energy", "assassin"],
+        ["hunter", "Ranger", "Ranger", "Energy", "hunter"],
+    ];
+
+    it("has all 15 ascended classes", () => {
+        expect(ASCENDED_CLASSES).toHaveLength(15);
+        expect([...ASCENDED_CLASSES].sort()).toEqual(SPEC.map(([cls]) => cls).sort());
+    });
+
+    it.each(SPEC)("%s = %s × %s, %s, sheet %s", (cls, a, b, resource, texture) => {
+        expect(ascendedClassFor(a, b)).toBe(cls);
+        expect(ascendedClassFor(b, a)).toBe(cls);
+        expect(ASCENDED_CLASS_DEFS[cls]).toEqual({ resource, texture });
+    });
+
+    it("every texture is a committed sheet LoadScene registers (#645)", () => {
+        ASCENDED_CLASSES.forEach((cls) => {
+            const file = path.join(
+                process.cwd(),
+                "public/graphics/spritesheets/player",
+                `${ASCENDED_CLASS_DEFS[cls].texture}.gif`
+            );
+            expect(existsSync(file)).toBe(true);
+        });
+    });
+
+    it("validates ascended class strings", () => {
+        expect(isAscendedClass("death knight")).toBe(true);
+        expect(isAscendedClass("death-knight")).toBe(false);
+        expect(isAscendedClass("Paladin")).toBe(false);
+        expect(isAscendedClass(7)).toBe(false);
+    });
+
+    it("titles an ascended class", () => {
+        expect(ascendedTitle("paladin")).toBe("Paladin");
+        expect(ascendedTitle("death knight")).toBe("Death Knight");
+    });
+});
+
+describe("ascended schools", () => {
+    it("Priest (cleric × cleric) = light, fire, divine, holy, flare", () => {
+        expect([...getAscendedSchools("priest")].sort()).toEqual(
+            ["light", "fire", "divine", "holy", "flare"].sort()
+        );
+    });
+
+    it("playerSchools: base schools until ascended, then the ascended class's", () => {
+        expect(playerSchools("Warrior", null)).toEqual(["arcane", "fire"]);
+        expect(playerSchools("Warrior", { class: "paladin", second: "Cleric" })).toEqual(
+            getAscendedSchools("paladin")
+        );
+    });
+
+    it("schoolParents: a combo school's two base schools, a base school twice", () => {
+        expect(schoolParents("holy")).toEqual(["light", "fire"]);
+        expect(schoolParents("fire")).toEqual(["fire", "fire"]);
+    });
+
+    it("lookups leave the tables unsorted (matchAscended sorts copies)", () => {
+        getAscendedSchools("paladin");
+        expect(schoolParents("holy")).toEqual(["light", "fire"]);
+    });
+});
+
+describe("playerLook", () => {
+    it("keeps the base class's sheet and resource when not ascended", () => {
+        expect(playerLook("warrior", "Rage", null)).toEqual({
+            texture: "warrior",
+            resource_type: "Rage",
+        });
+    });
+
+    it("uses the ascended class's sheet and resource when ascended", () => {
+        expect(playerLook("warrior", "Rage", { class: "enchanter", second: "Mage" })).toEqual({
+            texture: "enchanter",
+            resource_type: "Mana",
+        });
+        expect(playerLook("mage", "Mana", { class: "warden", second: "Ranger" })).toEqual({
+            texture: "warden",
+            resource_type: "Energy",
+        });
     });
 });

@@ -3,7 +3,7 @@ import type { SpellLevel } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import { canLearn } from "./classKits";
-import { schoolLabel } from "@/config/classes";
+import { schoolLabel, type Ascension } from "@/config/classes";
 
 // Phaser-free rules for the Equipment → Scrolls tab (spec: docs/specs/abilities-ui.md
 // → Equipment → Scrolls tab). Mirrors the `readScroll` reducer's guards so the
@@ -22,18 +22,19 @@ export interface ScrollStatus {
 
 interface AbilityContext {
     character: PlayerName | null;
+    ascension: Ascension | null;
     learnedSpells: Partial<Record<SpellType, SpellLevel>>;
     abilityLoadout: readonly (SpellType | null)[];
 }
 
 // The spec's state table, in priority order: class lock first, then learned level.
 export const scrollStatus = (
-    { character, learnedSpells, abilityLoadout }: AbilityContext,
+    { character, ascension, learnedSpells, abilityLoadout }: AbilityContext,
     spell: SpellType,
     level: SpellLevel
 ): ScrollStatus => {
     const def = SPELL_DEFS[spell];
-    if (!canLearn(character, spell)) {
+    if (!canLearn(character, ascension, spell)) {
         return {
             state: "offClass",
             readable: false,
@@ -87,7 +88,7 @@ export const mergeStatus = (spell: SpellType, level: SpellLevel, count: number):
 // Toast after a successful Learn, worked out from the state *before* the read
 // (the reducer auto-equips a newly learned spell into the first empty slot).
 export const learnToast = (
-    { learnedSpells, abilityLoadout }: Omit<AbilityContext, "character">,
+    { learnedSpells, abilityLoadout }: Pick<AbilityContext, "learnedSpells" | "abilityLoadout">,
     spell: SpellType,
     level: SpellLevel
 ): string => {
