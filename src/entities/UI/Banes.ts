@@ -1,4 +1,4 @@
-import StatusEffects, { StatusEffect } from "./StatusEffects";
+import StatusEffects, { EffectValue, StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
 
 // EnemyStats has fixed keys (no index signature); banes resolve into a
@@ -8,9 +8,30 @@ type IndexableStats = Record<string, number | string | undefined>;
 
 class Banes extends StatusEffects<Enemy> {
     public stunned = false;
+    // Untimed stat boons from allies (#629), keyed by their source (e.g. a
+    // hasting support mob) and held until that source clears them. Created on
+    // first use: none until a support ability grants one.
+    private boons: Map<object, Record<string, EffectValue>> | undefined;
 
     addEffect(bane: StatusEffect): void {
         super.addEffect(bane);
+    }
+
+    /** Grants (or replaces) `source`'s boon and recalculates the stats. */
+    setBoon(source: object, value: Record<string, EffectValue>): void {
+        this.boons ??= new Map();
+        this.boons.set(source, value);
+        this.calculate(this.getChildren() as StatusEffect[]);
+    }
+
+    /** Clears `source`'s boon, if any, and recalculates. Idempotent. */
+    clearBoon(source: object): void {
+        if (!this.boons?.delete(source)) return;
+        this.calculate(this.getChildren() as StatusEffect[]);
+    }
+
+    hasBoon(source: object): boolean {
+        return this.boons?.has(source) ?? false;
     }
 
     calculate(banes: StatusEffect[]): void {
@@ -25,6 +46,22 @@ class Banes extends StatusEffects<Enemy> {
             Object.entries(this.resolveStats(bane.value, base_stats)).forEach((stat) => {
                 stats[stat[0]] = (base_stats[stat[0]] as number) + stat[1];
             });
+        });
+        this.applyBoons(stats, base_stats);
+    }
+
+    // Boons add on top of the banes. They do not stack: per stat, only the
+    // strongest (largest magnitude) modifier applies.
+    private applyBoons(stats: IndexableStats, base_stats: IndexableStats): void {
+        if (!this.boons?.size) return;
+        const strongest: Record<string, number> = {};
+        this.boons.forEach((value) => {
+            Object.entries(this.resolveStats(value, base_stats)).forEach(([key, mod]) => {
+                if (Math.abs(mod) > Math.abs(strongest[key] ?? 0)) strongest[key] = mod;
+            });
+        });
+        Object.entries(strongest).forEach(([key, mod]) => {
+            stats[key] = (stats[key] as number) + mod;
         });
     }
 }

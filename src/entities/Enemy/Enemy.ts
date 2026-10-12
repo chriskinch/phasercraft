@@ -32,6 +32,7 @@ import type {
     EnemyOptions,
     EnemyAttributes,
     LootTable,
+    MinionOptions,
     TargetType,
     EntityWithVector,
 } from "@/types/game";
@@ -45,7 +46,7 @@ interface EnemyStates {
     attack: string;
 }
 
-interface CirclingConfig {
+export interface CirclingConfig {
     from: number;
     to: number;
     delay: number;
@@ -115,6 +116,10 @@ class Enemy extends GameObjects.Container {
     public vector?: EntityWithVector;
     // Data-driven abilities (#622), attached on spawn, released in cleanup().
     public abilities: AbilityHandle[] = [];
+    // flee (#629): when set, overrides the archetype's circling with this kite.
+    public kite: (() => CirclingConfig) | null = null;
+    // A summoned minion or split child (#628): drops no loot and gives no XP.
+    public minion = false;
 
     constructor(config: EnemyOptions) {
         // Live where it stands: no drop-in from above and nothing to land on.
@@ -160,6 +165,7 @@ class Enemy extends GameObjects.Container {
             config.coin_multiplier,
             config.difficulty ?? 1
         );
+        if (config.minion) this.makeMinion(config.minion);
 
         this.state = "spawning";
         this.states = {
@@ -262,7 +268,7 @@ class Enemy extends GameObjects.Container {
     }
 
     setCircling(config: CirclingConfig): void {
-        const { from, to, delay, duration, repeat, completeDelay } = config;
+        const { from, to, delay, duration, repeat, completeDelay } = this.kite?.() ?? config;
         this.caution = from;
         if (!this.circling) {
             this.circling = this.scene.tweens.addCounter({
@@ -396,6 +402,19 @@ class Enemy extends GameObjects.Container {
         this.xp = this.stats.health_max / 10;
     }
 
+    /**
+     * Flags a summoned minion or split child (#628): worth no XP, and dropLoot
+     * skips it. `health_max`, when given, replaces its scaled max health.
+     */
+    makeMinion({ health_max }: MinionOptions): void {
+        this.minion = true;
+        this.xp = 0;
+        if (health_max === undefined) return;
+        this.base_stats.health_max = health_max;
+        this.stats.health_max = health_max;
+        this.stats.health_value = health_max;
+    }
+
     setStats(attributes: EnemyAttributes, wave_multiplier: number): EnemyStats {
         // Stats get adjusted individually as wave go on.
         const stats: Partial<EnemyAttributes> = {};
@@ -507,7 +526,7 @@ class Enemy extends GameObjects.Container {
     }
 
     dropLoot(): void {
-        if (!this.loot_table) return;
+        if (this.minion || !this.loot_table) return;
 
         const loot = this.loot_table
             .map((item) => {

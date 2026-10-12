@@ -1,4 +1,5 @@
 import Enemy from "./Enemy";
+import { kiteCircling } from "./kite";
 import type { EnemyOptions } from "@/types/game";
 
 // Ranged enemies back off once the player is inside their circling radius, so
@@ -20,15 +21,7 @@ class Ranged extends Enemy {
         super.update(time ?? 0, delta ?? 0);
 
         if (this.isInCirclingDistance()) {
-            if (!this.circling)
-                this.setCircling({
-                    from: 0,
-                    to: -1,
-                    delay: Math.random() * 2000,
-                    duration: 1200,
-                    repeat: -1,
-                    completeDelay: 2000 + Math.random() * 2000,
-                });
+            if (!this.circling) this.setCircling(kiteCircling());
         }
     }
 }

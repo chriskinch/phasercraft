@@ -16,6 +16,7 @@ import type {
     SpecialItem,
     SpellLevel,
     PassiveType,
+    EnemyType,
 } from "@/types/game";
 import {
     COMPONENT_DEFS,
@@ -67,6 +68,14 @@ import type { ActiveBane } from "@entities/UI/baneDefs";
 // two halves of the app. Temporary shape: the dedicated portal travel screen
 // will replace the biome picker that sets it.
 export type TravelDestination = BiomeId | "town";
+
+// A God-mode request to spawn one creature beside the player (#623). Same bridge
+// as `travelRequest`: the Settings debug picker writes it, the biome scene
+// spawns it and clears it. Transient — reset on load.
+export interface DebugSpawnRequest {
+    id: EnemyType;
+    miniboss: boolean;
+}
 
 interface Level {
     xpRemaining: number;
@@ -140,6 +149,7 @@ export interface GameState {
     // step 6). Like travelRequest: the React picker writes it, TownScene reads
     // and clears it and starts the trial. Not an ascension — that waits for a win.
     trialRequest: PlayerName | null;
+    debugSpawnRequest: DebugSpawnRequest | null;
     playerPosition: { x: number; y: number };
     merchant: MerchantState;
     // Which Arcanum tab is showing. Ephemeral UI state (reset on load), in the
@@ -354,6 +364,7 @@ const initState: GameState = {
     currentArea: "town",
     travelRequest: null,
     trialRequest: null,
+    debugSpawnRequest: null,
     playerPosition: { x: 400, y: 300 },
     merchant: freshMerchant(),
     arcanumTab: "merge",
@@ -532,6 +543,12 @@ export const requestTrial = createAction("REQUEST_TRIAL", (second: PlayerName) =
 }));
 
 export const clearTrialRequest = createAction("CLEAR_TRIAL_REQUEST");
+export const requestDebugSpawn = createAction(
+    "REQUEST_DEBUG_SPAWN",
+    (id: EnemyType, miniboss: boolean) => ({ payload: { id, miniboss } })
+);
+
+export const clearDebugSpawnRequest = createAction("CLEAR_DEBUG_SPAWN_REQUEST");
 
 export const setPlayerBanes = createAction("SET_PLAYER_BANES", (banes: ActiveBane[]) => ({
     payload: { banes },
@@ -939,6 +956,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                 // player on load.
                 travelRequest: null,
                 trialRequest: null,
+                debugSpawnRequest: null,
                 // Ephemeral shop stock — loading a save is a reset, so the
                 // Merchant starts fresh rather than restoring any saved stock.
                 merchant: freshMerchant(),
@@ -1205,6 +1223,12 @@ export const gameReducer = createReducer(initState, (builder) => {
         })
         .addCase(clearTrialRequest, (state) => {
             state.trialRequest = null;
+        })
+        .addCase(requestDebugSpawn, (state, action: PayloadAction<DebugSpawnRequest>) => {
+            state.debugSpawnRequest = action.payload;
+        })
+        .addCase(clearDebugSpawnRequest, (state) => {
+            state.debugSpawnRequest = null;
         })
         .addCase(setPlayerBanes, (state, action: PayloadAction<{ banes: ActiveBane[] }>) => {
             state.playerBanes = action.payload.banes;

@@ -249,6 +249,16 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
     }
 
     /**
+     * Tracks an enemy spawned outside the director (a summoned minion or split
+     * child, #628) as a regular: it counts towards the live cap and despawns
+     * when left behind, like any other. A no-op once stopped.
+     */
+    adopt(enemy: E, size: { width: number; height: number }, difficulty: number): void {
+        if (this.stopped) return;
+        this.track(enemy, false, size, difficulty);
+    }
+
+    /**
      * A tracked enemy died. The miniboss's death lets exploring count again;
      * nothing clears the area (that waits on the boss epic).
      */

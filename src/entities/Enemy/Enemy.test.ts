@@ -476,6 +476,68 @@ describe("Enemy.dropLoot", () => {
         expect(vi.mocked(Scroll)).toHaveBeenCalledWith({ scene: enemy.scene, x: 5, y: 6 });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
+
+    it("drops nothing from a minion (#628)", () => {
+        [Special, Scroll, Crafting].forEach((ctor) => vi.mocked(ctor).mockClear());
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        Object.assign(enemy, {
+            x: 5,
+            y: 6,
+            scene: {},
+            minion: true,
+            loot_table: [
+                { name: "special", rate: 100, bonus: 0 },
+                { name: "scroll", rate: 100, bonus: 0 },
+                { name: "leather", rate: 100, bonus: 0 },
+            ],
+        });
+
+        enemy.dropLoot();
+
+        expect(vi.mocked(Special)).not.toHaveBeenCalled();
+        expect(vi.mocked(Scroll)).not.toHaveBeenCalled();
+        expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+});
+
+// Summoned minions and split children (#628).
+describe("Enemy.makeMinion", () => {
+    function scaled() {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        enemy.scaleToDifficulty(
+            {
+                damage: 10,
+                speed: 50,
+                range: 40,
+                attack_speed: 1.5,
+                health_max: 100,
+                health_regen_rate: 0,
+            },
+            1,
+            1
+        );
+        return enemy;
+    }
+
+    it("flags the enemy and zeroes its XP, keeping its scaled health", () => {
+        const enemy = scaled();
+        const health_max = enemy.stats.health_max;
+
+        enemy.makeMinion({});
+
+        expect(enemy.minion).toBe(true);
+        expect(enemy.xp).toBe(0);
+        expect(enemy.stats.health_max).toBe(health_max);
+    });
+
+    it("replaces max health when given", () => {
+        const enemy = scaled();
+
+        enemy.makeMinion({ health_max: 30 });
+
+        expect(enemy.base_stats.health_max).toBe(30);
+        expect(enemy.stats).toMatchObject({ health_max: 30, health_value: 30 });
+    });
 });
 
 describe("Enemy stun", () => {

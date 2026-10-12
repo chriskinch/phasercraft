@@ -3,12 +3,22 @@ import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
 import { attachDeathBlast } from "./deathBlast";
 import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
+import { attachFlee } from "./flee";
+import { attachHaste } from "./haste";
+import { attachShieldAllies } from "./shieldAllies";
+import { attachSplit } from "./split";
+import { attachSummon } from "./summon";
 import { attachOnHit } from "./onHit";
 import type { AbilityHandle, AbilityHandler, AbilityRegistry } from "./types";
 
 // Maps each ability `kind` (#622) to the handler that attaches it on spawn.
 export const ABILITY_HANDLERS: AbilityRegistry = {
     enrage: attachEnrage,
+    haste: attachHaste,
+    shieldAllies: attachShieldAllies,
+    flee: attachFlee,
+    summon: attachSummon,
+    split: attachSplit,
     deathBlast: attachDeathBlast,
     aura: attachAura,
     onHit: attachOnHit,

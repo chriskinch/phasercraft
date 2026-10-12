@@ -1,5 +1,5 @@
 import type Enemy from "@entities/Enemy/Enemy";
-import type { AbilityKind, AbilityOf } from "@/types/game";
+import type { AbilityKind, AbilityOf, EnemyType } from "@/types/game";
 
 /**
  * What a handler hands back when it attaches an ability to an enemy. The enemy
@@ -21,3 +21,25 @@ export type AbilityHandler<K extends AbilityKind> = (
 // One handler per kind: a new kind in the AbilityDef union fails to compile
 // until it is registered.
 export type AbilityRegistry = { [K in AbilityKind]: AbilityHandler<K> };
+
+export interface MinionSpawnOptions {
+    // Drawn this many times over; the species' own scale otherwise.
+    scale?: number;
+    // Replaces the minion's difficulty-scaled max health.
+    health_max?: number;
+}
+
+/**
+ * What summon/split (#628) need from the scene: a minion of `species` spawned
+ * beside `parent` through the scene's regular spawn path, at the parent's
+ * difficulty, counted towards the area's live cap. Null when it cannot spawn
+ * (game over). Scenes without it (the town) spawn nothing.
+ */
+export interface MinionHost {
+    spawnMinion(species: EnemyType, parent: Enemy, options?: MinionSpawnOptions): Enemy | null;
+}
+
+export function minionHost(scene: unknown): MinionHost | null {
+    const host = scene as Partial<MinionHost> | null | undefined;
+    return typeof host?.spawnMinion === "function" ? (host as MinionHost) : null;
+}
