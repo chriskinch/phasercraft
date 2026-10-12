@@ -9,7 +9,7 @@ const enemy = {} as Enemy;
 
 function stubRegistry() {
     const handle = { kind: "enrage" as const, cleanup: vi.fn() };
-    const registry = { enrage: vi.fn(() => handle) } satisfies AbilityRegistry;
+    const registry = { ...ABILITY_HANDLERS, enrage: vi.fn(() => handle) } satisfies AbilityRegistry;
     return { registry, handle };
 }
 

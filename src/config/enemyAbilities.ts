@@ -9,7 +9,8 @@ import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
 // How promotion to miniboss scales ability params (agreed 2026-10-10, #620):
 // aura and death-blast radius ×1.5; summon count +1 and summon cap ×2. Other
 // kinds are unscaled unless added here. The kinds themselves land in later
-// stories (aura #626, death blast #627, summon #628); their scalers read these.
+// stories (aura #626, death blast #627, summon #628, support #629); their
+// scalers read these.
 export const MINIBOSS_ABILITY_SCALING = {
     radius: 1.5,
     summon_count_bonus: 1,
@@ -29,6 +30,11 @@ export type AbilityScalers = { [K in AbilityKind]: AbilityScaler<K> };
 export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     // A self-buff: the threshold and multiplier stay the creature's own.
     enrage: (def) => ({ ...def }),
+    // Support auras (#629): radius ×1.5, like every radius-based kind.
+    haste: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
+    shieldAllies: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
+    // A keep-away distance, not an area of effect: unscaled.
+    flee: (def) => ({ ...def }),
 };
 
 /** A promoted copy of `def`, scaled by its kind's scaler. Never mutates `def`. */
@@ -55,6 +61,7 @@ type AbilityValidator = (def: Record<string, unknown>) => string[];
 
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
+const isPositive = (value: unknown): value is number => isFiniteNumber(value) && value > 0;
 
 export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
     enrage: (def) => {
@@ -65,6 +72,25 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push("enrage.speed must be a positive number");
         return errors;
     },
+    haste: (def) => {
+        const errors: string[] = [];
+        if (!isPositive(def.radius)) errors.push("haste.radius must be a positive number");
+        if (!isFiniteNumber(def.speed) || def.speed < 1)
+            errors.push("haste.speed must be a multiplier of at least 1");
+        if (!isFiniteNumber(def.attack_speed) || def.attack_speed < 1)
+            errors.push("haste.attack_speed must be a multiplier of at least 1");
+        return errors;
+    },
+    shieldAllies: (def) => {
+        const errors: string[] = [];
+        if (!isPositive(def.radius)) errors.push("shieldAllies.radius must be a positive number");
+        if (!isPositive(def.interval))
+            errors.push("shieldAllies.interval must be a positive number of seconds");
+        if (!isFiniteNumber(def.amount) || def.amount <= 0 || def.amount > 1)
+            errors.push("shieldAllies.amount must be a fraction of max health in (0, 1]");
+        return errors;
+    },
+    flee: (def) => (isPositive(def.distance) ? [] : ["flee.distance must be a positive number"]),
 };
 
 export const isAbilityKind = (kind: unknown): kind is AbilityKind =>

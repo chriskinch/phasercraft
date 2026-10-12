@@ -10,7 +10,14 @@ interface HealthOptions extends ResourceOptions {
     shield_value?: number;
 }
 
+// Takes incoming damage (a positive amount) and returns how much gets through.
+export type DamageAbsorber = (damage: number) => number;
+
 class Health extends Resource {
+    // An absorb shield (#629, shieldAllies) when set: damage passes through it
+    // first and only what it lets through reaches health. None by default.
+    public absorb: DamageAbsorber | null = null;
+
     constructor(config: HealthOptions) {
         const defaults = {
             name: "health",
@@ -25,8 +32,15 @@ class Health extends Resource {
     }
 
     adjustValue(adj: number, type?: string, crit?: boolean): void {
+        let absorbed = false;
+        if (adj < 0 && this.absorb) {
+            const through = this.absorb(-adj);
+            absorbed = through < -adj;
+            adj = -through;
+        }
         this.setValue(this.stats.value + adj);
-        if (type) {
+        // A hit the shield took whole shows no damage number.
+        if (type && !(absorbed && adj === 0)) {
             this.container.add(
                 new CombatText(this.scene, {
                     x: 0,
