@@ -27,10 +27,11 @@ interface ScrollsGridProps {
 // The inventory's Scrolls tab: one tile per spell + level held, with a count
 // badge and a tooltip carrying the readability hint.
 const ScrollsGrid: React.FC<ScrollsGridProps> = ({ selectedKey, onSelect, statusFor }) => {
-    const { scrolls, character, learnedSpells, abilityLoadout, resource } = useSelector(
+    const { scrolls, character, ascension, learnedSpells, abilityLoadout, resource } = useSelector(
         (state: RootState) => ({
             scrolls: state.game.scrolls,
             character: state.game.character,
+            ascension: state.game.ascension,
             learnedSpells: state.game.learnedSpells,
             abilityLoadout: state.game.abilityLoadout,
             resource: state.game.stats.resource_type,
@@ -38,6 +39,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({ selectedKey, onSelect, status
         (a, b) =>
             a.scrolls === b.scrolls &&
             a.character === b.character &&
+            a.ascension === b.ascension &&
             a.learnedSpells === b.learnedSpells &&
             a.abilityLoadout === b.abilityLoadout &&
             a.resource === b.resource
@@ -82,7 +84,11 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({ selectedKey, onSelect, status
                     const tooltipId = `scroll-${key}`;
                     const status = statusFor
                         ? statusFor(stack)
-                        : scrollStatus({ character, learnedSpells, abilityLoadout }, spell, level);
+                        : scrollStatus(
+                              { character, ascension, learnedSpells, abilityLoadout },
+                              spell,
+                              level
+                          );
                     return (
                         <React.Fragment key={key}>
                             <ScrollTooltip
