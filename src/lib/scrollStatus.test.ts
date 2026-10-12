@@ -7,6 +7,7 @@ const loadout = (...spells: (string | null)[]) =>
 describe("scrollStatus", () => {
     const mage = {
         character: "Mage" as const,
+        ascension: null,
         learnedSpells: {},
         abilityLoadout: loadout("Frostbolt", null, null, null, null),
     };
@@ -49,6 +50,15 @@ describe("scrollStatus", () => {
         expect(scrollStatus({ ...mage, character: "Warrior" }, "Frostbolt", 1).hint).toBe(
             "Needs the Frost school. Sell it or use it at the Arcanum."
         );
+    });
+
+    it("ascended: the second class's schools are readable", () => {
+        // Mage × Cleric = Elementalist, which gains light.
+        const elementalist = {
+            ...mage,
+            ascension: { class: "elementalist" as const, second: "Cleric" as const },
+        };
+        expect(scrollStatus(elementalist, "Heal", 1)).toMatchObject({ state: "learn" });
     });
 
     it("another class's spell in a shared school is readable", () => {

@@ -37,6 +37,7 @@ const Abilities: React.FC = () => {
     const loadout = useSelector((state: RootState) => state.game.abilityLoadout);
     const learned = useSelector((state: RootState) => state.game.learnedSpells);
     const character = useSelector((state: RootState) => state.game.character);
+    const ascension = useSelector((state: RootState) => state.game.ascension);
     const resourceType = useSelector((state: RootState) => state.game.stats.resource_type);
     // Loadout changes are town-only (equipAbility refuses them elsewhere).
     const inTown = useSelector((state: RootState) => state.game.currentArea === "town");
@@ -52,11 +53,11 @@ const Abilities: React.FC = () => {
         () =>
             pickerOrder(
                 (Object.keys(learned) as SpellType[]).filter(
-                    (s) => learned[s] && canLearn(character, s)
+                    (s) => learned[s] && canLearn(character, ascension, s)
                 ),
                 loadout
             ),
-        [learned, loadout, character]
+        [learned, loadout, character, ascension]
     );
 
     const levelOf = (s: SpellType | null) => (s ? (learned[s] ?? 1) : 1);

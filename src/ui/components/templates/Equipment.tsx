@@ -46,6 +46,7 @@ const Equipment: React.FC = () => {
         scrolls,
         learnedSpells,
         abilityLoadout,
+        ascension,
     } = useSelector((state: RootState) => state.game);
 
     const [tab, setTab] = useState<Tab>("gear");
@@ -69,7 +70,7 @@ const Equipment: React.FC = () => {
     // Like `stack`: resolved against the live store so a scroll stack read or
     // sold down to zero drops the selection.
     const scroll = scrollStacks(scrolls).find((s) => s.key === selectedScrollKey) ?? null;
-    const abilities = { character, learnedSpells, abilityLoadout };
+    const abilities = { character, ascension, learnedSpells, abilityLoadout };
     const status = scroll ? scrollStatus(abilities, scroll.spell, scroll.level) : null;
 
     const learn = () => {
