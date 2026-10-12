@@ -35,6 +35,7 @@ import {
 } from "@/types/game";
 import { CLASS_KITS, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
 import { appliedStatValue } from "@/lib/statConversion";
+import { clampXp } from "@/lib/playerLevel";
 import { componentTotal, missingMaterials } from "@/lib/materials";
 import { craftStatus, dispelStatus, dispelYield, tradeStatus } from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
@@ -773,7 +774,8 @@ export const gameReducer = createReducer(initState, (builder) => {
             }
         })
         .addCase(addXP, (state, action: PayloadAction<{ value: number }>) => {
-            state.xp += action.payload.value;
+            // XP past the level cap (100) is discarded.
+            state.xp = clampXp(state.xp + action.payload.value);
         })
         .addCase(buyLoot, (state, action: PayloadAction<{ loot: LootItem }>) => {
             const { loot } = action.payload;
@@ -824,6 +826,8 @@ export const gameReducer = createReducer(initState, (builder) => {
             return {
                 ...loaded,
                 inventory,
+                // A save holding XP past the level cap loads at the cap.
+                ...(typeof loaded.xp === "number" ? { xp: clampXp(loaded.xp) } : {}),
                 components: loaded.components ?? [],
                 // Saves written before the Blacksmith carry no recipe list. Seed
                 // them with the starters rather than an empty set, so an existing
