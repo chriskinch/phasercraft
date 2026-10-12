@@ -4,9 +4,10 @@ import {
     SCROLL_MERGE_COUNT,
     SPELL_DEFS,
     SPELL_RECIPES,
+    SPECIAL_RECIPES,
     specialById,
 } from "@/types/game";
-import type { ComponentStack, ComponentType, SpellLevel } from "@/types/game";
+import type { ComponentStack, ComponentType, SpecialCraftId, SpellLevel } from "@/types/game";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import { missingMaterials } from "./materials";
 
@@ -85,6 +86,20 @@ export const craftStatus = (ctx: CraftContext, spell: SpellType): ActionStatus =
     if (ctx.coins < recipe.coins) short.push(`${recipe.coins - ctx.coins} more coins`);
     if (short.length > 0) return { enabled: false, hint: `Need ${short.join(", ")}.` };
     return { enabled: true, hint: `Crafts 1 ${name} L1.` };
+};
+
+// Special-item crafts (Soul Prism): always known, so only specials + coins gate it.
+export const specialCraftStatus = (
+    ctx: Pick<CraftContext, "specials" | "coins">,
+    id: SpecialCraftId
+): ActionStatus => {
+    const recipe = SPECIAL_RECIPES[id];
+    const short = Object.entries(recipe.specials)
+        .filter(([sid, need]) => (ctx.specials[sid] ?? 0) < need)
+        .map(([sid, need]) => `${need - (ctx.specials[sid] ?? 0)} more ${specialName(sid)}`);
+    if (ctx.coins < recipe.coins) short.push(`${recipe.coins - ctx.coins} more coins`);
+    if (short.length > 0) return { enabled: false, hint: `Need ${short.join(", ")}.` };
+    return { enabled: true, hint: `Crafts 1 ${specialName(id)}.` };
 };
 
 export const dispelStatus = (
