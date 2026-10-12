@@ -6,6 +6,8 @@ import { attachEnrage } from "./enrage";
 import { attachFlee } from "./flee";
 import { attachHaste } from "./haste";
 import { attachShieldAllies } from "./shieldAllies";
+import { attachSplit } from "./split";
+import { attachSummon } from "./summon";
 import { attachOnHit } from "./onHit";
 import type { AbilityHandle, AbilityHandler, AbilityRegistry } from "./types";
 
@@ -15,6 +17,8 @@ export const ABILITY_HANDLERS: AbilityRegistry = {
     haste: attachHaste,
     shieldAllies: attachShieldAllies,
     flee: attachFlee,
+    summon: attachSummon,
+    split: attachSplit,
     deathBlast: attachDeathBlast,
     aura: attachAura,
     onHit: attachOnHit,

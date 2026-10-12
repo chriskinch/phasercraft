@@ -21,6 +21,9 @@ const haste: AbilityDef = { kind: "haste", radius: 100, speed: 1.3, attack_speed
 const shieldAllies: AbilityDef = { kind: "shieldAllies", radius: 120, interval: 5, amount: 0.2 };
 const flee: AbilityDef = { kind: "flee", distance: 150 };
 const support = [haste, shieldAllies, flee];
+// Fixture defs: no shipped species uses summon/split yet (#628).
+const summon = { kind: "summon", species: "baby-ghoul", count: 2, interval: 5, cap: 4 };
+const split = { kind: "split", species: "baby-ghoul", count: 2, scale: 0.5, hp: 0.3 };
 const deathBlast: AbilityDef = {
     kind: "deathBlast",
     radius: 80,
@@ -53,8 +56,10 @@ describe("enemies.json abilities", () => {
 });
 
 describe("validateAbility", () => {
-    it("accepts a valid enrage", () => {
+    it("accepts a valid enrage, summon and split", () => {
         expect(validateAbility(enrage)).toEqual([]);
+        expect(validateAbility(summon)).toEqual([]);
+        expect(validateAbility(split)).toEqual([]);
     });
 
     it("accepts a valid deathBlast, with or without fuse and bane", () => {
@@ -101,6 +106,16 @@ describe("validateAbility", () => {
         ],
         ["shieldAllies amount > 1", { kind: "shieldAllies", radius: 100, interval: 4, amount: 2 }],
         ["flee without distance", { kind: "flee" }],
+        ["summon of an unknown species", { ...summon, species: "dragon" }],
+        ["summon count of 0", { ...summon, count: 0 }],
+        ["fractional summon count", { ...summon, count: 1.5 }],
+        ["zero summon interval", { ...summon, interval: 0 }],
+        ["missing summon cap", { ...summon, cap: undefined }],
+        ["split of an unknown species", { ...split, species: "dragon" }],
+        ["split count of 0", { ...split, count: 0 }],
+        ["zero split scale", { ...split, scale: 0 }],
+        ["split hp above 1", { ...split, hp: 1.5 }],
+        ["split hp of 0", { ...split, hp: 0 }],
         ["zero deathBlast radius", { kind: "deathBlast", radius: 0, damage: 1 }],
         ["negative deathBlast damage", { kind: "deathBlast", radius: 50, damage: -1 }],
         ["negative fuse_ms", { kind: "deathBlast", radius: 50, damage: 1, fuse_ms: -1 }],
@@ -186,6 +201,8 @@ describe("miniboss ability scaling", () => {
         const scalers = {
             ...MINIBOSS_ABILITY_SCALERS,
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
+            summon: vi.fn((def) => def),
+            split: vi.fn((def) => def),
             deathBlast: vi.fn((def) => ({ ...def })),
             aura: vi.fn((def) => ({ ...def })),
             onHit: vi.fn((def) => ({ ...def })),
@@ -196,6 +213,42 @@ describe("miniboss ability scaling", () => {
         expect(scalers.enrage).toHaveBeenCalledWith(enrage);
         expect(scaled).toEqual([{ ...enrage, speed: 3 }]);
         expect(enrage.speed).toBe(1.5);
+    });
+
+    it("summon: count +1 and cap ×2 for a miniboss, as a copy", () => {
+        const def: AbilityDef = {
+            kind: "summon",
+            species: "baby-ghoul",
+            count: 2,
+            interval: 5,
+            cap: 4,
+        };
+
+        const scaled = scaleAbilityForMiniboss(def);
+
+        expect(scaled).toEqual({ ...def, count: 3, cap: 8 });
+        expect(def).toEqual({
+            kind: "summon",
+            species: "baby-ghoul",
+            count: 2,
+            interval: 5,
+            cap: 4,
+        });
+    });
+
+    it("leaves split unscaled, as a copy", () => {
+        const def: AbilityDef = {
+            kind: "split",
+            species: "baby-ghoul",
+            count: 2,
+            scale: 0.5,
+            hp: 0.3,
+        };
+
+        const scaled = scaleAbilityForMiniboss(def);
+
+        expect(scaled).toEqual(def);
+        expect(scaled).not.toBe(def);
     });
 
     it("promotes a species without abilities to a miniboss without abilities", () => {
