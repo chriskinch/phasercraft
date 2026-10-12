@@ -47,6 +47,7 @@ import type { GameState } from "./gameReducer";
 import type { LootItem, SpellLevel, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { CLASS_KITS } from "@/lib/classKits";
+import { MAX_PLAYER_XP } from "@/lib/playerLevel";
 import {
     ABILITY_SLOTS,
     SCROLL_SELL_VALUE,
@@ -111,6 +112,22 @@ describe("gameReducer", () => {
         const initial = gameReducer(undefined, { type: "@@INIT" });
         const next = gameReducer(initial, addXP(25));
         expect(next.xp).toBe(25);
+    });
+
+    it("addXP discards XP past the level-100 cap", () => {
+        const initial = gameReducer(undefined, { type: "@@INIT" });
+        const near = gameReducer({ ...initial, xp: MAX_PLAYER_XP - 10 }, addXP(25));
+        expect(near.xp).toBe(MAX_PLAYER_XP);
+        const capped = gameReducer(near, addXP(1000));
+        expect(capped.xp).toBe(MAX_PLAYER_XP);
+    });
+
+    it("loadGame clamps a save's XP to the level-100 cap", () => {
+        const initial = gameReducer(undefined, { type: "@@INIT" });
+        const over = gameReducer(initial, loadGame({ ...initial, xp: MAX_PLAYER_XP + 5000 }));
+        expect(over.xp).toBe(MAX_PLAYER_XP);
+        const under = gameReducer(initial, loadGame({ ...initial, xp: 1234 }));
+        expect(under.xp).toBe(1234);
     });
 
     it("toggleFilter adds, removes, and resets filters", () => {

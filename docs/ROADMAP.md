@@ -528,7 +528,7 @@ schools). No new spells in this phase.
 
 - [x] Spell schools: `school` on every spell replaces `classes`; school-gated learning; Occultist kit Fireball → Frostbolt; dormant spells
 - [x] School badges on spells + schools on Character screen
-- [ ] Level cap 100
+- [x] Level cap 100
 - [ ] Ascended class sprites (15 + trial boss) baked from the KingBell pack
 - [ ] Ascension save state (`ascension` field), ascend/respec reducers, derived schools/resource/sprite
 - [ ] Altar of Ascension POI + trial arena + boss
