@@ -8,7 +8,8 @@ import {
     ICON_SIZE,
     OUTLINE,
     PART_ICON_RECIPES,
-    placeFrames,
+    ATLAS_GUTTER,
+    layoutPartsAtlas,
     type AtlasFrame,
 } from "./monsterPartIcons";
 import type { RgbaImage } from "./scrollSprites";
@@ -35,15 +36,6 @@ const blank = (): RgbaImage => ({
 
 const px = (img: RgbaImage, x: number, y: number) =>
     Array.from(img.data.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 4));
-
-const frame = (filename: string, x: number, y: number): AtlasFrame => ({
-    filename,
-    frame: { x, y, w: 16, h: 16 },
-    rotated: false,
-    trimmed: false,
-    spriteSourceSize: { x: 0, y: 0, w: 16, h: 16 },
-    sourceSize: { w: 16, h: 16 },
-});
 
 describe("buildPartIcon", () => {
     it("flips, remaps non-outline colours onto the ramp by luminance, and overlays", () => {
@@ -76,23 +68,21 @@ describe("buildPartIcon", () => {
     });
 });
 
-describe("placeFrames", () => {
-    const frames = [frame("a", 0, 0), frame("b", 16, 0)];
-
-    it("appends new frames after the last cell, wrapping rows, without moving old ones", () => {
-        const out = placeFrames(frames, ["c", "d"], 48, 32);
-        expect(out.slice(0, 2)).toEqual(frames);
-        expect(out[2].frame).toMatchObject({ x: 32, y: 0 });
-        expect(out[3].frame).toMatchObject({ x: 0, y: 16 });
-    });
-
-    it("is idempotent: existing names keep their slot", () => {
-        const once = placeFrames(frames, ["c"], 48, 32);
-        expect(placeFrames(once, ["c"], 48, 32)).toEqual(once);
-    });
-
-    it("throws when the atlas is full", () => {
-        expect(() => placeFrames(frames, ["c", "d"], 48, 16)).toThrow(/no atlas room/);
+describe("layoutPartsAtlas", () => {
+    it("puts each icon in its own cell with a clear gutter all round", () => {
+        const { width, height, frames } = layoutPartsAtlas(["a", "b", "c"]);
+        const cell = ICON_SIZE + ATLAS_GUTTER * 2;
+        expect({ width, height }).toEqual({ width: 3 * cell, height: cell });
+        frames.forEach(({ frame }, i) => {
+            expect(frame).toEqual({
+                x: i * cell + ATLAS_GUTTER,
+                y: ATLAS_GUTTER,
+                w: ICON_SIZE,
+                h: ICON_SIZE,
+            });
+        });
+        // No two frames touch: at least one clear texel between neighbours.
+        expect(frames[1].frame.x - (frames[0].frame.x + ICON_SIZE)).toBeGreaterThanOrEqual(1);
     });
 });
 
@@ -103,9 +93,9 @@ describe("PART_ICON_RECIPES", () => {
 
     it("reproduces the committed loot icons and atlas frames (npm run parts:build)", async () => {
         const atlasJson = JSON.parse(
-            readFileSync(path.join(ROOT, "public/graphics/atlas/crafting.json"), "utf8")
+            readFileSync(path.join(ROOT, "public/graphics/atlas/monster-parts.json"), "utf8")
         ) as { frames: AtlasFrame[] };
-        const atlas = await decode(path.join(ROOT, "public/graphics/atlas/crafting.png"));
+        const atlas = await decode(path.join(ROOT, "public/graphics/atlas/monster-parts.png"));
         const seen = new Set<string>();
         for (const [name, recipe] of Object.entries(PART_ICON_RECIPES)) {
             const source =

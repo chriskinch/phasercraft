@@ -1,15 +1,19 @@
-// Bakes the 15 monster-part icons (#630) into the crafting atlas and the UI:
-//   public/graphics/atlas/crafting.png + crafting.json — frames keyed by part id,
-//     added after the last existing frame (existing frames are never moved);
+// Bakes the 15 monster-part icons (#630) into their own atlas and the UI:
+//   public/graphics/atlas/monster-parts.png + .json — frames keyed by part id,
+//     each in its own cell with a transparent gutter (see layoutPartsAtlas);
 //   public/graphics/images/loot/crafting/<id>.png — the LootIcon images.
+//
+// Not added to crafting.png: that atlas packs its frames edge to edge, and a
+// drop drawn scaled samples a texel past its frame, so a part placed beside
+// scrap/cloth/ichor bled into their edges (caught by the equivalence check).
 //
 //   npm run parts:build                      # regenerate the committed files
 //   npm run parts:build -- --preview out.png # also write a 4× preview strip
 //
-// Idempotent: a re-run redraws each part in its existing slot. File IO only —
-// pixel logic lives in src/helpers/monsterPartIcons.ts (unit-tested). PNGs are
-// encoded by ./png.ts (node:zlib, not sharp).
-import { readFileSync, writeFileSync } from "node:fs";
+// Deterministic: a re-run rewrites identical files. File IO only — pixel logic
+// lives in src/helpers/monsterPartIcons.ts (unit-tested). PNGs are encoded by
+// ./png.ts (node:zlib, not sharp).
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -18,9 +22,8 @@ import {
     blitIcon,
     buildPartIcon,
     ICON_SIZE,
+    layoutPartsAtlas,
     PART_ICON_RECIPES,
-    placeFrames,
-    type AtlasFrame,
 } from "../src/helpers/monsterPartIcons.ts";
 import type { RgbaImage } from "../src/helpers/scrollSprites.ts";
 
@@ -39,18 +42,13 @@ const decode = async (file: string): Promise<RgbaImage> => {
     return { width: info.width, height: info.height, data: new Uint8Array(data) };
 };
 
-interface CraftingAtlasJson {
-    frames: AtlasFrame[];
-    meta: unknown;
-}
-
-const jsonPath = path.join(ATLAS_DIR, "crafting.json");
-const pngPath = path.join(ATLAS_DIR, "crafting.png");
-const json = JSON.parse(readFileSync(jsonPath, "utf8")) as CraftingAtlasJson;
-const atlas = await decode(pngPath);
-
 const names = Object.keys(PART_ICON_RECIPES);
-json.frames = placeFrames(json.frames, names, atlas.width, atlas.height);
+const layout = layoutPartsAtlas(names);
+const atlas: RgbaImage = {
+    width: layout.width,
+    height: layout.height,
+    data: new Uint8Array(layout.width * layout.height * 4),
+};
 
 const icons: RgbaImage[] = [];
 for (const name of names) {
@@ -58,16 +56,30 @@ for (const name of names) {
     const source =
         recipe.src === undefined ? null : await decode(path.join(RAVEN_DIR, `${recipe.src}.png`));
     const icon = buildPartIcon(source, recipe);
-    const { frame } = json.frames.find((f) => f.filename === name)!;
+    const { frame } = layout.frames.find((f) => f.filename === name)!;
     blitIcon(atlas, icon, frame.x, frame.y);
     writeFileSync(path.join(LOOT_DIR, `${name}.png`), encodePng(icon));
     icons.push(icon);
 }
 
-writeFileSync(pngPath, encodePng(atlas));
-// TexturePacker's own layout: 2-space indent, no trailing newline.
-writeFileSync(jsonPath, JSON.stringify(json, null, 2));
-console.log(`wrote crafting atlas (${json.frames.length} frames) + ${names.length} loot icons`);
+writeFileSync(path.join(ATLAS_DIR, "monster-parts.png"), encodePng(atlas));
+writeFileSync(
+    path.join(ATLAS_DIR, "monster-parts.json"),
+    JSON.stringify(
+        {
+            frames: layout.frames,
+            meta: {
+                image: "monster-parts.png",
+                format: "RGBA8888",
+                size: { w: layout.width, h: layout.height },
+                scale: 1,
+            },
+        },
+        null,
+        4
+    ) + "\n"
+);
+console.log(`wrote monster-parts atlas (${names.length} frames) + ${names.length} loot icons`);
 
 const previewIdx = process.argv.indexOf("--preview");
 if (previewIdx > 0 && process.argv[previewIdx + 1]) {

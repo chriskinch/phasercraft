@@ -16,7 +16,7 @@ interface AtlasJson {
     frames: { filename: string; frame: { x: number; y: number; w: number; h: number } }[];
 }
 const atlas = JSON.parse(
-    readFileSync(path.join(ROOT, "public/graphics/atlas/crafting.json"), "utf8")
+    readFileSync(path.join(ROOT, "public/graphics/atlas/monster-parts.json"), "utf8")
 ) as AtlasJson;
 
 describe("monster parts catalog (#630)", () => {
@@ -75,7 +75,7 @@ describe("monster parts catalog (#630)", () => {
         }
     });
 
-    it("gives every part a crafting-atlas frame and a loot icon image", () => {
+    it("gives every part a monster-parts atlas frame and a loot icon image", () => {
         for (const type of MONSTER_PART_TYPES) {
             const entry = atlas.frames.find((f) => f.filename === type);
             expect(entry, `atlas frame "${type}"`).toBeDefined();

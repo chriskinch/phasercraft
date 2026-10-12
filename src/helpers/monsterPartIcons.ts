@@ -329,31 +329,22 @@ const frameAt = (filename: string, x: number, y: number): AtlasFrame => ({
 });
 
 /**
- * Where each part goes in the atlas: an existing frame of that name keeps its
- * slot (so re-running the bake is idempotent); a new one takes the next grid
- * cell after the last frame. Existing frames and their order are untouched.
- * Throws if the atlas has no room left (it is never resized).
+ * Clear pixels around every icon in the monster-parts atlas. Drops are drawn
+ * scaled, so sampling at a frame's edge can reach one texel past it; with
+ * frames butted together (as the crafting atlas packs them) a neighbour's
+ * pixels bled into the edge of a drop (#630).
  */
-export const placeFrames = (
-    frames: AtlasFrame[],
-    names: string[],
-    atlasWidth: number,
-    atlasHeight: number
-): AtlasFrame[] => {
-    const result = [...frames];
-    const cols = atlasWidth / ICON_SIZE;
-    const last = frames.reduce(
-        (max, f) => Math.max(max, (f.frame.y / ICON_SIZE) * cols + f.frame.x / ICON_SIZE),
-        -1
-    );
-    let next = last + 1;
-    for (const name of names) {
-        if (result.some((f) => f.filename === name)) continue;
-        const x = (next % cols) * ICON_SIZE;
-        const y = Math.floor(next / cols) * ICON_SIZE;
-        if (y + ICON_SIZE > atlasHeight) throw new Error(`no atlas room for "${name}"`);
-        result.push(frameAt(name, x, y));
-        next++;
-    }
-    return result;
-};
+export const ATLAS_GUTTER = 1;
+const CELL = ICON_SIZE + ATLAS_GUTTER * 2;
+
+/**
+ * The monster-parts atlas layout: one row, each icon in its own cell with a
+ * transparent gutter all round, in `names` order.
+ */
+export const layoutPartsAtlas = (
+    names: string[]
+): { width: number; height: number; frames: AtlasFrame[] } => ({
+    width: names.length * CELL,
+    height: CELL,
+    frames: names.map((name, i) => frameAt(name, i * CELL + ATLAS_GUTTER, ATLAS_GUTTER)),
+});
