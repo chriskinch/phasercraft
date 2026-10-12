@@ -4,6 +4,7 @@ import type { AbilityDef } from "@/types/game";
 import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry";
 import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
+import { attachOnHit } from "./onHit";
 import type { AbilityRegistry } from "./types";
 
 const enemy = {} as Enemy;
@@ -13,6 +14,7 @@ function stubRegistry() {
     const registry = {
         enrage: vi.fn(() => handle),
         aura: vi.fn(() => ({ kind: "aura" as const, cleanup: vi.fn() })),
+        onHit: vi.fn(() => ({ kind: "onHit" as const, cleanup: vi.fn() })),
     } satisfies AbilityRegistry;
     return { registry, handle };
 }
@@ -24,6 +26,10 @@ describe("ability registry", () => {
 
     it("maps aura to its handler", () => {
         expect(ABILITY_HANDLERS.aura).toBe(attachAura);
+    });
+
+    it("maps onHit to its handler", () => {
+        expect(ABILITY_HANDLERS.onHit).toBe(attachOnHit);
     });
 
     it("dispatches each def to its kind's handler, with the enemy, in order", () => {
