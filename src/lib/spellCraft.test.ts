@@ -4,10 +4,18 @@ import {
     SCROLL_DISPEL_COST,
     SPELL_DEFS,
     SPELL_RECIPES,
+    SPECIAL_RECIPES,
     specialById,
 } from "@/types/game";
 import type { SpellType } from "@/types/game";
-import { craftStatus, dispelStatus, dispelYield, levelMultiplier, tradeStatus } from "./spellCraft";
+import {
+    craftStatus,
+    dispelStatus,
+    dispelYield,
+    levelMultiplier,
+    specialCraftStatus,
+    tradeStatus,
+} from "./spellCraft";
 import type { CraftContext } from "./spellCraft";
 
 const ctx = (overrides: Partial<CraftContext> = {}): CraftContext => ({
@@ -105,6 +113,41 @@ describe("craftStatus", () => {
         }
         expect(s.hint).toContain(`1 ${specialById(fireball.special)?.name}`);
         expect(s.hint).toContain(`${fireball.coins} more coins`);
+    });
+});
+
+describe("SPECIAL_RECIPES", () => {
+    it("Soul Prism: 5 Ember Core + 5 Frost Shard + 5 Void Pearl + 200 coins", () => {
+        expect(SPECIAL_RECIPES["soul-prism"]).toEqual({
+            specials: { "ember-core": 5, "frost-shard": 5, "void-pearl": 5 },
+            coins: 200,
+        });
+        for (const id of Object.keys(SPECIAL_RECIPES["soul-prism"].specials)) {
+            expect(specialById(id)).toBeDefined();
+        }
+    });
+});
+
+describe("specialCraftStatus", () => {
+    const prism = SPECIAL_RECIPES["soul-prism"];
+
+    it("is enabled with the specials and coins, no recipe needed", () => {
+        const s = specialCraftStatus(
+            ctx({ specials: { ...prism.specials }, coins: prism.coins }),
+            "soul-prism"
+        );
+        expect(s).toEqual({ enabled: true, hint: "Crafts 1 Soul Prism." });
+    });
+
+    it("lists every shortfall in the spell recipes' Need … form", () => {
+        const s = specialCraftStatus(
+            ctx({ specials: { "ember-core": 5, "frost-shard": 2 }, coins: 150 }),
+            "soul-prism"
+        );
+        expect(s).toEqual({
+            enabled: false,
+            hint: "Need 3 more Frost Shard, 5 more Void Pearl, 50 more coins.",
+        });
     });
 });
 
