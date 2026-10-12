@@ -572,9 +572,12 @@ class Player extends GameObjects.Container {
         this.weapon.setAngle(angle);
     }
 
-    targetDead(enemy: { xp: number }): void {
-        store.dispatch(addXP(enemy.xp));
-        this.setExperience();
+    targetDead(enemy: { xp: number; minion?: boolean }): void {
+        // Summoned minions and split children (#628) are worth no XP.
+        if (!enemy.minion) {
+            store.dispatch(addXP(enemy.xp));
+            this.setExperience();
+        }
         // this.add(new CombatText(this.scene, {
         // 	x: 0,
         // 	y: -30,

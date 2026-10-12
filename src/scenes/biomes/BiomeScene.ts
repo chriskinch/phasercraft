@@ -12,6 +12,7 @@ import AssignClass from "@entities/Player/AssignClass";
 import AssignType from "@entities/Enemy/AssignType";
 import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
 import type Enemy from "@entities/Enemy/Enemy";
+import type { MinionHost, MinionSpawnOptions } from "@entities/Enemy/abilities/types";
 import UI from "@entities/UI/HUD";
 import MinibossRoar from "@entities/UI/MinibossRoar";
 import enemyTypes from "@config/enemies.json";
@@ -76,12 +77,17 @@ function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
 // from it, so beyond that none of them can be on screen.
 const OVERLAY_CULL_MARGIN_TILES = 4;
 
+// Summoned minions and split children (#628) land this far (world px) from
+// their parent, at most; tries this many points before standing on the parent.
+const MINION_SPAWN_RADIUS = 40;
+const MINION_SPAWN_ATTEMPTS = 6;
+
 // How many times over a regular creature is drawn (`scale` in enemies.json).
 function speciesScale(id: EnemyType): number {
     return (enemyTypes[id] as EnemyConfig).scale ?? 1;
 }
 
-export default class BiomeScene extends Scene {
+export default class BiomeScene extends Scene implements MinionHost {
     private global_tick: number = 42;
     private global_attack_speed: number = 1;
     private global_attack_delay: number = 250;
@@ -1051,8 +1057,16 @@ export default class BiomeScene extends Scene {
     }
 
     // Creates a regular enemy at a point the spawn director has already vetted,
-    // at the difficulty of its configuration's centre.
-    spawnEnemy(enemyId: EnemyType, { x, y }: { x: number; y: number }, difficulty = 1): Enemy {
+    // at the difficulty of its configuration's centre. With `minion` (#628) it
+    // is a summoned minion or split child: no loot, no XP, none of its
+    // species' abilities (so a splitter's children never split), drawn at
+    // `minion.scale` when given.
+    spawnEnemy(
+        enemyId: EnemyType,
+        { x, y }: { x: number; y: number },
+        difficulty = 1,
+        minion?: MinionSpawnOptions
+    ): Enemy {
         const enemy = enemyTypes[enemyId] as EnemyConfig;
         const { damage, speed, range, attack_speed, health_max, health_regen_rate } = enemy;
 
@@ -1078,12 +1092,53 @@ export default class BiomeScene extends Scene {
             wave_multiplier: 1,
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
-            abilities: enemy.abilities,
+            ...(minion
+                ? { minion: { health_max: minion.health_max } }
+                : { abilities: enemy.abilities }),
         }) as unknown as Enemy;
-        const scale = speciesScale(enemyId);
+        const scale = minion?.scale ?? speciesScale(enemyId);
         if (scale !== 1) spawned.setScale(scale);
         this.enemies.add(spawned);
         return spawned;
+    }
+
+    /**
+     * MinionHost (#628): spawns a minion of `species` beside `parent`, through
+     * spawnEnemy at the parent's difficulty, and hands it to the director so it
+     * counts towards the live cap and despawns like any regular. Lands on open
+     * ground near the parent, else where the parent stands. Null on game over.
+     */
+    spawnMinion(species: EnemyType, parent: Enemy, options: MinionSpawnOptions = {}): Enemy | null {
+        if (this.game_over) return null;
+        const frame = this.textures.getFrame(species);
+        const scale = options.scale ?? speciesScale(species);
+        const size = { width: frame.width * scale, height: frame.height * scale };
+        const at = this.minionPoint(parent, size);
+        const spawned = this.spawnEnemy(species, at, parent.difficulty, options);
+        this.director.adopt(spawned, size, parent.difficulty);
+        return spawned;
+    }
+
+    // A point within MINION_SPAWN_RADIUS of `parent` whose footprint is open land.
+    private minionPoint(
+        parent: { x: number; y: number },
+        size: { width: number; height: number }
+    ): { x: number; y: number } {
+        for (let i = 0; i < MINION_SPAWN_ATTEMPTS; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = MINION_SPAWN_RADIUS * (0.5 + Math.random() * 0.5);
+            const point = {
+                x: parent.x + Math.cos(angle) * distance,
+                y: parent.y + Math.sin(angle) * distance,
+            };
+            const rect = {
+                x: point.x - size.width / 2,
+                y: point.y - size.height / 2,
+                ...size,
+            };
+            if (isFootprintSpawnable(this.spawn_grid, rect)) return point;
+        }
+        return { x: parent.x, y: parent.y };
     }
 
     // Promotes one of the area's own creatures into the area miniboss, at a point

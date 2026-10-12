@@ -17,6 +17,9 @@ import { ABILITY_HANDLERS } from "@entities/Enemy/abilities/registry";
 import type { AbilityDef, EnemyType } from "@/types/game";
 
 const enrage: AbilityDef = { kind: "enrage", threshold: 0.5, speed: 1.5 };
+// Fixture defs: no shipped species uses summon/split yet (#628).
+const summon = { kind: "summon", species: "baby-ghoul", count: 2, interval: 5, cap: 4 };
+const split = { kind: "split", species: "baby-ghoul", count: 2, scale: 0.5, hp: 0.3 };
 
 describe("enemies.json abilities", () => {
     const species = Object.entries(enemyTypes) as [EnemyType, { abilities?: unknown }][];
@@ -29,8 +32,10 @@ describe("enemies.json abilities", () => {
 });
 
 describe("validateAbility", () => {
-    it("accepts a valid enrage", () => {
+    it("accepts a valid enrage, summon and split", () => {
         expect(validateAbility(enrage)).toEqual([]);
+        expect(validateAbility(summon)).toEqual([]);
+        expect(validateAbility(split)).toEqual([]);
     });
 
     it.each([
@@ -41,6 +46,16 @@ describe("validateAbility", () => {
         ["threshold of 1", { kind: "enrage", threshold: 1, speed: 1.5 }],
         ["non-numeric speed", { kind: "enrage", threshold: 0.5, speed: "fast" }],
         ["zero speed", { kind: "enrage", threshold: 0.5, speed: 0 }],
+        ["summon of an unknown species", { ...summon, species: "dragon" }],
+        ["summon count of 0", { ...summon, count: 0 }],
+        ["fractional summon count", { ...summon, count: 1.5 }],
+        ["zero summon interval", { ...summon, interval: 0 }],
+        ["missing summon cap", { ...summon, cap: undefined }],
+        ["split of an unknown species", { ...split, species: "dragon" }],
+        ["split count of 0", { ...split, count: 0 }],
+        ["zero split scale", { ...split, scale: 0 }],
+        ["split hp above 1", { ...split, hp: 1.5 }],
+        ["split hp of 0", { ...split, hp: 0 }],
     ])("rejects %s", (_label, def) => {
         expect(validateAbility(def).length).toBeGreaterThan(0);
     });
@@ -74,6 +89,8 @@ describe("miniboss ability scaling", () => {
     it("dispatches each def to its kind's scaler", () => {
         const scalers = {
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
+            summon: vi.fn((def) => def),
+            split: vi.fn((def) => def),
         } satisfies AbilityScalers;
 
         const scaled = scaleAbilitiesForMiniboss([enrage], scalers);
@@ -81,6 +98,42 @@ describe("miniboss ability scaling", () => {
         expect(scalers.enrage).toHaveBeenCalledWith(enrage);
         expect(scaled).toEqual([{ ...enrage, speed: 3 }]);
         expect(enrage.speed).toBe(1.5);
+    });
+
+    it("summon: count +1 and cap ×2 for a miniboss, as a copy", () => {
+        const def: AbilityDef = {
+            kind: "summon",
+            species: "baby-ghoul",
+            count: 2,
+            interval: 5,
+            cap: 4,
+        };
+
+        const scaled = scaleAbilityForMiniboss(def);
+
+        expect(scaled).toEqual({ ...def, count: 3, cap: 8 });
+        expect(def).toEqual({
+            kind: "summon",
+            species: "baby-ghoul",
+            count: 2,
+            interval: 5,
+            cap: 4,
+        });
+    });
+
+    it("leaves split unscaled, as a copy", () => {
+        const def: AbilityDef = {
+            kind: "split",
+            species: "baby-ghoul",
+            count: 2,
+            scale: 0.5,
+            hp: 0.3,
+        };
+
+        const scaled = scaleAbilityForMiniboss(def);
+
+        expect(scaled).toEqual(def);
+        expect(scaled).not.toBe(def);
     });
 
     it("promotes a species without abilities to a miniboss without abilities", () => {

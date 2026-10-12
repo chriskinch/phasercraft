@@ -382,7 +382,27 @@ export interface EnrageAbilityDef {
     threshold: number;
     speed: number;
 }
-export type AbilityDef = EnrageAbilityDef;
+// summon (#628): while aggroed, every `interval` seconds spawns `count` of
+// `species` beside the summoner, never letting more than `cap` of its own
+// minions live at once. Minions drop no loot and give no XP.
+export interface SummonAbilityDef {
+    kind: "summon";
+    species: EnemyType;
+    count: number;
+    interval: number;
+    cap: number;
+}
+// split (#628): on death spawns `count` children of `species`, drawn `scale`
+// times over, each with `hp` × the parent's max health (0 < hp ≤ 1). Children
+// are minions: no loot, no XP.
+export interface SplitAbilityDef {
+    kind: "split";
+    species: EnemyType;
+    count: number;
+    scale: number;
+    hp: number;
+}
+export type AbilityDef = EnrageAbilityDef | SummonAbilityDef | SplitAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";
@@ -431,6 +451,13 @@ export interface EnemyOptions {
     difficulty?: number;
     vector?: EntityWithVector;
     abilities?: AbilityDef[];
+    // Set for a summoned minion or split child (#628): no loot, no XP, and
+    // `health_max`, when given, replaces its difficulty-scaled max health.
+    minion?: MinionOptions;
+}
+
+export interface MinionOptions {
+    health_max?: number;
 }
 
 // How a spell acquires its target when cast:

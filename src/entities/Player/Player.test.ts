@@ -3,6 +3,8 @@ import Player, { PLAYER_OVERHEAD_Y } from "./Player";
 import { HERO_SCALE } from "./Hero";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
+import store from "@store";
+import { addXP } from "@store/gameReducer";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -214,6 +216,45 @@ describe("Player.goToRange", () => {
         const coords = (m: typeof near.moveTo) => m.mock.calls[0].slice(1);
         expect(coords(far.moveTo)).toEqual(coords(near.moveTo));
         expect(coords(far.moveTo)).toEqual([enemy.x, enemy.y, 100]);
+    });
+});
+
+// Summoned minions and split children (#628) are worth no XP.
+describe("Player.targetDead", () => {
+    function makeKiller() {
+        const player = Object.create(Player.prototype) as {
+            scene: { selected: unknown };
+            idle: ReturnType<typeof vi.fn>;
+            setExperience: ReturnType<typeof vi.fn>;
+            targetDead(enemy: { xp: number; minion?: boolean }): void;
+        };
+        player.scene = { selected: null };
+        player.idle = vi.fn();
+        player.setExperience = vi.fn();
+        return player;
+    }
+
+    it("awards a regular enemy's XP", () => {
+        const dispatch = vi.spyOn(store, "dispatch");
+        const player = makeKiller();
+
+        player.targetDead({ xp: 12 });
+
+        expect(dispatch).toHaveBeenCalledWith(addXP(12));
+        expect(player.setExperience).toHaveBeenCalledTimes(1);
+        dispatch.mockRestore();
+    });
+
+    it("awards no XP for a minion, but still idles", () => {
+        const dispatch = vi.spyOn(store, "dispatch");
+        const player = makeKiller();
+
+        player.targetDead({ xp: 12, minion: true });
+
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(player.setExperience).not.toHaveBeenCalled();
+        expect(player.idle).toHaveBeenCalledTimes(1);
+        dispatch.mockRestore();
     });
 });
 

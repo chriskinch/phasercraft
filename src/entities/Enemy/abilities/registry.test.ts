@@ -3,19 +3,27 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { AbilityDef } from "@/types/game";
 import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry";
 import { attachEnrage } from "./enrage";
+import { attachSplit } from "./split";
+import { attachSummon } from "./summon";
 import type { AbilityRegistry } from "./types";
 
 const enemy = {} as Enemy;
 
 function stubRegistry() {
     const handle = { kind: "enrage" as const, cleanup: vi.fn() };
-    const registry = { enrage: vi.fn(() => handle) } satisfies AbilityRegistry;
+    const registry = {
+        enrage: vi.fn(() => handle),
+        summon: vi.fn(() => ({ kind: "summon" as const, cleanup: vi.fn() })),
+        split: vi.fn(() => ({ kind: "split" as const, cleanup: vi.fn() })),
+    } satisfies AbilityRegistry;
     return { registry, handle };
 }
 
 describe("ability registry", () => {
-    it("maps enrage to its handler", () => {
+    it("maps each kind to its handler", () => {
         expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
+        expect(ABILITY_HANDLERS.summon).toBe(attachSummon);
+        expect(ABILITY_HANDLERS.split).toBe(attachSplit);
     });
 
     it("dispatches each def to its kind's handler, with the enemy, in order", () => {
