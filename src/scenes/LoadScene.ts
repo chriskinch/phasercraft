@@ -11,6 +11,26 @@ import { SCROLL_TEXTURE } from "@entities/Loot/Scroll";
 import { MONSTER_PARTS_ATLAS } from "@entities/Loot/Crafting";
 import { DROP_IMAGE } from "@helpers/scrollSprites";
 
+/** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
+const ASCENDED_SHEETS = [
+    "knight",
+    "paladin",
+    "death-knight",
+    "enchanter",
+    "warden",
+    "priest",
+    "elementalist",
+    "monk",
+    "druid",
+    "wizard",
+    "warlock",
+    "conjurer",
+    "necromancer",
+    "assassin",
+    "hunter",
+    "ascension-boss",
+] as const;
+
 export default class LoadScene extends Scene {
     private logo?: GameObjects.Container;
     private progressBar?: GameObjects.Graphics;
@@ -74,6 +94,14 @@ export default class LoadScene extends Scene {
         });
         if (!this.textures.exists("warrior")) {
             this.load.spritesheet("warrior", "spritesheets/player/warrior.gif", {
+                frameWidth: 24,
+                frameHeight: 32,
+            });
+        }
+        // Ascended classes + the ascension trial boss (docs/specs/ascension.md),
+        // same 4×4 grid of 24×32 cells as the base class sheets.
+        for (const key of ASCENDED_SHEETS) {
+            this.load.spritesheet(key, `spritesheets/player/${key}.gif`, {
                 frameWidth: 24,
                 frameHeight: 32,
             });
