@@ -3,6 +3,7 @@ import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
+import type { BaneRequest } from "@entities/UI/baneDefs";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -382,7 +383,19 @@ export interface EnrageAbilityDef {
     threshold: number;
     speed: number;
 }
-export type AbilityDef = EnrageAbilityDef;
+//
+// deathBlast: on death a fuse burns for `fuse_ms` (default 600) under a
+// flashing ring, then the corpse blasts everything within `radius` px — the
+// player and other enemies alike — for `damage` × the creature's own damage
+// stat (so it tracks difficulty). `bane`, if set, lands on a caught player.
+export interface DeathBlastAbilityDef {
+    kind: "deathBlast";
+    radius: number;
+    damage: number;
+    fuse_ms?: number;
+    bane?: BaneRequest;
+}
+export type AbilityDef = EnrageAbilityDef | DeathBlastAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";
