@@ -392,6 +392,19 @@ export interface EnrageAbilityDef {
     threshold: number;
     speed: number;
 }
+//
+// deathBlast: on death a fuse burns for `fuse_ms` (default 600) under a
+// flashing ring, then the corpse blasts everything within `radius` px — the
+// player and other enemies alike — for `damage` × the creature's own damage
+// stat (so it tracks difficulty). `bane`, if set, lands on a caught player.
+export interface DeathBlastAbilityDef {
+    kind: "deathBlast";
+    radius: number;
+    damage: number;
+    fuse_ms?: number;
+    bane?: BaneRequest;
+}
+//
 // aura (#626): while the player is within `radius` px of the enemy, `damage`
 // every `intervalMs`, plus `bane` (refreshed, never stacked) on each tick.
 export interface AuraAbilityDef {
@@ -401,6 +414,7 @@ export interface AuraAbilityDef {
     intervalMs: number;
     bane?: BaneRequest;
 }
+//
 // onHit: each landed attack (melee swing, or ranged bolt impact) applies the
 // player bane `bane` with probability `chance` (0 < chance <= 1). `durationMs`
 // overrides the bane's default duration; `magnitude` its strength: damage per
@@ -413,7 +427,7 @@ export interface OnHitAbilityDef {
     durationMs?: number;
     magnitude?: number;
 }
-export type AbilityDef = EnrageAbilityDef | AuraAbilityDef | OnHitAbilityDef;
+export type AbilityDef = EnrageAbilityDef | AuraAbilityDef | DeathBlastAbilityDef | OnHitAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";

@@ -30,6 +30,7 @@ export type AbilityScalers = { [K in AbilityKind]: AbilityScaler<K> };
 export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     // A self-buff: the threshold and multiplier stay the creature's own.
     enrage: (def) => ({ ...def }),
+    deathBlast: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     aura: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
     onHit: (def) => ({ ...def }),
@@ -70,6 +71,22 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push("enrage.threshold must be a number between 0 and 1 (exclusive)");
         if (!isFiniteNumber(def.speed) || def.speed <= 0)
             errors.push("enrage.speed must be a positive number");
+        return errors;
+    },
+    deathBlast: (def) => {
+        const errors: string[] = [];
+        if (!isFiniteNumber(def.radius) || def.radius <= 0)
+            errors.push("deathBlast.radius must be a positive number");
+        if (!isFiniteNumber(def.damage) || def.damage < 0)
+            errors.push("deathBlast.damage must be a non-negative number");
+        if (def.fuse_ms !== undefined && (!isFiniteNumber(def.fuse_ms) || def.fuse_ms < 0))
+            errors.push("deathBlast.fuse_ms must be a non-negative number");
+        if (def.bane !== undefined) {
+            const bane = def.bane as { kind?: unknown } | null;
+            const known = BANE_KINDS as readonly unknown[];
+            if (typeof bane !== "object" || bane === null || !known.includes(bane.kind))
+                errors.push(`deathBlast.bane.kind must be one of ${BANE_KINDS.join(", ")}`);
+        }
         return errors;
     },
     aura: (def) => {
