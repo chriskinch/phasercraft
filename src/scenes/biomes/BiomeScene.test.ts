@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS, writeSettings } from "@services/settingsStorage";
 import { BIOMES, BIOME_IDS, DEFAULT_BIOME, resolveBiome } from "./biomes";
 import { OverlayWindows, type Bounds, type ViewRect } from "./propOverlayWindows";
 import store from "@store";
+import { clearDebugSpawnRequest } from "@store/gameReducer";
 import enemyTypes from "@config/enemies.json";
 import type { EnemyConfig } from "@/types/game";
 
@@ -53,6 +54,8 @@ interface SceneUnderTest {
     gameOver(): void;
     shutdown(): void;
     travel_subscription?: ReturnType<typeof vi.fn>;
+    debug_spawn_subscription?: ReturnType<typeof vi.fn>;
+    onDebugSpawnRequest(request: { id: string; miniboss: boolean } | null): unknown;
     spawnEnemy: ReturnType<typeof vi.fn>;
     spawnMiniboss: ReturnType<typeof vi.fn>;
     spawnHost(): SpawnHost<never, string>;
@@ -517,6 +520,83 @@ describe("BiomeScene.spawnHost", () => {
     });
 });
 
+describe("BiomeScene.onDebugSpawnRequest (#623)", () => {
+    // A 40x40 map of 32px tiles, all open land.
+    const openGrid = (): WalkabilityGrid => ({
+        width: 40,
+        height: 40,
+        tileWidth: 32,
+        tileHeight: 32,
+        spawnable: new Uint8Array(40 * 40).fill(1),
+    });
+    const debugScene = () => {
+        const { scene } = makeScene({ spawn_grid: openGrid() });
+        scene.player = { ...scene.player, x: 640, y: 640, height: 48 };
+        (scene.player as unknown as { width: number }).width = 32;
+        scene.player_start = { x: 640, y: 640 };
+        scene.textures = { getFrame: vi.fn(() => ({ width: 24, height: 32 })) };
+        return scene;
+    };
+
+    it("spawns the chosen species as a regular beside, not on, the player", () => {
+        const scene = debugScene();
+
+        scene.onDebugSpawnRequest({ id: "satyr", miniboss: false });
+
+        expect(store.dispatch).toHaveBeenCalledWith(clearDebugSpawnRequest());
+        expect(scene.spawnMiniboss).not.toHaveBeenCalled();
+        expect(scene.spawnEnemy).toHaveBeenCalledTimes(1);
+        const [id, at, difficulty] = scene.spawnEnemy.mock.calls[0];
+        expect(id).toBe("satyr");
+        expect(Math.hypot(at.x - 640, at.y - 640)).toBeGreaterThan(24);
+        expect(difficulty).toBe(scene.difficultyAt(at));
+    });
+
+    it("spawns it as a miniboss when asked", () => {
+        const scene = debugScene();
+
+        scene.onDebugSpawnRequest({ id: "ghoul", miniboss: true });
+
+        expect(scene.spawnEnemy).not.toHaveBeenCalled();
+        expect(scene.spawnMiniboss).toHaveBeenCalledTimes(1);
+        expect(scene.spawnMiniboss.mock.calls[0][0]).toBe("ghoul");
+        // Sized at miniboss scale for the spot search.
+        expect(scene.textures.getFrame).toHaveBeenCalledWith("ghoul");
+    });
+
+    it("leaves the spawn director alone", () => {
+        const scene = debugScene();
+
+        scene.onDebugSpawnRequest({ id: "imp", miniboss: true });
+
+        expect(scene.director.tick).not.toHaveBeenCalled();
+        expect(scene.director.onEnemyDead).not.toHaveBeenCalled();
+    });
+
+    it("ignores a cleared request, an unknown species, game over and a blocked map", () => {
+        const scene = debugScene();
+        scene.onDebugSpawnRequest(null);
+        expect(store.dispatch).not.toHaveBeenCalled();
+
+        scene.onDebugSpawnRequest({ id: "not-a-creature", miniboss: false });
+
+        const over = debugScene();
+        over.game_over = true;
+        over.onDebugSpawnRequest({ id: "imp", miniboss: false });
+
+        const blocked = debugScene();
+        blocked.spawn_grid = { ...openGrid(), spawnable: new Uint8Array(40 * 40) };
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        blocked.onDebugSpawnRequest({ id: "imp", miniboss: false });
+        expect(warn).toHaveBeenCalled();
+
+        for (const s of [scene, over, blocked]) {
+            expect(s.spawnEnemy).not.toHaveBeenCalled();
+            expect(s.spawnMiniboss).not.toHaveBeenCalled();
+        }
+    });
+});
+
 describe("BiomeScene.difficultyAt", () => {
     // Start at the origin; the furthest spawnable tile 1000 px away.
     const at = (biome: keyof typeof BIOMES, point: { x: number; y: number }) => {
@@ -652,6 +732,17 @@ describe("BiomeScene.shutdown", () => {
         scene.shutdown();
 
         expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it("releases the debug spawn store subscription, once", () => {
+        const unsubscribe = vi.fn();
+        const { scene } = makeScene({ debug_spawn_subscription: unsubscribe });
+
+        scene.shutdown();
+        scene.shutdown();
+
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+        expect(scene.debug_spawn_subscription).toBeUndefined();
     });
 
     it("does not throw when there is no travel subscription to release", () => {

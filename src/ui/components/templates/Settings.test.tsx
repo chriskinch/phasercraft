@@ -4,6 +4,7 @@ import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import { readSettings, writeSettings, DEFAULT_SETTINGS } from "@services/settingsStorage";
 import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
+import enemyTypes from "@config/enemies.json";
 
 // Template tests for the Settings screen (#379). Verify it reflects the
 // persisted settings on mount and that changing a control persists the new
@@ -313,6 +314,70 @@ describe("Settings template", () => {
                 expect(readSettings().liveCapOverride).toBe(0);
                 expect(readSettings().despawnDelaySeconds).toBe(5);
             });
+        });
+    });
+
+    describe("spawn-species picker (#623)", () => {
+        const godMode = () => writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+        const picker = () => screen.getByRole("group", { name: "Spawn creature setting" });
+        const select = () => screen.getByLabelText("Spawn creature") as HTMLSelectElement;
+        const spawnButton = () => within(picker()).getByRole("button", { name: "Spawn" });
+
+        it("is hidden without God mode", () => {
+            renderWithProviders(<Settings />);
+            expect(screen.queryByLabelText("Spawn creature")).toBeNull();
+        });
+
+        it("lists every species in enemies.json", () => {
+            godMode();
+            renderWithProviders(<Settings />);
+
+            const options = Array.from(select().options).map((o) => o.value);
+            expect(options).toEqual(Object.keys(enemyTypes));
+        });
+
+        it("requests the chosen species, as a regular by default", () => {
+            godMode();
+            const { store } = renderWithProviders(<Settings />, {
+                preloadedGame: { currentArea: "forest" },
+            });
+
+            fireEvent.change(select(), { target: { value: "satyr" } });
+            fireEvent.click(spawnButton());
+
+            expect(store.getState().game.debugSpawnRequest).toEqual({
+                id: "satyr",
+                miniboss: false,
+            });
+        });
+
+        it("requests a miniboss when that toggle is on", () => {
+            godMode();
+            const { store } = renderWithProviders(<Settings />, {
+                preloadedGame: { currentArea: "desert" },
+            });
+
+            fireEvent.change(select(), { target: { value: "imp" } });
+            fireEvent.click(toggleFor("As miniboss"));
+            expect(toggleFor("As miniboss")).toHaveTextContent("On");
+            fireEvent.click(spawnButton());
+
+            expect(store.getState().game.debugSpawnRequest).toEqual({
+                id: "imp",
+                miniboss: true,
+            });
+        });
+
+        it("cannot spawn in town", () => {
+            godMode();
+            const { store } = renderWithProviders(<Settings />, {
+                preloadedGame: { currentArea: "town" },
+            });
+
+            expect(spawnButton()).toBeDisabled();
+            expect(screen.getByText("Enter an area to spawn.")).toBeInTheDocument();
+            fireEvent.click(spawnButton());
+            expect(store.getState().game.debugSpawnRequest).toBeNull();
         });
     });
 

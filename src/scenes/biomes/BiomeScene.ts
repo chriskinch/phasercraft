@@ -43,9 +43,17 @@ import {
 import { buildWalkability, isFootprintSpawnable, type WalkabilityGrid } from "@helpers/walkability";
 import { SHORE_ART_SIZE, SHORE_CELL, SHORE_OFFSET, shoreGrid } from "@helpers/shoreCollision";
 import { addBanner } from "@scenes/pixelFonts";
+import { findDebugSpawnPoint } from "./debugSpawnPoint";
 import { pixelFontSize } from "@config/fonts";
 
-import { toggleHUD, setCurrentArea, clearTravelRequest, toggleUi } from "@store/gameReducer";
+import {
+    toggleHUD,
+    setCurrentArea,
+    clearTravelRequest,
+    clearDebugSpawnRequest,
+    toggleUi,
+    type DebugSpawnRequest,
+} from "@store/gameReducer";
 import mapStateToData from "@helpers/mapStateToData";
 import store from "@store";
 
@@ -119,6 +127,9 @@ export default class BiomeScene extends Scene {
     // Store subscription bridging the React return-to-town confirmation to this
     // scene; released in shutdown() per the lifecycle convention.
     private travel_subscription?: () => void;
+    // Store subscription for the God-mode spawn picker (#623); released in
+    // shutdown() alongside the travel subscription.
+    private debug_spawn_subscription?: () => void;
     private UI!: UI;
     // The biome tilemap and the layers the player collides with. Both are
     // rebuilt on every create(); the colliders are released in shutdown().
@@ -274,6 +285,17 @@ export default class BiomeScene extends Scene {
 
         this.setAreaClearedUI();
         this.startArea();
+
+        // The Settings spawn picker (#623) writes a request into the store. Drop
+        // any request left from before this area so entering it spawns nothing,
+        // then act on each new one. Needs the player and spawn grid, so it comes
+        // after both exist.
+        store.dispatch(clearDebugSpawnRequest());
+        this.debug_spawn_subscription = mapStateToData(
+            "debugSpawnRequest",
+            (request) => this.onDebugSpawnRequest(request as DebugSpawnRequest | null),
+            { init: false }
+        );
 
         //this.cameras.main.startFollow(this.player hero);
 
@@ -1118,6 +1140,39 @@ export default class BiomeScene extends Scene {
         return spawned;
     }
 
+    /**
+     * God-mode spawn picker (#623): clears the request, then spawns the chosen
+     * species (as a regular or a miniboss) at the nearest open spot beside the
+     * player, at that spot's difficulty. Bypasses the spawn director, so the
+     * creature counts towards neither the live cap nor the miniboss roll and is
+     * never despawned — normal spawning is untouched.
+     */
+    onDebugSpawnRequest(request: DebugSpawnRequest | null): Enemy | null {
+        if (!request) return null;
+        store.dispatch(clearDebugSpawnRequest());
+        if (this.game_over || !(request.id in enemyTypes)) return null;
+
+        const size = this.enemyFootprint(request.id, request.miniboss);
+        const player = {
+            x: this.player.x,
+            y: this.player.y,
+            width: this.player.width,
+            height: this.player.height,
+        };
+        const point = findDebugSpawnPoint(player, size, (rect) =>
+            isFootprintSpawnable(this.spawn_grid, rect)
+        );
+        if (!point) {
+            console.warn(`Debug spawn: no open spot near the player for ${request.id}`);
+            return null;
+        }
+
+        const difficulty = this.difficultyAt(point);
+        return request.miniboss
+            ? this.spawnMiniboss(request.id, point, difficulty)
+            : this.spawnEnemy(request.id, point, difficulty);
+    }
+
     removeAreaClearedTimer(): void {
         if (this.area_cleared_timer) {
             this.area_cleared_timer.remove(false);
@@ -1178,5 +1233,7 @@ export default class BiomeScene extends Scene {
             this.travel_subscription();
             this.travel_subscription = undefined;
         }
+        this.debug_spawn_subscription?.();
+        this.debug_spawn_subscription = undefined;
     }
 }
