@@ -3,6 +3,7 @@ import enemyTypes from "@config/enemies.json";
 import {
     MINIBOSS_SCALING,
     DEFAULT_AREA_TUNING,
+    MINIBOSS_PINNED_LOOT,
     promoteToMiniboss,
     resolveAreaTuning,
     scaleLootTable,
@@ -10,6 +11,7 @@ import {
 import { DEFAULT_SETTINGS, type Settings } from "@services/settingsStorage";
 import { SPECIAL_DROP_RATE } from "@/types/game";
 import { SCROLL_DROP_RATE } from "@/lib/scrollDrops";
+import { boostLootTable } from "@/lib/lootRarity";
 import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";
 
 // `promoteToMiniboss` and `scaleLootTable` are pure config factories — no Phaser
@@ -54,9 +56,10 @@ describe("promoteToMiniboss", () => {
     const base = enemyTypes["baby-ghoul"] as EnemyConfig;
     const miniboss = promoteToMiniboss("baby-ghoul");
 
-    // Specials and scrolls are pinned to one per miniboss rather than scaled.
-    const scaled = (t: LootTable) =>
-        t.filter((item) => item.name !== "special" && item.name !== "scroll");
+    // Specials and scrolls are pinned to one per miniboss rather than scaled,
+    // and the Soul Prism is a miniboss-only extra entry.
+    const PINNED = ["special", "scroll", "soul-prism"];
+    const scaled = (t: LootTable) => t.filter((item) => !PINNED.includes(item.name));
 
     it("scales the base creature's loot table by MINIBOSS_SCALING.loot", () => {
         expect(scaled(miniboss.loot_table)).toEqual(
@@ -65,8 +68,8 @@ describe("promoteToMiniboss", () => {
     });
 
     it("drops more of every entry than the creature it was promoted from", () => {
-        miniboss.loot_table.forEach((item, i) => {
-            expect(item.rate).toBeGreaterThan(base.loot_table[i].rate);
+        base.loot_table.forEach((item, i) => {
+            expect(miniboss.loot_table[i].rate).toBeGreaterThan(item.rate);
         });
     });
 
@@ -74,6 +77,24 @@ describe("promoteToMiniboss", () => {
         expect(miniboss.loot_table.find((item) => item.name === "special")).toEqual({
             name: "special",
             rate: SPECIAL_DROP_RATE.miniboss,
+            bonus: 0,
+        });
+    });
+
+    it("adds exactly one Soul Prism entry at 0.25%, last in the table", () => {
+        expect(miniboss.loot_table.filter((item) => item.name === "soul-prism")).toEqual([
+            { name: "soul-prism", rate: 0.25, bonus: 0 },
+        ]);
+        expect(miniboss.loot_table.at(-1)?.name).toBe("soul-prism");
+        expect(miniboss.loot_table).toHaveLength(base.loot_table.length + 1);
+    });
+
+    it("pins the Soul Prism so difficulty can't boost or round it", () => {
+        expect(MINIBOSS_PINNED_LOOT.has("soul-prism")).toBe(true);
+        const boosted = boostLootTable(miniboss.loot_table, 3, MINIBOSS_PINNED_LOOT);
+        expect(boosted.find((item) => item.name === "soul-prism")).toEqual({
+            name: "soul-prism",
+            rate: 0.25,
             bonus: 0,
         });
     });
@@ -172,6 +193,14 @@ describe("special item drops", () => {
                 rate: SPECIAL_DROP_RATE.mob,
                 bonus: 0,
             });
+        }
+    });
+});
+
+describe("Soul Prism drops", () => {
+    it("is never in a regular mob's loot table (miniboss-only)", () => {
+        for (const config of Object.values(enemyTypes) as EnemyConfig[]) {
+            expect(config.loot_table.some((item) => item.name === "soul-prism")).toBe(false);
         }
     });
 });

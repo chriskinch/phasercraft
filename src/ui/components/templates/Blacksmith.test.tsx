@@ -239,6 +239,15 @@ describe("Blacksmith special slot", () => {
         expect(options[0].textContent).toContain("x2");
     });
 
+    it("never offers the Soul Prism (no bonus, not a Blacksmith modifier)", () => {
+        render({ specials: { "void-pearl": 1, "soul-prism": 3 } });
+        fireEvent.click(screen.getByTestId("special-slot"));
+        const options = screen.getAllByRole("option");
+        expect(options).toHaveLength(1);
+        expect(options[0].textContent).toContain("Void Pearl");
+        expect(screen.queryByText(/Soul Prism/)).toBeNull();
+    });
+
     it("says how to find specials when none are owned", () => {
         render();
         fireEvent.click(screen.getByTestId("special-slot"));
