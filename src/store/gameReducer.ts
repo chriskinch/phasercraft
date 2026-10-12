@@ -2,6 +2,7 @@ import { createAction, createReducer, PayloadAction } from "@reduxjs/toolkit";
 import mergeWith from "lodash/mergeWith";
 import remove from "lodash/remove";
 import pull from "lodash/pull";
+import isEmpty from "lodash/isEmpty";
 import { v4 as uuid } from "uuid";
 import type {
     LootItem,
@@ -11,6 +12,7 @@ import type {
     ComponentStack,
     ComponentType,
     Recipe,
+    SpecialCraftId,
     SpecialItem,
     SpellLevel,
     PassiveType,
@@ -24,6 +26,9 @@ import {
     merchantPartsBase,
     recipeById,
     specialById,
+    isSlottableSpecial,
+    isSpecialCraftId,
+    SPECIAL_RECIPES,
     SPECIAL_ITEMS,
     ABILITY_SLOTS,
     SCROLL_SELL_VALUE,
@@ -34,10 +39,23 @@ import {
     SPELL_TYPES,
 } from "@/types/game";
 import { CLASS_KITS, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
+import {
+    ASCENDED_CLASS_DEFS,
+    ASCENSION_LEVEL,
+    ascendedClassFor,
+    isAscendedClass,
+    type Ascension,
+} from "@/config/classes";
 import { appliedStatValue } from "@/lib/statConversion";
 import { clampXp } from "@/lib/playerLevel";
 import { componentTotal, missingMaterials } from "@/lib/materials";
-import { craftStatus, dispelStatus, dispelYield, tradeStatus } from "@/lib/spellCraft";
+import {
+    craftStatus,
+    dispelStatus,
+    dispelYield,
+    specialCraftStatus,
+    tradeStatus,
+} from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
@@ -98,6 +116,9 @@ export type ArcanumTab = (typeof ARCANUM_TABS)[number];
 
 export interface GameState {
     character: PlayerName | null;
+    // The base class's ascension (docs/specs/ascension.md), null until the
+    // character ascends. Persisted; `character` stays the base class.
+    ascension: Ascension | null;
     showHUD: boolean;
     showUi: boolean;
     menu: string | undefined;
@@ -182,7 +203,8 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
 export const starterScrolls = (character: PlayerName | null): GameState["scrolls"] => {
     if (!isKnownClass(character)) return {};
     const [first, second] = CLASS_KITS[character];
-    const offClass = SPELL_TYPES.find((s) => !canLearn(character, s));
+    // A new game: not ascended yet.
+    const offClass = SPELL_TYPES.find((s) => !canLearn(character, null, s));
     const scrolls: GameState["scrolls"] = {};
     if (first) scrolls[first] = { 1: 3, 2: 1 };
     if (second) scrolls[second] = { 3: 1 };
@@ -202,6 +224,7 @@ const isSpellLevel = (value: unknown): value is SpellLevel =>
 // and only hold learned, non-dormant spells, each at most once. Never throws.
 export const migrateAbilities = (
     character: PlayerName | null,
+    ascension: Ascension | null,
     loaded: Record<string, unknown>
 ): AbilitySlices => {
     const seed = seedAbilities(character);
@@ -238,7 +261,7 @@ export const migrateAbilities = (
         if (
             isKnownSpell(spell) &&
             learnedSpells[spell] &&
-            canLearn(character, spell) &&
+            canLearn(character, ascension, spell) &&
             !abilityLoadout.includes(spell)
         ) {
             abilityLoadout[i] = spell;
@@ -258,8 +281,54 @@ export const migrateAbilities = (
     return { learnedSpells, scrolls, abilityLoadout, passiveLoadout: emptySlots(), spellRecipes };
 };
 
+// Normalise a loaded save's `ascension`. Saves written before ascension carry
+// none; a missing or malformed field, unknown strings, or a class that doesn't
+// match base × second all load as not ascended. Never throws.
+export const migrateAscension = (
+    character: PlayerName | null,
+    loaded: unknown
+): Ascension | null => {
+    if (!isKnownClass(character) || !isRecord(loaded)) return null;
+    const { class: ascended, second } = loaded;
+    if (!isAscendedClass(ascended) || !isKnownClass(second)) return null;
+    if (ascendedClassFor(character, second) !== ascended) return null;
+    return { class: ascended, second };
+};
+
+// After any ascension change: a slotted spell whose school the character no
+// longer has goes dormant — it stays in learnedSpells but leaves the loadout.
+const unslotDormant = (state: GameState): void => {
+    state.abilityLoadout = state.abilityLoadout.map((spell) =>
+        spell && canLearn(state.character, state.ascension, spell) ? spell : null
+    );
+};
+
+// An ascended class's resource is fixed (docs/specs/ascension.md), replacing the
+// base class's in the stored stats the UI reads. Stats not yet seeded by the
+// Player are left empty: it seeds them with the ascended resource itself.
+const syncAscendedResource = (state: GameState): void => {
+    if (!state.ascension) return;
+    const resource_type = ASCENDED_CLASS_DEFS[state.ascension.class].resource;
+    // Replaced rather than mutated: on load these are the save's own objects.
+    // A partial save may carry neither.
+    if (!isEmpty(state.base_stats)) state.base_stats = { ...state.base_stats, resource_type };
+    if (!isEmpty(state.stats)) state.stats = { ...state.stats, resource_type };
+};
+
+// Lock in `second` (docs/specs/ascension.md). Refused without a character, when
+// already ascended, or — unless `ignoreLevel` (god mode) — below ASCENSION_LEVEL.
+const applyAscend = (state: GameState, second: PlayerName, ignoreLevel: boolean): void => {
+    if (!isKnownClass(state.character) || !isKnownClass(second)) return;
+    if (state.ascension) return;
+    if (!ignoreLevel && state.level.currentLevel < ASCENSION_LEVEL) return;
+    state.ascension = { class: ascendedClassFor(state.character, second), second };
+    syncAscendedResource(state);
+    unslotDormant(state);
+};
+
 const initState: GameState = {
     character: null,
+    ascension: null,
     showHUD: false,
     showUi: false,
     menu: "save",
@@ -381,6 +450,18 @@ export const loadGame = createAction("LOAD_GAME", (state: Partial<GameState>) =>
 
 export const selectCharacter = createAction("SELECT_CHARACTER", (character: PlayerName) => ({
     payload: { character },
+}));
+
+// Ascend with a second class (docs/specs/ascension.md). The altar trial (step 6)
+// dispatches it on a win; refused below level ASCENSION_LEVEL or if ascended.
+export const ascend = createAction("ASCEND", (second: PlayerName) => ({
+    payload: { second },
+}));
+
+// God-mode testing aid: `ascend` without the level gate. Only the God mode
+// settings UI dispatches it.
+export const godModeAscend = createAction("GOD_MODE_ASCEND", (second: PlayerName) => ({
+    payload: { second },
 }));
 
 export const selectLoot = createAction("SELECT_LOOT", (loot: LootItem) => ({
@@ -525,6 +606,12 @@ export const craftSpell = createAction("CRAFT_SPELL", (spell: SpellType) => ({
     payload: { spell },
 }));
 
+// Craft 1 special item (Soul Prism) from SPECIAL_RECIPES: town only,
+// all-or-nothing, no recipe to learn.
+export const craftSpecial = createAction("CRAFT_SPECIAL", (id: SpecialCraftId) => ({
+    payload: { id },
+}));
+
 // Break 1 scroll of a learnt recipe into its components + special (×3 per level
 // above L1) for a flat coin fee.
 export const dispelScroll = createAction(
@@ -594,13 +681,15 @@ const consumeComponent = (components: ComponentStack[], type: ComponentType, cou
 // and sold). `color` comes from the same quality→border mapping the Armory uses,
 // so a crafted item sits beside a bought one without looking different.
 // The recipe's fixed statline, plus the special's bonus when one is slotted:
-// added to an existing stat of the same name, else appended.
+// added to an existing stat of the same name, else appended. A special with no
+// bonus adds nothing (craftItem refuses it anyway).
 export const craftedStats = (recipe: Recipe, special?: SpecialItem) => {
     const stats = recipe.result.stats.map((stat) => ({ ...stat }));
-    if (special) {
-        const existing = stats.find((stat) => stat.name === special.bonus.name);
-        if (existing) existing.value += special.bonus.value;
-        else stats.push({ ...special.bonus });
+    const bonus = special?.bonus;
+    if (bonus) {
+        const existing = stats.find((stat) => stat.name === bonus.name);
+        if (existing) existing.value += bonus.value;
+        else stats.push({ ...bonus });
     }
     return stats;
 };
@@ -753,6 +842,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 const { specialId } = action.payload;
                 const special = specialId ? specialById(specialId) : undefined;
                 if (specialId && (!special || (state.specials[specialId] ?? 0) < 1)) return;
+                // A special with no bonus (Soul Prism) is not a Blacksmith modifier.
+                if (special && !isSlottableSpecial(special)) return;
 
                 for (const [type, count] of Object.entries(recipe.materials) as Array<
                     [ComponentType, number]
@@ -832,7 +923,10 @@ export const gameReducer = createReducer(initState, (builder) => {
             delete loaded.wave;
             delete loaded.enemiesRemaining;
             delete loaded.bossActive;
-            return {
+            const character = isKnownClass(loaded.character) ? loaded.character : null;
+            // Saves written before ascension (or with a bad field) load not ascended.
+            const ascension = migrateAscension(character, loaded.ascension);
+            const next = {
                 ...loaded,
                 inventory,
                 // A save holding XP past the level cap loads at the cap.
@@ -856,11 +950,21 @@ export const gameReducer = createReducer(initState, (builder) => {
                 playerBanes: [],
                 // Saves written before abilities get the class kit at L1 and the
                 // kit loadout; unknown spell ids are dropped.
+                ascension,
                 ...migrateAbilities(
-                    isKnownClass(loaded.character) ? loaded.character : null,
+                    character,
+                    ascension,
                     loaded as unknown as Record<string, unknown>
                 ),
             } as GameState;
+            syncAscendedResource(next);
+            return next;
+        })
+        .addCase(ascend, (state, action: PayloadAction<{ second: PlayerName }>) => {
+            applyAscend(state, action.payload.second, false);
+        })
+        .addCase(godModeAscend, (state, action: PayloadAction<{ second: PlayerName }>) => {
+            applyAscend(state, action.payload.second, true);
         })
         .addCase(selectLoot, (state, action: PayloadAction<{ loot: LootItem }>) => {
             state.selected = action.payload.loot;
@@ -870,15 +974,19 @@ export const gameReducer = createReducer(initState, (builder) => {
             // A different character means a new game: seed its class kit. Loading a
             // save dispatches loadGame and then selectCharacter with the same
             // character, so the loaded abilities are kept.
-            const abilities = state.character !== character ? seedAbilities(character) : {};
-            return { ...state, showUi: false, ...action.payload, ...abilities };
+            // A new game also starts not ascended.
+            const fresh =
+                state.character !== character
+                    ? { ...seedAbilities(character), ascension: null }
+                    : {};
+            return { ...state, showUi: false, ...action.payload, ...fresh };
         })
         .addCase(
             readScroll,
             (state, action: PayloadAction<{ spell: SpellType; level: SpellLevel }>) => {
                 const { spell, level } = action.payload;
                 if (!isKnownSpell(spell) || !isSpellLevel(level)) return;
-                if (!canLearn(state.character, spell)) return;
+                if (!canLearn(state.character, state.ascension, spell)) return;
                 if ((state.scrolls[spell]?.[level] ?? 0) < 1) return;
                 const current = state.learnedSpells[spell];
                 if (current !== undefined && level <= current) return;
@@ -911,7 +1019,11 @@ export const gameReducer = createReducer(initState, (builder) => {
                     return;
                 }
                 // A dormant spell (school not available) can't be slotted.
-                if (!state.learnedSpells[spell] || !canLearn(state.character, spell)) return;
+                if (
+                    !state.learnedSpells[spell] ||
+                    !canLearn(state.character, state.ascension, spell)
+                )
+                    return;
                 const from = state.abilityLoadout.indexOf(spell);
                 // Swap: the slot's previous occupant (or empty) moves to where the
                 // spell was.
@@ -976,6 +1088,19 @@ export const gameReducer = createReducer(initState, (builder) => {
             state.specials[recipe.special] -= 1;
             if (state.specials[recipe.special] <= 0) delete state.specials[recipe.special];
             giveScroll(state.scrolls, spell, 1);
+        })
+        .addCase(craftSpecial, (state, action: PayloadAction<{ id: SpecialCraftId }>) => {
+            const { id } = action.payload;
+            if (state.currentArea !== "town") return;
+            if (!isSpecialCraftId(id)) return;
+            if (!specialCraftStatus(state, id).enabled) return;
+            const recipe = SPECIAL_RECIPES[id];
+            for (const [sid, count] of Object.entries(recipe.specials)) {
+                state.specials[sid] -= count;
+                if (state.specials[sid] <= 0) delete state.specials[sid];
+            }
+            state.coins -= recipe.coins;
+            state.specials[id] = (state.specials[id] ?? 0) + 1;
         })
         .addCase(
             dispelScroll,

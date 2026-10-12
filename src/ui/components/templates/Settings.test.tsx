@@ -381,6 +381,35 @@ describe("Settings template", () => {
         });
     });
 
+    describe("god-mode ascend", () => {
+        const godMode = () => writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+
+        it("is hidden without God mode", () => {
+            renderWithProviders(<Settings />, { preloadedGame: { character: "Warrior" } });
+            expect(screen.queryByLabelText("Ascend")).toBeNull();
+        });
+
+        it("is hidden without a character", () => {
+            godMode();
+            renderWithProviders(<Settings />, { preloadedGame: { character: null } });
+            expect(screen.queryByLabelText("Ascend")).toBeNull();
+        });
+
+        it("ascends with the chosen second class below level 50", () => {
+            godMode();
+            const { store } = renderWithProviders(<Settings />, {
+                preloadedGame: { character: "Warrior" },
+            });
+
+            fireEvent.change(screen.getByLabelText("Ascend"), { target: { value: "Cleric" } });
+            expect(screen.getByText(/^Paladin\./)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole("button", { name: "Ascend" }));
+
+            expect(store.getState().game.ascension).toEqual({ class: "paladin", second: "Cleric" });
+            expect(screen.getByText("Ascended: Paladin")).toBeInTheDocument();
+        });
+    });
+
     describe("sound effects volume", () => {
         const slider = () => screen.getByLabelText("Sound effects");
 

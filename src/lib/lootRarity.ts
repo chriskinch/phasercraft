@@ -26,6 +26,8 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     ichor: "uncommon",
     scroll: "rare",
     special: "epic",
+    // Miniboss-only and pinned (MINIBOSS_PINNED_LOOT), so difficulty never boosts it.
+    "soul-prism": "epic",
 };
 
 /** How much a drop of `name` is boosted at `multiplier` (1 at multiplier 1). */

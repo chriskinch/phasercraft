@@ -24,7 +24,7 @@ const SpecialTooltip: React.FC<SpecialTooltipProps> = ({ id, special }) => {
             <div className={styles.card} style={{ borderColor: colorForQuality(special.quality) }}>
                 <h3 className={styles.title}>{special.name}</h3>
                 <p className={styles.effect}>
-                    {bonus.display} {bonus.label}
+                    {bonus ? `${bonus.display} ${bonus.label}` : special.description}
                 </p>
             </div>
         </Tooltip>
