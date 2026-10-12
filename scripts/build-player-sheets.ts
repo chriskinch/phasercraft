@@ -54,7 +54,16 @@ interface ClassSprite {
     idleRow: number;
     /** Row to use for walking; mirrored for the left-facing row. */
     walkRow: number;
+    /** False for sheets the UI never shows a portrait of. Defaults to true. */
+    portrait?: boolean;
 }
+
+/** Idle/walk rows per weapon (see the note on SPRITES). */
+const SWORD_SHIELD = { idleRow: 91, walkRow: 97 };
+const STAFF = { idleRow: 93, walkRow: 99 };
+const WAND = { idleRow: 94, walkRow: 100 };
+const SHORT_BOW = { idleRow: 96, walkRow: 102 };
+const UNARMED = { idleRow: 0, walkRow: 1 };
 
 // Weapon rows give each class a silhouette of its own: 91/97 sword + shield,
 // 93/99 staff + rune, 94/100 wand + rune, 96/102 short bow. The weapon also
@@ -69,7 +78,26 @@ const SPRITES: ClassSprite[] = [
     { name: "ranger", sheet: "15_Pirates_A.png", idleRow: 96, walkRow: 102 },
     // Not a playable class: the base texture Hero is constructed with, so it
     // has to match or the player shows the old art for a frame on spawn.
-    { name: "noob", sheet: "18_Scouts_B.png", idleRow: 0, walkRow: 1 },
+    { name: "noob", sheet: "18_Scouts_B.png", idleRow: 0, walkRow: 1, portrait: false },
+
+    // Ascended classes (docs/specs/ascension.md, "Ascended classes").
+    { name: "knight", sheet: "4_Warrior_B.png", ...SWORD_SHIELD },
+    { name: "paladin", sheet: "25_King_A.png", ...SWORD_SHIELD },
+    { name: "death-knight", sheet: `${SET_2}/4_Warrior_D.png`, ...SWORD_SHIELD },
+    { name: "enchanter", sheet: "10_Wizard_B.png", ...WAND },
+    { name: "warden", sheet: `${SET_2}/2_Champion_D.png`, ...SHORT_BOW },
+    { name: "priest", sheet: `${SET_2}/8_Magician_D.png`, ...STAFF },
+    { name: "elementalist", sheet: `${SET_2}/7_Magician_C.png`, ...STAFF },
+    { name: "monk", sheet: "19_Ninjas_A.png", ...UNARMED },
+    { name: "druid", sheet: "23_Hunter_A.png", ...STAFF },
+    { name: "wizard", sheet: "7_Magician_A.png", ...STAFF },
+    { name: "warlock", sheet: `${SET_2}/24_Hunter_D.png`, ...WAND },
+    { name: "conjurer", sheet: "11_Sages_A.png", ...WAND },
+    { name: "necromancer", sheet: "22_Spy_B.png", ...STAFF },
+    { name: "assassin", sheet: `${SET_2}/14_Rogue_D.png`, ...UNARMED },
+    { name: "hunter", sheet: "27_Archer_A.png", ...SHORT_BOW },
+    // The ascension trial boss: same layout, drawn at 2× by the arena; no portrait.
+    { name: "ascension-boss", sheet: "49_Oni_C.png", ...UNARMED, portrait: false },
 ];
 
 /** One 16×24 frame of `sheet`, as a raw PNG buffer. */
@@ -145,8 +173,8 @@ for (const sprite of SPRITES) {
         `sheet    ${sprite.name}.gif  ← ${sprite.sheet} rows ${sprite.walkRow}/${sprite.idleRow}/${DEATH_ROW}`
     );
 
-    // `noob` is the in-game base texture only; the UI has no portrait for it.
-    if (sprite.name === "noob") continue;
+    // `noob` is the in-game base texture and the boss an enemy; no portraits.
+    if (sprite.portrait === false) continue;
     writeFileSync(path.join(PORTRAIT_DIR, `${sprite.name}.gif`), await buildPortrait(sprite));
     console.log(`portrait ${sprite.name}.gif`);
 }

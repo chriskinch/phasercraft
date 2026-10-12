@@ -3,6 +3,8 @@ import Player, { PLAYER_OVERHEAD_Y } from "./Player";
 import { HERO_SCALE } from "./Hero";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
+import store from "@store";
+import { MAX_PLAYER_LEVEL, MAX_PLAYER_XP, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -44,6 +46,7 @@ interface PlayerUnderTest {
     resource: { cleanup: ReturnType<typeof vi.fn> };
     shield: { cleanup: ReturnType<typeof vi.fn> };
     boons: { cleanup: ReturnType<typeof vi.fn> };
+    banes: { cleanup: ReturnType<typeof vi.fn> };
     death(): void;
     hit(power: number): void;
     gameDownHandler(): void;
@@ -68,6 +71,7 @@ function makePlayer(): PlayerUnderTest {
     player.resource = { cleanup: vi.fn() };
     player.shield = { cleanup: vi.fn() };
     player.boons = { cleanup: vi.fn() };
+    player.banes = { cleanup: vi.fn() };
     return player;
 }
 
@@ -129,6 +133,7 @@ describe("Player.cleanup", () => {
         expect(player.resource.cleanup).toHaveBeenCalled();
         expect(player.shield.cleanup).toHaveBeenCalled();
         expect(player.boons.cleanup).toHaveBeenCalled();
+        expect(player.banes.cleanup).toHaveBeenCalled();
     });
 
     it("is idempotent — a second cleanup does not throw", () => {
@@ -153,6 +158,7 @@ interface RangedPlayerUnderTest {
     y: number;
     scene: unknown;
     stats: { range: number; speed: number };
+    banes: { modify: <T>(stats: T) => T };
     attack_ready: boolean;
     attack_delay: unknown;
     destination: { x: number | null; y: number | null };
@@ -171,6 +177,7 @@ function makeRangedPlayer(enemy: { x: number; y: number }, scrollX: number, scro
     player.x = 0;
     player.y = 0;
     player.stats = { range: 10, speed: 100 };
+    player.banes = { modify: (stats) => stats };
     player.attack_ready = false;
     player.attack_delay = null;
     player.destination = { x: null, y: null };
@@ -268,6 +275,7 @@ describe("Player.attack sound", () => {
             stats: { attack_power: number; attack_speed: number; critical_chance: number };
             attack_projectile?: { key: string; frame: number; speed: number };
             weapon: { swoosh: ReturnType<typeof vi.fn> };
+            banes: { modify: <T>(stats: T) => T };
             positionWeapon: ReturnType<typeof vi.fn>;
             scene: {
                 time: { addEvent: ReturnType<typeof vi.fn> };
@@ -280,6 +288,7 @@ describe("Player.attack sound", () => {
         player.stats = { attack_power: 10, attack_speed: 1, critical_chance: 0 };
         if (ranged) player.attack_projectile = { key: "multishot-effect", frame: 0, speed: 500 };
         player.weapon = { swoosh: vi.fn() };
+        player.banes = { modify: (stats) => stats };
         player.positionWeapon = vi.fn();
         player.scene = { time: { addEvent: vi.fn() }, events: { emit: vi.fn() } };
         return player;
@@ -484,5 +493,38 @@ describe("Player.centre", () => {
         Object.defineProperty(player, "y", { value: 200 });
         Object.defineProperty(player, "hero", { value: { centreY: () => 16 } });
         expect(player.centre()).toEqual({ x: 100, y: 216 });
+    });
+});
+
+// Level cap (Phase 16): setExperience stops at level 100 and never recurses
+// past it, whatever total XP it is handed.
+describe("Player.setExperience level cap", () => {
+    const levelFor = (xp: number) => {
+        const player = Object.create(Player.prototype) as Player;
+        player.setExperience(xp);
+        return store.getState().game.level;
+    };
+
+    it("reports levels below the cap as before", () => {
+        expect(levelFor(0)).toEqual({ currentLevel: 1, xpRemaining: 0, toNextLevel: 11 });
+        expect(levelFor(xpToReachLevel(99) + 7)).toEqual({
+            currentLevel: 99,
+            xpRemaining: 7,
+            toNextLevel: xpForLevel(99),
+        });
+    });
+
+    it("reports level 100 at exactly the cap", () => {
+        expect(levelFor(MAX_PLAYER_XP)).toMatchObject({
+            currentLevel: MAX_PLAYER_LEVEL,
+            xpRemaining: 0,
+        });
+    });
+
+    it("reports level 100 (not higher) for XP far past the cap", () => {
+        expect(levelFor(MAX_PLAYER_XP * 10)).toMatchObject({
+            currentLevel: MAX_PLAYER_LEVEL,
+            xpRemaining: 0,
+        });
     });
 });
