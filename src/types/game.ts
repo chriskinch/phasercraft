@@ -438,7 +438,7 @@ export interface LootStat {
     abbreviation?: string;
 }
 
-type LootType = "coin" | "gem" | ComponentType | "special" | "scroll";
+type LootType = "coin" | "gem" | ComponentType | "special" | "scroll" | "soul-prism";
 
 // The four generic parts every enemy can drop (and the Merchant sells).
 export type BaseComponentType = "scrap" | "cloth" | "ichor" | "bone";
@@ -896,9 +896,16 @@ export interface SpecialItem {
     icon: string;
     quality: string;
     description: string;
-    bonus: { name: string; value: number };
+    // Absent on a special that is not a Blacksmith modifier (the Soul Prism):
+    // a special with no bonus can't be slotted into a craft.
+    bonus?: { name: string; value: number };
     cost: number;
 }
+
+// A special with a bonus: the only kind the Blacksmith can slot.
+export type SlottableSpecial = SpecialItem & { bonus: { name: string; value: number } };
+export const isSlottableSpecial = (special: SpecialItem): special is SlottableSpecial =>
+    special.bonus !== undefined;
 
 export const SPECIAL_ITEMS: SpecialItem[] = [
     {
@@ -937,6 +944,16 @@ export const SPECIAL_ITEMS: SpecialItem[] = [
         bonus: { name: STAT_NAMES.HEALTH_MAX, value: 25 },
         cost: 20,
     },
+    // Ascension respec currency (docs/specs/ascension.md). No bonus, so it stays
+    // out of the Blacksmith; never a random `special` drop (SPECIAL_DROP_POOL).
+    {
+        id: "soul-prism",
+        name: "Soul Prism",
+        icon: "misc_8",
+        quality: "legendary",
+        description: "Holds the echo of a second path.",
+        cost: 50,
+    },
 ];
 
 export const specialById = (id: string): SpecialItem | undefined =>
@@ -946,6 +963,13 @@ export const specialById = (id: string): SpecialItem | undefined =>
 // per kill x 100" units: the same odds as schematic drops (docs/ROADMAP.md,
 // Step 4b) — 1% from a regular mob, one guaranteed from a miniboss.
 export const SPECIAL_DROP_RATE = { mob: 1, miniboss: 100 } as const;
+
+// What a random `special` drop picks from: every special but the Soul Prism,
+// which drops only from its own miniboss-only `soul-prism` loot entry.
+export const SPECIAL_DROP_POOL: SpecialItem[] = SPECIAL_ITEMS.filter((s) => s.id !== "soul-prism");
+
+// Soul Prism drop rate, same units: minibosses only, 0.25%.
+export const SOUL_PRISM_DROP_RATE = { miniboss: 0.25 } as const;
 
 // --- Spell metadata (Abilities, Stage 1) --------------------------------------
 // Every spell the game can build. Defined here as a plain string-literal union
@@ -1407,6 +1431,23 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     Retaliation: { materials: { scrap: 10, bone: 8 }, coins: 30, special: "ember-core" },
     Whirlwind: { materials: { scrap: 10, bone: 5 }, coins: 30, special: "frost-shard" },
 };
+
+// Special-item recipes (Arcanum Craft tab): specials + coins → 1 special. Always
+// known (no Trade step). Maintainer-agreed values (docs/specs/ascension.md).
+export interface SpecialRecipe {
+    // SPECIAL_ITEMS id → count consumed.
+    specials: Record<string, number>;
+    coins: number;
+}
+
+export type SpecialCraftId = "soul-prism";
+
+export const SPECIAL_RECIPES: Record<SpecialCraftId, SpecialRecipe> = {
+    "soul-prism": { specials: { "ember-core": 5, "frost-shard": 5, "void-pearl": 5 }, coins: 200 },
+};
+
+export const isSpecialCraftId = (id: string): id is SpecialCraftId =>
+    Object.prototype.hasOwnProperty.call(SPECIAL_RECIPES, id);
 
 // Flat coin fee to dispel one scroll, any level. Placeholder.
 export const SCROLL_DISPEL_COST = 15;

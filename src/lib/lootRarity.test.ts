@@ -119,12 +119,13 @@ describe("boostLootTable", () => {
     });
 
     it("keeps a miniboss to exactly one special and one scroll at any difficulty", () => {
-        expect([...MINIBOSS_PINNED_LOOT].sort()).toEqual(["scroll", "special"]);
+        expect([...MINIBOSS_PINNED_LOOT].sort()).toEqual(["scroll", "soul-prism", "special"]);
         (Object.keys(enemyTypes) as EnemyType[]).forEach((id) => {
             const miniboss = promoteToMiniboss(id).loot_table;
             const boosted = boostLootTable(miniboss, 6, MINIBOSS_PINNED_LOOT);
             expect(rate(boosted, "special")).toBe(rate(miniboss, "special"));
             expect(rate(boosted, "scroll")).toBe(rate(miniboss, "scroll"));
+            expect(rate(boosted, "soul-prism")).toBe(0.25);
         });
     });
 });
