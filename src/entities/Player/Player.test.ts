@@ -458,6 +458,8 @@ describe("createAnimations", () => {
         Object.defineProperty(player, "scene", {
             value: {
                 anims: {
+                    // No animations exist yet.
+                    get: () => undefined,
                     generateFrameNumbers: (
                         _key: string,
                         { start, end }: { start: number; end: number }
