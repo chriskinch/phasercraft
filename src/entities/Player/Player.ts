@@ -23,6 +23,7 @@ import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
 import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
+import { playerLook } from "@/config/classes";
 import type {
     CombatType,
     PlayerOptions,
@@ -128,7 +129,10 @@ class Player extends GameObjects.Container {
         this.attack_projectile = attack_projectile;
         this.name = "player";
         this.uuid = uuid();
-        const base_stats: PlayerStats = { ...stats, resource_type };
+        // Ascended: the ascended class's fixed resource and sprite replace the
+        // base class's (docs/specs/ascension.md). Base stats are unchanged.
+        const look = playerLook(classification, resource_type, store.getState().game.ascension);
+        const base_stats: PlayerStats = { ...stats, resource_type: look.resource_type };
         // Adding this in place for when there is a stats state when resuming from gameover or a save.
         if (isEmpty(store.getState().game.base_stats)) store.dispatch(setBaseStats(base_stats));
         if (isEmpty(store.getState().game.stats)) store.dispatch(setStats(base_stats));
@@ -160,7 +164,7 @@ class Player extends GameObjects.Container {
             y: null,
         };
 
-        this.createAnimations(classification);
+        this.createAnimations(look.texture);
         this.setExperience();
 
         const overheadTop = this.hero.colliderTop();
@@ -174,7 +178,7 @@ class Player extends GameObjects.Container {
         });
         this.add(this.health);
 
-        this.resource = AssignResource(resource_type as AssignResourceName, {
+        this.resource = AssignResource(look.resource_type as AssignResourceName, {
             container: this,
             scene: scene,
             x: -14,
@@ -735,6 +739,12 @@ class Player extends GameObjects.Container {
         ];
 
         player_animations.forEach((animation) => {
+            // The animation keys are global and create() keeps an existing key,
+            // so a sheet change (e.g. after ascending) must replace the old ones.
+            const existing = this.scene.anims.get(animation.key);
+            if (existing && existing.frames[0]?.textureKey !== type) {
+                this.scene.anims.remove(animation.key);
+            }
             this.scene.anims.create({
                 key: animation.key,
                 frames: this.scene.anims.generateFrameNumbers(type, animation.frames),

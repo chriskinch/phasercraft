@@ -21,6 +21,13 @@ describe("SchoolBadge", () => {
         expect(badge.style.getPropertyValue("--school-color")).toBe(SCHOOL_COLORS[school]);
     });
 
+    it("blends a combo school's two base colours", () => {
+        render(<SchoolBadge school="holy" />);
+        const badge = screen.getByText("Holy");
+        expect(badge.style.getPropertyValue("--school-color")).toBe(SCHOOL_COLORS.light);
+        expect(badge.style.getPropertyValue("--school-color-2")).toBe(SCHOOL_COLORS.fire);
+    });
+
     it("gives every school a distinct colour", () => {
         expect(new Set(Object.values(SCHOOL_COLORS)).size).toBe(SCHOOLS.length);
     });
