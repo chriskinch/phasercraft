@@ -1,5 +1,6 @@
 import { Scene, GameObjects } from "phaser";
 import createAnimations from "../config/animations";
+import { BESTIARY_ATLAS } from "../config/bestiaryAnimations";
 import store from "@store";
 import { toggleUi } from "@store/gameReducer";
 import createLogo from "./createLogo";
@@ -91,6 +92,7 @@ export default class LoadScene extends Scene {
         });
         this.load.atlas("dungeon", "atlas/atlas-dungeon.png", "atlas/atlas-dungeon.json");
         this.load.atlas("enemy", "atlas/atlas-enemy.png", "atlas/atlas-enemy.json");
+        this.load.atlas(BESTIARY_ATLAS, "atlas/atlas-bestiary.png", "atlas/atlas-bestiary.json");
         this.load.atlas("icon", "atlas/atlas-icons.png", "atlas/atlas-icons.json");
         this.load.atlas("crafting", "atlas/crafting.png", "atlas/crafting.json");
         // Every scroll world drop shares one generic sprite (#385).
