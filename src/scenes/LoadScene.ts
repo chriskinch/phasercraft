@@ -8,6 +8,7 @@ import { SFX } from "@services/sfx";
 import { SPECIAL_ITEMS } from "@/types/game";
 import { specialTextureKey } from "@entities/Loot/Special";
 import { SCROLL_TEXTURE } from "@entities/Loot/Scroll";
+import { MONSTER_PARTS_ATLAS } from "@entities/Loot/Crafting";
 import { DROP_IMAGE } from "@helpers/scrollSprites";
 
 /** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
@@ -123,6 +124,7 @@ export default class LoadScene extends Scene {
         this.load.atlas(BESTIARY_ATLAS, "atlas/atlas-bestiary.png", "atlas/atlas-bestiary.json");
         this.load.atlas("icon", "atlas/atlas-icons.png", "atlas/atlas-icons.json");
         this.load.atlas("crafting", "atlas/crafting.png", "atlas/crafting.json");
+        this.load.atlas(MONSTER_PARTS_ATLAS, "atlas/monster-parts.png", "atlas/monster-parts.json");
         // Every scroll world drop shares one generic sprite (#385).
         this.load.image(SCROLL_TEXTURE, `images/${DROP_IMAGE}`);
         this.load.spritesheet("heal-effect", "spritesheets/spells/heal.png", {

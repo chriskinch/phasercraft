@@ -159,6 +159,10 @@ Pixel art asset packs in `assets/source/` (the `fantasy_` series, `dungeon_`,
 The player classes and some creatures come from the **50 Characters** packs
 (`50_Characters_KingBell/`) by **KingBell** — [kingbell.itch.io](https://kingbell.itch.io/).
 
+The crafting and monster-part icons come from the **Raven Fantasy — Pixel Art RPG Icons**
+pack (`assets/atlas/Raven Fantasy - …/`) by **Clockwork Raven Studios** —
+[patreon.com/clockworkravenstudios](https://www.patreon.com/clockworkravenstudios).
+
 ## 📜 License
 
 MIT License - see [LICENSE](LICENSE) file for details. Third-party art assets
