@@ -15,6 +15,7 @@ const enemy = {} as Enemy;
 function stubRegistry() {
     const handle = { kind: "enrage" as const, cleanup: vi.fn() };
     const registry = {
+        ...ABILITY_HANDLERS,
         enrage: vi.fn(() => handle),
         summon: vi.fn(() => ({ kind: "summon" as const, cleanup: vi.fn() })),
         split: vi.fn(() => ({ kind: "split" as const, cleanup: vi.fn() })),

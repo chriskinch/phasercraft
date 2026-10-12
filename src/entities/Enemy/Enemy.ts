@@ -46,7 +46,7 @@ interface EnemyStates {
     attack: string;
 }
 
-interface CirclingConfig {
+export interface CirclingConfig {
     from: number;
     to: number;
     delay: number;
@@ -116,6 +116,8 @@ class Enemy extends GameObjects.Container {
     public vector?: EntityWithVector;
     // Data-driven abilities (#622), attached on spawn, released in cleanup().
     public abilities: AbilityHandle[] = [];
+    // flee (#629): when set, overrides the archetype's circling with this kite.
+    public kite: (() => CirclingConfig) | null = null;
     // A summoned minion or split child (#628): drops no loot and gives no XP.
     public minion = false;
 
@@ -266,7 +268,7 @@ class Enemy extends GameObjects.Container {
     }
 
     setCircling(config: CirclingConfig): void {
-        const { from, to, delay, duration, repeat, completeDelay } = config;
+        const { from, to, delay, duration, repeat, completeDelay } = this.kite?.() ?? config;
         this.caution = from;
         if (!this.circling) {
             this.circling = this.scene.tweens.addCounter({

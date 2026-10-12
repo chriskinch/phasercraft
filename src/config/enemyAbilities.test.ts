@@ -17,6 +17,10 @@ import { ABILITY_HANDLERS } from "@entities/Enemy/abilities/registry";
 import type { AbilityDef, EnemyType } from "@/types/game";
 
 const enrage: AbilityDef = { kind: "enrage", threshold: 0.5, speed: 1.5 };
+const haste: AbilityDef = { kind: "haste", radius: 100, speed: 1.3, attack_speed: 1.2 };
+const shieldAllies: AbilityDef = { kind: "shieldAllies", radius: 120, interval: 5, amount: 0.2 };
+const flee: AbilityDef = { kind: "flee", distance: 150 };
+const support = [haste, shieldAllies, flee];
 // Fixture defs: no shipped species uses summon/split yet (#628).
 const summon = { kind: "summon", species: "baby-ghoul", count: 2, interval: 5, cap: 4 };
 const split = { kind: "split", species: "baby-ghoul", count: 2, scale: 0.5, hp: 0.3 };
@@ -94,6 +98,14 @@ describe("validateAbility", () => {
         ["threshold of 1", { kind: "enrage", threshold: 1, speed: 1.5 }],
         ["non-numeric speed", { kind: "enrage", threshold: 0.5, speed: "fast" }],
         ["zero speed", { kind: "enrage", threshold: 0.5, speed: 0 }],
+        ["haste without radius", { kind: "haste", speed: 1.5, attack_speed: 1.5 }],
+        ["haste slowing", { kind: "haste", radius: 100, speed: 0.5, attack_speed: 1.5 }],
+        [
+            "shieldAllies zero interval",
+            { kind: "shieldAllies", radius: 100, interval: 0, amount: 0.3 },
+        ],
+        ["shieldAllies amount > 1", { kind: "shieldAllies", radius: 100, interval: 4, amount: 2 }],
+        ["flee without distance", { kind: "flee" }],
         ["summon of an unknown species", { ...summon, species: "dragon" }],
         ["summon count of 0", { ...summon, count: 0 }],
         ["fractional summon count", { ...summon, count: 1.5 }],
@@ -124,6 +136,10 @@ describe("validateAbility", () => {
         expect(validateAbility(def).length).toBeGreaterThan(0);
     });
 
+    it.each(support)("accepts a valid $kind", (def) => {
+        expect(validateAbility(def)).toEqual([]);
+    });
+
     it("has a validator, handler and miniboss scaler for every kind", () => {
         const kinds = Object.keys(ABILITY_VALIDATORS).sort();
         expect(Object.keys(ABILITY_HANDLERS).sort()).toEqual(kinds);
@@ -150,6 +166,15 @@ describe("miniboss ability scaling", () => {
         expect(scaled).not.toBe(enrage);
     });
 
+    it("scales haste and shieldAllies radius ×1.5, leaves flee unscaled", () => {
+        expect(scaleAbilitiesForMiniboss(support)).toEqual([
+            { ...haste, radius: 150 },
+            { ...shieldAllies, radius: 180 },
+            flee,
+        ]);
+        expect(scaleAbilityForMiniboss(flee)).not.toBe(flee);
+    });
+
     it("scales deathBlast radius ×1.5 only, as a copy", () => {
         const scaled = scaleAbilityForMiniboss(deathBlast);
 
@@ -174,6 +199,7 @@ describe("miniboss ability scaling", () => {
 
     it("dispatches each def to its kind's scaler", () => {
         const scalers = {
+            ...MINIBOSS_ABILITY_SCALERS,
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
             summon: vi.fn((def) => def),
             split: vi.fn((def) => def),

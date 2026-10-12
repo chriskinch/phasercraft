@@ -557,6 +557,30 @@ export interface EnrageAbilityDef {
     threshold: number;
     speed: number;
 }
+// haste (#629): allies within `radius` px move `speed` × and attack
+// `attack_speed` × as fast while in range (multipliers, ≥ 1). Does not stack
+// across hasters: each stat takes the strongest.
+export interface HasteAbilityDef {
+    kind: "haste";
+    radius: number;
+    speed: number;
+    attack_speed: number;
+}
+// shieldAllies (#629): every `interval` s, allies within `radius` px get an
+// absorb shield of `amount` × their max health (0 < amount ≤ 1). It holds until
+// broken or the caster goes; a re-cast refreshes it, never stacks.
+export interface ShieldAlliesAbilityDef {
+    kind: "shieldAllies";
+    radius: number;
+    interval: number;
+    amount: number;
+}
+// flee (#629): kites like a Ranged enemy, backing off from the player once
+// within `distance` px.
+export interface FleeAbilityDef {
+    kind: "flee";
+    distance: number;
+}
 //
 // summon (#628): while aggroed, every `interval` seconds spawns `count` of
 // `species` beside the summoner, never letting more than `cap` of its own
@@ -616,6 +640,9 @@ export interface OnHitAbilityDef {
 }
 export type AbilityDef =
     | EnrageAbilityDef
+    | HasteAbilityDef
+    | ShieldAlliesAbilityDef
+    | FleeAbilityDef
     | SummonAbilityDef
     | SplitAbilityDef
     | AuraAbilityDef
