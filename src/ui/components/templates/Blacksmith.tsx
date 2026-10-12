@@ -3,8 +3,8 @@ import { useSelector, useDispatch } from "react-redux";
 import { craftItem, componentTotal, missingMaterials } from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
-import { COMPONENT_DEFS, RECIPES, SPECIAL_ITEMS } from "@/types/game";
-import type { ComponentType, Recipe, RecipeResult, SpecialItem } from "@/types/game";
+import { COMPONENT_DEFS, RECIPES, SPECIAL_ITEMS, isSlottableSpecial } from "@/types/game";
+import type { ComponentType, Recipe, RecipeResult, SlottableSpecial } from "@/types/game";
 import { colorForQuality } from "@/lib/armoryClient";
 import { appliedStatValue, conversionFor, formatStatValue } from "@/lib/statConversion";
 import { specialBonusRow } from "@/lib/specialBonus";
@@ -88,7 +88,7 @@ const Blacksmith: React.FC = () => {
     // appear after a craft the reducer accepted.
     const [crafted, setCrafted] = useState<{
         result: RecipeResult;
-        special: SpecialItem | null;
+        special: SlottableSpecial | null;
     } | null>(null);
 
     // One craft sound per accepted craft, on the hammer's impact frame. Keyed
@@ -108,8 +108,9 @@ const Blacksmith: React.FC = () => {
     const preview = known.find((r) => r.id === previewed) ?? null;
 
     // Only specials the player owns can be picked, and a slotted one the player
-    // no longer owns drops off the slot on its own.
-    const owned = SPECIAL_ITEMS.filter((s) => (specials[s.id] ?? 0) > 0);
+    // no longer owns drops off the slot on its own. Specials with no bonus (the
+    // Soul Prism) are not Blacksmith modifiers and never appear here.
+    const owned = SPECIAL_ITEMS.filter(isSlottableSpecial).filter((s) => (specials[s.id] ?? 0) > 0);
     const special = owned.find((s) => s.id === slottedSpecial) ?? null;
     const previewSpecial = owned.find((s) => s.id === previewedSpecial) ?? null;
 

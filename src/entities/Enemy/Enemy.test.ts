@@ -430,6 +430,8 @@ describe("Enemy.wander", () => {
 // `special` and `scroll` entries must drop their own entity, not fall through
 // dropLoot's default branch into a Crafting component.
 describe("Enemy.dropLoot", () => {
+    beforeEach(() => vi.mocked(Special).mockClear());
+
     const dropOne = (name: string) => {
         const enemy = Object.create(Enemy.prototype) as {
             x: number;
@@ -451,6 +453,19 @@ describe("Enemy.dropLoot", () => {
 
         expect(vi.mocked(Special)).toHaveBeenCalledTimes(1);
         expect(vi.mocked(Special)).toHaveBeenCalledWith({ scene: enemy.scene, x: 5, y: 6 });
+        expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
+    it("drops a Soul Prism Special for a soul-prism entry", () => {
+        const enemy = dropOne("soul-prism");
+
+        expect(vi.mocked(Special)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(Special)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            id: "soul-prism",
+        });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 

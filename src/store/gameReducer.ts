@@ -12,6 +12,7 @@ import type {
     ComponentStack,
     ComponentType,
     Recipe,
+    SpecialCraftId,
     SpecialItem,
     SpellLevel,
     PassiveType,
@@ -24,6 +25,9 @@ import {
     merchantPartsBase,
     recipeById,
     specialById,
+    isSlottableSpecial,
+    isSpecialCraftId,
+    SPECIAL_RECIPES,
     SPECIAL_ITEMS,
     ABILITY_SLOTS,
     SCROLL_SELL_VALUE,
@@ -44,7 +48,13 @@ import {
 import { appliedStatValue } from "@/lib/statConversion";
 import { clampXp } from "@/lib/playerLevel";
 import { componentTotal, missingMaterials } from "@/lib/materials";
-import { craftStatus, dispelStatus, dispelYield, tradeStatus } from "@/lib/spellCraft";
+import {
+    craftStatus,
+    dispelStatus,
+    dispelYield,
+    specialCraftStatus,
+    tradeStatus,
+} from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
@@ -578,6 +588,12 @@ export const craftSpell = createAction("CRAFT_SPELL", (spell: SpellType) => ({
     payload: { spell },
 }));
 
+// Craft 1 special item (Soul Prism) from SPECIAL_RECIPES: town only,
+// all-or-nothing, no recipe to learn.
+export const craftSpecial = createAction("CRAFT_SPECIAL", (id: SpecialCraftId) => ({
+    payload: { id },
+}));
+
 // Break 1 scroll of a learnt recipe into its components + special (×3 per level
 // above L1) for a flat coin fee.
 export const dispelScroll = createAction(
@@ -647,13 +663,15 @@ const consumeComponent = (components: ComponentStack[], type: ComponentType, cou
 // and sold). `color` comes from the same quality→border mapping the Armory uses,
 // so a crafted item sits beside a bought one without looking different.
 // The recipe's fixed statline, plus the special's bonus when one is slotted:
-// added to an existing stat of the same name, else appended.
+// added to an existing stat of the same name, else appended. A special with no
+// bonus adds nothing (craftItem refuses it anyway).
 export const craftedStats = (recipe: Recipe, special?: SpecialItem) => {
     const stats = recipe.result.stats.map((stat) => ({ ...stat }));
-    if (special) {
-        const existing = stats.find((stat) => stat.name === special.bonus.name);
-        if (existing) existing.value += special.bonus.value;
-        else stats.push({ ...special.bonus });
+    const bonus = special?.bonus;
+    if (bonus) {
+        const existing = stats.find((stat) => stat.name === bonus.name);
+        if (existing) existing.value += bonus.value;
+        else stats.push({ ...bonus });
     }
     return stats;
 };
@@ -806,6 +824,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 const { specialId } = action.payload;
                 const special = specialId ? specialById(specialId) : undefined;
                 if (specialId && (!special || (state.specials[specialId] ?? 0) < 1)) return;
+                // A special with no bonus (Soul Prism) is not a Blacksmith modifier.
+                if (special && !isSlottableSpecial(special)) return;
 
                 for (const [type, count] of Object.entries(recipe.materials) as Array<
                     [ComponentType, number]
@@ -1049,6 +1069,19 @@ export const gameReducer = createReducer(initState, (builder) => {
             state.specials[recipe.special] -= 1;
             if (state.specials[recipe.special] <= 0) delete state.specials[recipe.special];
             giveScroll(state.scrolls, spell, 1);
+        })
+        .addCase(craftSpecial, (state, action: PayloadAction<{ id: SpecialCraftId }>) => {
+            const { id } = action.payload;
+            if (state.currentArea !== "town") return;
+            if (!isSpecialCraftId(id)) return;
+            if (!specialCraftStatus(state, id).enabled) return;
+            const recipe = SPECIAL_RECIPES[id];
+            for (const [sid, count] of Object.entries(recipe.specials)) {
+                state.specials[sid] -= count;
+                if (state.specials[sid] <= 0) delete state.specials[sid];
+            }
+            state.coins -= recipe.coins;
+            state.specials[id] = (state.specials[id] ?? 0) + 1;
         })
         .addCase(
             dispelScroll,

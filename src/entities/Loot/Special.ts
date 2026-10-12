@@ -4,7 +4,7 @@ import { playSfx } from "@services/sfx";
 import { addSpecial } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import sample from "lodash/sample";
-import { SPECIAL_ITEMS } from "@/types/game";
+import { SPECIAL_DROP_POOL } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 
 // Phaser texture key for a special item's sprite (loaded in LoadScene).
@@ -14,7 +14,8 @@ interface SpecialConfig {
     scene: Scene;
     x: number;
     y: number;
-    // Which special dropped; defaults to a random one from the catalog.
+    // Which special dropped; defaults to a random one from SPECIAL_DROP_POOL
+    // (never the Soul Prism, which has its own drop entry).
     id?: string;
 }
 
@@ -27,7 +28,7 @@ class Special extends GameObjects.Sprite {
     public specialId: string;
 
     constructor(config: SpecialConfig) {
-        const id = config.id ?? sample(SPECIAL_ITEMS)!.id;
+        const id = config.id ?? sample(SPECIAL_DROP_POOL)!.id;
         super(config.scene, config.x, config.y, specialTextureKey(id));
         this.specialId = id;
         config.scene.physics.world.enable(this);

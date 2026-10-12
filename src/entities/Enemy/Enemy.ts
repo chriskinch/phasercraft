@@ -551,6 +551,13 @@ class Enemy extends GameObjects.Container {
                 // Explicit cases: `default` routes any other name to Crafting.
                 case "special":
                     return new Special({ scene: this.scene, x: this.x, y: this.y });
+                case "soul-prism":
+                    return new Special({
+                        scene: this.scene,
+                        x: this.x,
+                        y: this.y,
+                        id: "soul-prism",
+                    });
                 case "scroll":
                     return new Scroll({ scene: this.scene, x: this.x, y: this.y });
                 default:
