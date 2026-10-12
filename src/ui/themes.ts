@@ -1,5 +1,6 @@
 import { darken } from "polished";
 import type { CSSProperties } from "react";
+import type { SchoolType } from "@/config/classes";
 
 /*
  * These helpers used to return CSS strings that were interpolated into
@@ -50,3 +51,14 @@ export const ICON_TILE_GAP = 6;
 // white tooltips — agreed in the Blacksmith UI spec (decision 5).
 export const STAT_POSITIVE = "#047857";
 export const STAT_NEGATIVE = "#b91c1c";
+
+// Spell-school badge colours (SchoolBadge atom): 700-weight hues so the white
+// badge text clears 4.5:1 contrast.
+export const SCHOOL_COLORS: Record<SchoolType, string> = {
+    arcane: "#6d28d9",
+    fire: "#c2410c",
+    light: "#a16207",
+    frost: "#0369a1",
+    earth: "#4d7c0f",
+    dark: "#374151",
+};
