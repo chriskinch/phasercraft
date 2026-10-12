@@ -4,6 +4,7 @@ import type { AbilityDef } from "@/types/game";
 import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry";
 import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
+import { attachDeathBlast } from "./deathBlast";
 import { attachOnHit } from "./onHit";
 import type { AbilityRegistry } from "./types";
 
@@ -14,6 +15,7 @@ function stubRegistry() {
     const registry = {
         ...ABILITY_HANDLERS,
         enrage: vi.fn(() => handle),
+        deathBlast: vi.fn(() => ({ kind: "deathBlast" as const, cleanup: vi.fn() })),
         aura: vi.fn(() => ({ kind: "aura" as const, cleanup: vi.fn() })),
         onHit: vi.fn(() => ({ kind: "onHit" as const, cleanup: vi.fn() })),
     } satisfies AbilityRegistry;
@@ -23,6 +25,10 @@ function stubRegistry() {
 describe("ability registry", () => {
     it("maps enrage to its handler", () => {
         expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
+    });
+
+    it("maps deathBlast to its handler", () => {
+        expect(ABILITY_HANDLERS.deathBlast).toBe(attachDeathBlast);
     });
 
     it("maps aura to its handler", () => {

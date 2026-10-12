@@ -21,6 +21,12 @@ const haste: AbilityDef = { kind: "haste", radius: 100, speed: 1.3, attack_speed
 const shieldAllies: AbilityDef = { kind: "shieldAllies", radius: 120, interval: 5, amount: 0.2 };
 const flee: AbilityDef = { kind: "flee", distance: 150 };
 const support = [haste, shieldAllies, flee];
+const deathBlast: AbilityDef = {
+    kind: "deathBlast",
+    radius: 80,
+    damage: 2,
+    bane: { kind: "poison" },
+};
 const aura: AbilityDef = {
     kind: "aura",
     radius: 80,
@@ -49,6 +55,13 @@ describe("enemies.json abilities", () => {
 describe("validateAbility", () => {
     it("accepts a valid enrage", () => {
         expect(validateAbility(enrage)).toEqual([]);
+    });
+
+    it("accepts a valid deathBlast, with or without fuse and bane", () => {
+        expect(validateAbility(deathBlast)).toEqual([]);
+        expect(validateAbility({ kind: "deathBlast", radius: 50, damage: 1, fuse_ms: 0 })).toEqual(
+            []
+        );
     });
 
     it("accepts a valid aura, with or without a bane", () => {
@@ -88,6 +101,11 @@ describe("validateAbility", () => {
         ],
         ["shieldAllies amount > 1", { kind: "shieldAllies", radius: 100, interval: 4, amount: 2 }],
         ["flee without distance", { kind: "flee" }],
+        ["zero deathBlast radius", { kind: "deathBlast", radius: 0, damage: 1 }],
+        ["negative deathBlast damage", { kind: "deathBlast", radius: 50, damage: -1 }],
+        ["negative fuse_ms", { kind: "deathBlast", radius: 50, damage: 1, fuse_ms: -1 }],
+        ["unknown bane", { kind: "deathBlast", radius: 50, damage: 1, bane: { kind: "doom" } }],
+        ["non-object bane", { kind: "deathBlast", radius: 50, damage: 1, bane: "poison" }],
         ["onHit unknown bane", { kind: "onHit", bane: "curse", chance: 1 }],
         ["onHit missing bane", { kind: "onHit", chance: 1 }],
         ["onHit chance of 0", { kind: "onHit", bane: "poison", chance: 0 }],
@@ -142,6 +160,13 @@ describe("miniboss ability scaling", () => {
         expect(scaleAbilityForMiniboss(flee)).not.toBe(flee);
     });
 
+    it("scales deathBlast radius ×1.5 only, as a copy", () => {
+        const scaled = scaleAbilityForMiniboss(deathBlast);
+
+        expect(scaled).toEqual({ ...deathBlast, radius: 120 });
+        expect(deathBlast).toMatchObject({ radius: 80 });
+    });
+
     it("scales aura radius ×1.5, as a copy, leaving the rest", () => {
         const scaled = scaleAbilityForMiniboss(aura);
 
@@ -161,6 +186,7 @@ describe("miniboss ability scaling", () => {
         const scalers = {
             ...MINIBOSS_ABILITY_SCALERS,
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
+            deathBlast: vi.fn((def) => ({ ...def })),
             aura: vi.fn((def) => ({ ...def })),
             onHit: vi.fn((def) => ({ ...def })),
         } satisfies AbilityScalers;

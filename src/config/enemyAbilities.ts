@@ -36,6 +36,7 @@ export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     shieldAllies: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // A keep-away distance, not an area of effect: unscaled.
     flee: (def) => ({ ...def }),
+    deathBlast: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     aura: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
     onHit: (def) => ({ ...def }),
@@ -98,6 +99,22 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
         return errors;
     },
     flee: (def) => (isPositive(def.distance) ? [] : ["flee.distance must be a positive number"]),
+    deathBlast: (def) => {
+        const errors: string[] = [];
+        if (!isFiniteNumber(def.radius) || def.radius <= 0)
+            errors.push("deathBlast.radius must be a positive number");
+        if (!isFiniteNumber(def.damage) || def.damage < 0)
+            errors.push("deathBlast.damage must be a non-negative number");
+        if (def.fuse_ms !== undefined && (!isFiniteNumber(def.fuse_ms) || def.fuse_ms < 0))
+            errors.push("deathBlast.fuse_ms must be a non-negative number");
+        if (def.bane !== undefined) {
+            const bane = def.bane as { kind?: unknown } | null;
+            const known = BANE_KINDS as readonly unknown[];
+            if (typeof bane !== "object" || bane === null || !known.includes(bane.kind))
+                errors.push(`deathBlast.bane.kind must be one of ${BANE_KINDS.join(", ")}`);
+        }
+        return errors;
+    },
     aura: (def) => {
         const errors: string[] = [];
         if (!isFiniteNumber(def.radius) || def.radius <= 0)
