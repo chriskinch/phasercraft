@@ -1,6 +1,6 @@
 import type { EffectValue } from "./StatusEffects";
 
-// One data-defined status-effect shape (#624). Player debuffs use it today;
+// One data-defined status-effect shape (#624). Player banes use it today;
 // it carries no Player- or Redux-specific fields so enemy banes (and later
 // boons, #639) can be described the same way.
 
@@ -24,10 +24,10 @@ export interface EffectDef<TKind extends string = string> {
     tick?: DotTick;
 }
 
-export const DEBUFF_KINDS = ["poison", "burn", "slow", "weaken"] as const;
-export type DebuffKind = (typeof DEBUFF_KINDS)[number];
+export const BANE_KINDS = ["poison", "burn", "slow", "weaken"] as const;
+export type BaneKind = (typeof BANE_KINDS)[number];
 
-export type DebuffDef = EffectDef<DebuffKind>;
+export type BaneDef = EffectDef<BaneKind>;
 
 /**
  * PLACEHOLDER balance values — the maintainer owns the real numbers. For scale:
@@ -39,7 +39,7 @@ export type DebuffDef = EffectDef<DebuffKind>;
  * - weaken: −25% attack_power and magic_power for 5s. magic_power also scales
  *           heals (Spell.setValue), so weaken currently lowers healing too.
  */
-export const DEBUFF_DEFS: Readonly<Record<DebuffKind, DebuffDef>> = {
+export const BANE_DEFS: Readonly<Record<BaneKind, BaneDef>> = {
     poison: {
         kind: "poison",
         durationMs: 8000,
@@ -66,16 +66,16 @@ export const DEBUFF_DEFS: Readonly<Record<DebuffKind, DebuffDef>> = {
 };
 
 /** What a caller passes to apply(): the kind, optionally overriding its defaults. */
-export type DebuffRequest = { kind: DebuffKind } & Partial<Omit<DebuffDef, "kind">>;
+export type BaneRequest = { kind: BaneKind } & Partial<Omit<BaneDef, "kind">>;
 
-export const resolveDebuff = (request: DebuffRequest): DebuffDef => ({
-    ...DEBUFF_DEFS[request.kind],
+export const resolveBane = (request: BaneRequest): BaneDef => ({
+    ...BANE_DEFS[request.kind],
     ...request,
 });
 
-/** Read-only Redux mirror of one active player debuff, for the HUD. */
-export interface ActiveDebuff {
-    kind: DebuffKind;
+/** Read-only Redux mirror of one active player bane, for the HUD. */
+export interface ActiveBane {
+    kind: BaneKind;
     durationMs: number;
     /** Scene-clock time (scene.time.now, pause-aware) at which it expires. */
     expiresAt: number;

@@ -85,8 +85,8 @@ class Player extends GameObjects.Container {
     private scene_events!: Phaser.Events.EventEmitter;
     public hero: Hero;
     public boons: Boons;
-    // Debuffs on the player (#624): `player.debuffs.apply({ kind: "poison" })`.
-    public debuffs: PlayerBanes;
+    // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
+    public banes: PlayerBanes;
     public alive: boolean;
     public attack_ready: boolean;
     public delay: number;
@@ -150,7 +150,7 @@ class Player extends GameObjects.Container {
         this.setCollisionBox();
 
         this.boons = new Boons(this.scene, this);
-        this.debuffs = new PlayerBanes(this.scene, this);
+        this.banes = new PlayerBanes(this.scene, this);
 
         this.alive = true;
         this.attack_ready = true;
@@ -250,12 +250,12 @@ class Player extends GameObjects.Container {
     }
 
     /**
-     * The stats with active debuff deltas applied (#624). Read this, not
-     * `stats`, where a debuff should bite: move speed and basic-attack power
+     * The stats with active bane deltas applied (#624). Read this, not
+     * `stats`, where a bane should bite: move speed and basic-attack power
      * (spell power goes through Spell.setValue). Same object when none are active.
      */
     get effectiveStats(): PlayerStats {
-        return this.debuffs.modify(this.stats);
+        return this.banes.modify(this.stats);
     }
 
     // The live spells in HUD slot order (empty slots skipped).
@@ -473,7 +473,7 @@ class Player extends GameObjects.Container {
     }
 
     // Take damage into the shield if one is up, else health. The shared tail of
-    // enemy hits (hit) and debuff ticks (PlayerBanes). `textType` shows combat
+    // enemy hits (hit) and bane ticks (PlayerBanes). `textType` shows combat
     // text on health damage; enemy hits pass none (unchanged). No mitigation,
     // events or cast interrupt here — those belong to hit().
     takeDamage(damage: number, textType?: string): void {
@@ -783,9 +783,9 @@ class Player extends GameObjects.Container {
         this.health.cleanup();
         this.resource.cleanup();
         this.shield.cleanup();
-        // Pending boon/debuff timers live on the scene clock.
+        // Pending boon/bane timers live on the scene clock.
         this.boons.cleanup();
-        this.debuffs.cleanup();
+        this.banes.cleanup();
     }
 }
 

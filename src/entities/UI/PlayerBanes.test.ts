@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import PlayerBanes from "./PlayerBanes";
-import { DEBUFF_DEFS, DEBUFF_KINDS } from "./debuffs";
+import { BANE_DEFS, BANE_KINDS } from "./baneDefs";
 import Player from "@entities/Player/Player";
 import store from "@store";
-import { setPlayerDebuffs } from "@store/gameReducer";
+import { setPlayerBanes } from "@store/gameReducer";
 
 // Constructor-free fakes on the real prototypes (entity-seam convention). The
 // scene clock is a fake that records each addEvent config, so tests fire timer
@@ -59,16 +59,16 @@ function makeBanes() {
     return { banes, entity, time, created, timerFor };
 }
 
-const mirror = () => store.getState().game.playerDebuffs;
+const mirror = () => store.getState().game.playerBanes;
 
 afterEach(() => {
-    store.dispatch(setPlayerDebuffs([]));
+    store.dispatch(setPlayerBanes([]));
 });
 
-describe("DEBUFF_DEFS", () => {
+describe("BANE_DEFS", () => {
     it("defines every kind with a positive duration and something to do", () => {
-        DEBUFF_KINDS.forEach((kind) => {
-            const def = DEBUFF_DEFS[kind];
+        BANE_KINDS.forEach((kind) => {
+            const def = BANE_DEFS[kind];
             expect(def.kind).toBe(kind);
             expect(def.durationMs).toBeGreaterThan(0);
             expect(def.tick ?? def.stats).toBeDefined();
@@ -77,15 +77,15 @@ describe("DEBUFF_DEFS", () => {
 });
 
 describe("PlayerBanes apply / expire / refresh", () => {
-    it("applies a debuff, mirrors it, and removes it on expiry", () => {
+    it("applies a bane, mirrors it, and removes it on expiry", () => {
         const { banes, timerFor } = makeBanes();
 
         banes.apply({ kind: "slow" });
 
         expect(banes.has("slow")).toBe(true);
-        expect(timerFor("slow").config.delay).toBe(DEBUFF_DEFS.slow.durationMs);
+        expect(timerFor("slow").config.delay).toBe(BANE_DEFS.slow.durationMs);
         expect(mirror()).toEqual([
-            { kind: "slow", durationMs: DEBUFF_DEFS.slow.durationMs, expiresAt: 4000 },
+            { kind: "slow", durationMs: BANE_DEFS.slow.durationMs, expiresAt: 4000 },
         ]);
 
         timerFor("slow").fire();
@@ -107,7 +107,7 @@ describe("PlayerBanes apply / expire / refresh", () => {
         expect(firstExpiry.remove).toHaveBeenCalled();
         expect(banes.effects.size).toBe(1);
         expect(mirror()).toHaveLength(1);
-        expect(mirror()[0].expiresAt).toBe(3000 + DEBUFF_DEFS.poison.durationMs);
+        expect(mirror()[0].expiresAt).toBe(3000 + BANE_DEFS.poison.durationMs);
     });
 
     it("takes overrides over the table defaults", () => {
@@ -139,7 +139,7 @@ describe("PlayerBanes apply / expire / refresh", () => {
 describe("PlayerBanes DoT ticks", () => {
     it("ticks durationMs / intervalMs times through takeDamage with its combat type", () => {
         const { banes, entity, timerFor } = makeBanes();
-        const { tick, durationMs } = DEBUFF_DEFS.poison;
+        const { tick, durationMs } = BANE_DEFS.poison;
 
         banes.apply({ kind: "poison" });
         const timer = timerFor("poison:tick");
@@ -156,8 +156,8 @@ describe("PlayerBanes DoT ticks", () => {
         banes.apply({ kind: "burn" });
 
         expect(created.map((t) => t.config.delay)).toEqual([
-            DEBUFF_DEFS.burn.tick!.intervalMs,
-            DEBUFF_DEFS.burn.durationMs,
+            BANE_DEFS.burn.tick!.intervalMs,
+            BANE_DEFS.burn.durationMs,
         ]);
     });
 

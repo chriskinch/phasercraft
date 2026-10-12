@@ -5,7 +5,7 @@ import mapStateToData from "@helpers/mapStateToData";
 import { readSave, writeSave, removeSave, SAVE_SLOTS } from "@services/saveStorage";
 import type { GameSceneLike } from "@/types/scene";
 import { FONTS, pixelFontSize } from "@config/fonts";
-import DebuffIndicator from "./DebuffIndicator";
+import BaneIndicator from "./BaneIndicator";
 
 // The coin readout: plain white bitmap text, left-aligned, centred on its icon.
 const label = (scene: Scene, text: string) =>
@@ -26,8 +26,8 @@ class UI extends GameObjects.Container {
     public subscriptions: Array<() => void>;
     public buttons: GameObjects.Sprite[];
     public coins!: LabelledContainer;
-    // Active player debuffs (#624), under the coin purse.
-    public debuffs?: DebuffIndicator;
+    // Active player banes (#624), under the coin purse.
+    public banes?: BaneIndicator;
     public save_slot: string;
     public key_handlers: Record<string, () => void>;
 
@@ -54,8 +54,8 @@ class UI extends GameObjects.Container {
 
         if (showSpellFrames) this.setSpellFrames();
         if (showCoinCount) this.setCoinCount();
-        this.debuffs = new DebuffIndicator(scene);
-        this.add(this.debuffs);
+        this.banes = new BaneIndicator(scene);
+        this.add(this.banes);
         this.buttons = [this.setInvetoryIcon(), this.setSystemIcon()];
         if (showReturnToTown) this.buttons.push(this.setReturnToTownIcon());
 
@@ -114,7 +114,7 @@ class UI extends GameObjects.Container {
         const spellsLeft = right - this.spacing * (this.spells - 1);
         this.frames.forEach((frame, i) => frame.setPosition(spellsLeft + this.spacing * i, bottom));
         if (this.coins) Display.Align.In.TopLeft(this.coins, zone);
-        this.debuffs?.setPosition(left, top + 24);
+        this.banes?.setPosition(left, top + 24);
         // System/character buttons run left-to-right from the bottom-left
         // corner; the spell bar owns the bottom-right.
         this.buttons.forEach((button, i) => button.setPosition(left + 35 * i, bottom));
@@ -214,7 +214,7 @@ class UI extends GameObjects.Container {
     cleanup(): void {
         this.subscriptions.forEach((unsubscribe) => unsubscribe());
         this.subscriptions = [];
-        this.debuffs?.cleanup();
+        this.banes?.cleanup();
 
         // Remove exactly the keyboard listeners registered in the constructor.
         // The scene calls cleanup() from its shutdown(), but on a scene restart

@@ -1,35 +1,35 @@
 import StatusEffects from "./StatusEffects";
 import store from "@store";
-import { setPlayerDebuffs } from "@store/gameReducer";
-import { resolveDebuff } from "./debuffs";
-import type { ActiveDebuff, DebuffDef, DebuffKind, DebuffRequest, DotTick } from "./debuffs";
+import { setPlayerBanes } from "@store/gameReducer";
+import { resolveBane } from "./baneDefs";
+import type { ActiveBane, BaneDef, BaneKind, BaneRequest, DotTick } from "./baneDefs";
 import type Player from "@entities/Player/Player";
 
 type StatRecord = Record<string, number | string | undefined>;
 
 interface ActiveEntry {
-    def: DebuffDef;
+    def: BaneDef;
     expiresAt: number;
 }
 
-const tickKey = (kind: DebuffKind) => `${kind}:tick`;
+const tickKey = (kind: BaneKind) => `${kind}:tick`;
 
 /**
- * Player debuffs (#624): data-defined effects (see DEBUFF_DEFS) on the shared
+ * Player banes (#624): data-defined effects (see BANE_DEFS) on the shared
  * StatusEffects base. One entry per kind — reapplying refreshes duration and
  * values rather than stacking. Stat deltas are resolved on read (modify()), so
  * they never touch the stored stats and revert exactly on expiry. DoT ticks hit
  * the player through Player.takeDamage. Redux only gets a read-only mirror
- * (game.playerDebuffs) for the HUD.
+ * (game.playerBanes) for the HUD.
  *
  * Timers live on the inherited `timers` map (keys `kind` and `kind:tick`) on
  * scene.time, so they pause with the scene and the base cleanup() removes them.
  */
 class PlayerBanes extends StatusEffects<Player> {
-    public effects: Map<DebuffKind, ActiveEntry> = new Map();
+    public effects: Map<BaneKind, ActiveEntry> = new Map();
 
-    apply(request: DebuffRequest): void {
-        const def = resolveDebuff(request);
+    apply(request: BaneRequest): void {
+        const def = resolveBane(request);
         if (!(def.durationMs > 0)) return;
         const { kind } = def;
         this.clearTimers(kind);
@@ -59,11 +59,11 @@ class PlayerBanes extends StatusEffects<Player> {
         this.changed(def);
     }
 
-    has(kind: DebuffKind): boolean {
+    has(kind: BaneKind): boolean {
         return this.effects.has(kind);
     }
 
-    expire(kind: DebuffKind): void {
+    expire(kind: BaneKind): void {
         const entry = this.effects.get(kind);
         this.clearTimers(kind);
         if (!entry) return;
@@ -76,7 +76,7 @@ class PlayerBanes extends StatusEffects<Player> {
         this.entity.takeDamage(tick.damage, tick.type);
     }
 
-    /** `stats` with every active debuff's deltas applied (floored at 0). */
+    /** `stats` with every active bane's deltas applied (floored at 0). */
     modify<T extends StatRecord>(stats: T): T {
         if (this.effects.size === 0) return stats;
         const deltas: Record<string, number> = {};
@@ -95,31 +95,31 @@ class PlayerBanes extends StatusEffects<Player> {
         return modified as T;
     }
 
-    // Recompute step: debuff stat deltas are resolved on read, so all that is
+    // Recompute step: bane stat deltas are resolved on read, so all that is
     // left to refresh is the Redux mirror.
     calculate(): void {
-        const debuffs: ActiveDebuff[] = [...this.effects.values()].map(({ def, expiresAt }) => ({
+        const banes: ActiveBane[] = [...this.effects.values()].map(({ def, expiresAt }) => ({
             kind: def.kind,
             durationMs: def.durationMs,
             expiresAt,
         }));
-        store.dispatch(setPlayerDebuffs(debuffs));
+        store.dispatch(setPlayerBanes(banes));
     }
 
     // Idempotent: timers removed by the base, effects and mirror cleared.
     cleanup(): void {
         super.cleanup();
         this.effects.clear();
-        store.dispatch(setPlayerDebuffs([]));
+        store.dispatch(setPlayerBanes([]));
     }
 
-    private changed(def: DebuffDef): void {
+    private changed(def: BaneDef): void {
         this.calculate();
         // Velocity is set when a move starts; re-issue it at the new speed.
         if (def.stats && "speed" in def.stats) this.entity.refreshSpeed();
     }
 
-    private clearTimers(kind: DebuffKind): void {
+    private clearTimers(kind: BaneKind): void {
         [kind, tickKey(kind)].forEach((key) => {
             this.timers[key]?.remove();
             delete this.timers[key];
