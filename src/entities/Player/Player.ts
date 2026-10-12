@@ -12,6 +12,8 @@ import AssignResource, {
 } from "@entities/Resources/AssignResource";
 import targetVector from "@helpers/targetVector";
 import Boons from "@entities/UI/Boons";
+import PlayerBanes from "@entities/UI/PlayerBanes";
+import type Health from "@entities/Resources/Health";
 import store from "@store";
 import { addXP, setBaseStats, setLevel, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
@@ -84,6 +86,8 @@ class Player extends GameObjects.Container {
     private scene_events!: Phaser.Events.EventEmitter;
     public hero: Hero;
     public boons: Boons;
+    // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
+    public banes: PlayerBanes;
     public alive: boolean;
     public attack_ready: boolean;
     public delay: number;
@@ -150,6 +154,7 @@ class Player extends GameObjects.Container {
         this.setCollisionBox();
 
         this.boons = new Boons(this.scene, this);
+        this.banes = new PlayerBanes(this.scene, this);
 
         this.alive = true;
         this.attack_ready = true;
@@ -246,6 +251,15 @@ class Player extends GameObjects.Container {
         this.on("pointerdown", () => scene.events.emit("pointerdown:player", this));
 
         // mapStateToData("stats", s => this.stats = s);
+    }
+
+    /**
+     * The stats with active bane deltas applied (#624). Read this, not
+     * `stats`, where a bane should bite: move speed and basic-attack power
+     * (spell power goes through Spell.setValue). Same object when none are active.
+     */
+    get effectiveStats(): PlayerStats {
+        return this.banes.modify(this.stats);
     }
 
     // The live spells in HUD slot order (empty slots skipped).
@@ -392,8 +406,16 @@ class Player extends GameObjects.Container {
     // that moveToPosition applies to raw pointers).
     moveToWorldPoint(point: { x: number; y: number }): void {
         this.destination = { x: point.x, y: point.y };
-        this.scene.physics.moveTo(this, point.x, point.y, this.stats.speed);
+        this.scene.physics.moveTo(this, point.x, point.y, this.effectiveStats.speed);
         this.walk();
+    }
+
+    // Re-aim a move in progress at the current effective speed (a slow landing
+    // or expiring mid-walk). Leaves dashes, idling and finished moves alone.
+    refreshSpeed(): void {
+        const { x, y } = this.destination;
+        if (!this.body || this.dashing || x === null || y === null || this.body.speed === 0) return;
+        this.scene.physics.moveTo(this, x, y, this.effectiveStats.speed);
     }
 
     walk(): void {
@@ -444,12 +466,28 @@ class Player extends GameObjects.Container {
         this.scene.events.emit("player:attacked", this);
         this.scene.events.emit("player:damaged", incoming);
         const { damage } = incoming;
-        const hasShield = "hasShield" in this.shield && this.shield.hasShield();
-        const pool = hasShield ? this.shield : this.health;
         // Forward the attacker's combat type so the caster can decide whether
         // the hit interrupts (channelled spells ignore ranged attacks).
-        if (!hasShield) this.scene.events.emit("player:hit", this, attackType);
-        pool.adjustValue(-damage);
+        if (!this.hasShield()) this.scene.events.emit("player:hit", this, attackType);
+        this.takeDamage(damage);
+    }
+
+    hasShield(): boolean {
+        return "hasShield" in this.shield && this.shield.hasShield();
+    }
+
+    // Take damage into the shield if one is up, else health. The shared tail of
+    // enemy hits (hit) and bane ticks (PlayerBanes). `textType` shows combat
+    // text on health damage; enemy hits pass none (unchanged). No mitigation,
+    // events or cast interrupt here — those belong to hit().
+    takeDamage(damage: number, textType?: string): void {
+        if (this.hasShield()) {
+            this.shield.adjustValue(-damage);
+            return;
+        }
+        // AssignResource("Health") always builds a Health; the union type
+        // just doesn't know which resource this field holds.
+        (this.health as Health).adjustValue(-damage, textType);
     }
 
     // Auto-target the first enemy to hit the player from within the player's
@@ -511,7 +549,7 @@ class Player extends GameObjects.Container {
     }
 
     attack(target: Enemy): void {
-        const attack_power = this.stats.attack_power || 0;
+        const attack_power = this.effectiveStats.attack_power || 0;
         const attack_speed = this.stats.attack_speed || 1;
 
         const crit = this.isCritical();
@@ -755,8 +793,9 @@ class Player extends GameObjects.Container {
         this.health.cleanup();
         this.resource.cleanup();
         this.shield.cleanup();
-        // Pending boon expiry timers live on the scene clock.
+        // Pending boon/bane timers live on the scene clock.
         this.boons.cleanup();
+        this.banes.cleanup();
     }
 }
 

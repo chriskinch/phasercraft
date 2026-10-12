@@ -49,6 +49,7 @@ import { colorForQuality } from "@/lib/armoryClient";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { BiomeId } from "@/scenes/biomes/biomes";
+import type { ActiveBane } from "@entities/UI/baneDefs";
 
 // Where the player has asked to travel. The React overlay writes it, the active
 // Phaser scene reads it and clears it — the store is the only bridge between the
@@ -142,6 +143,9 @@ export interface GameState {
     // Spells whose Arcanum recipe the player has learnt by trading a scroll
     // (#580). Persisted; a new character knows none.
     spellRecipes: SpellType[];
+    // Read-only mirror of the player's active banes for the HUD (#624). The
+    // effects themselves live Phaser-side (PlayerBanes); transient, reset on load.
+    playerBanes: ActiveBane[];
 }
 
 export type ScrollStock = GameState["scrolls"];
@@ -337,6 +341,7 @@ const initState: GameState = {
     playerPosition: { x: 400, y: 300 },
     merchant: freshMerchant(),
     arcanumTab: "merge",
+    playerBanes: [],
     ...seedAbilities(null),
 };
 
@@ -504,6 +509,10 @@ export const requestTravel = createAction("REQUEST_TRAVEL", (destination: Travel
 }));
 
 export const clearTravelRequest = createAction("CLEAR_TRAVEL_REQUEST");
+
+export const setPlayerBanes = createAction("SET_PLAYER_BANES", (banes: ActiveBane[]) => ({
+    payload: { banes },
+}));
 
 export const setCurrentArea = createAction("SET_CURRENT_AREA", (area: string) => ({
     payload: { area },
@@ -898,6 +907,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 // Merchant starts fresh rather than restoring any saved stock.
                 merchant: freshMerchant(),
                 arcanumTab: "merge",
+                // Transient: banes belong to the run that applied them.
+                playerBanes: [],
                 // Saves written before abilities get the class kit at L1 and the
                 // kit loadout; unknown spell ids are dropped.
                 ascension,
@@ -1139,6 +1150,9 @@ export const gameReducer = createReducer(initState, (builder) => {
         )
         .addCase(clearTravelRequest, (state) => {
             state.travelRequest = null;
+        })
+        .addCase(setPlayerBanes, (state, action: PayloadAction<{ banes: ActiveBane[] }>) => {
+            state.playerBanes = action.payload.banes;
         })
         .addCase(setCurrentArea, (state, action: PayloadAction<{ area: string }>) => {
             state.currentArea = action.payload.area;
