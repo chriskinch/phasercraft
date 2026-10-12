@@ -1,5 +1,5 @@
 # Keeps open PRs up to date with main so their checks re-run automatically.
-# On every push to main, merges main into each open, non-draft PR that is behind.
+# When run manually, merges main into each open, non-draft PR that is behind.
 #
 # Requires a PR_UPDATE_TOKEN secret: a fine-grained PAT scoped to this repo with
 # Contents: read & write and Pull requests: read & write. The default GITHUB_TOKEN
@@ -9,9 +9,8 @@
 # (it stops rebasing its own PRs once someone else pushes to them).
 name: Auto-update PRs
 
+# Automatic push trigger disabled (too noisy); run manually via workflow_dispatch.
 on:
-    push:
-        branches: ["main"]
     workflow_dispatch:
 
 permissions:
