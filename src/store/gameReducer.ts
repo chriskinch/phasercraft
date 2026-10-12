@@ -19,6 +19,7 @@ import type {
 } from "@/types/game";
 import {
     COMPONENT_DEFS,
+    isMonsterPart,
     INITIAL_RECIPES,
     componentBuyPrice,
     merchantWindow,
@@ -736,6 +737,8 @@ export const gameReducer = createReducer(initState, (builder) => {
             const { type } = action.payload;
             // Unknown types have no definition (and so no price) — ignore them.
             if (!COMPONENT_DEFS[type]) return;
+            // Monster parts are hunt-only (#630): the Merchant never sells them.
+            if (isMonsterPart(type)) return;
             // The shop must actually hold one: base roll for the current window plus
             // the run's net delta. `partsWindow` is kept current by refreshMerchant,
             // so this stays pure (no Date.now() in the reducer).

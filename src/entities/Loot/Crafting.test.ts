@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import Crafting from "./Crafting";
+import Crafting, { craftingTexture, MONSTER_PARTS_ATLAS } from "./Crafting";
+import { MONSTER_PART_TYPES } from "@/types/game";
 
 // Crafting-component lifecycle: the activate timer and the player collider
 // outlive a plain destroy, so cleanup() (wired to DESTROY) releases both.
@@ -51,5 +52,16 @@ describe("Crafting.cleanup", () => {
 
         expect(() => crafting.cleanup()).not.toThrow();
         expect(crafting.scene.physics.world.removeCollider).not.toHaveBeenCalled();
+    });
+});
+
+describe("craftingTexture (#630)", () => {
+    it("draws monster parts from their own atlas and base parts from crafting", () => {
+        for (const type of MONSTER_PART_TYPES) {
+            expect(craftingTexture(type)).toBe(MONSTER_PARTS_ATLAS);
+        }
+        for (const type of ["scrap", "cloth", "ichor", "bone"]) {
+            expect(craftingTexture(type)).toBe("crafting");
+        }
     });
 });

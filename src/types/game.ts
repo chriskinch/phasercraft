@@ -150,11 +150,164 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
         lore: "Picked clean by crows. Still sturdy enough to be useful.",
         description: "Ethically sourced from things that were already trying to eat you.",
     },
+    // Monster parts (#630) — hunt-only signature drops. stackMax/sellValue scale
+    // with the species' tier (see MONSTER_PART_SOURCES): placeholder balance.
+    "spore-cap": {
+        stackMax: 50,
+        sellValue: 5,
+        icon: "spore-cap",
+        name: "Spore Cap",
+        lore: "Plucked off a fungant mid-waddle. It is still puffing, quietly, out of spite.",
+        description: "Breathe through your mouth. Actually, don't breathe at all.",
+    },
+    "gnome-cap": {
+        stackMax: 50,
+        sellValue: 5,
+        icon: "gnome-cap",
+        name: "Gnome Cap",
+        lore: "The point is load-bearing. Without it, a gnome is just a short man with opinions.",
+        description: "Pointy, red and slightly damp. Smells faintly of mushrooms and grudges.",
+    },
+    "boar-tusk": {
+        stackMax: 50,
+        sellValue: 5,
+        icon: "boar-tusk",
+        name: "Boar Tusk",
+        lore: "Curved, chipped and very sure of itself. The boar was too.",
+        description: "Prised from a boar that charged first and thought never.",
+    },
+    "fairy-dust": {
+        stackMax: 50,
+        sellValue: 5,
+        icon: "fairy-dust",
+        name: "Fairy Dust",
+        lore: "Sparkles in the dark and stains everything it touches. Forever.",
+        description: "Sneezing is not recommended. You will float, briefly.",
+    },
+    "mycelium-heart": {
+        stackMax: 20,
+        sellValue: 12,
+        icon: "mycelium-heart",
+        name: "Mycelium Heart",
+        lore: "Still beating, in a slow, fungal sort of way. Try not to get attached.",
+        description: "The fungiant had one after all. Rooty, warm and a little bit sad.",
+    },
+    "bandit-sash": {
+        stackMax: 50,
+        sellValue: 5,
+        icon: "bandit-sash",
+        name: "Bandit Sash",
+        lore: "Stolen, then stolen back. Now it is yours, for as long as that lasts.",
+        description: "Frayed, faded and full of loose change from people who didn't consent.",
+    },
+    "orc-tooth": {
+        stackMax: 20,
+        sellValue: 12,
+        icon: "orc-tooth",
+        name: "Orc Tooth",
+        lore: "Orcs never floss. This one never will again.",
+        description: "Big, yellow and still a bit bitey. Mind your fingers.",
+    },
+    "bog-eye": {
+        stackMax: 20,
+        sellValue: 12,
+        icon: "bog-eye",
+        name: "Bog Eye",
+        lore: "It blinks when you aren't looking. You are always not looking.",
+        description: "Fresh from the swamp and still watching. Store lid-side down.",
+    },
+    "devil-tail": {
+        stackMax: 10,
+        sellValue: 25,
+        icon: "devil-tail",
+        name: "Devil Tail",
+        lore: "Twitches whenever someone nearby tells a lie. It never stops twitching.",
+        description: "Pointy at one end, furious at the other. Handle with oven gloves.",
+    },
+    "dino-scale": {
+        stackMax: 10,
+        sellValue: 25,
+        icon: "dino-scale",
+        name: "Dino Scale",
+        lore: "Older than the town, harder than the walls and twice as smug.",
+        description: "Prehistoric armour plating. The dinosaur no longer needs it.",
+    },
+    "ice-shuriken": {
+        stackMax: 20,
+        sellValue: 12,
+        icon: "ice-shuriken",
+        name: "Ice Shuriken",
+        lore: "Never melts, never misses — the ninja did both, eventually.",
+        description: "Sharp, cold and silent. Pocket at your own risk.",
+    },
+    "gel-core": {
+        stackMax: 20,
+        sellValue: 12,
+        icon: "gel-core",
+        name: "Gel Core",
+        lore: "The wobbly bit at the middle of the wobbly bit. Still wobbling.",
+        description: "Squishy, glowing and almost certainly not edible. Almost.",
+    },
+    "troll-hide": {
+        stackMax: 10,
+        sellValue: 25,
+        icon: "troll-hide",
+        name: "Troll Hide",
+        lore: "Regrows if you leave it in the rain. The troll does not.",
+        description: "Thick as a wall and twice as warm. Smells exactly like a troll.",
+    },
+    "rune-shard": {
+        stackMax: 10,
+        sellValue: 35,
+        icon: "rune-shard",
+        name: "Rune Shard",
+        lore: "A splinter of a hexer's spell. It hums a tune nobody taught it.",
+        description: "Faintly cursed, mostly harmless. Mostly.",
+    },
+    "grave-dust": {
+        stackMax: 5,
+        sellValue: 60,
+        icon: "grave-dust",
+        name: "Grave Dust",
+        lore: "What the bonecaller kept in its pockets. Someone, once, probably.",
+        description: "Rare, ghostly and very much somebody's grandmother. Sell with respect.",
+    },
 };
 
 // Every component type, as a runtime array (the union `ComponentType` is
-// compile-time only) — e.g. for the merchant's buy buttons.
+// compile-time only). The Merchant's buy list is MERCHANT_PART_TYPES below.
 export const COMPONENT_TYPES = Object.keys(COMPONENT_DEFS) as ComponentType[];
+
+// Which creature drops each monster part, and that species' tier (1–6) — the
+// tier sets the part's rarity in LOOT_RARITY (src/lib/lootRarity.ts).
+export const MONSTER_PART_SOURCES: Record<MonsterPartType, { species: string; tier: number }> = {
+    "spore-cap": { species: "fungant", tier: 1 },
+    "gnome-cap": { species: "gnome", tier: 1 },
+    "boar-tusk": { species: "boar", tier: 2 },
+    "fairy-dust": { species: "fairy", tier: 2 },
+    "mycelium-heart": { species: "fungiant", tier: 3 },
+    "bandit-sash": { species: "bandit", tier: 2 },
+    "orc-tooth": { species: "orc", tier: 3 },
+    "bog-eye": { species: "bog-horror", tier: 3 },
+    "devil-tail": { species: "devil", tier: 4 },
+    "dino-scale": { species: "dinosaur", tier: 4 },
+    "ice-shuriken": { species: "frost-ninja", tier: 3 },
+    "gel-core": { species: "gel-slime", tier: 3 },
+    "troll-hide": { species: "troll", tier: 4 },
+    "rune-shard": { species: "hexer", tier: 5 },
+    "grave-dust": { species: "bonecaller", tier: 6 },
+};
+
+export const MONSTER_PART_TYPES = Object.keys(MONSTER_PART_SOURCES) as MonsterPartType[];
+
+export const isMonsterPart = (type: ComponentType): type is MonsterPartType =>
+    Object.hasOwn(MONSTER_PART_SOURCES, type);
+
+// What the Merchant stocks: every part except monster parts, which are
+// hunt-only (they can still be sold to him).
+export const MERCHANT_PART_TYPES = COMPONENT_TYPES.filter(
+    (type): type is BaseComponentType => !isMonsterPart(type)
+);
 
 // Buying a part at the merchant costs a multiple of its sell value: a standard
 // shop margin so buying back is dearer than selling, and so hunting for parts
@@ -286,20 +439,32 @@ export interface LootStat {
     abbreviation?: string;
 }
 
-type LootType =
-    | "coin"
-    | "gem"
-    | "scrap"
-    | "cloth"
-    | "ichor"
-    | "bone"
-    | "special"
-    | "scroll"
-    | "soul-prism";
+type LootType = "coin" | "gem" | ComponentType | "special" | "scroll" | "soul-prism";
+
+// The four generic parts every enemy can drop (and the Merchant sells).
+export type BaseComponentType = "scrap" | "cloth" | "ichor" | "bone";
+
+// Monster parts (#630): one signature part per Phase 17 creature, hunt-only.
+export type MonsterPartType =
+    | "spore-cap"
+    | "gnome-cap"
+    | "boar-tusk"
+    | "fairy-dust"
+    | "mycelium-heart"
+    | "bandit-sash"
+    | "orc-tooth"
+    | "bog-eye"
+    | "devil-tail"
+    | "dino-scale"
+    | "ice-shuriken"
+    | "gel-core"
+    | "troll-hide"
+    | "rune-shard"
+    | "grave-dust";
 
 // The stackable subset of loot (currency — coin, gem — is excluded; it credits coins
 // directly rather than entering the inventory).
-export type ComponentType = "scrap" | "cloth" | "ichor" | "bone";
+export type ComponentType = BaseComponentType | MonsterPartType;
 
 // One stack of a component in the inventory. `quantity` is kept ≤ the type's
 // `COMPONENT_DEFS[type].stackMax`; overflow beyond that opens a new stack.
