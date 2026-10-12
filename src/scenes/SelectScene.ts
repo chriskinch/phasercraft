@@ -9,8 +9,12 @@ export interface GameSceneConfig {
     // Which biome to load when starting BiomeScene. Absent means the default.
     biome?: BiomeId;
     // Where the player appears in the town. "gate" places them at the town
-    // gate (returning from a biome); absent uses the default spawn.
-    arrival?: "gate";
+    // gate (returning from a biome), "altar" in front of the Altar of
+    // Ascension (returning from the trial); absent uses the default spawn.
+    arrival?: "gate" | "altar";
+    // The ascension trial's pick (TrialScene only): the second class a win
+    // ascends with.
+    second?: PlayerName;
 }
 
 export default class SelectScene extends Scene {

@@ -531,7 +531,7 @@ schools). No new spells in this phase.
 - [x] Level cap 100
 - [x] Ascended class sprites (15 + trial boss) baked from the KingBell pack
 - [x] Ascension save state (`ascension` field), ascend/respec reducers, derived schools/resource/sprite (respec reducer lands with the Soul Prism step)
-- [ ] Altar of Ascension POI + trial arena + boss
+- [x] Altar of Ascension POI + trial arena + boss (PR6)
 - [x] Soul Prism special item (miniboss-only 0.25% drop + Arcanum craft; not a Blacksmith modifier) (PR7a)
 - [ ] Soul Prism respec (step 7b)
 

@@ -136,6 +136,10 @@ export interface GameState {
     xp: number;
     currentArea: string;
     travelRequest: TravelDestination | null;
+    // The second class picked at the Altar of Ascension (docs/specs/ascension.md,
+    // step 6). Like travelRequest: the React picker writes it, TownScene reads
+    // and clears it and starts the trial. Not an ascension — that waits for a win.
+    trialRequest: PlayerName | null;
     playerPosition: { x: number; y: number };
     merchant: MerchantState;
     // Which Arcanum tab is showing. Ephemeral UI state (reset on load), in the
@@ -349,6 +353,7 @@ const initState: GameState = {
     xp: 0,
     currentArea: "town",
     travelRequest: null,
+    trialRequest: null,
     playerPosition: { x: 400, y: 300 },
     merchant: freshMerchant(),
     arcanumTab: "merge",
@@ -520,6 +525,13 @@ export const requestTravel = createAction("REQUEST_TRAVEL", (destination: Travel
 }));
 
 export const clearTravelRequest = createAction("CLEAR_TRAVEL_REQUEST");
+
+// Start the ascension trial with `second` as the pick (the altar's picker).
+export const requestTrial = createAction("REQUEST_TRIAL", (second: PlayerName) => ({
+    payload: { second },
+}));
+
+export const clearTrialRequest = createAction("CLEAR_TRIAL_REQUEST");
 
 export const setPlayerBanes = createAction("SET_PLAYER_BANES", (banes: ActiveBane[]) => ({
     payload: { banes },
@@ -926,6 +938,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                 // Transient: a request captured mid-save would teleport the
                 // player on load.
                 travelRequest: null,
+                trialRequest: null,
                 // Ephemeral shop stock — loading a save is a reset, so the
                 // Merchant starts fresh rather than restoring any saved stock.
                 merchant: freshMerchant(),
@@ -1186,6 +1199,12 @@ export const gameReducer = createReducer(initState, (builder) => {
         )
         .addCase(clearTravelRequest, (state) => {
             state.travelRequest = null;
+        })
+        .addCase(requestTrial, (state, action: PayloadAction<{ second: PlayerName }>) => {
+            if (isKnownClass(action.payload.second)) state.trialRequest = action.payload.second;
+        })
+        .addCase(clearTrialRequest, (state) => {
+            state.trialRequest = null;
         })
         .addCase(setPlayerBanes, (state, action: PayloadAction<{ banes: ActiveBane[] }>) => {
             state.playerBanes = action.payload.banes;

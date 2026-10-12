@@ -5,6 +5,7 @@ import LoadScene from "@scenes/LoadScene";
 import SelectScene from "@scenes/SelectScene";
 import TownScene from "@scenes/TownScene";
 import BiomeScene from "@scenes/biomes/BiomeScene";
+import TrialScene from "@scenes/trial/TrialScene";
 import GameOverScene from "@scenes/GameOverScene";
 import { readSettings } from "@services/settingsStorage";
 import { setSfxManager } from "@services/sfx";
@@ -53,7 +54,15 @@ const PhaserGame = () => {
                     },
                 },
             },
-            scene: [BootScene, LoadScene, SelectScene, TownScene, BiomeScene, GameOverScene],
+            scene: [
+                BootScene,
+                LoadScene,
+                SelectScene,
+                TownScene,
+                BiomeScene,
+                TrialScene,
+                GameOverScene,
+            ],
             pixelArt: true,
             antialias: false,
         };

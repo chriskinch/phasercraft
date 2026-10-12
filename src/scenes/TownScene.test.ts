@@ -335,3 +335,103 @@ describe("TownScene.updateInteractions", () => {
         expect(scene.activePoi).toBeNull();
     });
 });
+
+// Altar of Ascension (docs/specs/ascension.md, step 6).
+describe("TownScene altar", () => {
+    type AltarScene = SceneUnderTest & {
+        arrivingAtAltar: boolean;
+        trialSubscription?: ReturnType<typeof vi.fn>;
+        altarLabel?: { setText: ReturnType<typeof vi.fn> };
+        onTrialRequest(second: string | null): void;
+    };
+
+    const withGame = (game: object) =>
+        vi.spyOn(store, "getState").mockReturnValue({ game } as ReturnType<typeof store.getState>);
+    const atLevel = (currentLevel: number) => ({ currentLevel, xpRemaining: 0, toNextLevel: 0 });
+    const pickerOpened = () =>
+        vi
+            .mocked(store.dispatch)
+            .mock.calls.some(
+                ([action]) =>
+                    (action as { type: string }).type === "TOGGLE_UI" &&
+                    (action as unknown as { payload: { menu: string } }).payload.menu === "altar"
+            );
+
+    it("opens the path picker at level 50 while not ascended", () => {
+        withGame({ level: atLevel(50), ascension: null });
+        const scene = makeScene() as AltarScene;
+
+        scene.handleInteraction("altar", "altar", "Altar of Ascension");
+
+        expect(pickerOpened()).toBe(true);
+    });
+
+    it("below level 50 shows the 'Reach level 50' hint instead", () => {
+        withGame({ level: atLevel(49), ascension: null });
+        const scene = makeScene() as AltarScene;
+        scene.altarLabel = { setText: vi.fn() };
+
+        scene.handleInteraction("altar", "altar", "Altar of Ascension");
+
+        expect(pickerOpened()).toBe(false);
+        expect(scene.altarLabel.setText).toHaveBeenCalledWith("Reach level 50");
+    });
+
+    it("does not open once ascended", () => {
+        withGame({ level: atLevel(60), ascension: { class: "paladin", second: "Cleric" } });
+        const scene = makeScene() as AltarScene;
+
+        scene.handleInteraction("altar", "altar", "Altar of Ascension");
+
+        expect(pickerOpened()).toBe(false);
+    });
+
+    it("starts the trial with the pick, clearing the request first", () => {
+        withGame({ level: atLevel(50), ascension: null });
+        const scene = makeScene() as AltarScene;
+
+        scene.onTrialRequest("Cleric");
+
+        expect(store.dispatch).toHaveBeenCalledWith({ type: "CLEAR_TRIAL_REQUEST" });
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: "SET_CURRENT_AREA",
+            payload: { area: "trial" },
+        });
+        expect(scene.scene.start).toHaveBeenCalledWith("TrialScene", {
+            type: "Warrior",
+            second: "Cleric",
+        });
+    });
+
+    it("drops a stale request the altar would not offer", () => {
+        withGame({ level: atLevel(20), ascension: null });
+        const scene = makeScene() as AltarScene;
+
+        scene.onTrialRequest("Cleric");
+        scene.onTrialRequest(null);
+
+        expect(store.dispatch).toHaveBeenCalledWith({ type: "CLEAR_TRIAL_REQUEST" });
+        expect(scene.scene.start).not.toHaveBeenCalled();
+    });
+
+    it("flags an altar arrival and does not forward `arrival`", () => {
+        const scene = makeScene() as AltarScene;
+
+        scene.init({ type: "Warrior", arrival: "altar" });
+
+        expect(scene.arrivingAtAltar).toBe(true);
+        expect(scene.arrivingAtGate).toBe(false);
+        expect(scene.config).toEqual({ type: "Warrior" });
+    });
+
+    it("shutdown releases the trial-request subscription, once", () => {
+        const unsubscribe = vi.fn();
+        const scene = makeScene() as AltarScene;
+        scene.trialSubscription = unsubscribe;
+
+        scene.shutdown();
+        scene.shutdown();
+
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
+});

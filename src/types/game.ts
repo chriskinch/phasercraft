@@ -542,6 +542,9 @@ export interface ResourceStats {
 // Derived from the species keys in enemies.json, so adding a species is data
 // + art only (#622): no type edit needed.
 export type EnemyType = keyof typeof enemySpecies;
+// Spritesheet keys of enemies that are not species in enemies.json: the
+// ascension trial boss (docs/specs/ascension.md), built by TrialScene.
+export type BossKey = "ascension-boss";
 
 // Data-driven enemy abilities (#622), declared per species as `abilities` in
 // enemies.json and attached on spawn by the registry in
@@ -627,7 +630,7 @@ export interface EnemyOptions {
     type: Capitalize<CombatType>;
     x: number;
     y: number;
-    key: EnemyType;
+    key: EnemyType | BossKey;
     target: Player | Enemy | null;
     types?: Record<string, EnemyAttributes>;
     attributes: EnemyAttributes;
