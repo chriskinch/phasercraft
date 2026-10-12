@@ -67,20 +67,41 @@ Check each of the following. For every failure, write a specific, actionable fin
 | **Storage discipline**   | No direct `localStorage` calls — must go through the typed save/storage service.                                                                                      |
 | **Tests**                | If logic changed, tests are present next to the changed file (`foo.test.ts`).                                                                                         |
 
+**Step 5b — Classify auto-merge eligibility:**
+
+Decides whether an agent may merge without the maintainer. History: maintainer interventions on agent PRs were almost all taste calls (look, feel, layout, copy, balance numbers) or device-only bugs (viewport, input, rendering on Android) in feature/UI PRs. Docs, tests, refactors, tooling and objective crash fixes landed untouched. When in doubt → `NEEDS MAINTAINER`.
+
+`ELIGIBLE` requires the verdict to be `APPROVE` and every changed source file to fit one tier:
+
+- **Tier A — no user-facing change.** Tests; types; comments; refactors/renames with identical runtime behavior; dev-only tooling not shipped in the bundle (perf harness, scripts, test helpers); non-normative docs edits (typos, links, checkboxes, status). Prove "identical behavior" from the diff: no changed literal, condition, ordering, timing, default, or rendered output.
+- **Tier B — exactly-asked objective change.** The maintainer's own words in the scope contract (a `Requested:` quote in the PR body, or a maintainer-written issue) state the exact behavior, and the PR implements only that: a crash/error fix, or a behavior the request fully specifies including any values. A regression test covers it. Nothing in it is a taste call.
+
+`NEEDS MAINTAINER` if any changed file or line:
+
+- picks a user-visible value, visual, layout, copy, sound, timing or feel that the maintainer's words did not fix (spell/enemy/loot numbers, `SPELL_DEFS`/`SPELL_RECIPES`, `src/config/**` values, CSS, sprites/atlases/audio under `assets/`/`public/`, UI text);
+- fixes or adds anything whose correctness can only be confirmed by looking or playing (rendering, layout, viewport/safe area, input/touch, camera, animation, audio);
+- touches save format or persisted state shape, settings defaults, `api/**`, `vercel.json`, deploy/env config, dependencies (`package.json`), CI (`.github/**`), agent policy (`CLAUDE.md`, `.claude/**`), or normative docs (specs, roadmap decisions, balance records);
+- has a `Needs you:` line, any earlier REQUEST_CHANGES on scope/behavior, or scope contract with no maintainer-authored request (agent-written `Scope:` with no `Requested:` quote can only reach Tier A);
+- carries a `perf-visual` or `perf-tolerance` label (declared look/AI-timing change).
+
+Auto-merge is never decided by QA alone: the merging agent must also see every required check green on the reviewed head, and no maintainer comment or chat request on the PR since QA ran.
+
 **Step 6 — Post the QA verdict as a `COMMENT` review:**
 
 Call `mcp__github__pull_request_review_write` with method=`create`, owner=`chriskinch`, repo=`phasercraft`, pullNumber=$ARGUMENTS, and **event=`COMMENT`** (never `APPROVE` or `REQUEST_CHANGES` — those are rejected on your own PR).
 
-The review body is the header, one metadata line, then findings. Nothing else.
+The review body is the header, two metadata lines, then findings. Nothing else.
 
 ```
 [QA] PR #$ARGUMENTS reviewed against scope contract.
 Verdict: APPROVE | REQUEST_CHANGES
 Scope: #N | PR body · Reviewed: <short sha> · Excluded: <count> generated
+Auto-merge: ELIGIBLE (Tier A|B) | NEEDS MAINTAINER — <one reason: file + rule>
 1. path:line — problem → fix
 ```
 
-- **APPROVE** only if ALL checks pass and the PR completely addresses the scope contract within scope. An APPROVE body is the first three lines only.
+- **APPROVE** only if ALL checks pass and the PR completely addresses the scope contract within scope. An APPROVE body is the first four lines only.
+- **Auto-merge** line is always present. A `REQUEST_CHANGES` verdict is always `NEEDS MAINTAINER — verdict`. `ELIGIBLE` is tied to the reviewed sha: any later push needs a fresh `/qa-review`.
 - **REQUEST_CHANGES** if any check fails: one numbered line per finding, `path:line — problem → fix`. Sub-bullets only to list required test cases.
 - **Re-review** (an earlier `[QA]` review exists): first list each earlier finding as `#N fixed` or `#N not fixed — why`, one line each, then any new findings.
 - **Needs you:** a single final line, only for a decision that only the maintainer can make (behavior, balance, save format). Omit otherwise.
