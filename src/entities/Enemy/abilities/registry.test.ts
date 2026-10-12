@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { AbilityDef } from "@/types/game";
 import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry";
+import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
 import { attachSplit } from "./split";
 import { attachSummon } from "./summon";
@@ -16,6 +17,7 @@ function stubRegistry() {
         enrage: vi.fn(() => handle),
         summon: vi.fn(() => ({ kind: "summon" as const, cleanup: vi.fn() })),
         split: vi.fn(() => ({ kind: "split" as const, cleanup: vi.fn() })),
+        aura: vi.fn(() => ({ kind: "aura" as const, cleanup: vi.fn() })),
         onHit: vi.fn(() => ({ kind: "onHit" as const, cleanup: vi.fn() })),
     } satisfies AbilityRegistry;
     return { registry, handle };
@@ -26,6 +28,10 @@ describe("ability registry", () => {
         expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
         expect(ABILITY_HANDLERS.summon).toBe(attachSummon);
         expect(ABILITY_HANDLERS.split).toBe(attachSplit);
+    });
+
+    it("maps aura to its handler", () => {
+        expect(ABILITY_HANDLERS.aura).toBe(attachAura);
     });
 
     it("maps onHit to its handler", () => {
