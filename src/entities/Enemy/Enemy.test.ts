@@ -176,6 +176,7 @@ interface LifecycleEnemy {
     };
     body: { setAcceleration: ReturnType<typeof vi.fn>; maxVelocity: { x: number } };
     stats: { speed: number };
+    abilities: { kind: "enrage"; cleanup: ReturnType<typeof vi.fn> }[];
     on: ReturnType<typeof vi.fn>;
     emit: ReturnType<typeof vi.fn>;
     destroy: ReturnType<typeof vi.fn>;
@@ -215,6 +216,10 @@ function makeLifecycleEnemy(): LifecycleEnemy {
     };
     enemy.body = { setAcceleration: vi.fn(), maxVelocity: { x: 1000 } };
     enemy.stats = { speed: 50 };
+    enemy.abilities = [
+        { kind: "enrage", cleanup: vi.fn() },
+        { kind: "enrage", cleanup: vi.fn() },
+    ];
     enemy.on = vi.fn();
     enemy.emit = vi.fn();
     enemy.destroy = vi.fn();
@@ -235,6 +240,17 @@ describe("Enemy.cleanup", () => {
         expect(circling!.remove).toHaveBeenCalled();
         expect(bane.remove).toHaveBeenCalled();
         expect(player_collider!.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it("releases every ability handle, once (#622)", () => {
+        const enemy = makeLifecycleEnemy();
+        const handles = enemy.abilities;
+
+        enemy.cleanup();
+        enemy.cleanup();
+
+        handles.forEach((handle) => expect(handle.cleanup).toHaveBeenCalledTimes(1));
+        expect(enemy.abilities).toEqual([]);
     });
 
     it("removes each scene listener with the handler it registered", () => {
