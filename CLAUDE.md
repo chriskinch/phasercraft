@@ -46,8 +46,16 @@ before starting work; link PRs to the relevant phase issue.
   `<type>/<short-description>` — e.g. `feat/player-shield`, `fix/loot-cleanup`,
   `chore/update-deps`, `docs/roadmap-phase-3`. Keep the description to 2–4 words.
   Valid types: `feat`, `fix`, `refactor`, `test`, `chore`, `docs`, `perf`, `ci`.
-- **Small, focused PRs**: one concern per PR, from a feature branch. The maintainer
-  reviews and merges every PR — never merge or push to `main` directly.
+- **Small, focused PRs**: one concern per PR, from a feature branch. Never push to
+  `main` directly. The maintainer reviews and merges every PR **except** agent PRs whose
+  latest `[QA]` review says `Auto-merge: ELIGIBLE` (see QA gate): the authoring agent
+  merges (squash) only once every check run on the reviewed head has succeeded — not
+  just required ones; enable auto-merge only if branch protection requires them all. Any
+  push after that QA review, or any maintainer comment/chat request on the PR, cancels
+  eligibility until `/qa-review` runs again. Never merge on red or pending checks.
+- **`Requested:` in agent PR bodies**: quote the maintainer's own words that asked for
+  the change (verbatim, from chat or issue). QA treats only these as asked-for; values,
+  visuals or behavior not in the quote are agent choices and block auto-merge.
 - **Open PRs without asking when you're confident** nothing needs the maintainer's
   input: routine mechanical work may go straight to a PR. This does not relax the next
   bullet — behavior/balance/save-format/public-API changes still require asking first.
@@ -89,7 +97,9 @@ before starting work; link PRs to the relevant phase issue.
   `COMMENT`-event review whose body starts `[QA] PR #N reviewed…` and carries an
   explicit `Verdict: APPROVE` or `Verdict: REQUEST_CHANGES`. If the verdict is
   REQUEST_CHANGES: address every finding, push fixes, then invoke `/qa-review` again.
-  Only request maintainer review after the QA verdict is APPROVE. Do not pass the QA
+  Only request maintainer review after the QA verdict is APPROVE. The review also
+  carries `Auto-merge: ELIGIBLE (Tier A|B)` or `NEEDS MAINTAINER — reason`; only
+  `ELIGIBLE` PRs may be auto-merged (rules in `.claude/commands/qa-review.md` Step 5b). Do not pass the QA
   agent conversation history or broader codebase context — this keeps it honest and
   scope-focused.
 - **Watch every PR you open (agent-authored PRs only):** the moment you open a PR,
