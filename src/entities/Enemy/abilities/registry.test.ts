@@ -1,0 +1,54 @@
+import { describe, it, expect, vi } from "vitest";
+import type Enemy from "@entities/Enemy/Enemy";
+import type { AbilityDef } from "@/types/game";
+import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry";
+import { attachEnrage } from "./enrage";
+import type { AbilityRegistry } from "./types";
+
+const enemy = {} as Enemy;
+
+function stubRegistry() {
+    const handle = { kind: "enrage" as const, cleanup: vi.fn() };
+    const registry = { enrage: vi.fn(() => handle) } satisfies AbilityRegistry;
+    return { registry, handle };
+}
+
+describe("ability registry", () => {
+    it("maps enrage to its handler", () => {
+        expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
+    });
+
+    it("dispatches each def to its kind's handler, with the enemy, in order", () => {
+        const { registry, handle } = stubRegistry();
+        const defs: AbilityDef[] = [
+            { kind: "enrage", threshold: 0.5, speed: 1.5 },
+            { kind: "enrage", threshold: 0.2, speed: 2 },
+        ];
+
+        const handles = attachAbilities(enemy, defs, registry);
+
+        expect(registry.enrage).toHaveBeenCalledTimes(2);
+        expect(registry.enrage).toHaveBeenNthCalledWith(1, enemy, defs[0]);
+        expect(registry.enrage).toHaveBeenNthCalledWith(2, enemy, defs[1]);
+        expect(handles).toEqual([handle, handle]);
+    });
+
+    it("attaches nothing when the species has no abilities", () => {
+        const { registry } = stubRegistry();
+
+        expect(attachAbilities(enemy, undefined, registry)).toEqual([]);
+        expect(attachAbilities(enemy, [], registry)).toEqual([]);
+        expect(registry.enrage).not.toHaveBeenCalled();
+    });
+
+    it("releaseAbilities cleans up every handle", () => {
+        const handles = [
+            { kind: "enrage" as const, cleanup: vi.fn() },
+            { kind: "enrage" as const, cleanup: vi.fn() },
+        ];
+
+        releaseAbilities(handles);
+
+        handles.forEach((handle) => expect(handle.cleanup).toHaveBeenCalledTimes(1));
+    });
+});
