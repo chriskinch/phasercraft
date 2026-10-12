@@ -3,6 +3,8 @@ import Player, { PLAYER_OVERHEAD_Y } from "./Player";
 import { HERO_SCALE } from "./Hero";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
+import store from "@store";
+import { MAX_PLAYER_LEVEL, MAX_PLAYER_XP, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -484,5 +486,38 @@ describe("Player.centre", () => {
         Object.defineProperty(player, "y", { value: 200 });
         Object.defineProperty(player, "hero", { value: { centreY: () => 16 } });
         expect(player.centre()).toEqual({ x: 100, y: 216 });
+    });
+});
+
+// Level cap (Phase 16): setExperience stops at level 100 and never recurses
+// past it, whatever total XP it is handed.
+describe("Player.setExperience level cap", () => {
+    const levelFor = (xp: number) => {
+        const player = Object.create(Player.prototype) as Player;
+        player.setExperience(xp);
+        return store.getState().game.level;
+    };
+
+    it("reports levels below the cap as before", () => {
+        expect(levelFor(0)).toEqual({ currentLevel: 1, xpRemaining: 0, toNextLevel: 11 });
+        expect(levelFor(xpToReachLevel(99) + 7)).toEqual({
+            currentLevel: 99,
+            xpRemaining: 7,
+            toNextLevel: xpForLevel(99),
+        });
+    });
+
+    it("reports level 100 at exactly the cap", () => {
+        expect(levelFor(MAX_PLAYER_XP)).toMatchObject({
+            currentLevel: MAX_PLAYER_LEVEL,
+            xpRemaining: 0,
+        });
+    });
+
+    it("reports level 100 (not higher) for XP far past the cap", () => {
+        expect(levelFor(MAX_PLAYER_XP * 10)).toMatchObject({
+            currentLevel: MAX_PLAYER_LEVEL,
+            xpRemaining: 0,
+        });
     });
 });
