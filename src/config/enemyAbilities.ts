@@ -1,5 +1,6 @@
 import enemyTypes from "@config/enemies.json";
 import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
+import { BANE_DEFS, BANE_KINDS, type BaneKind } from "@entities/UI/baneDefs";
 
 // Pure data side of the enemy ability framework (#622): per-kind validation of
 // the `abilities` entries in enemies.json, and how promotion to miniboss scales
@@ -37,6 +38,8 @@ export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     }),
     // Not in the agreed scaling: a promoted splitter splits as its creature does.
     split: (def) => ({ ...def }),
+    // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
+    onHit: (def) => ({ ...def }),
 };
 
 /** A promoted copy of `def`, scaled by its kind's scaler. Never mutates `def`. */
@@ -72,6 +75,8 @@ const speciesErrors = (kind: string, species: unknown): string[] =>
     typeof species === "string" && Object.prototype.hasOwnProperty.call(enemyTypes, species)
         ? []
         : [`${kind}.species must be a species in enemies.json`];
+const isBaneKind = (value: unknown): value is BaneKind =>
+    (BANE_KINDS as readonly unknown[]).includes(value);
 
 export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
     enrage: (def) => {
@@ -97,6 +102,30 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push("split.scale must be a positive number");
         if (!isFiniteNumber(def.hp) || def.hp <= 0 || def.hp > 1)
             errors.push("split.hp must be a number in (0, 1]");
+        return errors;
+    },
+    onHit: (def) => {
+        const errors: string[] = [];
+        if (!isBaneKind(def.bane))
+            errors.push(`onHit.bane must be one of ${BANE_KINDS.join(", ")}`);
+        if (!isFiniteNumber(def.chance) || def.chance <= 0 || def.chance > 1)
+            errors.push("onHit.chance must be a number in (0, 1]");
+        if (
+            def.durationMs !== undefined &&
+            (!isFiniteNumber(def.durationMs) || def.durationMs <= 0)
+        )
+            errors.push("onHit.durationMs must be a positive number");
+        if (def.magnitude !== undefined && (!isFiniteNumber(def.magnitude) || def.magnitude <= 0))
+            errors.push("onHit.magnitude must be a positive number");
+        else if (
+            isBaneKind(def.bane) &&
+            !BANE_DEFS[def.bane].tick &&
+            isFiniteNumber(def.magnitude) &&
+            def.magnitude > 1
+        )
+            errors.push(
+                "onHit.magnitude must be at most 1 for stat banes (a fraction of the stat)"
+            );
         return errors;
     },
 };

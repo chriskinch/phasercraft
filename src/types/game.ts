@@ -3,6 +3,7 @@ import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
+import type { BaneKind } from "@entities/UI/baneDefs";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -411,7 +412,19 @@ export interface SplitAbilityDef {
     scale: number;
     hp: number;
 }
-export type AbilityDef = EnrageAbilityDef | SummonAbilityDef | SplitAbilityDef;
+// onHit: each landed attack (melee swing, or ranged bolt impact) applies the
+// player bane `bane` with probability `chance` (0 < chance <= 1). `durationMs`
+// overrides the bane's default duration; `magnitude` its strength: damage per
+// tick for a DoT bane (poison, burn), the fraction taken off each affected stat
+// for a stat bane (slow, weaken: 0.3 = −30%). Both default to BANE_DEFS.
+export interface OnHitAbilityDef {
+    kind: "onHit";
+    bane: BaneKind;
+    chance: number;
+    durationMs?: number;
+    magnitude?: number;
+}
+export type AbilityDef = EnrageAbilityDef | SummonAbilityDef | SplitAbilityDef | OnHitAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";

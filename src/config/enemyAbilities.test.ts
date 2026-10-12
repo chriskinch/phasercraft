@@ -20,6 +20,13 @@ const enrage: AbilityDef = { kind: "enrage", threshold: 0.5, speed: 1.5 };
 // Fixture defs: no shipped species uses summon/split yet (#628).
 const summon = { kind: "summon", species: "baby-ghoul", count: 2, interval: 5, cap: 4 };
 const split = { kind: "split", species: "baby-ghoul", count: 2, scale: 0.5, hp: 0.3 };
+const onHit: AbilityDef = {
+    kind: "onHit",
+    bane: "slow",
+    chance: 0.5,
+    durationMs: 2000,
+    magnitude: 0.3,
+};
 
 describe("enemies.json abilities", () => {
     const species = Object.entries(enemyTypes) as [EnemyType, { abilities?: unknown }][];
@@ -36,6 +43,11 @@ describe("validateAbility", () => {
         expect(validateAbility(enrage)).toEqual([]);
         expect(validateAbility(summon)).toEqual([]);
         expect(validateAbility(split)).toEqual([]);
+    });
+
+    it("accepts a valid onHit, with or without overrides", () => {
+        expect(validateAbility(onHit)).toEqual([]);
+        expect(validateAbility({ kind: "onHit", bane: "weaken", chance: 1 })).toEqual([]);
     });
 
     it.each([
@@ -56,6 +68,17 @@ describe("validateAbility", () => {
         ["zero split scale", { ...split, scale: 0 }],
         ["split hp above 1", { ...split, hp: 1.5 }],
         ["split hp of 0", { ...split, hp: 0 }],
+        ["onHit unknown bane", { kind: "onHit", bane: "curse", chance: 1 }],
+        ["onHit missing bane", { kind: "onHit", chance: 1 }],
+        ["onHit chance of 0", { kind: "onHit", bane: "poison", chance: 0 }],
+        ["onHit chance above 1", { kind: "onHit", bane: "poison", chance: 1.5 }],
+        ["onHit missing chance", { kind: "onHit", bane: "poison" }],
+        ["onHit zero duration", { kind: "onHit", bane: "poison", chance: 1, durationMs: 0 }],
+        ["onHit negative magnitude", { kind: "onHit", bane: "slow", chance: 1, magnitude: -1 }],
+        [
+            "onHit stat bane magnitude > 1",
+            { kind: "onHit", bane: "slow", chance: 1, magnitude: 1.5 },
+        ],
     ])("rejects %s", (_label, def) => {
         expect(validateAbility(def).length).toBeGreaterThan(0);
     });
@@ -86,11 +109,19 @@ describe("miniboss ability scaling", () => {
         expect(scaled).not.toBe(enrage);
     });
 
+    it("leaves onHit unscaled, as a copy", () => {
+        const scaled = scaleAbilityForMiniboss(onHit);
+
+        expect(scaled).toEqual(onHit);
+        expect(scaled).not.toBe(onHit);
+    });
+
     it("dispatches each def to its kind's scaler", () => {
         const scalers = {
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
             summon: vi.fn((def) => def),
             split: vi.fn((def) => def),
+            onHit: vi.fn((def) => ({ ...def })),
         } satisfies AbilityScalers;
 
         const scaled = scaleAbilitiesForMiniboss([enrage], scalers);

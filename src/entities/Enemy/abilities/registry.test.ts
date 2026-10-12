@@ -5,6 +5,7 @@ import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry"
 import { attachEnrage } from "./enrage";
 import { attachSplit } from "./split";
 import { attachSummon } from "./summon";
+import { attachOnHit } from "./onHit";
 import type { AbilityRegistry } from "./types";
 
 const enemy = {} as Enemy;
@@ -15,6 +16,7 @@ function stubRegistry() {
         enrage: vi.fn(() => handle),
         summon: vi.fn(() => ({ kind: "summon" as const, cleanup: vi.fn() })),
         split: vi.fn(() => ({ kind: "split" as const, cleanup: vi.fn() })),
+        onHit: vi.fn(() => ({ kind: "onHit" as const, cleanup: vi.fn() })),
     } satisfies AbilityRegistry;
     return { registry, handle };
 }
@@ -24,6 +26,10 @@ describe("ability registry", () => {
         expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
         expect(ABILITY_HANDLERS.summon).toBe(attachSummon);
         expect(ABILITY_HANDLERS.split).toBe(attachSplit);
+    });
+
+    it("maps onHit to its handler", () => {
+        expect(ABILITY_HANDLERS.onHit).toBe(attachOnHit);
     });
 
     it("dispatches each def to its kind's handler, with the enemy, in order", () => {
