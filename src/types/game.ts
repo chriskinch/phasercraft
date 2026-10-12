@@ -3,6 +3,7 @@ import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
+import type { BaneRequest } from "@entities/UI/baneDefs";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -382,7 +383,16 @@ export interface EnrageAbilityDef {
     threshold: number;
     speed: number;
 }
-export type AbilityDef = EnrageAbilityDef;
+// aura (#626): while the player is within `radius` px of the enemy, `damage`
+// every `intervalMs`, plus `bane` (refreshed, never stacked) on each tick.
+export interface AuraAbilityDef {
+    kind: "aura";
+    radius: number;
+    damage: number;
+    intervalMs: number;
+    bane?: BaneRequest;
+}
+export type AbilityDef = EnrageAbilityDef | AuraAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";

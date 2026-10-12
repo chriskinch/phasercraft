@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { AbilityDef } from "@/types/game";
 import { ABILITY_HANDLERS, attachAbilities, releaseAbilities } from "./registry";
+import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
 import type { AbilityRegistry } from "./types";
 
@@ -9,13 +10,20 @@ const enemy = {} as Enemy;
 
 function stubRegistry() {
     const handle = { kind: "enrage" as const, cleanup: vi.fn() };
-    const registry = { enrage: vi.fn(() => handle) } satisfies AbilityRegistry;
+    const registry = {
+        enrage: vi.fn(() => handle),
+        aura: vi.fn(() => ({ kind: "aura" as const, cleanup: vi.fn() })),
+    } satisfies AbilityRegistry;
     return { registry, handle };
 }
 
 describe("ability registry", () => {
     it("maps enrage to its handler", () => {
         expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
+    });
+
+    it("maps aura to its handler", () => {
+        expect(ABILITY_HANDLERS.aura).toBe(attachAura);
     });
 
     it("dispatches each def to its kind's handler, with the enemy, in order", () => {

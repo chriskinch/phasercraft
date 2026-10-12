@@ -1,11 +1,13 @@
 import type Enemy from "@entities/Enemy/Enemy";
 import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
+import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
 import type { AbilityHandle, AbilityHandler, AbilityRegistry } from "./types";
 
 // Maps each ability `kind` (#622) to the handler that attaches it on spawn.
 export const ABILITY_HANDLERS: AbilityRegistry = {
     enrage: attachEnrage,
+    aura: attachAura,
 };
 
 function attachOne<K extends AbilityKind>(
