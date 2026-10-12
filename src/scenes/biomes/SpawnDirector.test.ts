@@ -549,6 +549,48 @@ describe("SpawnDirector difficulty", () => {
     });
 });
 
+// Summoned minions and split children (#628) are spawned by the scene, then
+// adopted: they count to the live cap and despawn like any regular.
+describe("SpawnDirector.adopt", () => {
+    const size = { width: 32, height: 32 };
+
+    it("counts adopted minions towards the live cap", () => {
+        const { director, player, spawnRegular } = makeDirector({ liveCap: 3 });
+        director.tick();
+        director.adopt(new FakeEnemy(player.x, player.y, "minion"), size, 1);
+        director.adopt(new FakeEnemy(player.x, player.y, "minion"), size, 1);
+
+        expect(director.regularsAlive).toBe(3);
+        director.tick();
+        expect(spawnRegular).toHaveBeenCalledTimes(1);
+    });
+
+    it("despawns an adopted minion left behind, and forgets it on death", () => {
+        const { director, player } = makeDirector({ despawnDelayMs: 1000 });
+        const left = new FakeEnemy(player.x, player.y, "left");
+        const killed = new FakeEnemy(player.x, player.y, "killed");
+        director.adopt(left, size, 1);
+        director.adopt(killed, size, 1);
+
+        director.onEnemyDead(killed);
+        expect(director.regularsAlive).toBe(1);
+
+        player.x += 3000;
+        director.update(1000);
+        expect(left.despawn).toHaveBeenCalledTimes(1);
+        expect(director.regularsAlive).toBe(0);
+    });
+
+    it("adopts nothing once stopped", () => {
+        const { director } = makeDirector();
+        director.stop();
+
+        director.adopt(new FakeEnemy(0, 0, "minion"), size, 1);
+
+        expect(director.regularsAlive).toBe(0);
+    });
+});
+
 describe("SpawnDirector despawning", () => {
     it("despawns an enemy left beyond the radius for the full delay", () => {
         const { director, player, regulars } = makeDirector({ despawnDelayMs: 1000 });

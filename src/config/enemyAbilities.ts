@@ -1,3 +1,4 @@
+import enemyTypes from "@config/enemies.json";
 import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
 import { BANE_DEFS, BANE_KINDS, type BaneKind } from "@entities/UI/baneDefs";
 
@@ -30,6 +31,13 @@ export type AbilityScalers = { [K in AbilityKind]: AbilityScaler<K> };
 export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     // A self-buff: the threshold and multiplier stay the creature's own.
     enrage: (def) => ({ ...def }),
+    summon: (def) => ({
+        ...def,
+        count: scaleMinibossSummonCount(def.count),
+        cap: scaleMinibossSummonCap(def.cap),
+    }),
+    // Not in the agreed scaling: a promoted splitter splits as its creature does.
+    split: (def) => ({ ...def }),
     deathBlast: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     aura: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
@@ -61,6 +69,14 @@ type AbilityValidator = (def: Record<string, unknown>) => string[];
 const isFiniteNumber = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value);
 
+const isPositiveInteger = (value: unknown): value is number =>
+    isFiniteNumber(value) && Number.isInteger(value) && value > 0;
+
+// Minions are spawned by species id, so it must name a creature in enemies.json.
+const speciesErrors = (kind: string, species: unknown): string[] =>
+    typeof species === "string" && Object.prototype.hasOwnProperty.call(enemyTypes, species)
+        ? []
+        : [`${kind}.species must be a species in enemies.json`];
 const isBaneKind = (value: unknown): value is BaneKind =>
     (BANE_KINDS as readonly unknown[]).includes(value);
 
@@ -71,6 +87,23 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push("enrage.threshold must be a number between 0 and 1 (exclusive)");
         if (!isFiniteNumber(def.speed) || def.speed <= 0)
             errors.push("enrage.speed must be a positive number");
+        return errors;
+    },
+    summon: (def) => {
+        const errors = speciesErrors("summon", def.species);
+        if (!isPositiveInteger(def.count)) errors.push("summon.count must be a positive integer");
+        if (!isFiniteNumber(def.interval) || def.interval <= 0)
+            errors.push("summon.interval must be a positive number of seconds");
+        if (!isPositiveInteger(def.cap)) errors.push("summon.cap must be a positive integer");
+        return errors;
+    },
+    split: (def) => {
+        const errors = speciesErrors("split", def.species);
+        if (!isPositiveInteger(def.count)) errors.push("split.count must be a positive integer");
+        if (!isFiniteNumber(def.scale) || def.scale <= 0)
+            errors.push("split.scale must be a positive number");
+        if (!isFiniteNumber(def.hp) || def.hp <= 0 || def.hp > 1)
+            errors.push("split.hp must be a number in (0, 1]");
         return errors;
     },
     deathBlast: (def) => {
