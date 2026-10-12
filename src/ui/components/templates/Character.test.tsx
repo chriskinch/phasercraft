@@ -20,6 +20,23 @@ describe("Character template schools", () => {
         expect(screen.getByText("Frost")).toHaveAttribute("data-school", "frost");
     });
 
+    it("ascended: shows the ascended title, portrait and schools", () => {
+        renderWithProviders(<Character />, {
+            preloadedGame: {
+                character: "Cleric",
+                ascension: { class: "priest", second: "Cleric" },
+            },
+        });
+        expect(screen.getByRole("heading", { name: "Priest" })).toBeInTheDocument();
+        expect(screen.getByAltText("This is you!")).toHaveAttribute("src", "UI/player/priest.gif");
+        expect(schools()).toEqual(["Divine", "Fire", "Flare", "Holy", "Light"]);
+    });
+
+    it("not ascended: no ascended title", () => {
+        renderWithProviders(<Character />, { preloadedGame: { character: "Cleric" } });
+        expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+    });
+
     it("shows no schools without a character", () => {
         renderWithProviders(<Character />, { preloadedGame: { character: null } });
         expect(screen.queryByRole("list", { name: "Schools" })).toBeNull();
