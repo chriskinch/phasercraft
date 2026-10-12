@@ -2,7 +2,12 @@ import React, { useState } from "react";
 import Button from "@components/Button";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import { spawnRadius } from "@helpers/spawnGeometry";
-import { STARTER_ITEMS } from "@store/gameReducer";
+import { useDispatch, useSelector } from "react-redux";
+import { STARTER_ITEMS, godModeAscend } from "@store/gameReducer";
+import { CLASS_KITS } from "@/lib/classKits";
+import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
+import type { RootState } from "@store";
+import type { PlayerName } from "@entities/Player/AssignClass";
 import {
     readSettings,
     withGodModeGate,
@@ -144,6 +149,56 @@ const SpawnOverrideRow: React.FC<SpawnOverrideRowProps> = ({
     );
 };
 
+const BASE_CLASSES = Object.keys(CLASS_KITS) as PlayerName[];
+
+// God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
+// character with a chosen second class, skipping the level gate. Shown only with
+// a character; once ascended it shows the result instead.
+const AscendRow: React.FC = () => {
+    const dispatch = useDispatch();
+    const character = useSelector((state: RootState) => state.game.character);
+    const ascension = useSelector((state: RootState) => state.game.ascension);
+    const [second, setSecond] = useState<PlayerName>(BASE_CLASSES[0]);
+    if (!character) return null;
+
+    return (
+        <div className={styles.row}>
+            <label htmlFor="ascend-second" className={styles.label}>
+                Ascend
+            </label>
+            {ascension ? (
+                <span className={`${styles.hint} ${styles.wide}`}>
+                    Ascended: {ascendedTitle(ascension.class)}
+                </span>
+            ) : (
+                <>
+                    <select
+                        id="ascend-second"
+                        className={styles.input}
+                        value={second}
+                        onChange={(event) => setSecond(event.target.value as PlayerName)}
+                    >
+                        {BASE_CLASSES.map((name) => (
+                            <option key={name} value={name}>
+                                {name}
+                            </option>
+                        ))}
+                    </select>
+                    <span className={styles.hint}>
+                        {ascendedTitle(ascendedClassFor(character, second))}. Skips the level{" "}
+                        {ASCENSION_LEVEL} gate; sprite and resource apply on the next area.
+                    </span>
+                    <Button
+                        text="Ascend"
+                        size={1}
+                        onClick={() => dispatch(godModeAscend(second))}
+                    />
+                </>
+            )}
+        </div>
+    );
+};
+
 const Settings: React.FC = () => {
     const [settings, setSettings] = useState<SettingsData>(() => readSettings());
 
@@ -269,6 +324,7 @@ const Settings: React.FC = () => {
                                 onClick={toggleStartLocation}
                             />
                         </div>
+                        <AscendRow />
                     </div>
                 </div>
             )}

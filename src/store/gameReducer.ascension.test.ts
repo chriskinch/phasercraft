@@ -1,0 +1,210 @@
+import { describe, it, expect } from "vitest";
+import {
+    gameReducer,
+    ascend,
+    equipAbility,
+    godModeAscend,
+    loadGame,
+    migrateAscension,
+    readScroll,
+    selectCharacter,
+} from "./gameReducer";
+import type { GameState } from "./gameReducer";
+import type { PlayerStats } from "@/types/game";
+
+// Ascension state (docs/specs/ascension.md, build step 5): the `ascension` save
+// field, the ascend reducer's guards, derived schools/resource and dormancy.
+
+const init = () => gameReducer(undefined, { type: "@@INIT" });
+
+const atLevel = (currentLevel: number) => ({ xpRemaining: 0, toNextLevel: 0, currentLevel });
+
+// A level-50 Warrior in town whose Player has seeded its stats.
+const warrior = (overrides: Partial<GameState> = {}): GameState => ({
+    ...gameReducer(init(), selectCharacter("Warrior")),
+    currentArea: "town",
+    level: atLevel(50),
+    base_stats: { attack_power: 50, resource_type: "Rage" } as PlayerStats,
+    stats: { attack_power: 50, resource_type: "Rage" } as PlayerStats,
+    ...overrides,
+});
+
+describe("ascend", () => {
+    it("starts not ascended", () => {
+        expect(init().ascension).toBeNull();
+        expect(warrior().ascension).toBeNull();
+    });
+
+    it("locks in the second class and its ascended class at level 50", () => {
+        const state = gameReducer(warrior(), ascend("Cleric"));
+        expect(state.ascension).toEqual({ class: "paladin", second: "Cleric" });
+        // `character` stays the base class.
+        expect(state.character).toBe("Warrior");
+    });
+
+    it("allows the character's own class as the second (pure path)", () => {
+        expect(gameReducer(warrior(), ascend("Warrior")).ascension).toEqual({
+            class: "knight",
+            second: "Warrior",
+        });
+    });
+
+    it("refuses below level 50", () => {
+        expect(gameReducer(warrior({ level: atLevel(49) }), ascend("Cleric")).ascension).toBeNull();
+    });
+
+    it("refuses when already ascended", () => {
+        const once = gameReducer(warrior(), ascend("Cleric"));
+        expect(gameReducer(once, ascend("Mage")).ascension).toEqual({
+            class: "paladin",
+            second: "Cleric",
+        });
+    });
+
+    it("refuses without a character", () => {
+        expect(
+            gameReducer({ ...init(), level: atLevel(50) }, ascend("Cleric")).ascension
+        ).toBeNull();
+    });
+
+    it("refuses an unknown second class", () => {
+        const bad = "Bard" as Parameters<typeof ascend>[0];
+        expect(gameReducer(warrior(), ascend(bad)).ascension).toBeNull();
+    });
+
+    it("leaves base stats unchanged and fixes the ascended resource", () => {
+        // Warrior × Mage = Enchanter, a Mana class.
+        const state = gameReducer(warrior(), ascend("Mage"));
+        expect(state.base_stats).toEqual({ attack_power: 50, resource_type: "Mana" });
+        expect(state.stats).toEqual({ attack_power: 50, resource_type: "Mana" });
+    });
+
+    it("leaves unseeded stats empty (the Player seeds the ascended resource)", () => {
+        const state = gameReducer(
+            warrior({ base_stats: {} as PlayerStats, stats: {} as PlayerStats }),
+            ascend("Mage")
+        );
+        expect(state.base_stats).toEqual({});
+        expect(state.stats).toEqual({});
+    });
+
+    it("unslots dormant spells but keeps them learned", () => {
+        // An Occultist with Fireball (fire) slotted — not an Occultist school.
+        // Necromancer (occultist × occultist) has no fire either.
+        const occultist: GameState = {
+            ...gameReducer(init(), selectCharacter("Occultist")),
+            level: atLevel(50),
+            learnedSpells: { Fireball: 2, SiphonSoul: 1 },
+            abilityLoadout: ["Fireball", "SiphonSoul", null, null, null],
+        };
+        const state = gameReducer(occultist, ascend("Occultist"));
+        expect(state.ascension?.class).toBe("necromancer");
+        expect(state.abilityLoadout).toEqual([null, "SiphonSoul", null, null, null]);
+        expect(state.learnedSpells).toEqual({ Fireball: 2, SiphonSoul: 1 });
+    });
+
+    it("a new character starts not ascended", () => {
+        const ascended = gameReducer(warrior(), ascend("Cleric"));
+        expect(gameReducer(ascended, selectCharacter("Mage")).ascension).toBeNull();
+        // Re-selecting the same character (loading a save) keeps it.
+        expect(gameReducer(ascended, selectCharacter("Warrior")).ascension).not.toBeNull();
+    });
+});
+
+describe("godModeAscend", () => {
+    it("skips the level gate", () => {
+        const state = gameReducer(warrior({ level: atLevel(1) }), godModeAscend("Ranger"));
+        expect(state.ascension).toEqual({ class: "warden", second: "Ranger" });
+    });
+
+    it("still refuses without a character or when already ascended", () => {
+        expect(gameReducer(init(), godModeAscend("Ranger")).ascension).toBeNull();
+        const once = gameReducer(warrior(), godModeAscend("Ranger"));
+        expect(gameReducer(once, godModeAscend("Mage")).ascension?.class).toBe("warden");
+    });
+});
+
+describe("schools follow ascension", () => {
+    it("a Warrior ascended to Paladin can read Heal and slot it", () => {
+        const base = warrior({ scrolls: { Heal: { 1: 1 } } });
+        // Not before ascending: light isn't a Warrior school.
+        expect(gameReducer(base, readScroll("Heal", 1)).learnedSpells.Heal).toBeUndefined();
+
+        const paladin = gameReducer(base, ascend("Cleric"));
+        const read = gameReducer(paladin, readScroll("Heal", 1));
+        expect(read.learnedSpells.Heal).toBe(1);
+        const slotted = gameReducer(
+            { ...read, abilityLoadout: [null, null, null, null, null] },
+            equipAbility(0, "Heal")
+        );
+        expect(slotted.abilityLoadout[0]).toBe("Heal");
+    });
+});
+
+describe("ascension save migration", () => {
+    it("an old save without the field loads not ascended", () => {
+        const { ascension: _omitted, ...legacy } = warrior();
+        expect(gameReducer(init(), loadGame(legacy)).ascension).toBeNull();
+    });
+
+    it("round-trips a valid ascension and keeps its resource", () => {
+        const saved = gameReducer(warrior(), ascend("Cleric"));
+        const loaded = gameReducer(init(), loadGame(JSON.parse(JSON.stringify(saved))));
+        expect(loaded.ascension).toEqual({ class: "paladin", second: "Cleric" });
+        expect(loaded.stats.resource_type).toBe("Rage");
+    });
+
+    it("loads slotted spells of ascended schools", () => {
+        const saved = {
+            ...warrior(),
+            ascension: { class: "paladin" as const, second: "Cleric" as const },
+            learnedSpells: { Heal: 1 as const },
+            abilityLoadout: ["Heal" as const, null, null, null, null],
+        };
+        expect(gameReducer(init(), loadGame(saved)).abilityLoadout[0]).toBe("Heal");
+    });
+
+    it("unslots dormant spells of a lost school on load", () => {
+        const saved = {
+            ...warrior(),
+            learnedSpells: { Heal: 1 as const },
+            abilityLoadout: ["Heal" as const, null, null, null, null],
+        };
+        const loaded = gameReducer(init(), loadGame(saved));
+        expect(loaded.abilityLoadout[0]).toBeNull();
+        expect(loaded.learnedSpells.Heal).toBe(1);
+    });
+
+    it("re-applies the ascended resource to a save's stats", () => {
+        const saved = {
+            ...warrior(),
+            ascension: { class: "warden" as const, second: "Ranger" as const },
+        };
+        const loaded = gameReducer(init(), loadGame(saved));
+        expect(loaded.base_stats.resource_type).toBe("Energy");
+        expect(loaded.stats.resource_type).toBe("Energy");
+        // The save's own objects are not mutated.
+        expect(saved.base_stats.resource_type).toBe("Rage");
+    });
+
+    it.each([
+        ["missing", undefined],
+        ["null", null],
+        ["a string", "paladin"],
+        ["an unknown class", { class: "dragoon", second: "Cleric" }],
+        ["a kebab-case class", { class: "death-knight", second: "Occultist" }],
+        ["an unknown second", { class: "paladin", second: "Bard" }],
+        ["a class that isn't base × second", { class: "wizard", second: "Mage" }],
+    ])("%s loads as null", (_label, field) => {
+        expect(migrateAscension("Warrior", field)).toBeNull();
+        const loaded = gameReducer(
+            init(),
+            loadGame({ ...warrior(), ascension: field } as unknown as Partial<GameState>)
+        );
+        expect(loaded.ascension).toBeNull();
+    });
+
+    it("needs a known character", () => {
+        expect(migrateAscension(null, { class: "paladin", second: "Cleric" })).toBeNull();
+    });
+});
