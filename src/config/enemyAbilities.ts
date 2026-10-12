@@ -1,5 +1,5 @@
 import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
-import { BANE_KINDS, type BaneKind } from "@entities/UI/baneDefs";
+import { BANE_DEFS, BANE_KINDS, type BaneKind } from "@entities/UI/baneDefs";
 
 // Pure data side of the enemy ability framework (#622): per-kind validation of
 // the `abilities` entries in enemies.json, and how promotion to miniboss scales
@@ -84,6 +84,15 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push("onHit.durationMs must be a positive number");
         if (def.magnitude !== undefined && (!isFiniteNumber(def.magnitude) || def.magnitude <= 0))
             errors.push("onHit.magnitude must be a positive number");
+        else if (
+            isBaneKind(def.bane) &&
+            !BANE_DEFS[def.bane].tick &&
+            isFiniteNumber(def.magnitude) &&
+            def.magnitude > 1
+        )
+            errors.push(
+                "onHit.magnitude must be at most 1 for stat banes (a fraction of the stat)"
+            );
         return errors;
     },
 };

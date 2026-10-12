@@ -60,6 +60,10 @@ describe("validateAbility", () => {
         ["onHit missing chance", { kind: "onHit", bane: "poison" }],
         ["onHit zero duration", { kind: "onHit", bane: "poison", chance: 1, durationMs: 0 }],
         ["onHit negative magnitude", { kind: "onHit", bane: "slow", chance: 1, magnitude: -1 }],
+        [
+            "onHit stat bane magnitude > 1",
+            { kind: "onHit", bane: "slow", chance: 1, magnitude: 1.5 },
+        ],
     ])("rejects %s", (_label, def) => {
         expect(validateAbility(def).length).toBeGreaterThan(0);
     });
