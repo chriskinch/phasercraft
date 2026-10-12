@@ -1,7 +1,7 @@
 import React from "react";
 import { Tooltip } from "react-tooltip";
 import { SPELL_DEFS } from "@/types/game";
-import { schoolLabel } from "@/config/classes";
+import SchoolBadge from "@components/SchoolBadge";
 import type { SpellCost, SpellLevel } from "@/types/game";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { ScrollStatus } from "@/lib/scrollStatus";
@@ -48,7 +48,7 @@ const ScrollTooltip: React.FC<ScrollTooltipProps> = ({
             <div className={styles.card}>
                 <h3 className={styles.title}>{def.name} Scroll</h3>
                 <p className={own.muted}>
-                    Level {level} · {schoolLabel(def.school)}
+                    Level {level} · <SchoolBadge school={def.school} />
                 </p>
                 <p className={styles.effect}>{def.effect}</p>
                 <p className={own.muted}>

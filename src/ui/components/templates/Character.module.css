@@ -25,6 +25,16 @@
     margin-bottom: 1rem;
 }
 
+.characterSchools {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
 .equipmentDisplay {
     padding: 0.5em;
     display: grid;
