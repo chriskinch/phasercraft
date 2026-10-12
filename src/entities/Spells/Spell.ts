@@ -314,7 +314,8 @@ class Spell extends GameObjects.Sprite {
         key: string;
         reducer?: (v: number) => number;
     }): SpellValue {
-        const stats: PlayerStats = store.getState().game.stats;
+        // Banes (e.g. weaken) apply on read; unchanged when none are active.
+        const stats: PlayerStats = this.player.banes.modify(store.getState().game.stats);
         const statValue = stats[key];
         const power = typeof statValue === "number" ? statValue : 0;
         // Value based on base + scaled percentage of base from power + flat percent of power,
