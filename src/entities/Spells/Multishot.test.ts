@@ -45,6 +45,7 @@ interface MultishotUnderTest {
     player: FakeUnit & {
         isCritical: ReturnType<typeof vi.fn>;
         resource: { adjustValue: ReturnType<typeof vi.fn> };
+        banes: { modify: <T>(stats: T) => T };
     };
     typedCost: number;
     type: string;
@@ -66,6 +67,7 @@ function makeSpell(enemies: FakeUnit[]): MultishotUnderTest {
     spell.player = Object.assign(makeUnit(0), {
         isCritical: vi.fn(() => false),
         resource: { adjustValue: vi.fn() },
+        banes: { modify: <T>(stats: T) => stats },
     });
     spell.typedCost = 60;
     spell.type = "physical";
