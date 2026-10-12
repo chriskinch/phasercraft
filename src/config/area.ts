@@ -1,6 +1,7 @@
 import enemyTypes from "@config/enemies.json";
 import { SPECIAL_DROP_RATE } from "@/types/game";
 import { SCROLL_DROP_RATE } from "@/lib/scrollDrops";
+import { scaleAbilitiesForMiniboss } from "@config/enemyAbilities";
 import type { EnemyConfig, EnemyType, LootDropRate, LootTable } from "@/types/game";
 import type { Settings } from "@services/settingsStorage";
 import type { SpawnConfigKind } from "@helpers/spawnConfig";
@@ -222,5 +223,7 @@ export function promoteToMiniboss(id: EnemyType): EnemyConfig {
             const rate = MINIBOSS_PINNED_RATES[item.name];
             return rate === undefined ? item : { ...item, rate, bonus: 0 };
         }),
+        // Ability params scale per kind (MINIBOSS_ABILITY_SCALERS, #622).
+        ...(base.abilities && { abilities: scaleAbilitiesForMiniboss(base.abilities) }),
     };
 }
