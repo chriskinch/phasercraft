@@ -1,12 +1,14 @@
 import React, { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import Button from "@components/Button";
 import { DEFAULT_AREA_TUNING } from "@config/area";
+import enemyTypes from "@config/enemies.json";
 import { spawnRadius } from "@helpers/spawnGeometry";
-import { useDispatch, useSelector } from "react-redux";
-import { STARTER_ITEMS, godModeAscend } from "@store/gameReducer";
+import { STARTER_ITEMS, godModeAscend, requestDebugSpawn } from "@store/gameReducer";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
+import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
     readSettings,
@@ -146,6 +148,61 @@ const SpawnOverrideRow: React.FC<SpawnOverrideRowProps> = ({
             <span className={styles.hint}>{hint}</span>
             <Button text="Reset" size={1} disabled={value === 0} onClick={reset} />
         </div>
+    );
+};
+
+// Every species the game can spawn: each creature defined in enemies.json, so
+// the list grows as species are added there.
+const DEBUG_SPAWN_SPECIES = Object.keys(enemyTypes) as EnemyType[];
+
+/**
+ * God-mode spawn picker (#623): pick a species and spawn it beside the player in
+ * the current area, optionally as a miniboss. Writes a request into the store,
+ * which the biome scene acts on; there is no area to spawn into in town.
+ */
+const DebugSpawnPicker: React.FC = () => {
+    const dispatch = useDispatch();
+    const inTown = useSelector((state: RootState) => state.game.currentArea === "town");
+    const [species, setSpecies] = useState<EnemyType>(DEBUG_SPAWN_SPECIES[0]);
+    const [miniboss, setMiniboss] = useState(false);
+
+    return (
+        <>
+            <div role="group" aria-label="Spawn creature setting" className={styles.row}>
+                <label htmlFor="debug-spawn-species" className={styles.label}>
+                    Spawn creature
+                </label>
+                <select
+                    id="debug-spawn-species"
+                    className={styles.input}
+                    value={species}
+                    onChange={(event) => setSpecies(event.target.value as EnemyType)}
+                >
+                    {DEBUG_SPAWN_SPECIES.map((id) => (
+                        <option key={id} value={id}>
+                            {id}
+                        </option>
+                    ))}
+                </select>
+                <span className={styles.hint}>
+                    {inTown ? "Enter an area to spawn." : "Beside the player."}
+                </span>
+                <Button
+                    text="Spawn"
+                    size={1}
+                    disabled={inTown}
+                    onClick={() => dispatch(requestDebugSpawn(species, miniboss))}
+                />
+            </div>
+            <div className={`${styles.row} ${styles.nested}`}>
+                <span className={styles.label}>As miniboss</span>
+                <Button
+                    text={miniboss ? "On" : "Off"}
+                    on={miniboss}
+                    onClick={() => setMiniboss(!miniboss)}
+                />
+            </div>
+        </>
     );
 };
 
@@ -310,6 +367,7 @@ const Settings: React.FC = () => {
                                 undefined,
                                 `${styles.row} ${styles.nested}`
                             )}
+                        <DebugSpawnPicker />
                         {toggleRow(
                             "Starter items",
                             settings.starterItems,
