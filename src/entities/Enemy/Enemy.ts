@@ -14,6 +14,8 @@ import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
 import { animationKeys } from "./animationKeys";
+import { attachAbilities, releaseAbilities } from "./abilities/registry";
+import type { AbilityHandle } from "./abilities/types";
 import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import Coin from "@entities/Loot/Coin";
@@ -111,6 +113,8 @@ class Enemy extends GameObjects.Container {
     public body!: Physics.Arcade.Body;
     // Transient targeting vector cached by the Whirlwind/Multishot range scans.
     public vector?: EntityWithVector;
+    // Data-driven abilities (#622), attached on spawn, released in cleanup().
+    public abilities: AbilityHandle[] = [];
 
     constructor(config: EnemyOptions) {
         // Live where it stands: no drop-in from above and nothing to land on.
@@ -180,6 +184,8 @@ class Enemy extends GameObjects.Container {
         this.add(this.level_label);
 
         this.banes = new Banes(this.scene, this);
+        // After health and banes: handlers watch the one and buff through the other.
+        this.abilities = attachAbilities(this, config.abilities);
 
         // Odd bug where the hit box is offset by 14px. not sure why but compensating here.
         // Radius bumped from 15 to 18 (~20% larger) to make enemies easier to tap/select.
@@ -487,6 +493,8 @@ class Enemy extends GameObjects.Container {
         this.circling = null;
         // Bane expiry timers live on the scene clock but only touch this enemy.
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
+        releaseAbilities(this.abilities ?? []);
+        this.abilities = [];
 
         // Removal from a world that has already shut down is a safe no-op, but
         // destroy() nulls the collider's world, so it must only run once.
