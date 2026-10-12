@@ -36,6 +36,7 @@ export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     shieldAllies: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // A keep-away distance, not an area of effect: unscaled.
     flee: (def) => ({ ...def }),
+    aura: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
     onHit: (def) => ({ ...def }),
 };
@@ -97,6 +98,17 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
         return errors;
     },
     flee: (def) => (isPositive(def.distance) ? [] : ["flee.distance must be a positive number"]),
+    aura: (def) => {
+        const errors: string[] = [];
+        if (!isFiniteNumber(def.radius) || def.radius <= 0)
+            errors.push("aura.radius must be a positive number");
+        if (!isFiniteNumber(def.damage) || def.damage < 0)
+            errors.push("aura.damage must be a non-negative number");
+        if (!isFiniteNumber(def.intervalMs) || def.intervalMs <= 0)
+            errors.push("aura.intervalMs must be a positive number");
+        if (def.bane !== undefined) errors.push(...validateBaneRequest(def.bane));
+        return errors;
+    },
     onHit: (def) => {
         const errors: string[] = [];
         if (!isBaneKind(def.bane))
@@ -122,6 +134,21 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
         return errors;
     },
 };
+
+// A bane from JSON: a known kind, optionally a positive durationMs. Stat and
+// tick overrides stay in code (BANE_DEFS); stats are functions JSON cannot hold.
+function validateBaneRequest(bane: unknown): string[] {
+    if (typeof bane !== "object" || bane === null) return ["aura.bane must be an object"];
+    const { kind, durationMs, ...rest } = bane as Record<string, unknown>;
+    const errors: string[] = [];
+    if (!(BANE_KINDS as readonly unknown[]).includes(kind))
+        errors.push(`aura.bane.kind must be one of ${BANE_KINDS.join(", ")}`);
+    if (durationMs !== undefined && (!isFiniteNumber(durationMs) || durationMs <= 0))
+        errors.push("aura.bane.durationMs must be a positive number");
+    if (Object.keys(rest).length > 0)
+        errors.push(`aura.bane has unsupported fields: ${Object.keys(rest).join(", ")}`);
+    return errors;
+}
 
 export const isAbilityKind = (kind: unknown): kind is AbilityKind =>
     typeof kind === "string" && Object.prototype.hasOwnProperty.call(ABILITY_VALIDATORS, kind);

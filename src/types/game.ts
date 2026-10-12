@@ -3,7 +3,7 @@ import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
-import type { BaneKind } from "@entities/UI/baneDefs";
+import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -416,6 +416,15 @@ export interface FleeAbilityDef {
     kind: "flee";
     distance: number;
 }
+// aura (#626): while the player is within `radius` px of the enemy, `damage`
+// every `intervalMs`, plus `bane` (refreshed, never stacked) on each tick.
+export interface AuraAbilityDef {
+    kind: "aura";
+    radius: number;
+    damage: number;
+    intervalMs: number;
+    bane?: BaneRequest;
+}
 // onHit: each landed attack (melee swing, or ranged bolt impact) applies the
 // player bane `bane` with probability `chance` (0 < chance <= 1). `durationMs`
 // overrides the bane's default duration; `magnitude` its strength: damage per
@@ -433,6 +442,7 @@ export type AbilityDef =
     | HasteAbilityDef
     | ShieldAlliesAbilityDef
     | FleeAbilityDef
+    | AuraAbilityDef
     | OnHitAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;

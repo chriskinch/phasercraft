@@ -1,5 +1,6 @@
 import type Enemy from "@entities/Enemy/Enemy";
 import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
+import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
 import { attachFlee } from "./flee";
 import { attachHaste } from "./haste";
@@ -13,6 +14,7 @@ export const ABILITY_HANDLERS: AbilityRegistry = {
     haste: attachHaste,
     shieldAllies: attachShieldAllies,
     flee: attachFlee,
+    aura: attachAura,
     onHit: attachOnHit,
 };
 
