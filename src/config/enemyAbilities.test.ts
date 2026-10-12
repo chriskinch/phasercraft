@@ -21,6 +21,13 @@ const haste: AbilityDef = { kind: "haste", radius: 100, speed: 1.3, attack_speed
 const shieldAllies: AbilityDef = { kind: "shieldAllies", radius: 120, interval: 5, amount: 0.2 };
 const flee: AbilityDef = { kind: "flee", distance: 150 };
 const support = [haste, shieldAllies, flee];
+const onHit: AbilityDef = {
+    kind: "onHit",
+    bane: "slow",
+    chance: 0.5,
+    durationMs: 2000,
+    magnitude: 0.3,
+};
 
 describe("enemies.json abilities", () => {
     const species = Object.entries(enemyTypes) as [EnemyType, { abilities?: unknown }][];
@@ -35,6 +42,11 @@ describe("enemies.json abilities", () => {
 describe("validateAbility", () => {
     it("accepts a valid enrage", () => {
         expect(validateAbility(enrage)).toEqual([]);
+    });
+
+    it("accepts a valid onHit, with or without overrides", () => {
+        expect(validateAbility(onHit)).toEqual([]);
+        expect(validateAbility({ kind: "onHit", bane: "weaken", chance: 1 })).toEqual([]);
     });
 
     it.each([
@@ -53,6 +65,17 @@ describe("validateAbility", () => {
         ],
         ["shieldAllies amount > 1", { kind: "shieldAllies", radius: 100, interval: 4, amount: 2 }],
         ["flee without distance", { kind: "flee" }],
+        ["onHit unknown bane", { kind: "onHit", bane: "curse", chance: 1 }],
+        ["onHit missing bane", { kind: "onHit", chance: 1 }],
+        ["onHit chance of 0", { kind: "onHit", bane: "poison", chance: 0 }],
+        ["onHit chance above 1", { kind: "onHit", bane: "poison", chance: 1.5 }],
+        ["onHit missing chance", { kind: "onHit", bane: "poison" }],
+        ["onHit zero duration", { kind: "onHit", bane: "poison", chance: 1, durationMs: 0 }],
+        ["onHit negative magnitude", { kind: "onHit", bane: "slow", chance: 1, magnitude: -1 }],
+        [
+            "onHit stat bane magnitude > 1",
+            { kind: "onHit", bane: "slow", chance: 1, magnitude: 1.5 },
+        ],
     ])("rejects %s", (_label, def) => {
         expect(validateAbility(def).length).toBeGreaterThan(0);
     });
@@ -96,10 +119,18 @@ describe("miniboss ability scaling", () => {
         expect(scaleAbilityForMiniboss(flee)).not.toBe(flee);
     });
 
+    it("leaves onHit unscaled, as a copy", () => {
+        const scaled = scaleAbilityForMiniboss(onHit);
+
+        expect(scaled).toEqual(onHit);
+        expect(scaled).not.toBe(onHit);
+    });
+
     it("dispatches each def to its kind's scaler", () => {
         const scalers = {
             ...MINIBOSS_ABILITY_SCALERS,
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
+            onHit: vi.fn((def) => ({ ...def })),
         } satisfies AbilityScalers;
 
         const scaled = scaleAbilitiesForMiniboss([enrage], scalers);

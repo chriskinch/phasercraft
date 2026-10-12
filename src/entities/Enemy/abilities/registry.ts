@@ -4,6 +4,7 @@ import { attachEnrage } from "./enrage";
 import { attachFlee } from "./flee";
 import { attachHaste } from "./haste";
 import { attachShieldAllies } from "./shieldAllies";
+import { attachOnHit } from "./onHit";
 import type { AbilityHandle, AbilityHandler, AbilityRegistry } from "./types";
 
 // Maps each ability `kind` (#622) to the handler that attaches it on spawn.
@@ -12,6 +13,7 @@ export const ABILITY_HANDLERS: AbilityRegistry = {
     haste: attachHaste,
     shieldAllies: attachShieldAllies,
     flee: attachFlee,
+    onHit: attachOnHit,
 };
 
 function attachOne<K extends AbilityKind>(
