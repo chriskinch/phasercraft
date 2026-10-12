@@ -527,7 +527,7 @@ town altar trial unlocks a second class → one of 15 ascended classes (sprite, 
 schools). No new spells in this phase.
 
 - [x] Spell schools: `school` on every spell replaces `classes`; school-gated learning; Occultist kit Fireball → Frostbolt; dormant spells
-- [ ] School badges on spells + schools on Character screen
+- [x] School badges on spells + schools on Character screen
 - [ ] Level cap 100
 - [ ] Ascended class sprites (15 + trial boss) baked from the KingBell pack
 - [ ] Ascension save state (`ascension` field), ascend/respec reducers, derived schools/resource/sprite
