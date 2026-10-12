@@ -20,6 +20,7 @@ import CombatText from "../UI/CombatText";
 import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
+import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
 import type {
     CombatType,
     PlayerOptions,
@@ -597,10 +598,18 @@ class Player extends GameObjects.Container {
     }
 
     setExperience(exp: number = store.getState().game.xp, count: number = 1): void {
-        const xpCurve = (l: number) => l * l + l * 10;
-        const next = xpCurve(count);
+        const next = xpForLevel(count);
         const remainder = exp - next;
-        if (remainder < 0) {
+        if (count >= MAX_PLAYER_LEVEL) {
+            // Level cap: no recursion past it, and no XP carried toward a next level.
+            store.dispatch(
+                setLevel({
+                    xpRemaining: 0,
+                    toNextLevel: next,
+                    currentLevel: MAX_PLAYER_LEVEL,
+                })
+            );
+        } else if (remainder < 0) {
             store.dispatch(
                 setLevel({
                     xpRemaining: exp,

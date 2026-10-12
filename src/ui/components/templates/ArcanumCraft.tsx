@@ -3,11 +3,11 @@ import { useDispatch, useSelector } from "react-redux";
 import { craftSpell } from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
+import SchoolBadge from "@components/SchoolBadge";
 import ScrollIcon from "@components/ScrollIcon";
 import Toast from "@components/Toast";
 import { COMPONENT_DEFS, SPELL_DEFS, SPELL_RECIPES, SPELL_TYPES, specialById } from "@/types/game";
 import type { ComponentType, SpellType } from "@/types/game";
-import { schoolLabel } from "@/config/classes";
 import { componentTotal } from "@/lib/materials";
 import { craftStatus } from "@/lib/spellCraft";
 import { pixelEmbossVars, STAT_POSITIVE, STAT_NEGATIVE } from "@ui/themes";
@@ -262,7 +262,9 @@ const ScrollCard: React.FC<{ spell: SpellType; bare?: boolean }> = ({ spell, bar
     const body = (
         <>
             <h3 className={styles.resultName}>{def.name} Scroll</h3>
-            <p className={styles.resultMeta}>L1 · {schoolLabel(def.school)}</p>
+            <p className={styles.resultMeta}>
+                L1 · <SchoolBadge school={def.school} />
+            </p>
             <p>{def.effect}</p>
             {!bare && (
                 <>
