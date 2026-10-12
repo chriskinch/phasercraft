@@ -76,6 +76,11 @@ function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
 // from it, so beyond that none of them can be on screen.
 const OVERLAY_CULL_MARGIN_TILES = 4;
 
+// How many times over a regular creature is drawn (`scale` in enemies.json).
+function speciesScale(id: EnemyType): number {
+    return (enemyTypes[id] as EnemyConfig).scale ?? 1;
+}
+
 export default class BiomeScene extends Scene {
     private global_tick: number = 42;
     private global_attack_speed: number = 1;
@@ -952,11 +957,12 @@ export default class BiomeScene extends Scene {
     /**
      * The world-px body a creature will have. An enemy sizes itself to its
      * monster sprite's default frame, so this reads the same frame rather than
-     * building the enemy to measure it. A miniboss is drawn `MINIBOSS_SCALE` times over.
+     * building the enemy to measure it, at the creature's own scale. A miniboss is
+     * drawn `MINIBOSS_SCALE` times over.
      */
     private enemyFootprint(id: EnemyType, miniboss: boolean): { width: number; height: number } {
         const frame = this.textures.getFrame(id);
-        const scale = miniboss ? MINIBOSS_SCALE : 1;
+        const scale = miniboss ? MINIBOSS_SCALE : speciesScale(id);
         return { width: frame.width * scale, height: frame.height * scale };
     }
 
@@ -1073,6 +1079,8 @@ export default class BiomeScene extends Scene {
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
         }) as unknown as Enemy;
+        const scale = speciesScale(enemyId);
+        if (scale !== 1) spawned.setScale(scale);
         this.enemies.add(spawned);
         return spawned;
     }
