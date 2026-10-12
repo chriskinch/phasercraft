@@ -287,7 +287,7 @@ describe("Spell.setValue level scaling", () => {
         spellType?: string;
         typedCost: number;
         cooldown: number;
-        player: { isCritical: () => boolean };
+        player: { isCritical: () => boolean; banes: { modify: <T>(stats: T) => T } };
         setLevel(level: 1 | 2 | 3): void;
         setValue(args: { base: number; key: string; reducer?: (v: number) => number }): {
             crit: boolean;
@@ -302,7 +302,7 @@ describe("Spell.setValue level scaling", () => {
         spell.spellType = "Fireball";
         spell.typedCost = 20;
         spell.cooldown = 4;
-        spell.player = { isCritical: () => crit };
+        spell.player = { isCritical: () => crit, banes: { modify: (stats) => stats } };
         return spell;
     }
 
