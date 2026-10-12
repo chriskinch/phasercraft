@@ -49,7 +49,8 @@ before starting work; link PRs to the relevant phase issue.
 - **Small, focused PRs**: one concern per PR, from a feature branch. Never push to
   `main` directly. The maintainer reviews and merges every PR **except** agent PRs whose
   latest `[QA]` review says `Auto-merge: ELIGIBLE` (see QA gate): the authoring agent
-  enables auto-merge (squash) so it lands only once every required check is green. Any
+  merges (squash) only once every check run on the reviewed head has succeeded — not
+  just required ones; enable auto-merge only if branch protection requires them all. Any
   push after that QA review, or any maintainer comment/chat request on the PR, cancels
   eligibility until `/qa-review` runs again. Never merge on red or pending checks.
 - **`Requested:` in agent PR bodies**: quote the maintainer's own words that asked for
