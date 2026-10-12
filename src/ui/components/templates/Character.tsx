@@ -5,7 +5,7 @@ import DetailedLoot from "@components/DetailedLoot";
 import GroupedAttributes from "@components/GroupedAttributes";
 import SchoolBadge from "@components/SchoolBadge";
 import StatBar from "@components/StatBar";
-import { classSchools } from "@/config/classes";
+import { ASCENDED_CLASS_DEFS, ascendedTitle, playerSchools } from "@/config/classes";
 import theme from "@ui/themes.module.css";
 import type { RootState } from "@store";
 import styles from "./Character.module.css";
@@ -13,11 +13,16 @@ import styles from "./Character.module.css";
 const Character: React.FC = () => {
     const {
         character,
+        ascension,
         equipment: { amulet, body, helm, weapon },
         stats,
         stats: { resource_type },
         level,
     } = useSelector((state: RootState) => state.game);
+    // Ascended: the ascended class's portrait (same name as its sprite sheet).
+    const portrait = ascension
+        ? ASCENDED_CLASS_DEFS[ascension.class].texture
+        : character?.toLowerCase();
 
     return (
         <div className={styles.characterContainer}>
@@ -33,7 +38,7 @@ const Character: React.FC = () => {
                     />
                 </div>
                 <div className={styles.characterResources}>
-                    <img src={`UI/player/${character?.toLowerCase()}.gif`} alt="This is you!" />
+                    <img src={`UI/player/${portrait}.gif`} alt="This is you!" />
                     <StatBar type={"health"} label={"HP"} value={stats.health_max || 0} />
                     <StatBar
                         type={resource_type || "mana"}
@@ -41,9 +46,12 @@ const Character: React.FC = () => {
                         value={stats.resource_max || 0}
                     />
                 </div>
+                {ascension && (
+                    <h3 className={styles.characterTitle}>{ascendedTitle(ascension.class)}</h3>
+                )}
                 {character && (
                     <ul className={styles.characterSchools} aria-label="Schools">
-                        {classSchools(character).map((school) => (
+                        {playerSchools(character, ascension).map((school) => (
                             <li key={school}>
                                 <SchoolBadge school={school} />
                             </li>

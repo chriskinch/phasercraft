@@ -1,6 +1,6 @@
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
-import { classSchools } from "@/config/classes";
+import { playerSchools, type Ascension } from "@/config/classes";
 import { SPELL_DEFS } from "@/types/game";
 
 // Each class's starting spells, in HUD order. Phaser-free so the store can read
@@ -49,7 +49,13 @@ export const isKnownClass = (id: unknown): id is PlayerName =>
     typeof id === "string" && Object.prototype.hasOwnProperty.call(CLASS_KITS, id);
 
 // A character can learn a spell when it has the spell's school
-// (docs/specs/ascension.md). Scrolls of other schools can't be read, and a
-// learned spell whose school the character lacks is dormant: kept, never slotted.
-export const canLearn = (character: PlayerName | null, spell: SpellType): boolean =>
-    isKnownClass(character) && classSchools(character).includes(SPELL_DEFS[spell].school);
+// (docs/specs/ascension.md): its base class's schools, or once ascended the
+// ascended class's. Scrolls of other schools can't be read, and a learned spell
+// whose school the character lacks is dormant: kept, never slotted.
+export const canLearn = (
+    character: PlayerName | null,
+    ascension: Ascension | null,
+    spell: SpellType
+): boolean =>
+    isKnownClass(character) &&
+    playerSchools(character, ascension).includes(SPELL_DEFS[spell].school);
