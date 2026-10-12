@@ -1,0 +1,99 @@
+# Gameplay equivalence (#527) on every PR, split out of perf.yml so it can be a
+# required check: seeded replays of the PR head must match goldens recorded
+# from its base in the same run, and its screenshots must match the base's
+# pixel for pixel. A PR labelled `perf-tolerance` (allowed to shift AI timing,
+# #537) is held to the base's outcomes within ±10% instead; one labelled
+# `perf-visual` (an intended look change, #534) skips the screenshot diff but
+# stays exact on the goldens. A PR that changes gameplay on purpose fails here
+# by design: that is the signal it needs the maintainer.
+#
+# No `paths` filter and no job-level `if`: a required check must report on
+# every PR, and a skipped job would count as passing.
+name: Equivalence
+
+permissions:
+    contents: read
+
+on:
+    pull_request:
+        # labeled/unlabeled: adding or removing perf-tolerance/perf-visual
+        # changes the verdict.
+        types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+    group: equivalence-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+env:
+    PERF_SNAPSHOT_DIR: ${{ github.workspace }}/perf-snapshots
+    PERF_GOLDENS: ${{ github.workspace }}/perf-goldens/equivalence.json
+
+jobs:
+    equivalence:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - name: Setup Node.js environment
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: ".nvmrc"
+                  cache: "npm"
+            - run: npm ci
+            - name: Install Playwright Chromium
+              run: npx playwright install --with-deps chromium
+
+            - name: Record base
+              run: |
+                  git worktree add ../base "${{ github.event.pull_request.base.sha }}"
+                  cd ../base
+                  if [ ! -f perf/equivalence.spec.ts ]; then
+                      echo "Base has no equivalence spec; nothing to compare."
+                      exit 0
+                  fi
+                  npm ci
+                  npm run build:perf
+                  PERF_SNAPSHOTS=record PERF_EQUIVALENCE=update npm run perf:equivalence
+
+            - name: Compare head
+              env:
+                  TOLERANCE: ${{ contains(github.event.pull_request.labels.*.name, 'perf-tolerance') }}
+                  VISUAL: ${{ contains(github.event.pull_request.labels.*.name, 'perf-visual') }}
+              run: |
+                  npm run build:perf
+                  if [ ! -f ../base/perf/equivalence.spec.ts ]; then
+                      PERF_EQUIVALENCE=update npm run perf:equivalence
+                      exit 0
+                  fi
+                  if [ ! -f "$PERF_GOLDENS" ]; then
+                      echo "::error::base has the equivalence spec but recorded no goldens"
+                      exit 1
+                  fi
+                  if [ "$TOLERANCE" = "true" ]; then
+                      # Shifted AI timing moves enemies, so pixels cannot match:
+                      # outcomes are checked instead, screenshots skipped.
+                      export PERF_EQUIVALENCE=tolerance
+                      echo "Tolerance mode: screenshot diff skipped."
+                  elif [ "$VISUAL" = "true" ]; then
+                      echo "Visual change: screenshot diff skipped."
+                  elif [ -d "$PERF_SNAPSHOT_DIR" ]; then
+                      export PERF_SNAPSHOTS=compare
+                  else
+                      echo "::error::base has the equivalence spec but recorded no snapshots"
+                      exit 1
+                  fi
+                  npm run perf:equivalence
+
+            - name: Upload results
+              if: ${{ failure() }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: equivalence-${{ github.run_id }}
+                  path: |
+                      perf-snapshots/
+                      perf-goldens/
+                      test-results/
+                  retention-days: 14
