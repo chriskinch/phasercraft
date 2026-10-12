@@ -1100,6 +1100,7 @@ export default class BiomeScene extends Scene {
             wave_multiplier: 1,
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
+            abilities: enemy.abilities,
         }) as unknown as Enemy;
         const scale = speciesScale(enemyId);
         if (scale !== 1) spawned.setScale(scale);
@@ -1133,6 +1134,7 @@ export default class BiomeScene extends Scene {
             coin_multiplier: miniboss.coin_multiplier,
             aggro_radius: miniboss.aggro_radius,
             difficulty,
+            abilities: miniboss.abilities,
         });
         this.enemies.add(spawned);
         return spawned;

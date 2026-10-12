@@ -1,0 +1,82 @@
+import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
+
+// Pure data side of the enemy ability framework (#622): per-kind validation of
+// the `abilities` entries in enemies.json, and how promotion to miniboss scales
+// each kind's params. The Phaser side (attach/release) is the registry in
+// @entities/Enemy/abilities. Both are mapped over `AbilityKind`, so a new kind
+// in the `AbilityDef` union does not compile until it has an entry in each.
+
+// How promotion to miniboss scales ability params (agreed 2026-10-10, #620):
+// aura and death-blast radius ×1.5; summon count +1 and summon cap ×2. Other
+// kinds are unscaled unless added here. The kinds themselves land in later
+// stories (aura #626, death blast #627, summon #628); their scalers read these.
+export const MINIBOSS_ABILITY_SCALING = {
+    radius: 1.5,
+    summon_count_bonus: 1,
+    summon_cap: 2,
+} as const;
+
+export const scaleMinibossRadius = (radius: number): number =>
+    radius * MINIBOSS_ABILITY_SCALING.radius;
+export const scaleMinibossSummonCount = (count: number): number =>
+    count + MINIBOSS_ABILITY_SCALING.summon_count_bonus;
+export const scaleMinibossSummonCap = (cap: number): number =>
+    Math.round(cap * MINIBOSS_ABILITY_SCALING.summon_cap);
+
+type AbilityScaler<K extends AbilityKind> = (def: AbilityOf<K>) => AbilityOf<K>;
+export type AbilityScalers = { [K in AbilityKind]: AbilityScaler<K> };
+
+export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
+    // A self-buff: the threshold and multiplier stay the creature's own.
+    enrage: (def) => ({ ...def }),
+};
+
+/** A promoted copy of `def`, scaled by its kind's scaler. Never mutates `def`. */
+export function scaleAbilityForMiniboss<K extends AbilityKind>(
+    def: AbilityOf<K>,
+    scalers: AbilityScalers = MINIBOSS_ABILITY_SCALERS
+): AbilityOf<K> {
+    // TypeScript cannot correlate `scalers[def.kind]` with `def` across the
+    // union; the mapped type guarantees the pairing.
+    const scale = scalers[def.kind] as unknown as AbilityScaler<K>;
+    return scale(def);
+}
+
+export function scaleAbilitiesForMiniboss(
+    abilities: AbilityDef[],
+    scalers: AbilityScalers = MINIBOSS_ABILITY_SCALERS
+): AbilityDef[] {
+    return abilities.map((def) => scaleAbilityForMiniboss(def, scalers));
+}
+
+// --- Validation --------------------------------------------------------------
+
+type AbilityValidator = (def: Record<string, unknown>) => string[];
+
+const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
+
+export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
+    enrage: (def) => {
+        const errors: string[] = [];
+        if (!isFiniteNumber(def.threshold) || def.threshold <= 0 || def.threshold >= 1)
+            errors.push("enrage.threshold must be a number between 0 and 1 (exclusive)");
+        if (!isFiniteNumber(def.speed) || def.speed <= 0)
+            errors.push("enrage.speed must be a positive number");
+        return errors;
+    },
+};
+
+export const isAbilityKind = (kind: unknown): kind is AbilityKind =>
+    typeof kind === "string" && Object.prototype.hasOwnProperty.call(ABILITY_VALIDATORS, kind);
+
+/**
+ * Problems with one raw `abilities` entry (as read from enemies.json, where
+ * JSON typing widens `kind` to string); empty when it is a valid AbilityDef.
+ */
+export function validateAbility(def: unknown): string[] {
+    if (typeof def !== "object" || def === null) return ["ability must be an object"];
+    const entry = def as Record<string, unknown>;
+    if (!isAbilityKind(entry.kind)) return [`unknown ability kind: ${String(entry.kind)}`];
+    return ABILITY_VALIDATORS[entry.kind](entry);
+}
