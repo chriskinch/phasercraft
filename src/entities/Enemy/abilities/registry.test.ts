@@ -6,6 +6,7 @@ import { attachAura } from "./aura";
 import { attachEnrage } from "./enrage";
 import { attachSplit } from "./split";
 import { attachSummon } from "./summon";
+import { attachDeathBlast } from "./deathBlast";
 import { attachOnHit } from "./onHit";
 import type { AbilityRegistry } from "./types";
 
@@ -17,6 +18,7 @@ function stubRegistry() {
         enrage: vi.fn(() => handle),
         summon: vi.fn(() => ({ kind: "summon" as const, cleanup: vi.fn() })),
         split: vi.fn(() => ({ kind: "split" as const, cleanup: vi.fn() })),
+        deathBlast: vi.fn(() => ({ kind: "deathBlast" as const, cleanup: vi.fn() })),
         aura: vi.fn(() => ({ kind: "aura" as const, cleanup: vi.fn() })),
         onHit: vi.fn(() => ({ kind: "onHit" as const, cleanup: vi.fn() })),
     } satisfies AbilityRegistry;
@@ -28,6 +30,10 @@ describe("ability registry", () => {
         expect(ABILITY_HANDLERS.enrage).toBe(attachEnrage);
         expect(ABILITY_HANDLERS.summon).toBe(attachSummon);
         expect(ABILITY_HANDLERS.split).toBe(attachSplit);
+    });
+
+    it("maps deathBlast to its handler", () => {
+        expect(ABILITY_HANDLERS.deathBlast).toBe(attachDeathBlast);
     });
 
     it("maps aura to its handler", () => {

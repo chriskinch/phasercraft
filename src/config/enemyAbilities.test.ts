@@ -20,6 +20,12 @@ const enrage: AbilityDef = { kind: "enrage", threshold: 0.5, speed: 1.5 };
 // Fixture defs: no shipped species uses summon/split yet (#628).
 const summon = { kind: "summon", species: "baby-ghoul", count: 2, interval: 5, cap: 4 };
 const split = { kind: "split", species: "baby-ghoul", count: 2, scale: 0.5, hp: 0.3 };
+const deathBlast: AbilityDef = {
+    kind: "deathBlast",
+    radius: 80,
+    damage: 2,
+    bane: { kind: "poison" },
+};
 const aura: AbilityDef = {
     kind: "aura",
     radius: 80,
@@ -50,6 +56,13 @@ describe("validateAbility", () => {
         expect(validateAbility(enrage)).toEqual([]);
         expect(validateAbility(summon)).toEqual([]);
         expect(validateAbility(split)).toEqual([]);
+    });
+
+    it("accepts a valid deathBlast, with or without fuse and bane", () => {
+        expect(validateAbility(deathBlast)).toEqual([]);
+        expect(validateAbility({ kind: "deathBlast", radius: 50, damage: 1, fuse_ms: 0 })).toEqual(
+            []
+        );
     });
 
     it("accepts a valid aura, with or without a bane", () => {
@@ -91,6 +104,11 @@ describe("validateAbility", () => {
         ["zero split scale", { ...split, scale: 0 }],
         ["split hp above 1", { ...split, hp: 1.5 }],
         ["split hp of 0", { ...split, hp: 0 }],
+        ["zero deathBlast radius", { kind: "deathBlast", radius: 0, damage: 1 }],
+        ["negative deathBlast damage", { kind: "deathBlast", radius: 50, damage: -1 }],
+        ["negative fuse_ms", { kind: "deathBlast", radius: 50, damage: 1, fuse_ms: -1 }],
+        ["unknown bane", { kind: "deathBlast", radius: 50, damage: 1, bane: { kind: "doom" } }],
+        ["non-object bane", { kind: "deathBlast", radius: 50, damage: 1, bane: "poison" }],
         ["onHit unknown bane", { kind: "onHit", bane: "curse", chance: 1 }],
         ["onHit missing bane", { kind: "onHit", chance: 1 }],
         ["onHit chance of 0", { kind: "onHit", bane: "poison", chance: 0 }],
@@ -132,6 +150,13 @@ describe("miniboss ability scaling", () => {
         expect(scaled).not.toBe(enrage);
     });
 
+    it("scales deathBlast radius ×1.5 only, as a copy", () => {
+        const scaled = scaleAbilityForMiniboss(deathBlast);
+
+        expect(scaled).toEqual({ ...deathBlast, radius: 120 });
+        expect(deathBlast).toMatchObject({ radius: 80 });
+    });
+
     it("scales aura radius ×1.5, as a copy, leaving the rest", () => {
         const scaled = scaleAbilityForMiniboss(aura);
 
@@ -152,6 +177,7 @@ describe("miniboss ability scaling", () => {
             enrage: vi.fn((def) => ({ ...def, speed: def.speed * 2 })),
             summon: vi.fn((def) => def),
             split: vi.fn((def) => def),
+            deathBlast: vi.fn((def) => ({ ...def })),
             aura: vi.fn((def) => ({ ...def })),
             onHit: vi.fn((def) => ({ ...def })),
         } satisfies AbilityScalers;

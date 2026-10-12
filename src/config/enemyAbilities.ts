@@ -38,6 +38,7 @@ export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     }),
     // Not in the agreed scaling: a promoted splitter splits as its creature does.
     split: (def) => ({ ...def }),
+    deathBlast: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     aura: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
     onHit: (def) => ({ ...def }),
@@ -103,6 +104,22 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push("split.scale must be a positive number");
         if (!isFiniteNumber(def.hp) || def.hp <= 0 || def.hp > 1)
             errors.push("split.hp must be a number in (0, 1]");
+        return errors;
+    },
+    deathBlast: (def) => {
+        const errors: string[] = [];
+        if (!isFiniteNumber(def.radius) || def.radius <= 0)
+            errors.push("deathBlast.radius must be a positive number");
+        if (!isFiniteNumber(def.damage) || def.damage < 0)
+            errors.push("deathBlast.damage must be a non-negative number");
+        if (def.fuse_ms !== undefined && (!isFiniteNumber(def.fuse_ms) || def.fuse_ms < 0))
+            errors.push("deathBlast.fuse_ms must be a non-negative number");
+        if (def.bane !== undefined) {
+            const bane = def.bane as { kind?: unknown } | null;
+            const known = BANE_KINDS as readonly unknown[];
+            if (typeof bane !== "object" || bane === null || !known.includes(bane.kind))
+                errors.push(`deathBlast.bane.kind must be one of ${BANE_KINDS.join(", ")}`);
+        }
         return errors;
     },
     aura: (def) => {

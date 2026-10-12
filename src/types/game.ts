@@ -392,6 +392,7 @@ export interface EnrageAbilityDef {
     threshold: number;
     speed: number;
 }
+//
 // summon (#628): while aggroed, every `interval` seconds spawns `count` of
 // `species` beside the summoner, never letting more than `cap` of its own
 // minions live at once. Minions drop no loot and give no XP.
@@ -402,6 +403,7 @@ export interface SummonAbilityDef {
     interval: number;
     cap: number;
 }
+//
 // split (#628): on death spawns `count` children of `species`, drawn `scale`
 // times over, each with `hp` × the parent's max health (0 < hp ≤ 1). Children
 // are minions: no loot, no XP.
@@ -412,6 +414,19 @@ export interface SplitAbilityDef {
     scale: number;
     hp: number;
 }
+//
+// deathBlast: on death a fuse burns for `fuse_ms` (default 600) under a
+// flashing ring, then the corpse blasts everything within `radius` px — the
+// player and other enemies alike — for `damage` × the creature's own damage
+// stat (so it tracks difficulty). `bane`, if set, lands on a caught player.
+export interface DeathBlastAbilityDef {
+    kind: "deathBlast";
+    radius: number;
+    damage: number;
+    fuse_ms?: number;
+    bane?: BaneRequest;
+}
+//
 // aura (#626): while the player is within `radius` px of the enemy, `damage`
 // every `intervalMs`, plus `bane` (refreshed, never stacked) on each tick.
 export interface AuraAbilityDef {
@@ -421,6 +436,7 @@ export interface AuraAbilityDef {
     intervalMs: number;
     bane?: BaneRequest;
 }
+//
 // onHit: each landed attack (melee swing, or ranged bolt impact) applies the
 // player bane `bane` with probability `chance` (0 < chance <= 1). `durationMs`
 // overrides the bane's default duration; `magnitude` its strength: damage per
@@ -438,6 +454,7 @@ export type AbilityDef =
     | SummonAbilityDef
     | SplitAbilityDef
     | AuraAbilityDef
+    | DeathBlastAbilityDef
     | OnHitAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
