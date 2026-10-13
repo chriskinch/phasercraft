@@ -42,7 +42,7 @@ class Whirlwind extends Spell {
         // Modified if more the cap. This ensure that the spell is not massively overpowered.
         // TODO: Abstract this capping functionality out as many spells might use.
         const mod = this.powerCap(enemiesInRange);
-        const value = this.setValue({ base: 30, key: "attack_power" });
+        const value = this.setValue({ base: 35, key: "attack_power" });
 
         enemiesInRange.forEach((target: Enemy) => {
             if (target && target.health) {
