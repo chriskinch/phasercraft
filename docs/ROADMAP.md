@@ -25,7 +25,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 | Test strategy | Full pyramid: unit + React component tests + Playwright E2E. Smoke E2E on every PR; full E2E nightly.                                                                                                                                                                                                                                                         |
 | Coverage      | Enforced ratcheting threshold in CI (fails on regression below high-water mark; target ~80% on non-Phaser code).                                                                                                                                                                                                                                              |
 | Node          | Node 22 LTS for local dev and CI.                                                                                                                                                                                                                                                                                                                             |
-| Workflow      | Small focused PRs; the maintainer reviews every PR. Agents ask on behavior changes, decide on mechanics. See `CLAUDE.md`.                                                                                                                                                                                                                                     |
+| Workflow      | Small focused PRs; the maintainer reviews every PR. Agents ask on behavior changes, decide on mechanics. See `AGENTS.md`.                                                                                                                                                                                                                                     |
 
 ### Decisions update (2026-06-21) — Phases 7–8 reworked (non-destructive)
 
@@ -72,7 +72,7 @@ Each bullet is one small PR unless trivially related.
 - [x] `Resource.ts` — add cleanup; unsubscribe RxJS subscriptions on shutdown
 - [x] `Gem.js`, `Trap.js`, `Spell.ts` — unregister event listeners on destroy/shutdown
 - [x] `PhaserGame.tsx` — remove the `setTimeout(createGame, 100)` boot race (arcade `debug` kept on per maintainer decision)
-- [x] Document the resulting lifecycle conventions in `CLAUDE.md` (every entity cleans up on `SHUTDOWN`)
+- [x] Document the resulting lifecycle conventions in `AGENTS.md` (every entity cleans up on `SHUTDOWN`)
 
 ## Phase 3 — TypeScript completion (done)
 
@@ -191,7 +191,7 @@ PR4a — frontend Apollo/GraphQL removal:
 PR4b — backend teardown:
 
 - [x] Delete the `server/` gateway entirely (and its CI `server` job)
-- [x] Retire `services/armory/` + `serverless.yml` (and its CI `armory` job); remove the `gateway`/`service:armory` npm scripts and the stale `server`/`services` tsconfig+vitest excludes; update `docs/vercel-deployment.md` (`VITE_GRAPHQL_URL` step → `VITE_ARMORY_URL`) and `CLAUDE.md`/`README.md` architecture notes
+- [x] Retire `services/armory/` + `serverless.yml` (and its CI `armory` job); remove the `gateway`/`service:armory` npm scripts and the stale `server`/`services` tsconfig+vitest excludes; update `docs/vercel-deployment.md` (`VITE_GRAPHQL_URL` step → `VITE_ARMORY_URL`) and `AGENTS.md`/`README.md` architecture notes
 - [x] Gate: no Apollo/GraphQL references remain; AWS references only survive as historical provenance in the recorded contract fixtures (`test/contract/*`), which are kept intentionally to guard the new API's response shape; merchant verified end-to-end on Vercel; CI passes
 - [x] **(maintainer)** Delete any AWS secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, etc.) from repo/Actions settings — none are referenced by any workflow, so this is cleanup only
 - [x] **(maintainer)** Update branch-protection required checks on `main` to drop `server` and `armory` (now removed); keep `quality`
@@ -206,7 +206,7 @@ PR4b — backend teardown:
 
 - [x] Read the official migration guide and v3→v4 migration skill before starting
 - [x] Migrate; validate via full unit/component/E2E suite and manual play-through
-- [x] Update `CLAUDE.md` pinned docs version and lifecycle notes
+- [x] Update `AGENTS.md` pinned docs version and lifecycle notes
 
 ## Phase 11 — PWA installability & offline play (issue TBD)
 
