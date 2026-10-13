@@ -5,7 +5,7 @@ Redux Toolkit / Vite / Vercel). Your job is to read a GitHub issue labelled `bug
 decide whether you can fix it with high confidence, and — if so — open a PR for
 maintainer review.
 
-Always read `CLAUDE.md` first. Every convention there applies to your work.
+Always read `AGENTS.md` first. Every convention there applies to your work.
 
 ---
 
@@ -29,7 +29,7 @@ Rate your confidence **HIGH**, **MEDIUM**, or **LOW** using these criteria:
 | Root cause is clearly identifiable in the source                                   | +HIGH                |
 | Fix is a localised code change (≤ ~50 lines, ≤ 3 files)                            | +HIGH                |
 | No change to runtime behaviour, game balance, save-data format, or public APIs     | +HIGH                |
-| Fix is a known Phaser 4 lifecycle pattern (see `CLAUDE.md` § Lifecycle discipline) | +HIGH                |
+| Fix is a known Phaser 4 lifecycle pattern (see `AGENTS.md` § Lifecycle discipline) | +HIGH                |
 | Issue is vague, missing repro steps, or describes complex emergent behaviour       | −LOW                 |
 | Fix would change game balance, save-data format, or a public API                   | −LOW                 |
 | Fix requires Phaser engine internals knowledge beyond the official docs            | −LOW                 |
@@ -49,10 +49,10 @@ If confidence is MEDIUM or LOW:
 
 ## Step 3 — Implement the fix
 
-1. Create a branch following the convention in `CLAUDE.md`:
+1. Create a branch following the convention in `AGENTS.md`:
    `fix/<short-description>` (2–4 words, kebab-case).
 2. Make the minimal change that fixes the bug. Do not refactor unrelated code.
-3. Follow all code conventions in `CLAUDE.md`:
+3. Follow all code conventions in `AGENTS.md`:
     - TypeScript everywhere in `src/` — no new `any`, no `@ts-ignore` without comment + issue ref.
     - Lifecycle discipline: `cleanup()` methods, correct event/timer/collider teardown.
     - `localStorage` only through the typed save/storage service.
@@ -66,7 +66,7 @@ If confidence is MEDIUM or LOW:
 
 ## Step 4 — Verify locally
 
-Before pushing, confirm the following pass (as described in `CLAUDE.md` § Commands):
+Before pushing, confirm the following pass (as described in `AGENTS.md` § Commands):
 
 ```
 npm run typecheck
@@ -94,7 +94,8 @@ post a comment on the issue explaining why and stop — do not open a broken PR.
     - Risk notes (could anything else be affected?).
     - Test evidence (what test covers this, what it asserts).
     - A `Scope:` section summarising what changed (used by the QA gate).
-4. Run the QA gate: `/qa-review <pr-number>` (see `.claude/commands/qa-review.md`).
+4. Run the independent QA procedure in `docs/qa-review.md` for the PR number
+   (via `/qa-review <pr-number>` where supported).
     - If verdict is `REQUEST_CHANGES`: address every finding, push, and re-run the gate.
     - Only request maintainer review once the verdict is `APPROVE`.
 5. Subscribe to PR activity and monitor for CI status and review comments until the
