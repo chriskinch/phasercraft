@@ -98,11 +98,11 @@ Files excluded in Step 4 still count here. Auto-merge is never decided by QA alo
 **Step 6 — Post the QA verdict as a `COMMENT` review:**
 
 Create a GitHub review using the available connector or
-`gh api repos/chriskinch/phasercraft/pulls/<pr-number>/reviews --input <review-json-file>`.
+`gh api --method POST repos/chriskinch/phasercraft/pulls/<pr-number>/reviews --input <review-json-file>`.
 The JSON must contain `commit_id` (the reviewed head SHA), `body`, and **`event: "COMMENT"`**
 (never `APPROVE` or `REQUEST_CHANGES` — those are rejected on your own PR).
 
-The review body is the header, two metadata lines, then findings. Nothing else.
+The review body is the header, three metadata lines, then findings. Nothing else.
 
 ```
 [QA] PR #<pr-number> reviewed against scope contract.
