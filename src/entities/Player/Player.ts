@@ -770,7 +770,7 @@ class Player extends GameObjects.Container {
         // throws inside emit(), and every later listener (including the live
         // player's) is skipped. That is what stops movement after a round trip.
         // Same (event, fn, context) triple as registration, per the lifecycle
-        // convention in CLAUDE.md. Idempotent — death() removes the pointer
+        // convention in AGENTS.md. Idempotent — death() removes the pointer
         // three as well, and off() is a no-op when already gone.
         //
         // Goes through the captured emitter rather than `this.scene`: the display

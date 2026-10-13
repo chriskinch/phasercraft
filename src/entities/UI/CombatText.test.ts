@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { Math as PhaserMath, Physics, Scenes } from "phaser";
 import CombatText from "./CombatText";
 
-// Constructor-free fake at the entity seam (CLAUDE.md lifecycle tests).
+// Constructor-free fake at the entity seam (AGENTS.md lifecycle tests).
 function makeText(velocity: { x: number; y: number }, gravity: number) {
     const text = Object.create(CombatText.prototype) as CombatText;
     const world = { off: vi.fn() };
