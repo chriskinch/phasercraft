@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
@@ -30,18 +31,14 @@ class Enfeeble extends Spell {
             name: "enfeeble",
             ...spellDefDefaults("Enfeeble"),
             type: "magic",
-            duration: 10,
-            value: {
-                damage: (bd: number) => -bd * 0.9,
-            },
+            duration: SPELL_VALUES.Enfeeble.duration,
+            value: SPELL_VALUES.Enfeeble.modifiers,
         };
 
         super({ ...defaults, ...config });
         this.type = "magic";
-        this.duration = 10;
-        this.value = {
-            damage: (bd: number) => -bd * 0.9,
-        };
+        this.duration = SPELL_VALUES.Enfeeble.duration;
+        this.value = SPELL_VALUES.Enfeeble.modifiers;
         this.baseDuration = this.duration;
         this.baseValue = this.value;
         this.applyLevel();

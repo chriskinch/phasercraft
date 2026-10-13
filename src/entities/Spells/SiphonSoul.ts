@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import { Geom } from "phaser";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
@@ -21,11 +22,11 @@ class SiphonSoul extends Spell {
             name: "siphonsoul",
             ...spellDefDefaults("SiphonSoul"),
             type: "magic",
-            duration: 5,
+            duration: SPELL_VALUES.SiphonSoul.duration,
             cooldownDelayAll: true,
             // The controller holds the casting state for the channel and
             // breaks it (via interruptChannel) on move/hit/new cast.
-            channelDuration: 5,
+            channelDuration: SPELL_VALUES.SiphonSoul.duration,
         };
 
         super({ ...defaults, ...config });
@@ -58,14 +59,14 @@ class SiphonSoul extends Spell {
 
     setParticles(): void {
         if (!this.target) return;
-        const value = this.setValue({ base: 10, key: "magic_power", reducer: (v) => v / 10 });
+        const value = this.setValue(SPELL_VALUES.SiphonSoul.damage);
         const target = this.target as Enemy;
 
         this.emitter = this.scene.add.particles(target.x, target.y, "siphon-soul", {
             frame: new Array(5).fill(null).map((a, i) => `health_glob_00${i}`),
             lifespan: this.particleDuration * 1000,
             speed: 15,
-            frequency: 150,
+            frequency: SPELL_VALUES.SiphonSoul.interval * 1000,
             scale: 0.75,
             emitting: true,
             deathZone: [

@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import { GameObjects, Physics, Scene, Time } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Player from "@entities/Player/Player";
@@ -76,7 +77,8 @@ class AreaEffect extends GameObjects.Sprite {
     throttle(object: ArcadeCollisionObject): boolean {
         const target = object as OverlapTarget;
         return this.timestamps![target.uuid]
-            ? this.scene.game.getTime() - this.timestamps![target.uuid] > 1000
+            ? this.scene.game.getTime() - this.timestamps![target.uuid] >
+                  SPELL_VALUES.Consecration.interval * 1000
             : !this.timestamps![target.uuid];
     }
 

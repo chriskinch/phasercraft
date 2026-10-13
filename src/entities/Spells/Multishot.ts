@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import Projectile from "@entities/Weapons/Projectile";
 import targetVector from "@helpers/targetVector";
@@ -17,18 +18,18 @@ class Multishot extends Spell {
             ...spellDefDefaults("Multishot"),
             type: "physical",
             range: 250,
-            cap: 3,
+            cap: SPELL_VALUES.Multishot.cap,
         };
 
         super({ ...defaults, ...config });
         this.type = "physical";
         this.range = 250;
-        this.cap = 3;
+        this.cap = SPELL_VALUES.Multishot.cap;
     }
 
     effect(target?: Enemy): void {
         if (target) {
-            const value = this.setValue({ base: 30, key: "attack_power" });
+            const value = this.setValue(SPELL_VALUES.Multishot.damage);
             target.health.adjustValue(-value.amount, this.type, value.crit);
         }
     }

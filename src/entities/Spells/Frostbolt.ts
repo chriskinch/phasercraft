@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -22,23 +23,19 @@ class Frostbolt extends Spell {
             name: "frostbolt",
             ...spellDefDefaults("Frostbolt"),
             type: "magic",
-            duration: 7,
+            duration: SPELL_VALUES.Frostbolt.duration,
             projectile: { key: "frostbolt-effect", frame: 0, speed: 400 },
-            value: {
-                speed: (bs: number) => -bs * 0.5,
-            },
+            value: SPELL_VALUES.Frostbolt.modifiers,
         };
 
         super({ ...defaults, ...config });
         this.type = "magic";
-        this.duration = 7;
-        this.value = {
-            speed: (bs: number) => -bs * 0.5,
-        };
+        this.duration = SPELL_VALUES.Frostbolt.duration;
+        this.value = SPELL_VALUES.Frostbolt.modifiers;
     }
 
     effect(target: Enemy): void {
-        const value = this.setValue({ base: 35, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.Frostbolt.damage);
         target.health.adjustValue(-value.amount, this.type, value.crit);
 
         target.banes.addEffect(this);

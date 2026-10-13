@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, ArcadeCollisionObject } from "@/types/game";
@@ -23,20 +24,20 @@ class EarthShield extends Spell {
             name: "earthshield",
             ...spellDefDefaults("EarthShield"),
             type: "magic",
-            lifespan: 20,
+            lifespan: SPELL_VALUES.EarthShield.lifespan,
             rate: 250,
-            capacity: 8,
-            charges: 8,
+            capacity: SPELL_VALUES.EarthShield.capacity,
+            charges: SPELL_VALUES.EarthShield.capacity,
             ready: true,
             cooldownDelay: true,
         };
         super({ ...defaults, ...config });
 
         this.type = "magic";
-        this.lifespan = 20;
+        this.lifespan = SPELL_VALUES.EarthShield.lifespan;
         this.rate = 250;
-        this.capacity = 8;
-        this.charges = 8;
+        this.capacity = SPELL_VALUES.EarthShield.capacity;
+        this.charges = SPELL_VALUES.EarthShield.capacity;
         this.ready = true;
         this.radius = 40;
     }
@@ -95,7 +96,7 @@ class EarthShield extends Spell {
     touch(object: ArcadeCollisionObject): void {
         const enemy = object as Enemy;
         if (this.ready) {
-            const value = this.setValue({ base: 10, key: "magic_power" });
+            const value = this.setValue(SPELL_VALUES.EarthShield.damage);
             enemy.health.adjustValue(-value.amount, this.type, value.crit);
             this.charges--;
             this.setScale(this.charges / this.capacity);

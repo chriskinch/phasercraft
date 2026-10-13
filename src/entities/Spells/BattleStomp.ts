@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import { Geom } from "phaser";
 import Spell from "./Spell";
 import { playSfx } from "@services/sfx";
@@ -32,8 +33,8 @@ class BattleStomp extends Spell {
             ...spellDefDefaults("BattleStomp"),
             type: "physical",
             range: 100,
-            cap: 5,
-            duration: 1.5,
+            cap: SPELL_VALUES.BattleStomp.cap,
+            duration: SPELL_VALUES.BattleStomp.duration,
         };
 
         super({ ...defaults, ...config });
@@ -41,8 +42,8 @@ class BattleStomp extends Spell {
         this.hasAnimation = true;
         this.type = "physical";
         this.range = 100;
-        this.cap = 5;
-        this.duration = 1.5;
+        this.cap = SPELL_VALUES.BattleStomp.cap;
+        this.duration = SPELL_VALUES.BattleStomp.duration;
     }
 
     effect(): void {
@@ -55,7 +56,7 @@ class BattleStomp extends Spell {
 
         // Same pack cap as Whirlwind (duplicated; see the TODO there).
         const mod = this.powerCap(enemiesInRange);
-        const value = this.setValue({ base: 19, key: "attack_power" });
+        const value = this.setValue(SPELL_VALUES.BattleStomp.damage);
 
         enemiesInRange.forEach((enemy: Enemy) => {
             if (!enemy?.health) return;

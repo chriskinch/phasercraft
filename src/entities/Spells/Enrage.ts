@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
@@ -28,26 +29,16 @@ class Enrage extends Boon {
             name: "enrage",
             ...spellDefDefaults("Enrage"),
             type: "physical",
-            duration: 5,
-            value: {
-                critical_chance: 10,
-                attack_power: (bs: number) => bs * 0.2,
-                health_regen_value: (bs: number) => bs, // Increase by 100%
-                health_regen_rate: -0.25, // Tick 0.25s more frequently
-            },
+            duration: SPELL_VALUES.Enrage.duration,
+            value: SPELL_VALUES.Enrage.modifiers,
         };
 
         super({ ...defaults, ...config });
 
         this.hasAnimation = false;
         this.type = "physical";
-        this.duration = 5;
-        this.value = {
-            critical_chance: 10,
-            attack_power: (bs: number) => bs * 0.2,
-            health_regen_value: (bs: number) => bs,
-            health_regen_rate: -0.25,
-        };
+        this.duration = SPELL_VALUES.Enrage.duration;
+        this.value = SPELL_VALUES.Enrage.modifiers;
         this.baseDuration = this.duration;
         this.baseValue = this.value;
         this.applyLevel();

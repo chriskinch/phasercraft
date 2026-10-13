@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
@@ -19,7 +20,7 @@ class Fireball extends Spell {
 
     effect(target: TargetType): void {
         if (!target || !("health" in target)) return;
-        const value = this.setValue({ base: 45, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.Fireball.damage);
         target.health.adjustValue(-value.amount, this.type, value.crit);
     }
 

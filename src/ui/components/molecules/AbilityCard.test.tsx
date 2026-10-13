@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithProviders as render } from "@ui/test-utils/renderWithProviders";
 import AbilityCard, { LEVEL_COLORS } from "@components/AbilityCard";
 
 const card = () => screen.getByTestId("ability-card");
@@ -28,17 +29,17 @@ describe("AbilityCard", () => {
         expect(screen.getByRole("heading", { name: "Whirlwind" })).toBeInTheDocument();
         expect(card()).toHaveTextContent("Level 1 · Arcane");
         expect(screen.getByText("Spin into the fray.")).toBeInTheDocument();
-        expect(screen.getByText("Strikes several nearby enemies.")).toBeInTheDocument();
+        expect(card()).toHaveTextContent("Damage: 35 per target");
         // Cost in the player's resource; no cast range and not self-cast → dash.
         expect(card()).toHaveTextContent("Cost50 rage");
         expect(card()).toHaveTextContent("Cooldown2s");
         expect(card()).toHaveTextContent("Range—");
-        expect(card()).toHaveTextContent("Next: L2 · 135% power");
+        expect(card()).toHaveTextContent("Next: L2 · Damage: 47.25 per target");
     });
 
     it("lists every scaled aspect in the next-level preview", () => {
         render(<AbilityCard spell="SnareTrap" level={2} resourceType="energy" />);
-        expect(card()).toHaveTextContent("Next: L3 · 180% duration, 180% damage");
+        expect(card()).toHaveTextContent("Next: L3 · Damage: 36 per hit · Root: 10.8 s");
     });
 
     it("hides the next-level preview at L3", () => {
