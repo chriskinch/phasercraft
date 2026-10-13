@@ -13,6 +13,8 @@ interface StatBarProps {
 
 const StatBar: React.FC<StatBarProps> = ({ type, colour, label, value, max }) => {
     const maxValue = max || value;
+    const displayedValue = type === "experience" ? Math.round(value) : value;
+    const displayedMaxValue = type === "experience" ? Math.round(maxValue) : maxValue;
     const finalColour = colour || getResourceColour(type);
     const percentage = value / maxValue;
     const borderWidth = label ? 3 : 2;
@@ -33,8 +35,8 @@ const StatBar: React.FC<StatBarProps> = ({ type, colour, label, value, max }) =>
             {label && (
                 <>
                     <label className={styles.label}>{label}</label>:
-                    <span className={styles.value}>{value}</span>
-                    <span className={styles.maxValue}>{maxValue}</span>
+                    <span className={styles.value}>{displayedValue}</span>
+                    <span className={styles.maxValue}>{displayedMaxValue}</span>
                 </>
             )}
         </div>
