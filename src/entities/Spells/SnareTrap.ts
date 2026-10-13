@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import Trap from "../Weapons/Trap";
 import { spellDefDefaults } from "@/types/game";
@@ -5,7 +6,7 @@ import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 
-export const SNARE_TRAP_DAMAGE = 20;
+export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
 
 class SnareTrap extends Spell {
     public type: string;
@@ -22,15 +23,15 @@ class SnareTrap extends Spell {
             name: "snaretrap",
             ...spellDefDefaults("SnareTrap"),
             type: "bleed",
-            duration: 6,
-            lifespan: 20,
+            duration: SPELL_VALUES.SnareTrap.duration,
+            lifespan: SPELL_VALUES.SnareTrap.lifespan,
             aoeRadius: 20,
         };
 
         super({ ...defaults, ...config });
         this.type = "bleed";
-        this.duration = 6;
-        this.lifespan = 20;
+        this.duration = SPELL_VALUES.SnareTrap.duration;
+        this.lifespan = SPELL_VALUES.SnareTrap.lifespan;
         this.base = { duration: this.duration, lifespan: this.lifespan };
         this.applyLevel();
     }

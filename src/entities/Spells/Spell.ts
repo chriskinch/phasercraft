@@ -4,7 +4,7 @@ import SpellButton from "@entities/UI/SpellButton";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
 import type { ProjectileTarget } from "@entities/Weapons/Projectile";
-import { levelFactor } from "@/lib/levelScaling";
+import { scaledSpellValue } from "@/lib/spellValues";
 import type {
     SpellOptions,
     TargetType,
@@ -316,13 +316,7 @@ class Spell extends GameObjects.Sprite {
     }): SpellValue {
         // Banes (e.g. weaken) apply on read; unchanged when none are active.
         const stats: PlayerStats = this.player.banes.modify(store.getState().game.stats);
-        const statValue = stats[key];
-        const power = typeof statValue === "number" ? statValue : 0;
-        // Value based on base + scaled percentage of base from power + flat percent of power,
-        // times the spell's `power` level factor (#387; cost/cooldown never scale).
-        const scaled =
-            (base + base * (power / 100) + power / 10) *
-            levelFactor(this.spellType, "power", this.level);
+        const scaled = scaledSpellValue({ base, key }, stats, this.spellType, this.level);
         const crit = this.player.isCritical();
         const total = reducer(crit ? scaled * 1.5 : scaled);
         return { crit: crit, amount: total };

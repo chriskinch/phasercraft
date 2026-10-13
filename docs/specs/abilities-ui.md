@@ -139,7 +139,20 @@ tab tooltip. White, 5 px border in the level colour (grey / green / blue).
 - **Description** (italic `#444`, like part lore) and **effect** text.
 - **Cost** (player's resource) / **Cooldown** / **Range** rows ("Self" for
   self-target).
-- **Next: L3 · 180% power** in purple (Track D table). Hidden at L3.
+- Current numerical effect values from shared combat definitions (`src/lib/spellValues.ts`):
+  damage/healing/shield amounts, per-hit/per-tick units, durations and stat bonuses.
+  Gear and active boons/banes update values live. Boon bonuses resolve against
+  `base_stats`; bane modifiers use the same pure resolver as combat and remain
+  runtime-only, outside saves.
+- **Next: L3 · Damage: 180 per hit** in purple: calculated at the next level
+  with the identical current stat snapshot. Only changed values appear; hidden at
+  L3 or when no effect values change. Cost/cooldown remain unchanged.
+- Values are deterministic, non-critical previews. Defenses, absorption, missing
+  health and variable target counts affect eventual results. Real percentage
+  mechanics (crit chance, reflection, enemy debuffs) retain their units.
+- Scroll tooltips and Arcanum craft details share the formatter at their own level.
+  Cards scroll and values wrap within existing mobile bounds. On portrait
+  screens up to 600px wide, slots, details and actions stack vertically.
 
 ## Data model (mechanics — open to override)
 
@@ -155,7 +168,7 @@ tab tooltip. White, 5 px border in the level colour (grey / green / blue).
   `setValue()` damage/healing, `duration`, buff/bane stat keys, per-tick amounts, trap
   damage). Unlisted aspects keep their L1 value; cost and cooldown never scale. **Every
   new ability must define its scaling** as part of its spec (maintainer picks aspects +
-  curve). The ability card's "Next" line lists the scaled aspects.
+  curve). The ability card's "Next" line shows calculated effect values.
 - **Spell recipes (#580)** — `SPELL_RECIPES: Record<SpellType, SpellRecipe>` (required;
   `{ materials, coins, special }`). At the Arcanum (town only, any class):
     - **Trade** 1 scroll (any level, consumed) → learn that spell's recipe

@@ -1,12 +1,13 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 
 // Proposed balance (tuned in PR review): 10 ticks over 5s, 300 HP → 250 Mana.
-export const BLOOD_FURNACE_TICK = 0.5;
-export const BLOOD_FURNACE_HP_PER_TICK = 30;
-export const BLOOD_FURNACE_MANA_PER_TICK = 25;
+export const BLOOD_FURNACE_TICK = SPELL_VALUES.BloodFurnace.interval;
+export const BLOOD_FURNACE_HP_PER_TICK = SPELL_VALUES.BloodFurnace.hpPerTick;
+export const BLOOD_FURNACE_MANA_PER_TICK = SPELL_VALUES.BloodFurnace.manaPerTick;
 
 // Self-cast Life-Tap over time: drains the Occultist's health and restores
 // Mana each tick. Runs passively (no channel lock) and never kills the player.
@@ -26,7 +27,7 @@ class BloodFurnace extends Spell {
             name: "bloodfurnace",
             ...spellDefDefaults("BloodFurnace"),
             type: "magic",
-            duration: 5,
+            duration: SPELL_VALUES.BloodFurnace.duration,
             tickInterval: BLOOD_FURNACE_TICK,
             hpPerTick: BLOOD_FURNACE_HP_PER_TICK,
             manaPerTick: BLOOD_FURNACE_MANA_PER_TICK,

@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
@@ -30,30 +31,16 @@ class PowerInfusion extends Boon {
             name: "powerinfusion",
             ...spellDefDefaults("PowerInfusion"),
             type: "magical",
-            duration: 15,
-            value: {
-                critical_chance: 10,
-                attack_power: (bs: number) => bs * 0.2,
-                magic_power: (bs: number) => bs * 0.2,
-                speed: (bs: number) => bs * 0.1,
-                resource_regen_value: (bs: number) => bs * 0.3,
-                resource_regen_rate: -0.1, // Tick 0.1s more frequently
-            },
+            duration: SPELL_VALUES.PowerInfusion.duration,
+            value: SPELL_VALUES.PowerInfusion.modifiers,
         };
 
         super({ ...defaults, ...config });
 
         this.hasAnimation = false;
         this.type = "magical";
-        this.duration = 15;
-        this.value = {
-            critical_chance: 10,
-            attack_power: (bs: number) => bs * 0.2,
-            magic_power: (bs: number) => bs * 0.2,
-            speed: (bs: number) => bs * 0.1,
-            resource_regen_value: (bs: number) => bs * 0.3,
-            resource_regen_rate: -0.1,
-        };
+        this.duration = SPELL_VALUES.PowerInfusion.duration;
+        this.value = SPELL_VALUES.PowerInfusion.modifiers;
         this.baseDuration = this.duration;
         this.baseValue = this.value;
         this.applyLevel();

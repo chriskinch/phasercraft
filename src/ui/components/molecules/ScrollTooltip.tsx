@@ -1,3 +1,4 @@
+import SpellPreviewDetails from "./SpellPreviewDetails";
 import React from "react";
 import { Tooltip } from "react-tooltip";
 import { SPELL_DEFS } from "@/types/game";
@@ -45,12 +46,12 @@ const ScrollTooltip: React.FC<ScrollTooltipProps> = ({
             place={place}
             globalCloseEvents={{ clickOutsideAnchor: true }}
         >
-            <div className={styles.card}>
+            <div className={`${styles.card} ${own.card}`}>
                 <h3 className={styles.title}>{def.name} Scroll</h3>
                 <p className={own.muted}>
                     Level {level} · <SchoolBadge school={def.school} />
                 </p>
-                <p className={styles.effect}>{def.effect}</p>
+                <SpellPreviewDetails spell={spell} level={level} resource={resource} />
                 <p className={own.muted}>
                     Cost {def.cost[costKey]} {costKey} · Cooldown {def.cooldown}s
                 </p>

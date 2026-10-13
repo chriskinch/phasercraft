@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -13,15 +14,15 @@ class Faith extends Spell {
         const defaults = {
             name: "faith",
             ...spellDefDefaults("Faith"),
-            frequency: 2,
-            duration: 10,
+            frequency: SPELL_VALUES.Faith.interval,
+            duration: SPELL_VALUES.Faith.duration,
             type: "heal",
         };
 
         super({ ...defaults, ...config });
 
-        this.frequency = 2;
-        this.duration = 10;
+        this.frequency = SPELL_VALUES.Faith.interval;
+        this.duration = SPELL_VALUES.Faith.duration;
         this.type = "heal";
 
         this.scene.events.once("player:dead", this.clearEffect, this);
@@ -36,12 +37,12 @@ class Faith extends Spell {
             callbackScope: this,
         };
         this.timer = this.scene.time.addEvent(timer_config);
-        const value = this.setValue({ base: 20, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.Faith.healing);
         target.health.adjustValue(value.amount, this.type, false);
     }
 
     overTimeEffect(target: Player): void {
-        const value = this.setValue({ base: 20, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.Faith.healing);
         target.health.adjustValue(value.amount, this.type, value.crit);
     }
 

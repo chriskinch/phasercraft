@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import targetVector from "@helpers/targetVector";
 import { spellDefDefaults } from "@/types/game";
@@ -15,7 +16,7 @@ class Whirlwind extends Spell {
             ...spellDefDefaults("Whirlwind"),
             type: "physical",
             range: 120,
-            cap: 5,
+            cap: SPELL_VALUES.Whirlwind.cap,
         };
 
         super({ ...defaults, ...config });
@@ -23,7 +24,7 @@ class Whirlwind extends Spell {
         this.setScale(2);
         this.type = "physical";
         this.range = 120;
-        this.cap = 5;
+        this.cap = SPELL_VALUES.Whirlwind.cap;
     }
 
     effect(target?: Enemy): void {
@@ -42,7 +43,7 @@ class Whirlwind extends Spell {
         // Modified if more the cap. This ensure that the spell is not massively overpowered.
         // TODO: Abstract this capping functionality out as many spells might use.
         const mod = this.powerCap(enemiesInRange);
-        const value = this.setValue({ base: 35, key: "attack_power" });
+        const value = this.setValue(SPELL_VALUES.Whirlwind.damage);
 
         enemiesInRange.forEach((target: Enemy) => {
             if (target && target.health) {

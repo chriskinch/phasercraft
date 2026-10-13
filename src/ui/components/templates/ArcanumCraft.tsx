@@ -1,3 +1,4 @@
+import SpellPreviewDetails from "../molecules/SpellPreviewDetails";
 import React, { useCallback, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { craftSpecial, craftSpell } from "@store/gameReducer";
@@ -447,7 +448,7 @@ const ScrollCard: React.FC<{ spell: SpellType; bare?: boolean }> = ({ spell, bar
             <p className={styles.resultMeta}>
                 L1 · <SchoolBadge school={def.school} />
             </p>
-            <p>{def.effect}</p>
+            <SpellPreviewDetails spell={spell} level={1} />
             {!bare && (
                 <>
                     <h4 className={styles.sectionLabel}>Needs</h4>

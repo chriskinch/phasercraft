@@ -57,7 +57,7 @@ describe("Abilities template", () => {
         expect(card()).toHaveTextContent("Cost50 mana");
         expect(card()).toHaveTextContent("Cooldown1s");
         expect(card()).toHaveTextContent("Range250");
-        expect(card()).toHaveTextContent("Next: L3 · 180% power");
+        expect(card()).toHaveTextContent("Next: L3 · Damage: 81 per hit");
     });
 
     it("selecting a slot shows its ability card", () => {

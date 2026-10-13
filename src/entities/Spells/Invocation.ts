@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
@@ -26,11 +27,8 @@ class Invocation extends Boon {
             name: "invocation",
             ...spellDefDefaults("Invocation"),
             type: "magic",
-            duration: 5,
-            value: {
-                resource_regen_value: (bs: number) => bs * 4,
-                resource_regen_rate: -0.1, // Tick 0.1s more frequently
-            },
+            duration: SPELL_VALUES.Invocation.duration,
+            value: SPELL_VALUES.Invocation.modifiers,
         };
 
         super({ ...defaults, ...config });
