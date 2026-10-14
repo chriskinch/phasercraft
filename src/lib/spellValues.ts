@@ -106,9 +106,6 @@ interface Effects {
 }
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
 
-export const SPELL_PREVIEW_NOTE =
-    "Non-critical values. Crits, defenses, absorption, missing health and target count can change results.";
-
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,

@@ -1,5 +1,5 @@
 import { useSpellPreview } from "@ui/hooks/useSpellPreview";
-import { formatPreviewRow, SPELL_PREVIEW_NOTE } from "@/lib/spellValues";
+import { formatPreviewRow } from "@/lib/spellValues";
 import type { SpellLevel, SpellType } from "@/types/game";
 import styles from "./SpellPreviewDetails.module.css";
 
@@ -27,7 +27,6 @@ export default function SpellPreviewDetails({
                     {note}
                 </p>
             ))}
-            <p className={styles.note}>{SPELL_PREVIEW_NOTE}</p>
             {showNext && preview.next && preview.changes.length > 0 && (
                 <p className={styles.next}>
                     Next: L{preview.next} · {preview.changes.map(formatPreviewRow).join(" · ")}
