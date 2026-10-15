@@ -636,13 +636,13 @@
                  "gid":1075,
                  "height":32,
                  "id":183,
-                 "name":"",
+                 "name":"altar-base",
                  "rotation":0,
                  "type":"",
                  "visible":true,
                  "width":32,
-                 "x":32,
-                 "y":448
+                 "x":24,
+                 "y":432
                 }, 
                 {
                  "gid":1064,
@@ -1228,17 +1228,6 @@
          "name":"collision map",
          "objects":[
                 {
-                 "height":10,
-                 "id":246,
-                 "name":"altar",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":16,
-                 "x":28,
-                 "y":418
-                }, 
-                {
                  "height":11.5,
                  "id":20,
                  "name":"",
@@ -1371,8 +1360,8 @@
                  "type":"",
                  "visible":true,
                  "width":21.5,
-                 "x":37,
-                 "y":429.5
+                 "x":29,
+                 "y":413.5
                 }, 
                 {
                  "height":51,
@@ -2421,8 +2410,8 @@
                  "type":"",
                  "visible":true,
                  "width":0,
-                 "x":36,
-                 "y":438
+                 "x":40,
+                 "y":408
                 }],
          "opacity":1,
          "type":"objectgroup",

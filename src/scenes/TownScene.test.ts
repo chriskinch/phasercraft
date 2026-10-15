@@ -386,6 +386,53 @@ describe("TownScene altar", () => {
         expect(pickerOpened()).toBe(false);
     });
 
+    it("opens after reaching level 50 while still standing on the locked altar", () => {
+        withGame({ level: atLevel(49), ascension: null });
+        const scene = makeScene() as AltarScene;
+        scene.altarLabel = { setText: vi.fn() };
+        scene.player.getBounds = () => new Geom.Rectangle(100, 100, 16, 16);
+        scene.interactionZones = {
+            getChildren: () => [
+                {
+                    getBounds: () => new Geom.Rectangle(90, 90, 40, 40),
+                    getData: (key) =>
+                        ({ poi: "altar", type: "altar", name: "Altar of Ascension" })[key] ?? "",
+                },
+            ],
+        };
+
+        scene.updateInteractions();
+        expect(pickerOpened()).toBe(false);
+        expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Reach level 50");
+
+        withGame({ level: atLevel(50), ascension: null });
+        scene.updateInteractions();
+        scene.updateInteractions();
+
+        expect(pickerOpened()).toBe(true);
+        expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Altar of Ascension");
+        expect(
+            vi.mocked(store.dispatch).mock.calls.filter(([a]) => a.type === "TOGGLE_UI")
+        ).toHaveLength(1);
+    });
+
+    it("refreshes the level hint away from the altar without opening the picker", () => {
+        withGame({ level: atLevel(49), ascension: null });
+        const scene = makeScene() as AltarScene;
+        scene.altarLabel = { setText: vi.fn() };
+        scene.player.getBounds = () => new Geom.Rectangle(0, 0, 16, 16);
+        scene.interactionZones = { getChildren: () => [] };
+
+        scene.updateInteractions();
+        expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Reach level 50");
+
+        withGame({ level: atLevel(50), ascension: null });
+        scene.updateInteractions();
+
+        expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Altar of Ascension");
+        expect(pickerOpened()).toBe(false);
+    });
+
     it("starts the trial with the pick, clearing the request first", () => {
         withGame({ level: atLevel(50), ascension: null });
         const scene = makeScene() as AltarScene;
