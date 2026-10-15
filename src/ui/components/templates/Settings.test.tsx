@@ -5,6 +5,7 @@ import { readSettings, writeSettings, DEFAULT_SETTINGS } from "@services/setting
 import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies.json";
+import { xpToReachLevel } from "@/lib/playerLevel";
 
 // Template tests for the Settings screen (#379). Verify it reflects the
 // persisted settings on mount and that changing a control persists the new
@@ -378,6 +379,50 @@ describe("Settings template", () => {
             expect(screen.getByText("Enter an area to spawn.")).toBeInTheDocument();
             fireEvent.click(spawnButton());
             expect(store.getState().game.debugSpawnRequest).toBeNull();
+        });
+    });
+
+    describe("god-mode character level", () => {
+        const godMode = () => writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+
+        it("is hidden without God mode or a character", () => {
+            const first = renderWithProviders(<Settings />, {
+                preloadedGame: { character: "Warrior" },
+            });
+            expect(screen.queryByText("Set character level")).toBeNull();
+            first.unmount();
+            godMode();
+            renderWithProviders(<Settings />);
+            expect(screen.queryByText("Set character level")).toBeNull();
+        });
+
+        it("reveals the level input with the toggle and sets level 50 without ascending", () => {
+            godMode();
+            const { store } = renderWithProviders(<Settings />, {
+                preloadedGame: { character: "Warrior" },
+            });
+            expect(screen.queryByLabelText("Character level")).toBeNull();
+            fireEvent.click(toggleFor("Set character level"));
+            expect(screen.getByLabelText("Character level")).toHaveValue(1);
+            fireEvent.change(screen.getByLabelText("Character level"), {
+                target: { value: "50" },
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Set" }));
+            expect(store.getState().game.level.currentLevel).toBe(50);
+            expect(store.getState().game.xp).toBe(xpToReachLevel(50));
+            expect(store.getState().game.ascension).toBeNull();
+
+            fireEvent.click(toggleFor("Set character level"));
+            expect(screen.queryByLabelText("Character level")).toBeNull();
+            expect(store.getState().game.level.currentLevel).toBe(50);
+        });
+
+        it.each(["", "0", "101", "1.5"])("cannot apply invalid level '%s'", (value) => {
+            godMode();
+            renderWithProviders(<Settings />, { preloadedGame: { character: "Warrior" } });
+            fireEvent.click(toggleFor("Set character level"));
+            fireEvent.change(screen.getByLabelText("Character level"), { target: { value } });
+            expect(screen.getByRole("button", { name: "Set" })).toBeDisabled();
         });
     });
 

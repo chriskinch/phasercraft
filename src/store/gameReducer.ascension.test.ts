@@ -2,11 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
     gameReducer,
     ascend,
+    clearTrialRequest,
     equipAbility,
     godModeAscend,
     loadGame,
     migrateAscension,
     readScroll,
+    requestTrial,
     selectCharacter,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
@@ -206,5 +208,33 @@ describe("ascension save migration", () => {
 
     it("needs a known character", () => {
         expect(migrateAscension(null, { class: "paladin", second: "Cleric" })).toBeNull();
+    });
+});
+
+// The altar's pick (step 6): a transient request, not an ascension.
+describe("trial request", () => {
+    it("records the pick without ascending, and clears", () => {
+        const requested = gameReducer(warrior(), requestTrial("Mage"));
+        expect(requested.trialRequest).toBe("Mage");
+        expect(requested.ascension).toBeNull();
+        expect(gameReducer(requested, clearTrialRequest()).trialRequest).toBeNull();
+    });
+
+    it("ignores an unknown class", () => {
+        const bad = "Bard" as Parameters<typeof requestTrial>[0];
+        expect(gameReducer(warrior(), requestTrial(bad)).trialRequest).toBeNull();
+    });
+
+    it("is not restored from a save", () => {
+        const saved = { ...warrior(), trialRequest: "Mage" } as GameState;
+        expect(gameReducer(init(), loadGame(saved)).trialRequest).toBeNull();
+    });
+});
+
+describe("loadout in the trial", () => {
+    it("cannot change outside town (currentArea 'trial')", () => {
+        const state = warrior({ currentArea: "trial" });
+        const next = gameReducer(state, equipAbility(0, null));
+        expect(next.abilityLoadout).toEqual(state.abilityLoadout);
     });
 });

@@ -5,7 +5,13 @@ import { useAppUpdates } from "@ui/AppUpdates";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies.json";
 import { spawnRadius } from "@helpers/spawnGeometry";
-import { STARTER_ITEMS, godModeAscend, requestDebugSpawn } from "@store/gameReducer";
+import {
+    STARTER_ITEMS,
+    godModeAscend,
+    godModeSetLevel,
+    requestDebugSpawn,
+} from "@store/gameReducer";
+import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
@@ -209,6 +215,60 @@ const DebugSpawnPicker: React.FC = () => {
 
 const BASE_CLASSES = Object.keys(CLASS_KITS) as PlayerName[];
 
+const CharacterLevelRow: React.FC = () => {
+    const dispatch = useDispatch();
+    const character = useSelector((state: RootState) => state.game.character);
+    const currentLevel = useSelector((state: RootState) => state.game.level.currentLevel);
+    const [enabled, setEnabled] = useState(false);
+    const [draft, setDraft] = useState(String(currentLevel));
+    if (!character) return null;
+
+    const level = Number(draft);
+    const valid = Number.isInteger(level) && level >= 1 && level <= MAX_PLAYER_LEVEL;
+
+    return (
+        <>
+            <div className={styles.row}>
+                <span className={styles.label}>Set character level</span>
+                <Button
+                    text={enabled ? "On" : "Off"}
+                    on={enabled}
+                    onClick={() => {
+                        setDraft(String(currentLevel));
+                        setEnabled(!enabled);
+                    }}
+                />
+            </div>
+            {enabled && (
+                <div className={`${styles.row} ${styles.nested}`}>
+                    <label htmlFor="character-level" className={styles.label}>
+                        Character level
+                    </label>
+                    <input
+                        id="character-level"
+                        type="number"
+                        min={1}
+                        max={MAX_PLAYER_LEVEL}
+                        step={1}
+                        className={styles.input}
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                    />
+                    <span className={styles.hint}>Level 1–{MAX_PLAYER_LEVEL}. Applies now.</span>
+                    <Button
+                        text="Set"
+                        size={1}
+                        disabled={!valid}
+                        onClick={() => {
+                            if (valid) dispatch(godModeSetLevel(level));
+                        }}
+                    />
+                </div>
+            )}
+        </>
+    );
+};
+
 // God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
 // character with a chosen second class, skipping the level gate. Shown only with
 // a character; once ascended it shows the result instead.
@@ -395,6 +455,7 @@ const Settings: React.FC = () => {
                                 onClick={toggleStartLocation}
                             />
                         </div>
+                        <CharacterLevelRow />
                         <AscendRow />
                     </div>
                 </div>

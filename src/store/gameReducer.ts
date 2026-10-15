@@ -48,7 +48,7 @@ import {
     type Ascension,
 } from "@/config/classes";
 import { appliedStatValue } from "@/lib/statConversion";
-import { clampXp } from "@/lib/playerLevel";
+import { clampXp, MAX_PLAYER_LEVEL, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
 import { componentTotal, missingMaterials } from "@/lib/materials";
 import {
     craftStatus,
@@ -145,6 +145,10 @@ export interface GameState {
     xp: number;
     currentArea: string;
     travelRequest: TravelDestination | null;
+    // The second class picked at the Altar of Ascension (docs/specs/ascension.md,
+    // step 6). Like travelRequest: the React picker writes it, TownScene reads
+    // and clears it and starts the trial. Not an ascension — that waits for a win.
+    trialRequest: PlayerName | null;
     debugSpawnRequest: DebugSpawnRequest | null;
     playerPosition: { x: number; y: number };
     merchant: MerchantState;
@@ -359,6 +363,7 @@ const initState: GameState = {
     xp: 0,
     currentArea: "town",
     travelRequest: null,
+    trialRequest: null,
     debugSpawnRequest: null,
     playerPosition: { x: 400, y: 300 },
     merchant: freshMerchant(),
@@ -484,6 +489,12 @@ export const setLevel = createAction("SET_LEVEL", (level: Level) => ({
     payload: { level },
 }));
 
+// God-mode testing control: update total XP with the level so entering another
+// scene (which derives level from XP) preserves the chosen level.
+export const godModeSetLevel = createAction("GOD_MODE_SET_LEVEL", (level: number) => ({
+    payload: { level },
+}));
+
 export const setSaveSlot = createAction("SET_SAVE_SLOT", (saveSlot: string) => ({
     payload: { saveSlot },
 }));
@@ -532,6 +543,12 @@ export const requestTravel = createAction("REQUEST_TRAVEL", (destination: Travel
 
 export const clearTravelRequest = createAction("CLEAR_TRAVEL_REQUEST");
 
+// Start the ascension trial with `second` as the pick (the altar's picker).
+export const requestTrial = createAction("REQUEST_TRIAL", (second: PlayerName) => ({
+    payload: { second },
+}));
+
+export const clearTrialRequest = createAction("CLEAR_TRIAL_REQUEST");
 export const requestDebugSpawn = createAction(
     "REQUEST_DEBUG_SPAWN",
     (id: EnemyType, miniboss: boolean) => ({ payload: { id, miniboss } })
@@ -944,6 +961,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                 // Transient: a request captured mid-save would teleport the
                 // player on load.
                 travelRequest: null,
+                trialRequest: null,
                 debugSpawnRequest: null,
                 // Ephemeral shop stock — loading a save is a reset, so the
                 // Merchant starts fresh rather than restoring any saved stock.
@@ -1148,6 +1166,15 @@ export const gameReducer = createReducer(initState, (builder) => {
         .addCase(setLevel, (state, action: PayloadAction<{ level: Level }>) => {
             return { ...state, ...action.payload };
         })
+        .addCase(godModeSetLevel, (state, action) => {
+            if (!state.character || !Number.isFinite(action.payload.level)) return;
+            const currentLevel = Math.min(
+                MAX_PLAYER_LEVEL,
+                Math.max(1, Math.trunc(action.payload.level))
+            );
+            state.xp = xpToReachLevel(currentLevel);
+            state.level = { currentLevel, xpRemaining: 0, toNextLevel: xpForLevel(currentLevel) };
+        })
         .addCase(setSaveSlot, (state, action: PayloadAction<{ saveSlot: string }>) => {
             state.saveSlot = action.payload.saveSlot;
         })
@@ -1205,6 +1232,12 @@ export const gameReducer = createReducer(initState, (builder) => {
         )
         .addCase(clearTravelRequest, (state) => {
             state.travelRequest = null;
+        })
+        .addCase(requestTrial, (state, action: PayloadAction<{ second: PlayerName }>) => {
+            if (isKnownClass(action.payload.second)) state.trialRequest = action.payload.second;
+        })
+        .addCase(clearTrialRequest, (state) => {
+            state.trialRequest = null;
         })
         .addCase(requestDebugSpawn, (state, action: PayloadAction<DebugSpawnRequest>) => {
             state.debugSpawnRequest = action.payload;
