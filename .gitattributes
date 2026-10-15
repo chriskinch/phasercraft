@@ -16,3 +16,6 @@
 *.ttf  binary
 *.otf  binary
 *.eot  binary
+
+# Compiled GitHub Agentic Workflows
+.github/workflows/*.lock.yml linguist-generated=true
