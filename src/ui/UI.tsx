@@ -135,6 +135,7 @@ const UI: React.FC = () => {
             component: asMenuComponent(Abilities),
             title: "Abilities",
             navigation: true,
+            scroll: true,
         },
         load: {
             component: asMenuComponent(Save),

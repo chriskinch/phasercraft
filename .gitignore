@@ -56,6 +56,11 @@ yarn-error.log*
 next-env.d.ts
 .env*
 
+# vercel marketplace integration artifacts (written by `vercel integration add`)
+/.agents/
+/skills-lock.json
+/.claude/skills/redis-*
+
 # graphify knowledge graph — local-only, never committed (Graphify's default);
 # build/refresh with `graphify update .`
 /graphify-out/

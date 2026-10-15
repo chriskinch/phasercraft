@@ -1,4 +1,4 @@
-# CLAUDE.md — Working agreement and project conventions
+# AGENTS.md — Shared working agreement and project conventions
 
 Phasercraft is a browser action RPG: Phaser 4 game canvas + React/Redux UI overlay,
 built with Vite (static export to Vercel, with GitHub Pages in parallel during the
@@ -38,8 +38,6 @@ before starting work; link PRs to the relevant phase issue.
 - Extremely concise; sacrifice grammar for concision.
 - No preamble, recaps, restating the question, selling the work, or unactionable info.
 - Lead with what the maintainer must do or decide. Questions last, on their own line.
-- Mirrored by an inline `UserPromptSubmit` hook in `.claude/settings.json` (the
-  `concise-replies` plugin doesn't sync in the web container — same as #449).
 
 ## Workflow rules
 
@@ -53,7 +51,7 @@ before starting work; link PRs to the relevant phase issue.
   merges (squash) only once every check run on the reviewed head has succeeded — not
   just required ones; enable auto-merge only if branch protection requires them all. Any
   push after that QA review, or any maintainer comment/chat request on the PR, cancels
-  eligibility until `/qa-review` runs again. Never merge on red or pending checks.
+  eligibility until the QA review runs again. Never merge on red or pending checks.
 - **`Requested:` in agent PR bodies**: quote the maintainer's own words that asked for
   the change (verbatim, from chat or issue). QA treats only these as asked-for; values,
   visuals or behavior not in the quote are agent choices and block auto-merge.
@@ -76,20 +74,20 @@ before starting work; link PRs to the relevant phase issue.
 - Agent teams: use parallel read-only subagents for exploration, audits, and review;
   keep a single writer per branch/PR to avoid conflicting edits. Parallel writers each
   get their own worktree + branch (see below).
-- **Worktrees** (`claude --worktree <name>`, `EnterWorktree`, subagent `isolation: worktree`)
-  live in gitignored `.claude/worktrees/`, branched from `origin/main`:
-    - `.worktreeinclude` copies `.env*` and `graphify-out/` in; run `graphify update .`
-      before querying. `node_modules` is a symlink to the main checkout's
-      (`worktree.symlinkDirectories`) — a branch that changes `package.json`/lockfile must
-      `rm node_modules && npm ci` in its worktree first, or it rewrites the shared deps.
+- **Worktrees:** use an isolated Git worktree branched from `origin/main`. Keep
+  temporary checkouts outside the repository or in a gitignored directory:
+    - Make required local environment files available in the worktree and run
+      `graphify update .` before querying. If `node_modules` is shared with the main
+      checkout, a branch that changes `package.json`/lockfile must replace that
+      symlink with its own `npm ci` installation to avoid rewriting shared deps.
     - Rename the auto `worktree-<name>` branch to `<type>/<desc>` before pushing
       (`git branch -m`).
     - Ports collide across worktrees: Vite dev falls back from :8080 to the next free
       port (read its log); e2e/perf reuse any server already on :3000/:3100 locally and
       would test another worktree's build — set a unique `PLAYWRIGHT_PORT` / `PERF_PORT`.
 - **QA gate (agent-authored PRs only):** after pushing a branch and opening a PR, every
-  agent must run `/qa-review <pr-number>` (the slash command defined in
-  `.claude/commands/qa-review.md`) before the PR is considered ready for the
+  agent must run the independent review procedure in `docs/qa-review.md` for the
+  PR number (via `/qa-review` where supported) before the PR is ready for the
   maintainer. The QA agent operates with minimal context — its scope contract (the
   linked issue, or a `Scope:` section in the PR body when there is no issue) plus the
   PR's source changes, with generated artifacts (`graphify-out/`, lockfiles, `dist/`)
@@ -97,10 +95,10 @@ before starting work; link PRs to the relevant phase issue.
   forbids a formal APPROVE/REQUEST_CHANGES on them, so the gate posts its verdict as a
   `COMMENT`-event review whose body starts `[QA] PR #N reviewed…` and carries an
   explicit `Verdict: APPROVE` or `Verdict: REQUEST_CHANGES`. If the verdict is
-  REQUEST_CHANGES: address every finding, push fixes, then invoke `/qa-review` again.
+  REQUEST_CHANGES: address every finding, push fixes, then run the QA review again.
   Only request maintainer review after the QA verdict is APPROVE. The review also
   carries `Auto-merge: ELIGIBLE (Tier A|B)` or `NEEDS MAINTAINER — reason`; only
-  `ELIGIBLE` PRs may be auto-merged (rules in `.claude/commands/qa-review.md` Step 5b). Do not pass the QA
+  `ELIGIBLE` PRs may be auto-merged (rules in `docs/qa-review.md` Step 5b). Do not pass the QA
   agent conversation history or broader codebase context — this keeps it honest and
   scope-focused.
 - **Watch every PR you open (agent-authored PRs only):** the moment you open a PR,
@@ -174,8 +172,9 @@ before starting work; link PRs to the relevant phase issue.
 Agents use a local knowledge graph at `graphify-out/graph.json` (+
 `GRAPH_REPORT.md`) built by [Graphify](https://github.com/safishamsi/graphify) —
 community structure, hub nodes, and cross-file relationships for the whole codebase.
-The `graphify` skill lives in `.claude/skills/graphify/` and self-installs the CLI
-(`uv tool install graphifyy`) if it's missing.
+The shared graph commands below apply to every agent. Additional instructions live
+in `.claude/skills/graphify/SKILL.md`; any agent can read that file even without
+skill auto-discovery. Install the CLI with `uv tool install graphifyy` if missing.
 
 Rules:
 

@@ -1197,7 +1197,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     Consecration: {
         name: "Consecration",
         description: "Hallow the ground around you.",
-        effect: "Damages enemies standing in the area over time.",
+        effect: "Damages enemies and heals you while standing in the area.",
         school: "fire",
         icon_name: "icon_0003_decay",
         cooldown: 30,
@@ -1207,8 +1207,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     },
     EarthShield: {
         name: "Earth Shield",
-        description: "Stone armour that soaks blows.",
-        effect: "Grants a recharging damage shield.",
+        description: "Orbiting stones strike nearby foes.",
+        effect: "Deals contact damage with limited charges.",
         school: "earth",
         icon_name: "icon_0008_ki",
         cooldown: 10,
@@ -1365,7 +1365,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     Smite: {
         name: "Smite",
         description: "Holy wrath strikes a foe.",
-        effect: "Damages an enemy.",
+        effect: "Damages an enemy and heals you.",
         school: "light",
         icon_name: "icon_0007_bolt",
         cooldown: 3,
@@ -1377,7 +1377,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     SnareTrap: {
         name: "Snare Trap",
         description: "A hidden jaw of iron.",
-        effect: "Places a trap that roots and bleeds an enemy.",
+        effect: "Places a trap that hits and roots an enemy.",
         school: "earth",
         icon_name: "icon_0020_shackle",
         cooldown: 0,

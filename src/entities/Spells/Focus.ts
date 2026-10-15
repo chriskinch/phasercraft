@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
@@ -12,10 +13,7 @@ interface FocusValue {
     attack_speed: (baseAttackSpeed: number) => number;
 }
 
-const FOCUS_VALUE: FocusValue = {
-    critical_chance: 15,
-    attack_speed: (bs: number) => bs * -0.25, // 25% shorter attack interval
-};
+const FOCUS_VALUE: FocusValue = SPELL_VALUES.Focus.modifiers;
 
 class Focus extends Boon {
     public type: string;
@@ -30,7 +28,7 @@ class Focus extends Boon {
             name: "focus",
             ...spellDefDefaults("Focus"),
             type: "physical",
-            duration: 6,
+            duration: SPELL_VALUES.Focus.duration,
             value: FOCUS_VALUE,
         };
 
@@ -38,7 +36,7 @@ class Focus extends Boon {
 
         this.hasAnimation = false;
         this.type = "physical";
-        this.duration = 6;
+        this.duration = SPELL_VALUES.Focus.duration;
         this.value = FOCUS_VALUE;
         this.baseDuration = this.duration;
         this.applyLevel();

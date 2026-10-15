@@ -81,3 +81,30 @@
     color: #4d5d66;
     font-size: 0.85rem;
 }
+
+/* Portrait phones need the details below the slots to keep numerical rows
+   readable. Keep the existing three columns on landscape screens. */
+@media (max-width: 600px) {
+    .abilitiesContainer {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    .slotRow {
+        flex-wrap: wrap;
+    }
+
+    .pickerGrid {
+        grid-template-columns: repeat(auto-fit, 56px);
+    }
+
+    .actionsSection {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .townNote {
+        grid-column: 1 / -1;
+    }
+}

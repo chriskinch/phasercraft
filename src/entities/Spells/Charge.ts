@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import { Math as PhaserMath } from "phaser";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
@@ -27,14 +28,14 @@ class Charge extends Spell {
             name: "charge",
             ...spellDefDefaults("Charge"),
             type: "physical",
-            duration: 1,
+            duration: SPELL_VALUES.Charge.duration,
         };
 
         super({ ...defaults, ...config });
 
         this.hasAnimation = false;
         this.type = "physical";
-        this.duration = 1;
+        this.duration = SPELL_VALUES.Charge.duration;
         this.minCastRange = CHARGE_MIN_RANGE;
     }
 
@@ -87,7 +88,7 @@ class Charge extends Spell {
     impact(enemy: Enemy): void {
         this.stopDash();
         if (!enemy.alive) return;
-        const value = this.setValue({ base: 20, key: "attack_power" });
+        const value = this.setValue(SPELL_VALUES.Charge.damage);
         enemy.hit({ power: value.amount, type: this.type, crit: value.crit });
         // Stun bane: Enemy.update roots it while stunned; Banes clears it on expiry.
         if (enemy.alive) enemy.banes.addEffect(this);

@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
@@ -6,7 +7,7 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { IncomingDamage } from "@entities/Player/Player";
 
 // Fraction of melee damage taken that is reflected at the attacker, and removed from the hit (L1).
-const BASE_REFLECT = 0.5;
+const BASE_REFLECT = SPELL_VALUES.Retaliation.reflect;
 
 class Retaliation extends Boon {
     public type: string;
@@ -24,7 +25,7 @@ class Retaliation extends Boon {
             name: "retaliation",
             ...spellDefDefaults("Retaliation"),
             type: "physical",
-            duration: 5,
+            duration: SPELL_VALUES.Retaliation.duration,
             value: {},
         };
 
@@ -32,7 +33,7 @@ class Retaliation extends Boon {
 
         this.hasAnimation = false;
         this.type = "physical";
-        this.duration = 5;
+        this.duration = SPELL_VALUES.Retaliation.duration;
         this.reflect = BASE_REFLECT;
         this.baseDuration = this.duration;
         this.applyLevel();

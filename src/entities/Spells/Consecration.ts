@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import AreaEffect from "../Weapons/AreaEffect";
 import { spellDefDefaults } from "@/types/game";
@@ -18,7 +19,7 @@ class Consecration extends Spell {
             type: "magic",
             range: 80,
             cap: 5,
-            lifespan: 15,
+            lifespan: SPELL_VALUES.Consecration.lifespan,
         };
 
         super({ ...defaults, ...config });
@@ -27,7 +28,7 @@ class Consecration extends Spell {
         this.type = "magic";
         this.range = 80;
         this.cap = 5;
-        this.lifespan = 15;
+        this.lifespan = SPELL_VALUES.Consecration.lifespan;
     }
 
     areaEffect(): void {
@@ -44,15 +45,18 @@ class Consecration extends Spell {
 
     effect(target?: Enemy): void {
         if (target?.body) {
-            const value = this.setValue({ base: 3, key: "magic_power" });
-            target.health.adjustValue(-value.amount * 0.5, this.type);
+            const value = this.setValue(SPELL_VALUES.Consecration.damage);
+            target.health.adjustValue(
+                -value.amount * SPELL_VALUES.Consecration.damageMultiplier,
+                this.type
+            );
         } else {
             this.areaEffect();
         }
     }
 
     playerEffect(): void {
-        const value = this.setValue({ base: 5, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.Consecration.healing);
         this.player.health.adjustValue(value.amount, "heal");
     }
 

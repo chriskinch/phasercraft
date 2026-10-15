@@ -1,3 +1,4 @@
+import { modifyBaneStats, publishPlayerBaneModifiers } from "@/lib/playerBaneStats";
 import StatusEffects from "./StatusEffects";
 import store from "@store";
 import { setPlayerBanes } from "@store/gameReducer";
@@ -78,21 +79,11 @@ class PlayerBanes extends StatusEffects<Player> {
 
     /** `stats` with every active bane's deltas applied (floored at 0). */
     modify<T extends StatRecord>(stats: T): T {
-        if (this.effects.size === 0) return stats;
-        const deltas: Record<string, number> = {};
-        this.effects.forEach(({ def }) => {
-            if (!def.stats) return;
-            Object.entries(def.stats).forEach(([key, value]) => {
-                if (typeof stats[key] !== "number") return;
-                const [delta] = Object.values(this.resolveStats({ [key]: value }, stats));
-                deltas[key] = (deltas[key] ?? 0) + delta;
-            });
-        });
-        const modified: StatRecord = { ...stats };
-        Object.entries(deltas).forEach(([key, delta]) => {
-            modified[key] = Math.max(0, (stats[key] as number) + delta);
-        });
-        return modified as T;
+        return modifyBaneStats(stats, this.statModifiers());
+    }
+
+    private statModifiers() {
+        return [...this.effects.values()].map(({ def }) => def.stats ?? {});
     }
 
     // Recompute step: bane stat deltas are resolved on read, so all that is
@@ -103,6 +94,7 @@ class PlayerBanes extends StatusEffects<Player> {
             durationMs: def.durationMs,
             expiresAt,
         }));
+        publishPlayerBaneModifiers(this.statModifiers());
         store.dispatch(setPlayerBanes(banes));
     }
 
@@ -110,6 +102,7 @@ class PlayerBanes extends StatusEffects<Player> {
     cleanup(): void {
         super.cleanup();
         this.effects.clear();
+        publishPlayerBaneModifiers([]);
         store.dispatch(setPlayerBanes([]));
     }
 

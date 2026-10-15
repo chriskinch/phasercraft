@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -21,7 +22,7 @@ class ManaShield extends Spell {
 
     effect(target: Player): void {
         this.setVisible(true);
-        const value = this.setValue({ base: 130, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.ManaShield.shield);
         target.shield.adjustValue(value.amount);
         target.shield.once("shield:depleted", this.end, this);
     }

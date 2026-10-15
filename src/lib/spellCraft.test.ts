@@ -36,7 +36,7 @@ const stocked = () =>
     }));
 
 describe("SPELL_RECIPES", () => {
-    // Every ability needs a recipe (CLAUDE.md → New ability).
+    // Every ability needs a recipe (AGENTS.md → New ability).
     it("has a recipe for every spell", () => {
         expect(Object.keys(SPELL_RECIPES).sort()).toEqual(Object.keys(SPELL_DEFS).sort());
     });

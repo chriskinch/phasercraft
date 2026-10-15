@@ -1,3 +1,7 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
+import type { SpellValueOptions } from "@/lib/spellValues";
+import { SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
+import { levelFactor } from "@/lib/levelScaling";
 import { describe, it, expect, vi } from "vitest";
 import { Scenes } from "phaser";
 import Spell from "./Spell";
@@ -368,5 +372,36 @@ describe("Spell.targetCentre", () => {
     it("is null without a positioned target", () => {
         expect(withTarget(undefined).targetCentre()).toBeNull();
         expect(withTarget(null).targetCentre()).toBeNull();
+    });
+});
+
+// Every shared setValue definition preserves scaling → crit → reducer order.
+describe("Spell.setValue shared definitions", () => {
+    it.each(SPELL_TYPES)("preserves combat amounts for %s", (type) => {
+        const def = SPELL_VALUES[type];
+        const options = Object.values(def).filter(
+            (value): value is SpellValueOptions =>
+                typeof value === "object" && value !== null && "base" in value && "key" in value
+        );
+        for (const level of SPELL_LEVELS)
+            for (const crit of [false, true])
+                for (const option of options) {
+                    const spell = Object.create(Spell.prototype) as Spell;
+                    Object.assign(spell, {
+                        spellType: type,
+                        level,
+                        player: {
+                            isCritical: () => crit,
+                            banes: { modify: () => ({ magic_power: 50, attack_power: 120 }) },
+                        },
+                    });
+                    const power = option.key === "magic_power" ? 50 : 120;
+                    const scaled =
+                        (option.base + option.base * (power / 100) + power / 10) *
+                        levelFactor(type, "power", level);
+                    const total = crit ? scaled * 1.5 : scaled;
+                    const expected = option.reducer ? option.reducer(total) : total;
+                    expect(spell.setValue(option)).toEqual({ crit, amount: expected });
+                }
     });
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import { SPELL_DEFS } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
-import { levelSummary } from "@/lib/levelScaling";
+import SpellPreviewDetails from "./SpellPreviewDetails";
 import type { SpellCost, SpellLevel, SpellType } from "@/types/game";
 import styles from "./AbilityCard.module.css";
 
@@ -12,8 +12,6 @@ export const LEVEL_COLORS: Record<SpellLevel, string> = {
     2: "#00dd00",
     3: "#0077ff",
 };
-
-const MAX_LEVEL: SpellLevel = 3;
 
 interface AbilityCardProps {
     spell: SpellType | null;
@@ -50,9 +48,6 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
     }
 
     const def = SPELL_DEFS[spell];
-    const next = level < MAX_LEVEL ? ((level + 1) as SpellLevel) : null;
-    // Hidden at max level and for spells with no level scaling.
-    const nextSummary = next ? levelSummary(spell, next) : "";
 
     return (
         <section
@@ -67,7 +62,7 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
             </p>
             {note && <p className={styles.note}>{note}</p>}
             <p className={styles.description}>{def.description}</p>
-            <p className={styles.effect}>{def.effect}</p>
+            <SpellPreviewDetails spell={spell} level={level} resource={resourceType} showNext />
             <dl className={styles.rows}>
                 <div>
                     <dt>Cost</dt>
@@ -84,11 +79,6 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
                     <dd>{formatRange(spell)}</dd>
                 </div>
             </dl>
-            {next && nextSummary && (
-                <p className={styles.next}>
-                    Next: L{next} · {nextSummary}
-                </p>
-            )}
         </section>
     );
 };

@@ -1,0 +1,275 @@
+import { levelFactor, scaleEffect } from "./levelScaling";
+import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
+import type { EffectValue } from "@entities/UI/StatusEffects";
+
+export interface SpellValueOptions {
+    base: number;
+    key: string;
+    reducer?: (value: number) => number;
+}
+
+// Combat keeps critical selection between scaling and reduction. No RNG or
+// rounding here: previews and combat use the same deterministic expression.
+export const scaledSpellValue = (
+    { base, key }: SpellValueOptions,
+    stats: PlayerStats,
+    spell: SpellType | undefined,
+    level: SpellLevel
+): number => {
+    const stat = stats[key];
+    const power = typeof stat === "number" ? stat : 0;
+    return (base + base * (power / 100) + power / 10) * levelFactor(spell, "power", level);
+};
+
+const magic = (base: number): SpellValueOptions => ({ base, key: "magic_power" });
+const physical = (base: number): SpellValueOptions => ({ base, key: "attack_power" });
+
+// L1 effect constants. Subclasses consume these too; do not copy combat
+// literals into a UI-only registry. Unscaled fields intentionally stay at L1.
+export const SPELL_VALUES = {
+    AimedShot: { damage: physical(100) },
+    BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
+    BloodFurnace: { duration: 5, interval: 0.5, hpPerTick: 30, manaPerTick: 25 },
+    Charge: { damage: physical(20), duration: 1 },
+    Consecration: {
+        damage: magic(3),
+        healing: magic(5),
+        damageMultiplier: 0.5,
+        lifespan: 15,
+        interval: 1,
+    },
+    EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
+    Enrage: {
+        duration: 5,
+        modifiers: {
+            critical_chance: 10,
+            attack_power: (bs: number) => bs * 0.2,
+            health_regen_value: (bs: number) => bs,
+            health_regen_rate: -0.25,
+        },
+    },
+    Enfeeble: { duration: 10, modifiers: { damage: (bd: number) => -bd * 0.9 } },
+    Faith: { healing: magic(20), duration: 10, interval: 2 },
+    Fireball: { damage: magic(45) },
+    Focus: {
+        duration: 6,
+        modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
+    },
+    Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
+    Heal: { healing: magic(150) },
+    Invocation: {
+        duration: 5,
+        modifiers: { resource_regen_value: (bs: number) => bs * 4, resource_regen_rate: -0.1 },
+    },
+    ManaShield: { shield: magic(130) },
+    Multishot: { damage: physical(30), cap: 3 },
+    PowerInfusion: {
+        duration: 15,
+        modifiers: {
+            critical_chance: 10,
+            attack_power: (bs: number) => bs * 0.2,
+            magic_power: (bs: number) => bs * 0.2,
+            speed: (bs: number) => bs * 0.1,
+            resource_regen_value: (bs: number) => bs * 0.3,
+            resource_regen_rate: -0.1,
+        },
+    },
+    Retaliation: { duration: 5, reflect: 0.5 },
+    SiphonSoul: {
+        damage: { ...magic(10), reducer: (value: number) => value / 10 },
+        duration: 5,
+        interval: 0.15,
+    },
+    Smite: { damage: magic(30), healing: magic(15) },
+    SnareTrap: { damage: 20, duration: 6, lifespan: 20 },
+    Whirlwind: { damage: physical(35), cap: 5 },
+} satisfies Record<SpellType, object>;
+
+export interface SpellPreviewRow {
+    label: string;
+    value: number;
+    unit: string;
+    signed?: boolean;
+}
+export interface SpellPreview {
+    rows: SpellPreviewRow[];
+    notes: string[];
+}
+interface Effects {
+    damage?: SpellValueOptions | number;
+    healing?: SpellValueOptions;
+    shield?: SpellValueOptions;
+    damageMultiplier?: number;
+    duration?: number;
+    lifespan?: number;
+    modifiers?: Record<string, EffectValue>;
+}
+const effects: Record<SpellType, Effects> = SPELL_VALUES;
+
+export function spellPreview(
+    spell: SpellType,
+    level: SpellLevel,
+    stats: PlayerStats,
+    baseStats: PlayerStats = stats,
+    resource = "mana"
+): SpellPreview {
+    const def = effects[spell];
+    const rows: SpellPreviewRow[] = [];
+    const notes: string[] = [];
+    const add = (label: string, value: number, unit: string, signed = false) =>
+        rows.push({ label, value, unit, signed });
+    const scale = (value: number, aspect: string) => value * levelFactor(spell, aspect, level);
+    const amount = (value: SpellValueOptions) => {
+        const scaled = scaledSpellValue(value, stats, spell, level);
+        return value.reducer ? value.reducer(scaled) : scaled;
+    };
+    const tick = spell === "Consecration" || spell === "Faith";
+    const particle = spell === "SiphonSoul";
+    const area = spell === "Whirlwind" || spell === "BattleStomp" || spell === "Multishot";
+    if (def.damage !== undefined) {
+        add(
+            "Damage",
+            typeof def.damage === "number"
+                ? scale(def.damage, "damage")
+                : amount(def.damage) * (def.damageMultiplier ?? 1),
+            particle
+                ? "per particle"
+                : tick
+                  ? "per target / tick"
+                  : area
+                    ? "per target"
+                    : spell === "EarthShield"
+                      ? "per contact"
+                      : "per hit"
+        );
+    }
+    if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
+    if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
+    if (def.duration !== undefined) {
+        // Frostbolt, Faith, Charge, BattleStomp and SiphonSoul do not apply
+        // duration level scaling in combat.
+        const scaled = [
+            "BloodFurnace",
+            "Enrage",
+            "Enfeeble",
+            "Focus",
+            "Invocation",
+            "PowerInfusion",
+            "Retaliation",
+            "SnareTrap",
+        ].includes(spell);
+        add(
+            spell === "SnareTrap"
+                ? "Root"
+                : spell === "Charge" || spell === "BattleStomp"
+                  ? "Stun"
+                  : "Duration",
+            scaled ? scale(def.duration, "duration") : def.duration,
+            "s"
+        );
+    }
+    if (def.lifespan !== undefined)
+        add("Lasts", spell === "SnareTrap" ? scale(def.lifespan, "lifespan") : def.lifespan, "s");
+    switch (spell) {
+        case "Whirlwind":
+        case "BattleStomp":
+            notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
+            break;
+        case "Multishot":
+            notes.push(`Hits up to ${SPELL_VALUES.Multishot.cap} targets.`);
+            break;
+        case "Consecration":
+            add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
+            break;
+        case "EarthShield":
+            add("Charges", SPELL_VALUES.EarthShield.capacity, "contacts");
+            break;
+        case "Faith":
+            add("Tick interval", SPELL_VALUES.Faith.interval, "s");
+            notes.push("Also heals immediately on cast.");
+            break;
+        case "SiphonSoul":
+            add("Healing", amount(SPELL_VALUES.SiphonSoul.damage), "HP per returning particle");
+            add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
+            notes.push("Channel can end early; healing arrives as particles return.");
+            break;
+        case "BloodFurnace":
+            add(
+                "Health spent",
+                scale(SPELL_VALUES.BloodFurnace.hpPerTick, "hpPerTick"),
+                "HP per tick"
+            );
+            add(
+                "Resource restored",
+                scale(SPELL_VALUES.BloodFurnace.manaPerTick, "manaPerTick"),
+                `${resource} per tick`
+            );
+            add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
+            notes.push("Ends early if the next tick would consume your remaining health.");
+            break;
+        case "Retaliation":
+            add(
+                "Reflect / reduce",
+                scale(SPELL_VALUES.Retaliation.reflect, "reflect") * 100,
+                "% of attacker hit"
+            );
+            break;
+        case "Frostbolt":
+            add("Target speed", SPELL_VALUES.Frostbolt.modifiers.speed(1) * 100, "% for duration");
+            break;
+        case "Enfeeble":
+            add(
+                "Target damage",
+                scale(SPELL_VALUES.Enfeeble.modifiers.damage(1), "damage") * 100,
+                "% for duration"
+            );
+            break;
+        case "Enrage":
+        case "Focus":
+        case "Invocation":
+        case "PowerInfusion": {
+            const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
+            for (const [key, modifier] of Object.entries(modifiers)) {
+                const base = baseStats[key];
+                const delta =
+                    typeof modifier === "function"
+                        ? modifier(typeof base === "number" ? base : 0)
+                        : modifier;
+                const label =
+                    {
+                        critical_chance: "Crit chance",
+                        attack_power: "Attack power",
+                        magic_power: "Magic power",
+                        speed: "Move speed",
+                        attack_speed: "Attack interval",
+                        health_regen_value: "Health regen",
+                        health_regen_rate: "Health regen interval",
+                        resource_regen_value: "Resource regen",
+                        resource_regen_rate: "Resource regen interval",
+                    }[key] ?? key;
+                const unit =
+                    key === "critical_chance"
+                        ? "percentage points"
+                        : key.endsWith("rate") || key === "attack_speed"
+                          ? "s"
+                          : key === "health_regen_value"
+                            ? "HP per tick"
+                            : key === "resource_regen_value"
+                              ? `${resource} per tick`
+                              : key === "speed"
+                                ? "px/s"
+                                : "";
+                add(label, delta, unit, true);
+            }
+            break;
+        }
+    }
+    return { rows, notes };
+}
+
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+export const formatPreviewRow = ({ label, value, unit, signed }: SpellPreviewRow): string =>
+    `${label}: ${signed && value >= 0 ? "+" : ""}${number.format(value)}${unit.startsWith("%") ? "" : " "}${unit}`.trim();
+
+export const nextPreviewRows = (current: SpellPreview, next: SpellPreview): SpellPreviewRow[] =>
+    next.rows.filter((row, index) => row.value !== current.rows[index]?.value);

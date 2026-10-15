@@ -1,3 +1,4 @@
+import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -18,8 +19,8 @@ class Smite extends Spell {
     }
 
     effect(target: Enemy): void {
-        const value = this.setValue({ base: 30, key: "magic_power" });
-        const heal = this.setValue({ base: 15, key: "magic_power" });
+        const value = this.setValue(SPELL_VALUES.Smite.damage);
+        const heal = this.setValue(SPELL_VALUES.Smite.healing);
         this.player.health.adjustValue(heal.amount, "heal", heal.crit);
         target.health.adjustValue(-value.amount, this.type, value.crit);
     }
