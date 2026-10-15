@@ -1,5 +1,5 @@
 import React from "react";
-import { useRegisterSW } from "virtual:pwa-register/react";
+import { useAppUpdates } from "@ui/AppUpdates";
 
 import Button from "@components/Button";
 import styles from "./UpdateBanner.module.css";
@@ -14,10 +14,7 @@ import styles from "./UpdateBanner.module.css";
 // this banner for this page only, and the next build prompts again.
 
 const UpdateBanner: React.FC = () => {
-    const {
-        needRefresh: [needRefresh, setNeedRefresh],
-        updateServiceWorker,
-    } = useRegisterSW();
+    const { needRefresh, dismiss, reload } = useAppUpdates();
 
     if (!needRefresh) return null;
 
@@ -34,14 +31,14 @@ const UpdateBanner: React.FC = () => {
                     text="Reload"
                     size={1}
                     onClick={() => {
-                        void updateServiceWorker();
+                        void reload();
                     }}
                 />
                 <button
                     type="button"
                     className={styles.close}
                     aria-label="Dismiss update banner"
-                    onClick={() => setNeedRefresh(false)}
+                    onClick={dismiss}
                 >
                     ×
                 </button>
