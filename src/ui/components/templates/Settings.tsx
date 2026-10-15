@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Button from "@components/Button";
+import { useAppUpdates } from "@ui/AppUpdates";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies.json";
 import { spawnRadius } from "@helpers/spawnGeometry";
@@ -258,6 +259,7 @@ const AscendRow: React.FC = () => {
 
 const Settings: React.FC = () => {
     const [settings, setSettings] = useState<SettingsData>(() => readSettings());
+    const { check, status } = useAppUpdates();
 
     // Persist and reflect a single-field change in one place.
     const update = (patch: Partial<SettingsData>) => {
@@ -299,6 +301,17 @@ const Settings: React.FC = () => {
 
     return (
         <div className={styles.settings}>
+            <div className={styles.row}>
+                <span className={styles.label}>App updates</span>
+                <div className={`${styles.wide} ${styles.updateControls}`}>
+                    <Button
+                        text="Check for updates"
+                        size={1}
+                        disabled={status === "checking"}
+                        onClick={() => void check()}
+                    />
+                </div>
+            </div>
             <div className={styles.row}>
                 <label htmlFor="sfx-volume" className={styles.label}>
                     Sound effects

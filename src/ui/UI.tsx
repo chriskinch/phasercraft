@@ -27,6 +27,7 @@ import System from "@components/System";
 import UpdateBanner from "@components/UpdateBanner";
 import CustomDragLayer from "@components/CustomDragLayer";
 import type { RootState } from "@store";
+import { AppUpdatesProvider } from "@ui/AppUpdates";
 
 export const MenuContext = createContext<string>("character");
 
@@ -234,4 +235,10 @@ const UI: React.FC = () => {
     );
 };
 
-export default UI;
+const UIWithUpdates: React.FC = () => (
+    <AppUpdatesProvider>
+        <UI />
+    </AppUpdatesProvider>
+);
+
+export default UIWithUpdates;
