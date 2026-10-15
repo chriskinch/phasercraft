@@ -166,6 +166,15 @@ before starting work; link PRs to the relevant phase issue.
   `vitest.config.ts` — keep them in sync.
 - Tests live next to the code (`foo.test.ts`), Vitest globals enabled. Prefer testing
   pure logic; mock Phaser objects at the entity seam, not deep engine internals.
+- **Mobile-first testing:** all feature testing, especially UI changes, must include
+  checks on a flagship mobile device in **landscape orientation**. Use a real device
+  or a matching browser device-emulation profile with mobile viewport and touch
+  input; record the device/profile used. Prioritize layout, readability, touch
+  controls, and completing the affected flow on that device. Defer tablet, desktop,
+  and other larger-format design and testing to a single dedicated pass much later.
+- **Screenshots and visual previews:** default to a flagship mobile device in
+  **landscape orientation** for all screenshots and visual evidence captured or
+  shared with the maintainer, unless the maintainer explicitly requests otherwise.
 
 ## graphify (codebase knowledge graph)
 

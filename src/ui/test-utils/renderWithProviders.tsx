@@ -6,9 +6,10 @@ import { DndProvider } from "react-dnd";
 import { TestBackend } from "react-dnd-test-backend";
 import { gameReducer, type GameState } from "@store/gameReducer";
 import type { RootState } from "@store";
+import { AppUpdatesProvider } from "@ui/AppUpdates";
 
 // Shared React Testing Library harness for the UI component tests. The app wires
-// two providers around the React tree (Redux store, react-dnd backend); this
+// providers around the React tree (Redux, react-dnd, app updates); this
 // helper assembles the same shape with test-friendly doubles:
 //   - a real Redux store built from the production `gameReducer`, optionally
 //     seeded with a partial preloaded `game` slice, and
@@ -38,7 +39,9 @@ export function renderWithProviders(
 ): RenderWithProvidersResult {
     const Wrapper: React.FC<{ children: ReactNode }> = ({ children }) => (
         <Provider store={store}>
-            <DndProvider backend={TestBackend}>{children}</DndProvider>
+            <DndProvider backend={TestBackend}>
+                <AppUpdatesProvider>{children}</AppUpdatesProvider>
+            </DndProvider>
         </Provider>
     );
 

@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => ({
             // and the player chooses when to reload, so an update can't swap
             // assets out from under a run in progress.
             registerType: "prompt",
-            // UpdateBanner registers the SW itself via `virtual:pwa-register/react`;
+            // AppUpdatesProvider registers the SW via `virtual:pwa-register/react`;
             // letting the plugin also inject a registration would register twice.
             injectRegister: null,
             includeAssets: ["favicon.png", "apple-touch-icon.png"],
