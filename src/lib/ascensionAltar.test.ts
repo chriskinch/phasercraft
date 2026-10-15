@@ -27,14 +27,12 @@ describe("altarState (gating)", () => {
 
 describe("altarHint", () => {
     it("tells a locked player the level they need", () => {
-        expect(altarHint("locked", null)).toBe("Reach level 50");
+        expect(altarHint("locked")).toBe("Reach level 50");
     });
 
-    it("names the altar when open and the ascended class once ascended", () => {
-        expect(altarHint("open", null)).toBe("Altar of Ascension");
-        expect(altarHint("ascended", { class: "death knight", second: "Occultist" })).toBe(
-            "Death Knight"
-        );
+    it("names the open altar and removes the label once ascended", () => {
+        expect(altarHint("open")).toBe("Altar of Ascension");
+        expect(altarHint("ascended")).toBe("");
     });
 });
 

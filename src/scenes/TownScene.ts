@@ -26,15 +26,16 @@ import { altarHint, altarState, type AltarState } from "@/lib/ascensionAltar";
 // the 32px interaction zone plus the player's height, and stays south of the
 // town wall the gate opens through.
 const GATE_SPAWN_OFFSET = 70;
-// World px south of the altar POI where a player back from the trial appears:
-// clear of its 32px interaction zone, so arriving does not reopen the picker.
-const ALTAR_SPAWN_OFFSET = 50;
-// The Altar of Ascension (docs/specs/ascension.md, step 6): a stone plinth
-// texture drawn once, with the Soul Prism floating over it.
-export const ALTAR_TEXTURE = "ascension-altar";
-const ALTAR_W = 16;
-const ALTAR_H = 20;
-// World px from the altar POI (in front of it) up to the plinth's base.
+// Return west of the altar: clear of its interaction zone and the structures
+// south of the west bridge. Offsets are world px, like the gate offset above.
+const ALTAR_SPAWN_OFFSET = { x: -44, y: 12 } as const;
+// The altar uses the same short stone pillar as the town walls. Its two
+// stacked tiles share one frame (local tile IDs 76 + 91 in this atlas).
+const ALTAR_PILLAR_TEXTURE = "forestFencesAndWalls";
+export const ALTAR_PILLAR_FRAME = "ascension-altar-pillar";
+// Visible cap is 20 source px above the frame's base (the frame has padding).
+const ALTAR_CAP_HEIGHT = 20;
+// World px from the altar POI (in front of it) up to the pillar's base.
 const ALTAR_BASE_ABOVE_POI = 18;
 
 export default class TownScene extends Scene {
@@ -182,7 +183,12 @@ export default class TownScene extends Scene {
             if (gate) this.player.setPosition(gate.x, gate.y);
         } else if (this.arrivingAtAltar) {
             const altar = this.getPoiPosition("altar");
-            if (altar) this.player.setPosition(altar.x, altar.y + ALTAR_SPAWN_OFFSET);
+            if (altar) {
+                this.player.setPosition(
+                    altar.x + ALTAR_SPAWN_OFFSET.x,
+                    altar.y + ALTAR_SPAWN_OFFSET.y
+                );
+            }
         }
 
         if (this.input.mouse) {
@@ -453,19 +459,22 @@ export default class TownScene extends Scene {
         return { x: poi.x! * 2, y: poi.y! * 2 };
     }
 
-    // The Altar of Ascension: a plinth with the Soul Prism bobbing over it and
+    // The Altar of Ascension: a pillar with the Soul Prism bobbing over it and
     // a label saying what it offers (or the level it needs).
     private createAltar(): void {
         const poi = this.getPoiPosition("altar");
         if (!poi) return;
         this.ensureAltarTexture();
         const baseY = poi.y - ALTAR_BASE_ABOVE_POI;
-        const plinth = this.add.image(poi.x, baseY, ALTAR_TEXTURE).setOrigin(0.5, 1).setScale(2);
-        plinth.setDepth(baseY);
+        const pillar = this.add
+            .image(poi.x, baseY, ALTAR_PILLAR_TEXTURE, ALTAR_PILLAR_FRAME)
+            .setOrigin(0.5, 1)
+            .setScale(2);
+        pillar.setDepth(baseY);
         const prismKey = specialTextureKey("soul-prism");
         if (this.textures.exists(prismKey)) {
             const prism = this.add
-                .image(poi.x, baseY - ALTAR_H * 2 - 8, prismKey)
+                .image(poi.x, baseY - ALTAR_CAP_HEIGHT * 2 - 8, prismKey)
                 .setDepth(baseY + 1);
             this.altarBob = this.tweens.add({
                 targets: prism,
@@ -477,22 +486,23 @@ export default class TownScene extends Scene {
             });
         }
         this.altarLabel = this.add
-            .bitmapText(poi.x, baseY - ALTAR_H * 2 - 24, FONTS.outline, "", pixelFontSize(1))
+            .bitmapText(
+                poi.x,
+                baseY - ALTAR_CAP_HEIGHT * 2 - 24,
+                FONTS.outline,
+                "",
+                pixelFontSize(1)
+            )
             .setOrigin(0.5, 1)
             .setDepth(this.depth_group.UI - 1);
         this.refreshAltar();
     }
 
     private ensureAltarTexture(): void {
-        if (this.textures.exists(ALTAR_TEXTURE)) return;
-        const g = this.make.graphics({}, false);
-        // Base slab, column, top slab, then a violet glow line on the top.
-        g.fillStyle(0x6b6577, 1).fillRect(0, ALTAR_H - 5, ALTAR_W, 5);
-        g.fillStyle(0x8a8496, 1).fillRect(3, 5, ALTAR_W - 6, ALTAR_H - 10);
-        g.fillStyle(0x6b6577, 1).fillRect(1, 1, ALTAR_W - 2, 4);
-        g.fillStyle(0xb04cff, 1).fillRect(2, 0, ALTAR_W - 4, 1);
-        g.generateTexture(ALTAR_TEXTURE, ALTAR_W, ALTAR_H);
-        g.destroy();
+        const texture = this.textures.get(ALTAR_PILLAR_TEXTURE);
+        if (!texture.has(ALTAR_PILLAR_FRAME)) {
+            texture.add(ALTAR_PILLAR_FRAME, 0, 16, 80, 16, 32);
+        }
     }
 
     // The altar's state from the store: level and ascension.
@@ -503,7 +513,7 @@ export default class TownScene extends Scene {
 
     private refreshAltar(): AltarState {
         const state = this.currentAltarState();
-        this.altarLabel?.setText(altarHint(state, store.getState().game.ascension));
+        this.altarLabel?.setText(altarHint(state));
         return state;
     }
 

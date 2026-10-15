@@ -28,14 +28,14 @@ export const altarState = (level: number, ascension: Ascension | null): AltarSta
 };
 
 /** The label floating over the altar for each state. */
-export const altarHint = (state: AltarState, ascension: Ascension | null): string => {
+export const altarHint = (state: AltarState): string => {
     switch (state) {
         case "locked":
             return `Reach level ${ASCENSION_LEVEL}`;
         case "open":
             return "Altar of Ascension";
         case "ascended":
-            return ascension ? ascendedTitle(ascension.class) : "Ascended";
+            return "";
     }
 };
 

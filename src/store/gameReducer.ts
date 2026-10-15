@@ -48,7 +48,7 @@ import {
     type Ascension,
 } from "@/config/classes";
 import { appliedStatValue } from "@/lib/statConversion";
-import { clampXp } from "@/lib/playerLevel";
+import { clampXp, MAX_PLAYER_LEVEL, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
 import { componentTotal, missingMaterials } from "@/lib/materials";
 import {
     craftStatus,
@@ -486,6 +486,12 @@ export const setBaseStats = createAction(
 );
 
 export const setLevel = createAction("SET_LEVEL", (level: Level) => ({
+    payload: { level },
+}));
+
+// God-mode testing control: update total XP with the level so entering another
+// scene (which derives level from XP) preserves the chosen level.
+export const godModeSetLevel = createAction("GOD_MODE_SET_LEVEL", (level: number) => ({
     payload: { level },
 }));
 
@@ -1159,6 +1165,15 @@ export const gameReducer = createReducer(initState, (builder) => {
         )
         .addCase(setLevel, (state, action: PayloadAction<{ level: Level }>) => {
             return { ...state, ...action.payload };
+        })
+        .addCase(godModeSetLevel, (state, action) => {
+            if (!state.character || !Number.isFinite(action.payload.level)) return;
+            const currentLevel = Math.min(
+                MAX_PLAYER_LEVEL,
+                Math.max(1, Math.trunc(action.payload.level))
+            );
+            state.xp = xpToReachLevel(currentLevel);
+            state.level = { currentLevel, xpRemaining: 0, toNextLevel: xpForLevel(currentLevel) };
         })
         .addCase(setSaveSlot, (state, action: PayloadAction<{ saveSlot: string }>) => {
             state.saveSlot = action.payload.saveSlot;
