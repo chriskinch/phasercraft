@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import atlas from "../../public/graphics/atlas/atlas-bestiary.json";
+import legacyAtlas from "../../public/graphics/atlas/atlas-enemy.json";
 import sheets from "./bestiarySheets.json";
-import enemyTypes from "./enemies.json";
 import { animationKeys } from "@entities/Enemy/animationKeys";
 import {
     BESTIARY_CREATURES,
@@ -61,8 +61,11 @@ describe("bestiary sheets", () => {
         expect({ w: BESTIARY_FRAME_WIDTH, h: BESTIARY_FRAME_HEIGHT }).toEqual({ w: 24, h: 32 });
     });
 
-    it("keeps clear of the existing creatures' texture keys", () => {
-        for (const id of BESTIARY_CREATURES) expect(enemyTypes).not.toHaveProperty(id);
+    // Bestiary species join enemies.json as each biome wave ships (#631), but
+    // must never reuse a legacy creature's id: both register `${id}-*` anims.
+    it("keeps clear of the legacy enemy atlas's creatures", () => {
+        const legacy = legacyAtlas.textures.flatMap((t) => t.frames.map((f) => f.filename));
+        for (const id of BESTIARY_CREATURES) expect(legacy).not.toContain(id);
     });
 
     it("has one atlas frame per creature, sized to its sheet", () => {
