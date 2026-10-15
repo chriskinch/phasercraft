@@ -56,6 +56,7 @@
         "attack_speed": 1.5,
         "health_max": 120,
         "health_regen_rate": 0,
+        "scale": 2,
         "coin_multiplier": 1.5,
         "loot_table": [
             {
@@ -164,6 +165,7 @@
         "attack_speed": 1,
         "health_max": 50,
         "health_regen_rate": 0,
+        "scale": 2,
         "coin_multiplier": 1.3,
         "loot_table": [
             {
@@ -229,6 +231,7 @@
         "attack_speed": 1,
         "health_max": 40,
         "health_regen_rate": 0,
+        "scale": 2,
         "coin_multiplier": 1,
         "loot_table": [
             {
@@ -293,6 +296,7 @@
         "attack_speed": 1,
         "health_max": 300,
         "health_regen_rate": 0,
+        "scale": 2,
         "coin_multiplier": 2,
         "loot_table": [
             {
@@ -403,6 +407,7 @@
         "attack_speed": 1,
         "health_max": 60,
         "health_regen_rate": 0,
+        "scale": 2,
         "coin_multiplier": 1.1,
         "loot_table": [
             {

@@ -32,4 +32,9 @@ describe("forest wave (#631)", () => {
             expect.arrayContaining(["fungant", "gnome", "boar", "fairy", "fungiant"])
         );
     });
+
+    it.each(["fungant", "gnome", "boar", "fairy", "fungiant"] as const)(
+        "draws %s at double size",
+        (id) => expect((enemyTypes[id] as EnemyConfig).scale).toBe(2)
+    );
 });
