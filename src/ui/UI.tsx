@@ -6,6 +6,7 @@ import styles from "./UI.module.css";
 import { switchUi, toggleUi } from "@store/gameReducer";
 import Abilities from "@components/Abilities";
 import Alchemist from "@components/Alchemist";
+import Altar from "@components/Altar";
 import Arcanum from "@components/Arcanum";
 import ArcanumTabs from "@components/ArcanumTabs";
 import Armory from "@components/Armory";
@@ -101,6 +102,13 @@ const UI: React.FC = () => {
             // Grey title (not the default blue) with the Buy/Sell toggle beside it.
             titleColor: "#8a8a8a",
             headerControls: MerchantModeToggle,
+            close: true,
+        },
+        // Altar of Ascension path picker (ascension step 6): POI-only, no
+        // navigation tabs, so the loadout cannot be edited at the altar.
+        altar: {
+            component: asMenuComponent(Altar),
+            title: "Altar of Ascension",
             close: true,
         },
         biomeSelect: {

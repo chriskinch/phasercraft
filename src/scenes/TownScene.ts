@@ -8,6 +8,7 @@ import {
     switchUi,
     toggleUi,
     clearTravelRequest,
+    clearTrialRequest,
 } from "@store/gameReducer";
 import mapStateToData from "@helpers/mapStateToData";
 import type { PlayerType } from "@entities/Player/AssignClass";
@@ -16,11 +17,18 @@ import type { GameSceneConfig } from "@/scenes/SelectScene";
 import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import UI from "@entities/UI/HUD";
 import { addSafeZone } from "@/scenes/safeZone";
+import type { PlayerName } from "@entities/Player/AssignClass";
+import { specialTextureKey } from "@entities/Loot/Special";
+import { FONTS, pixelFontSize } from "@config/fonts";
+import { altarHint, altarState, type AltarState } from "@/lib/ascensionAltar";
 
 // World px north of the entrance POI where a returning player appears. Clears
 // the 32px interaction zone plus the player's height, and stays south of the
 // town wall the gate opens through.
 const GATE_SPAWN_OFFSET = 70;
+// Return below the altar: clear of its interaction zone and just above the
+// southern town props. Offsets are world px, like the gate offset above.
+const ALTAR_SPAWN_OFFSET = { x: 0, y: 76 } as const;
 
 export default class TownScene extends Scene {
     public player!: PlayerType;
@@ -40,6 +48,15 @@ export default class TownScene extends Scene {
     private activePoi: string | null = null;
     // Set when returning from a biome: create() moves the player to the gate.
     private arrivingAtGate = false;
+    // Set when returning from the ascension trial: create() places the player
+    // in front of the altar.
+    private arrivingAtAltar = false;
+    // The altar's floating label and Soul Prism bob, rebuilt per visit.
+    private altarLabel?: GameObjects.BitmapText;
+    private lastAltarState?: AltarState;
+    private altarBob?: Phaser.Tweens.Tween;
+    // Store subscription bridging the altar's path picker to this scene.
+    private trialSubscription?: () => void;
     public depth_group: Record<string, number> = {
         BASE: 10,
         UI: 10000,
@@ -98,6 +115,7 @@ export default class TownScene extends Scene {
         // forwarded to BiomeScene on the next travel.
         const { arrival, ...rest } = config ?? {};
         this.arrivingAtGate = arrival === "gate";
+        this.arrivingAtAltar = arrival === "altar";
         this.config = {
             ...rest,
             type: rest.type || store.getState().game.character || undefined,
@@ -156,6 +174,14 @@ export default class TownScene extends Scene {
         if (this.arrivingAtGate) {
             const gate = this.getGateSpawn();
             if (gate) this.player.setPosition(gate.x, gate.y);
+        } else if (this.arrivingAtAltar) {
+            const altar = this.getPoiPosition("altar");
+            if (altar) {
+                this.player.setPosition(
+                    altar.x + ALTAR_SPAWN_OFFSET.x,
+                    altar.y + ALTAR_SPAWN_OFFSET.y
+                );
+            }
         }
 
         if (this.input.mouse) {
@@ -168,6 +194,7 @@ export default class TownScene extends Scene {
 
         this.setupCollisions();
         this.setupPOIInteractions();
+        this.createAltar();
 
         this.createTownUI();
 
@@ -177,6 +204,10 @@ export default class TownScene extends Scene {
         // and clear it, so a stale request cannot fire again on the next visit.
         this.travelSubscription = mapStateToData("travelRequest", (destination) =>
             this.onTravelRequest(destination as BiomeId | "town" | null)
+        );
+        // The altar's path picker writes the pick; start the trial with it.
+        this.trialSubscription = mapStateToData("trialRequest", (second) =>
+            this.onTrialRequest(second as PlayerName | null)
         );
 
         // Phaser fires SHUTDOWN on every transition away from this scene and
@@ -414,6 +445,87 @@ export default class TownScene extends Scene {
         return { x: entrance.x! * 2, y: entrance.y! * 2 - GATE_SPAWN_OFFSET };
     }
 
+    // A POI's position in world px (the map is drawn at 2×), or null.
+    private getPoiPosition(name: string): { x: number; y: number } | null {
+        const poi = this.townMap?.getObjectLayer("POI")?.objects.find((p) => p.name === name);
+        if (!poi) return null;
+        return { x: poi.x! * 2, y: poi.y! * 2 };
+    }
+
+    // The existing town boulder is the altar's base. Anchor the Soul Prism to
+    // its top so moving the map object also moves the bobbing orb and label.
+    private createAltar(): void {
+        const base = this.children.getByName("altar-base");
+        if (!(base instanceof GameObjects.Sprite)) return;
+        const bounds = base.getBounds();
+        let labelY = bounds.top;
+        const prismKey = specialTextureKey("soul-prism");
+        if (this.textures.exists(prismKey)) {
+            // The boulder art has 4 world px of transparent padding above its
+            // cap. Ending the orb at the frame top leaves that small gap.
+            const prism = this.add
+                .image(bounds.centerX, bounds.top, prismKey)
+                .setOrigin(0.5, 1)
+                .setDepth(base.depth + 1);
+            labelY -= prism.displayHeight;
+            this.altarBob = this.tweens.add({
+                targets: prism,
+                y: prism.y - 4,
+                duration: 900,
+                ease: "Sine.easeInOut",
+                yoyo: true,
+                repeat: -1,
+            });
+        }
+        this.altarLabel = this.add
+            .bitmapText(bounds.centerX, labelY, FONTS.outline, "", pixelFontSize(1))
+            .setOrigin(0.5, 1)
+            .setDepth(this.depth_group.UI - 1);
+        this.refreshAltar();
+    }
+
+    // The altar's state from the store: level and ascension.
+    private currentAltarState(): AltarState {
+        const { level, ascension } = store.getState().game;
+        return altarState(level.currentLevel, ascension);
+    }
+
+    private refreshAltar(): AltarState {
+        const state = this.currentAltarState();
+        this.lastAltarState = state;
+        this.altarLabel?.setText(altarHint(state));
+        return state;
+    }
+
+    // Walking onto the altar. Only `open` opens the path picker; below the level
+    // gate the label already says what is needed.
+    private onAltar(): void {
+        switch (this.refreshAltar()) {
+            case "open":
+                store.dispatch(switchUi("altar"));
+                store.dispatch(toggleUi("altar"));
+                break;
+            case "ascended":
+                // Respec seam (docs/specs/ascension.md, step 7b): coins + a Soul
+                // Prism re-open the picker here, and a win re-ascends.
+                break;
+            case "locked":
+                break;
+        }
+    }
+
+    // The picker chose a second class: start the trial. Re-checks the gate, so
+    // a stale request cannot start a trial the altar would not offer.
+    private onTrialRequest(second: PlayerName | null): void {
+        if (!second) return;
+        store.dispatch(clearTrialRequest());
+        if (this.currentAltarState() !== "open") return;
+        store.dispatch(setPlayerPosition({ x: this.player.x, y: this.player.y }));
+        store.dispatch(setCurrentArea("trial"));
+        // scene.start() fires SHUTDOWN, which runs cleanup.
+        this.scene.start("TrialScene", { ...this.config, second });
+    }
+
     private setupCollisions(): void {
         const collisionLayer = this.townMap.getObjectLayer("collision map");
         if (!collisionLayer) throw Error("Collision layer failed to load!");
@@ -517,6 +629,8 @@ export default class TownScene extends Scene {
                 return { interactionType: "shop", displayName: "Blacksmith" };
             case "entrance":
                 return { interactionType: "dungeon", displayName: "Enter Dungeon" };
+            case "altar":
+                return { interactionType: "altar", displayName: "Altar of Ascension" };
             default:
                 return { interactionType: "unknown", displayName: poiName };
         }
@@ -532,6 +646,14 @@ export default class TownScene extends Scene {
     // signal to re-arm on, and so it stays deterministic/testable.
     private updateInteractions(): void {
         if (!this.interactionZones) return;
+
+        // God mode can change the level while the player is still on the POI.
+        // Refresh the hint and re-arm only when eligibility changes; closing
+        // the picker at the same level must still leave it closed.
+        if (this.altarLabel && this.currentAltarState() !== this.lastAltarState) {
+            this.refreshAltar();
+            if (this.activePoi === "altar") this.activePoi = null;
+        }
 
         const playerBounds = this.player.getBounds();
         let poi: string | null = null;
@@ -585,6 +707,9 @@ export default class TownScene extends Scene {
                 // subscription; the X closes it and resumes the scene.
                 store.dispatch(switchUi(poi));
                 store.dispatch(toggleUi(poi));
+                break;
+            case "altar":
+                this.onAltar();
                 break;
             case "storage":
                 console.log(`Accessing ${displayName}...`);
@@ -643,5 +768,10 @@ export default class TownScene extends Scene {
             this.travelSubscription();
             this.travelSubscription = undefined;
         }
+        this.trialSubscription?.();
+        this.trialSubscription = undefined;
+        this.altarBob?.remove();
+        this.altarBob = undefined;
+        this.altarLabel = undefined;
     }
 }
