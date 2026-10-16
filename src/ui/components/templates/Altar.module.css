@@ -1,12 +1,22 @@
+/* Fills the menu's scroll box (the altar menu is flagged `scroll`): the path
+   list is the scrolling region and the confirm row stays pinned below it, so
+   the action button is visible without scrolling on phone landscape/portrait. */
 .altar {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 1em;
+    height: 100%;
 }
 
 .paths {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: flex;
     flex-wrap: wrap;
+    align-content: flex-start;
     gap: 0.75em;
     list-style: none;
     margin: 0;
@@ -66,6 +76,7 @@
 }
 
 .confirm {
+    flex: none;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
