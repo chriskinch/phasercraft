@@ -183,6 +183,20 @@ before starting work; link PRs to the relevant phase issue.
   **landscape orientation** for all screenshots and visual evidence captured or
   shared with the maintainer, unless the maintainer explicitly requests otherwise.
 
+- **Visual changes require PR evidence:** any PR changing the game's appearance
+  (UI, text, layout, sprites, maps, effects, camera, or animation) must embed labeled
+  **Before** (PR base) and **After** (current PR head) screenshots side by side in
+  the PR body before review. Capture each affected view in the same scene/game state
+  with the same device/profile, viewport, and settings; record the profile, viewport,
+  reproduction steps, and base/head commit SHAs. Use flagship mobile landscape unless
+  the maintainer explicitly requests otherwise. For new visuals, show the equivalent
+  base view without the addition. Include before/after clips for motion or animation
+  changes as well. Refresh evidence after pushes that affect the pictured result.
+  Upload images as GitHub attachments or use durable image URLs that render inline;
+  an expiring CI artifact link alone is insufficient. Nonvisual PRs mark visual
+  evidence **Not applicable** and briefly explain why. QA requests changes when
+  required evidence is missing, stale, or does not show comparable affected views.
+
 ## graphify (codebase knowledge graph)
 
 Agents use a local knowledge graph at `graphify-out/graph.json` (+
