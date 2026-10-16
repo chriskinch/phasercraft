@@ -36,6 +36,7 @@ import type {
     TargetType,
     EntityWithVector,
 } from "@/types/game";
+import { specialById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 
 interface EnemyStats extends EnemyAttributes {
@@ -577,6 +578,9 @@ class Enemy extends GameObjects.Container {
                 case "scroll":
                     return new Scroll({ scene: this.scene, x: this.x, y: this.y });
                 default:
+                    // A special named outright (#635): a summoner's own biome special.
+                    if (specialById(name))
+                        return new Special({ scene: this.scene, x: this.x, y: this.y, id: name });
                     return new Crafting({ scene: this.scene, x: this.x, y: this.y, key: name });
             }
         });
