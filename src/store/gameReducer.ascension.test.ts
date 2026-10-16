@@ -9,10 +9,12 @@ import {
     migrateAscension,
     readScroll,
     requestTrial,
+    respecAscension,
     selectCharacter,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
 import type { PlayerStats } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
 
 // Ascension state (docs/specs/ascension.md, build step 5): the `ascension` save
 // field, the ascend reducer's guards, derived schools/resource and dormancy.
@@ -236,5 +238,75 @@ describe("loadout in the trial", () => {
         const state = warrior({ currentArea: "trial" });
         const next = gameReducer(state, equipAbility(0, null));
         expect(next.abilityLoadout).toEqual(state.abilityLoadout);
+    });
+});
+
+// Respec (step 7b; maintainer change 2026-10-15): 1000 coins + 1 Soul Prism at
+// the altar, applied instantly, no trial.
+describe("respecAscension", () => {
+    // An ascended Warrior (Paladin) in town who can pay for one respec.
+    const paladin = (overrides: Partial<GameState> = {}): GameState => ({
+        ...gameReducer(warrior(), ascend("Cleric")),
+        coins: 1500,
+        specials: { "soul-prism": 2, "ember-core": 1 },
+        ...overrides,
+    });
+
+    it("deducts the coins and a Soul Prism and applies the new class at once", () => {
+        const state = gameReducer(paladin(), respecAscension("Mage"));
+        expect(state.ascension).toEqual({ class: "enchanter", second: "Mage" });
+        expect(state.coins).toBe(500);
+        expect(state.specials).toEqual({ "soul-prism": 1, "ember-core": 1 });
+        expect(state.character).toBe("Warrior");
+    });
+
+    it("drops the Soul Prism entry when the last one is spent", () => {
+        const state = gameReducer(
+            paladin({ coins: 1000, specials: { "soul-prism": 1 } }),
+            respecAscension("Ranger")
+        );
+        expect(state.ascension?.class).toBe("warden");
+        expect(state.coins).toBe(0);
+        expect(state.specials).toEqual({});
+    });
+
+    it("re-syncs the ascended resource like ascend", () => {
+        // Paladin (Rage) -> Warden (Energy).
+        const state = gameReducer(paladin(), respecAscension("Ranger"));
+        expect(state.base_stats.resource_type).toBe("Energy");
+        expect(state.stats.resource_type).toBe("Energy");
+    });
+
+    it("unslots spells dormant under the new schools but keeps them learned", () => {
+        // Heal (light) is a Paladin school; Knight (warrior × warrior) has no light.
+        const state = gameReducer(
+            paladin({
+                learnedSpells: { Heal: 2, Whirlwind: 1 },
+                abilityLoadout: ["Heal", "Whirlwind", null, null, null],
+            }),
+            respecAscension("Warrior")
+        );
+        expect(state.ascension?.class).toBe("knight");
+        expect(state.abilityLoadout).toEqual([null, "Whirlwind", null, null, null]);
+        expect(state.learnedSpells).toEqual({ Heal: 2, Whirlwind: 1 });
+    });
+
+    const refused: Array<[string, () => GameState, Parameters<typeof respecAscension>[0]]> = [
+        ["not ascended", () => warrior({ coins: 1500, specials: { "soul-prism": 1 } }), "Mage"],
+        ["the same second class", () => paladin(), "Cleric"],
+        ["short on coins", () => paladin({ coins: 999 }), "Mage"],
+        ["without a Soul Prism", () => paladin({ specials: { "ember-core": 5 } }), "Mage"],
+        ["outside town", () => paladin({ currentArea: "forest" }), "Mage"],
+        ["in the trial arena", () => paladin({ currentArea: "trial" }), "Mage"],
+        ["an unknown second class", () => paladin(), "Bard" as PlayerName],
+    ];
+
+    it.each(refused)("is refused %s, leaving state untouched", (_label, make, second) => {
+        const before = make();
+        const after = gameReducer(before, respecAscension(second));
+        expect(after.ascension).toEqual(before.ascension);
+        expect(after.coins).toBe(before.coins);
+        expect(after.specials).toEqual(before.specials);
+        expect(after.abilityLoadout).toEqual(before.abilityLoadout);
     });
 });

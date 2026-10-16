@@ -75,3 +75,25 @@
 .note {
     margin: 0;
 }
+
+.pick:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.current {
+    font-size: 0.8em;
+    color: #b04cff;
+}
+
+.cost {
+    display: flex;
+    gap: 1em;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.short {
+    color: #ff6b6b;
+}

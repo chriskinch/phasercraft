@@ -58,6 +58,7 @@ import {
     tradeStatus,
 } from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
+import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { BiomeId } from "@/scenes/biomes/biomes";
@@ -320,15 +321,35 @@ const syncAscendedResource = (state: GameState): void => {
     if (!isEmpty(state.stats)) state.stats = { ...state.stats, resource_type };
 };
 
+// Set the second class and re-derive what follows from it: the ascended
+// resource and dormant-spell unslotting. Shared by ascend and respec.
+const setAscension = (state: GameState, character: PlayerName, second: PlayerName): void => {
+    state.ascension = { class: ascendedClassFor(character, second), second };
+    syncAscendedResource(state);
+    unslotDormant(state);
+};
+
 // Lock in `second` (docs/specs/ascension.md). Refused without a character, when
 // already ascended, or — unless `ignoreLevel` (god mode) — below ASCENSION_LEVEL.
 const applyAscend = (state: GameState, second: PlayerName, ignoreLevel: boolean): void => {
     if (!isKnownClass(state.character) || !isKnownClass(second)) return;
     if (state.ascension) return;
     if (!ignoreLevel && state.level.currentLevel < ASCENSION_LEVEL) return;
-    state.ascension = { class: ascendedClassFor(state.character, second), second };
-    syncAscendedResource(state);
-    unslotDormant(state);
+    setAscension(state, state.character, second);
+};
+
+// Respec to a new `second` (docs/specs/ascension.md, step 7b): RESPEC_COST paid
+// at the altar, applied instantly. All-or-nothing: refused when not ascended,
+// for the current second class, outside town, or when short on either cost.
+const applyRespec = (state: GameState, second: PlayerName): void => {
+    if (!isKnownClass(state.character) || !isKnownClass(second)) return;
+    if (!state.ascension || state.ascension.second === second) return;
+    if (state.currentArea !== "town") return;
+    if (respecShortfall(state).length > 0) return;
+    state.coins -= RESPEC_COST.coins;
+    state.specials[RESPEC_COST.special] -= RESPEC_COST.specials;
+    if (state.specials[RESPEC_COST.special] <= 0) delete state.specials[RESPEC_COST.special];
+    setAscension(state, state.character, second);
 };
 
 const initState: GameState = {
@@ -461,6 +482,12 @@ export const selectCharacter = createAction("SELECT_CHARACTER", (character: Play
 // Ascend with a second class (docs/specs/ascension.md). The altar trial (step 6)
 // dispatches it on a win; refused below level ASCENSION_LEVEL or if ascended.
 export const ascend = createAction("ASCEND", (second: PlayerName) => ({
+    payload: { second },
+}));
+
+// Swap the second class at the altar for RESPEC_COST (docs/specs/ascension.md,
+// step 7b). No trial; refused unless ascended, in town and able to pay.
+export const respecAscension = createAction("RESPEC_ASCENSION", (second: PlayerName) => ({
     payload: { second },
 }));
 
@@ -986,6 +1013,9 @@ export const gameReducer = createReducer(initState, (builder) => {
         })
         .addCase(godModeAscend, (state, action: PayloadAction<{ second: PlayerName }>) => {
             applyAscend(state, action.payload.second, true);
+        })
+        .addCase(respecAscension, (state, action: PayloadAction<{ second: PlayerName }>) => {
+            applyRespec(state, action.payload.second);
         })
         .addCase(selectLoot, (state, action: PayloadAction<{ loot: LootItem }>) => {
             state.selected = action.payload.loot;

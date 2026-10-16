@@ -12,7 +12,8 @@ At **level 50** the **Altar of Ascension** in town opens a short **trial** (one 
 simple to beat). Winning it locks in a **second class**; the pair names an **ascended
 class** (15 total) with its own sprite, resource and the **combo schools** from every
 pairing of the two classes' schools. Ascension is permanent but can be **respecced**
-for coins + a **Soul Prism**.
+for **1000 coins + 1 Soul Prism, applied instantly at the altar (no trial)**
+(maintainer change, 2026-10-15).
 
 ## Decisions (maintainer-confirmed)
 
@@ -27,7 +28,7 @@ for coins + a **Soul Prism**.
 | Resource           | **Fixed per ascended class** (table below), replacing the base class's resource.                                                                                                                                                                                                                                                                         |
 | Identity           | Ascended title + unique sprite (KingBell pack) with a per-class weapon row.                                                                                                                                                                                                                                                                              |
 | Trial              | Altar → 1-room arena vs **one new boss shared by all paths**. A minor memorable moment, simple to beat: **large HP pool, modest damage**; one ability, a **big spell nuke that slowly charges** (telegraphed). Death = back to town, no loss; the second class is confirmed only on a win. Loadout changes stay **town-only** (none at the altar/arena). |
-| Respec             | **1000 coins** + 1 **Soul Prism**, then win the trial again for the new pick.                                                                                                                                                                                                                                                                            |
+| Respec             | **1000 coins + 1 Soul Prism, applied instantly at the altar (no trial).** Maintainer change 2026-10-15 (was: then win the trial again).                                                                                                                                                                                                                  |
 | Soul Prism         | Special item. Very rare drop, **minibosses only, 0.25%**. Also craftable at the Arcanum from **5 Ember Core + 5 Frost Shard + 5 Void Pearl + 200 coins**. Excluded from the Blacksmith special slot (no bonus).                                                                                                                                          |
 | Lost-school spells | **Kept, dormant**: stay in `learnedSpells` at their level, can't be slotted until the school is regained; unslotted on load/respec.                                                                                                                                                                                                                      |
 | New spells         | **None in this epic.** Combo schools are wired and shown; ascended spells land later, one PR each (scaling + recipe per AGENTS.md).                                                                                                                                                                                                                      |
@@ -91,7 +92,9 @@ None open. Boss HP/damage/charge-time numbers are set in the boss PR for review.
    schools/resource/sprite derived from it; god-mode toggle for testing.
 6. **Altar POI + trial arena + boss** — town POI, path picker (shows schools gained),
    arena scene, boss, win → `ascend`.
-7. **Soul Prism + respec** — special item, miniboss drop, Arcanum recipe, altar respec.
+7. **Soul Prism + respec** — special item, miniboss drop, Arcanum recipe, altar respec:
+   1000 coins + 1 Soul Prism, applied instantly at the altar (no trial) — maintainer
+   change, 2026-10-15.
 
 ## Backlog (not in this epic)
 

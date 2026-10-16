@@ -533,7 +533,7 @@ schools). No new spells in this phase.
 - [x] Ascension save state (`ascension` field), ascend/respec reducers, derived schools/resource/sprite (respec reducer lands with the Soul Prism step)
 - [x] Altar of Ascension POI + trial arena + boss (PR6)
 - [x] Soul Prism special item (miniboss-only 0.25% drop + Arcanum craft; not a Blacksmith modifier) (PR7a)
-- [ ] Soul Prism respec (step 7b)
+- [x] Soul Prism respec at the altar: 1000 coins + 1 Soul Prism, instant, no trial (step 7b; maintainer change 2026-10-15)
 
 ### Decisions (2026-10-10) — Ascension (Phase 16)
 
