@@ -102,4 +102,4 @@ None open. Boss HP/damage/charge-time numbers are set in the boss PR for review.
 - **School weaving** — casting two schools within ~3 s triggers their combo school's effect.
 - **Ascension preview** — altar shows every path pre-L50 (schools, sprite).
 - **Class-agnostic spell renames** (e.g. Enrage → Fury).
-- Ascended-school spells, one per PR.
+- Ascended-school spells, one per PR. Design: [ascended-spells.md](ascended-spells.md).
