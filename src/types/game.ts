@@ -439,7 +439,14 @@ export interface LootStat {
     abbreviation?: string;
 }
 
-type LootType = "coin" | "gem" | ComponentType | "special" | "scroll" | "soul-prism";
+type LootType =
+    | "coin"
+    | "gem"
+    | ComponentType
+    | "special"
+    | "scroll"
+    | "soul-prism"
+    | BiomeSpecialId;
 
 // The four generic parts every enemy can drop (and the Merchant sells).
 export type BaseComponentType = "scrap" | "cloth" | "ichor" | "bone";
@@ -1201,6 +1208,35 @@ export const SPECIAL_ITEMS: SpecialItem[] = [
         bonus: { name: STAT_NAMES.HEALTH_MAX, value: 25 },
         cost: 20,
     },
+    // One per biome (#635): in the random special pool like the rest, and its
+    // biome's summoner drops it by name (BIOME_SPECIAL_SOURCES).
+    {
+        id: "elder-spore",
+        name: "Elder Spore",
+        icon: "misc_4",
+        quality: "rare",
+        description: "Shaken loose from a fungiant's crown. It hums with slow green life.",
+        bonus: { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 20 },
+        cost: 12,
+    },
+    {
+        id: "infernal-brand",
+        name: "Infernal Brand",
+        icon: "misc_12",
+        quality: "epic",
+        description: "A devil's branding iron, still glowing. Whatever it marks moves faster.",
+        bonus: { name: STAT_NAMES.ATTACK_SPEED, value: 30 },
+        cost: 20,
+    },
+    {
+        id: "lich-phylactery",
+        name: "Lich Phylactery",
+        icon: "misc_10",
+        quality: "epic",
+        description: "The bonecaller kept something precious in here. It still whispers.",
+        bonus: { name: STAT_NAMES.MAGIC_POWER, value: 30 },
+        cost: 20,
+    },
     // Ascension respec currency (docs/specs/ascension.md). No bonus, so it stays
     // out of the Blacksmith; never a random `special` drop (SPECIAL_DROP_POOL).
     {
@@ -1215,6 +1251,16 @@ export const SPECIAL_ITEMS: SpecialItem[] = [
 
 export const specialById = (id: string): SpecialItem | undefined =>
     SPECIAL_ITEMS.find((s) => s.id === id);
+
+// The biome specials (#635) and the summoner that drops each by name, at
+// BIOME_SPECIAL_DROP_RATE, on top of the random 1% `special` entry.
+export type BiomeSpecialId = "elder-spore" | "infernal-brand" | "lich-phylactery";
+export const BIOME_SPECIAL_SOURCES: Record<BiomeSpecialId, { species: string }> = {
+    "elder-spore": { species: "fungiant" },
+    "infernal-brand": { species: "devil" },
+    "lich-phylactery": { species: "bonecaller" },
+};
+export const BIOME_SPECIAL_DROP_RATE = 3;
 
 // Drop rates for the `special` loot-table entry, in `Enemy.dropLoot`'s "drops
 // per kill x 100" units: the same odds as schematic drops (docs/ROADMAP.md,
