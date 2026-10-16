@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import Schematic from "./Schematic";
+import Schematic, { schematicTextureKey } from "./Schematic";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import { learnRecipe } from "@store/gameReducer";
@@ -36,6 +36,13 @@ function makeSchematic(tier = 1, coin_multiplier?: number): SchematicUnderTest {
 }
 
 describe("Schematic", () => {
+    it("draws the book colour-coded to the dropper's tier, clamped to 1–6", () => {
+        expect(schematicTextureKey(1)).toBe("schematic-drop-1");
+        expect(schematicTextureKey(6)).toBe("schematic-drop-6");
+        expect(schematicTextureKey(0)).toBe("schematic-drop-1");
+        expect(schematicTextureKey(9)).toBe("schematic-drop-6");
+    });
+
     it("teaches one unlearnt recipe on collect, with the pickup sound", () => {
         const before = store.getState().game.recipes;
 

@@ -5,12 +5,12 @@ import { addCoins, learnRecipe } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import coinValue from "@helpers/coinValue";
 import { GEM_BASE_VALUE } from "@entities/Loot/Gem";
-import { rollSchematic } from "@/lib/schematicDrops";
+import { clampTier, rollSchematic } from "@/lib/schematicDrops";
 import type { GameSceneLike } from "@/types/scene";
 
-// Phaser texture key for the world-drop sprite (loaded in LoadScene).
-export const SCHEMATIC_TEXTURE = "schematic-drop";
-export const SCHEMATIC_IMAGE = "loot/book/book_12.png";
+// Phaser texture key for the world-drop sprite (loaded in LoadScene): one book
+// per dropper tier, colour-coded (helpers/schematicSprites.ts).
+export const schematicTextureKey = (tier: number) => `schematic-drop-${clampTier(tier)}`;
 
 interface SchematicConfig {
     scene: Scene;
@@ -34,7 +34,7 @@ class Schematic extends GameObjects.Sprite {
     public coin_multiplier?: number;
 
     constructor(config: SchematicConfig) {
-        super(config.scene, config.x, config.y, SCHEMATIC_TEXTURE);
+        super(config.scene, config.x, config.y, schematicTextureKey(config.tier));
         this.tier = config.tier;
         this.coin_multiplier = config.coin_multiplier;
         config.scene.physics.world.enable(this);

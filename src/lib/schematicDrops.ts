@@ -22,7 +22,8 @@ export const SCHEMATIC_QUALITY_WEIGHTS: Record<string, (tier: number) => number>
     epic: (tier) => tier,
 };
 
-const clampTier = (tier: number) =>
+/** `tier` clamped to SCHEMATIC_TIER_RANGE. */
+export const clampTier = (tier: number) =>
     Math.min(SCHEMATIC_TIER_RANGE.max, Math.max(SCHEMATIC_TIER_RANGE.min, tier));
 
 /** A recipe's weight in a schematic roll from a dropper of `tier`. */
