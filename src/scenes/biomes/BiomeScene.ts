@@ -46,6 +46,7 @@ import { SHORE_ART_SIZE, SHORE_CELL, SHORE_OFFSET, shoreGrid } from "@helpers/sh
 import { addBanner } from "@scenes/pixelFonts";
 import { findDebugSpawnPoint } from "./debugSpawnPoint";
 import { pixelFontSize } from "@config/fonts";
+import { spriteScale } from "@config/creatureSize";
 
 import {
     toggleHUD,
@@ -1114,7 +1115,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             wave_multiplier: 1,
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
-            sprite_scale: enemy.sprite_scale,
+            sprite_scale: spriteScale(enemyId),
             ...(minion
                 ? { minion: { health_max: minion.health_max } }
                 : { abilities: enemy.abilities }),
