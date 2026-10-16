@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { tileGroundDepth } from "@helpers/worldDepth";
+import { foregroundDepth } from "@helpers/foregroundDepth";
 
 interface MapData {
     layers: { name: string; type: string; width: number; data?: number[] }[];
@@ -21,28 +21,55 @@ function property(map: MapData, gid: number, name: string) {
 }
 
 describe("shipped map depth anchors", () => {
-    it("places every town foreground wall cap on the same base as the wall below", () => {
+    it("uses the authored foreground caps without promoting terrain or structure faces", () => {
         const map = readMap("public/graphics/tilesets/town-tiled-project.tmj");
-        const caps = map.layers.find((l) => l.name === "structure foreground")!;
+        expect(map.layers.filter((l) => l.type === "tilelayer").map((l) => l.name)).toEqual([
+            "terrain",
+            "terrain props",
+            "terrain flairs",
+            "structure",
+            "structure foreground",
+        ]);
+        const foreground = map.layers.find((l) => l.name === "structure foreground")!;
         const structure = map.layers.find((l) => l.name === "structure")!;
-        for (const [index, gid] of caps.data!.entries()) {
-            if (!gid) continue;
-            const rows = property(map, gid, "sortBase");
-            expect(rows).toBeGreaterThan(0);
-            const row = Math.floor(index / caps.width);
-            const base = structure.data![index + Number(rows) * caps.width];
-            // Arch overhangs can end over the opening rather than a post.
-            if (base) expect(property(map, base, "sortBase") ?? 0).toBe(0);
-            else expect([498, 513]).toContain(gid);
-            expect(tileGroundDepth(row * 32, 32, Number(rows))).toBe((row + Number(rows) + 1) * 32);
+        for (const [index, gid] of foreground.data!.entries()) {
+            if (gid) expect(structure.data![index]).toBe(gid);
         }
+        // Baseline now comes from the author's collision layer, not tileset edits.
+        expect(property(map, 459, "sortBase")).toBeUndefined();
     });
-    it("keeps horizontal bridge decks below feet and sorts the rails", () => {
-        const map = readMap("public/graphics/tilesets/town-tiled-project.tmj");
-        expect(property(map, 284, "ground")).toBe(true);
-        expect(property(map, 260, "sortBase")).toBe(1);
-        expect(property(map, 272, "sortBase")).toBe(0);
-        expect(property(map, 296, "sortBase")).toBe(0);
+    it("sorts the reported wall at its authored collision footprint, before south-contact feet", () => {
+        const map = JSON.parse(
+            readFileSync("public/graphics/tilesets/town-tiled-project.tmj", "utf8")
+        ) as {
+            layers: {
+                name: string;
+                objects?: { x: number; y: number; width: number; height: number }[];
+            }[];
+        };
+        const footprints = map.layers
+            .find((l) => l.name === "collision map")!
+            .objects!.map((o) => ({
+                left: o.x,
+                top: o.y,
+                right: o.x + o.width,
+                bottom: o.y + o.height,
+            }));
+        const depth =
+            foregroundDepth({ left: 336, top: 400, right: 352, bottom: 416 }, footprints)! * 2;
+        // All three top pieces of the adjacent arch share that footprint,
+        // including its overhang just west of the supporting collision shape.
+        for (const col of [19, 20, 21]) {
+            expect(
+                foregroundDepth(
+                    { left: col * 16, top: 384, right: (col + 1) * 16, bottom: 400 },
+                    footprints
+                )! * 2
+            ).toBe(855);
+        }
+        expect(depth).toBe(855);
+        expect(855 + 8).toBeGreaterThan(depth);
+        expect(832).toBeLessThan(depth);
     });
     it.each(["forest", "desert", "tundra"])(
         "gives every %s canopy an explicit base shared with the lower prop",

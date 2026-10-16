@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Geom } from "phaser";
+import { Geom, Tilemaps } from "phaser";
+import type { DepthLayer } from "./WorldPropDepth";
 import TownScene from "./TownScene";
 import { BIOMES } from "./biomes/biomes";
 import store from "@store";
@@ -480,5 +481,65 @@ describe("TownScene altar", () => {
         scene.shutdown();
 
         expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("TownScene authored tile layers", () => {
+    it("keeps terrain props and structure faces below actors; only foreground caps occlude", () => {
+        const scene = makeScene() as SceneUnderTest & {
+            createTownEnvironment(): void;
+            propDepth: { layers: DepthLayer[] };
+        };
+        const names = [
+            "terrain",
+            "terrain props",
+            "terrain flairs",
+            "structure",
+            "structure foreground",
+        ];
+        const layers = names.map((name) => {
+            const layer = Object.create(Tilemaps.TilemapLayer.prototype);
+            Object.assign(layer, {
+                layer: { name, data: [], width: 30, height: 30 },
+                tilemap: { tileWidth: 16, tileHeight: 16 },
+                x: 0,
+                y: 0,
+                scaleX: 2,
+                scaleY: 2,
+                setScale: vi.fn(),
+                setDepth: vi.fn(),
+            });
+            return layer as Tilemaps.TilemapLayer;
+        });
+        const map = {
+            widthInPixels: 480,
+            heightInPixels: 480,
+            layers: names.map((name) => ({ name })),
+            addTilesetImage: vi.fn(() => ({ setSpacing: vi.fn() })),
+            createLayer: vi.fn((name: string) => layers[names.indexOf(name)]),
+            getObjectLayer: vi.fn(() => ({
+                objects: [{ x: 324, y: 416, width: 145, height: 11.5 }],
+            })),
+        };
+        Object.assign(scene, {
+            make: { tilemap: vi.fn(() => map) },
+            createObjectLayers: vi.fn(),
+            physics: { world: { setBounds: vi.fn() } },
+            cameras: { main: { setBounds: vi.fn() } },
+        });
+        scene.createTownEnvironment();
+        expect(map.createLayer.mock.calls.map(([name]) => name)).toEqual(names);
+        expect(scene.propDepth.layers.map(({ layer }) => layer.layer.name)).toEqual([
+            "structure foreground",
+        ]);
+        expect(
+            scene.propDepth.layers[0].depthAt!({
+                pixelX: 336,
+                pixelY: 400,
+                width: 16,
+                height: 16,
+            } as Tilemaps.Tile)
+        ).toBe(855);
+        scene.shutdown();
     });
 });

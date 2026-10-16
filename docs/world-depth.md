@@ -26,7 +26,13 @@ Map authoring rules:
 - After changing tiles or layer transforms at runtime, call the renderer's
   `invalidate()` so it recalculates tile extents and overlap windows.
 
-The town's embedded tileset properties are mirrored in its editable `.tmj`.
+Town uses the hand-authored layer order unchanged: terrain, terrain props,
+terrain flairs and structure faces remain below actors. Only layers named
+`*foreground` contribute occluding tiles. Those caps sort on the nearby footprint
+in the authored `collision map`, so a character touching the south side of a wall
+stays in front even when its artwork extends below the collider. The town map and
+its source `.tmj` require no added tileset properties.
+
 Biome properties come from `scripts/generate-biome-maps.mjs`; regenerate with
 `npm run maps:biomes` after editing them. `mapDepth.test.ts` checks shipped wall,
 bridge and canopy anchors.

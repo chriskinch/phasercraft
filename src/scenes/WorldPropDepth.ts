@@ -9,6 +9,8 @@ import {
 
 export interface DepthLayer {
     layer: Tilemaps.TilemapLayer;
+    /** Optional authored ground footprint for foreground tiles. */
+    depthAt?: (tile: Tilemaps.Tile) => number | undefined;
 }
 
 /**
@@ -122,7 +124,7 @@ export default class WorldPropDepth {
         for (let c = 0; c < characters.length; c++) {
             let layerOffset = 0;
             for (let l = 0; l < this.layers.length; l++) {
-                const { layer } = this.layers[l];
+                const { layer, depthAt } = this.layers[l];
                 const start = (c * this.layers.length + l) * 4;
                 for (let y = cells[start + 1]; y <= cells[start + 3]; y++) {
                     for (let x = cells[start]; x <= cells[start + 2]; x++) {
@@ -162,12 +164,13 @@ export default class WorldPropDepth {
                             .setAlpha(layer.alpha * tile.alpha)
                             .setTint(tile.tint)
                             .setDepth(
-                                tileGroundDepth(
-                                    this.point.y - tileset.tileOffset.y,
-                                    layer.tilemap.tileHeight * layer.scaleY,
-                                    properties.sortBase ??
-                                        tileset.tileHeight / layer.tilemap.tileHeight - 1
-                                ) +
+                                (depthAt?.(tile) ??
+                                    tileGroundDepth(
+                                        this.point.y - tileset.tileOffset.y,
+                                        layer.tilemap.tileHeight * layer.scaleY,
+                                        properties.sortBase ??
+                                            tileset.tileHeight / layer.tilemap.tileHeight - 1
+                                    )) +
                                     l * 0.000001
                             )
                             .setVisible(layer.visible);

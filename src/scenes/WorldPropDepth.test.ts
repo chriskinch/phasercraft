@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { Geom, type GameObjects, type Scene, type Tilemaps } from "phaser";
 import WorldPropDepth from "./WorldPropDepth";
 
-function setup(width = 16, height = 16) {
+function setup(width = 16, height = 16, depthAt?: (tile: Tilemaps.Tile) => number | undefined) {
     const sprites: ReturnType<typeof sprite>[] = [];
     function sprite() {
         const s = {
@@ -88,7 +88,7 @@ function setup(width = 16, height = 16) {
         },
     };
     const depth = new WorldPropDepth(scene as unknown as Scene, [
-        { layer: layer as unknown as Tilemaps.TilemapLayer },
+        { layer: layer as unknown as Tilemaps.TilemapLayer, depthAt },
     ]);
     const rect = new Geom.Rectangle(300, 100, 48, 64);
     const model = {
@@ -103,6 +103,12 @@ function setup(width = 16, height = 16) {
 }
 
 describe("WorldPropDepth", () => {
+    it("uses the map's ground footprint for a foreground cap", () => {
+        const { tile, draw, model, sprites } = setup(16, 16, () => 119);
+        tile(10, 3);
+        draw(model);
+        expect(sprites[0].setDepth).toHaveBeenCalledWith(119);
+    });
     it("sorts both cap and base on the prop ground, so actors can pass either side", () => {
         const { tile, draw, model, sprites } = setup();
         tile(10, 3, { sortBase: 1 });

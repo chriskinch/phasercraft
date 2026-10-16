@@ -15,6 +15,7 @@ import type { PlayerType } from "@entities/Player/AssignClass";
 import type { GameSceneConfig } from "@/scenes/SelectScene";
 import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import UI from "@entities/UI/HUD";
+import { foregroundDepth } from "@helpers/foregroundDepth";
 import { sortAtFeet, sortCharacter } from "@helpers/worldDepth";
 import WorldPropDepth, { type DepthLayer } from "@scenes/WorldPropDepth";
 import { addSafeZone } from "@/scenes/safeZone";
@@ -340,27 +341,37 @@ export default class TownScene extends Scene {
 
         const allTilesets = Object.values(tilesets).filter((tileset) => tileset !== null);
 
-        const layerNames = [
-            "terrain",
-            "terrain floor",
-            "terrain props",
-            "terrain flairs",
-            "structure",
-            "structure foreground",
-            "flairs",
-        ];
+        const footprints =
+            this.townMap.getObjectLayer("collision map")?.objects.map((object) => ({
+                left: object.x ?? 0,
+                top: object.y ?? 0,
+                right: (object.x ?? 0) + (object.width ?? 0),
+                bottom: (object.y ?? 0) + (object.height ?? 0),
+            })) ?? [];
         const depthLayers: DepthLayer[] = [];
-        layerNames.forEach((layerName, index) => {
-            const layer = this.townMap.createLayer(layerName, allTilesets);
-            if (layer) {
-                layer.setScale(2);
-                layer.setDepth(index - layerNames.length);
-                if (
-                    layer instanceof Tilemaps.TilemapLayer &&
-                    ["terrain props", "structure", "structure foreground"].includes(layerName)
-                ) {
-                    depthLayers.push({ layer });
-                }
+        // The map author already split ground, structure faces and foreground
+        // caps. Preserve that split and the exact Tiled layer order.
+        this.townMap.layers.forEach((data, index) => {
+            const layer = this.townMap.createLayer(data.name, allTilesets);
+            if (!layer) return;
+            layer.setScale(2);
+            layer.setDepth(index - this.townMap.layers.length);
+            if (layer instanceof Tilemaps.TilemapLayer && data.name.endsWith("foreground")) {
+                depthLayers.push({
+                    layer,
+                    depthAt: (tile) => {
+                        const depth = foregroundDepth(
+                            {
+                                left: tile.pixelX,
+                                top: tile.pixelY,
+                                right: tile.pixelX + tile.width,
+                                bottom: tile.pixelY + tile.height,
+                            },
+                            footprints
+                        );
+                        return depth === undefined ? undefined : layer.y + depth * layer.scaleY;
+                    },
+                });
             }
         });
 
