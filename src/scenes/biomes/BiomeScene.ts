@@ -1114,6 +1114,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             wave_multiplier: 1,
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
+            sprite_scale: enemy.sprite_scale,
             ...(minion
                 ? { minion: { health_max: minion.health_max } }
                 : { abilities: enemy.abilities }),

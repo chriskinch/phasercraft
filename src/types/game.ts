@@ -675,6 +675,10 @@ export interface EnemyConfig extends EnemyAttributes {
     // loom larger (#621). Scales the body and the spawn footprint with it. A
     // miniboss is drawn at MINIBOSS_SCALE whatever its creature's own scale.
     scale?: number;
+    // Draws only the sprite this many times over (default 1): the body,
+    // hitbox, health bar and label stay regular-sized (#631). Ignored for a
+    // miniboss, which is drawn at MINIBOSS_SCALE.
+    sprite_scale?: number;
     // Attached on spawn (#622); none by default. Promotion to miniboss scales
     // their params (MINIBOSS_ABILITY_SCALERS).
     abilities?: AbilityDef[];
@@ -702,6 +706,8 @@ export interface EnemyOptions {
     // Set for a summoned minion or split child (#628): no loot, no XP, and
     // `health_max`, when given, replaces its difficulty-scaled max health.
     minion?: MinionOptions;
+    // The species' `sprite_scale` (EnemyConfig): the sprite alone, drawn larger.
+    sprite_scale?: number;
 }
 
 export interface MinionOptions {

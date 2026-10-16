@@ -34,7 +34,11 @@ describe("forest wave (#631)", () => {
     });
 
     it.each(["fungant", "gnome", "boar", "fairy", "fungiant"] as const)(
-        "draws %s at double size",
-        (id) => expect((enemyTypes[id] as EnemyConfig).scale).toBe(2)
+        "draws %s's sprite alone at double size",
+        (id) => {
+            const config = enemyTypes[id] as EnemyConfig;
+            expect(config.sprite_scale).toBe(2);
+            expect(config.scale).toBeUndefined();
+        }
     );
 });
