@@ -879,6 +879,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             wave_multiplier: 1,
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
+            tier: enemy.tier,
             sprite_scale: spriteScale(enemyId) * (minion?.scale ?? 1),
             ...(minion
                 ? { minion: { health_max: minion.health_max } }
@@ -963,6 +964,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             loot_table: boostLootTable(miniboss.loot_table, difficulty, MINIBOSS_PINNED_LOOT),
             active_group: this.active_enemies,
             coin_multiplier: miniboss.coin_multiplier,
+            tier: miniboss.tier,
             aggro_radius: miniboss.aggro_radius,
             difficulty,
             abilities: miniboss.abilities,

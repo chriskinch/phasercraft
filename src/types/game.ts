@@ -439,7 +439,7 @@ export interface LootStat {
     abbreviation?: string;
 }
 
-type LootType = "coin" | "gem" | ComponentType | "special" | "scroll" | "soul-prism";
+type LootType = "coin" | "gem" | ComponentType | "special" | "scroll" | "schematic" | "soul-prism";
 
 // The four generic parts every enemy can drop (and the Merchant sells).
 export type BaseComponentType = "scrap" | "cloth" | "ichor" | "bone";
@@ -704,6 +704,9 @@ export interface EnemyOptions {
     aggro_radius?: number;
     circling_radius?: number;
     coin_multiplier: number;
+    // The species' tier (EnemyConfig): weights which recipe a schematic teaches.
+    // Defaults to 1.
+    tier?: number;
     active_group: Phaser.GameObjects.Group;
     wave_multiplier?: number;
     // Distance × biome stat multiplier (#596); 1 (the default) leaves stats as is.

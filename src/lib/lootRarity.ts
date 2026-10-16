@@ -36,6 +36,7 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     ichor: "uncommon",
     scroll: "rare",
     special: "epic",
+    schematic: "epic",
     ...MONSTER_PART_RARITY,
     // Miniboss-only and pinned (MINIBOSS_PINNED_LOOT), so difficulty never boosts it.
     "soul-prism": "epic",

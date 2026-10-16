@@ -30,6 +30,7 @@ import {
     unequipLoot,
     setBaseStats,
     addSpecial,
+    learnRecipe,
     grantStarterItems,
     starterScrolls,
     STARTER_ITEMS,
@@ -607,6 +608,18 @@ describe("gameReducer", () => {
             const next = gameReducer(before, craftItem("no-such-recipe"));
             expect(next.inventory).toEqual([]);
             expect(next.coins).toBe(before.coins);
+        });
+
+        it("learnRecipe adds an unlearnt recipe once and ignores unknown ids", () => {
+            const before = stocked(1);
+            const learnt = gameReducer(before, learnRecipe("frostfang-blade"));
+            expect(learnt.recipes).toEqual([...before.recipes, "frostfang-blade"]);
+            expect(gameReducer(learnt, learnRecipe("frostfang-blade")).recipes).toEqual(
+                learnt.recipes
+            );
+            expect(gameReducer(learnt, learnRecipe("no-such-recipe")).recipes).toEqual(
+                learnt.recipes
+            );
         });
 
         describe("special items", () => {
