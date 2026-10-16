@@ -80,6 +80,7 @@ describe("validateAbility", () => {
     it("accepts a valid onHit, with or without overrides", () => {
         expect(validateAbility(onHit)).toEqual([]);
         expect(validateAbility({ kind: "onHit", bane: "weaken", chance: 1 })).toEqual([]);
+        expect(validateAbility({ kind: "onHit", bane: "weaken", chance: 1, every: 5 })).toEqual([]);
     });
 
     it.each([
@@ -126,6 +127,8 @@ describe("validateAbility", () => {
         ["onHit chance of 0", { kind: "onHit", bane: "poison", chance: 0 }],
         ["onHit chance above 1", { kind: "onHit", bane: "poison", chance: 1.5 }],
         ["onHit missing chance", { kind: "onHit", bane: "poison" }],
+        ["onHit every of 0", { kind: "onHit", bane: "weaken", chance: 1, every: 0 }],
+        ["onHit fractional every", { kind: "onHit", bane: "weaken", chance: 1, every: 2.5 }],
         ["onHit zero duration", { kind: "onHit", bane: "poison", chance: 1, durationMs: 0 }],
         ["onHit negative magnitude", { kind: "onHit", bane: "slow", chance: 1, magnitude: -1 }],
         [

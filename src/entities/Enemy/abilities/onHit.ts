@@ -35,7 +35,8 @@ export function onHitBaneRequest(def: OnHitAbilityDef): BaneRequest {
 
 /**
  * onHit (#625): each of the enemy's attacks that lands on the player (melee
- * swing, ranged bolt impact) applies `def.bane` with probability `def.chance`.
+ * swing, ranged bolt impact) applies `def.bane` with probability `def.chance` —
+ * or, with `def.every`, only every Nth landed hit, from the first (#632).
  * Listens for the scene's "enemy:attack", filtered to this enemy; the listener
  * goes on cleanup, so a bolt still in flight when its shooter dies lands
  * without a bane.
@@ -50,11 +51,15 @@ export function attachOnHit(
     const events = scene.events;
     const request = onHitBaneRequest(def);
     let released = false;
+    // Landed hits so far, for `every`: the bane may land on hits 1, N+1, 2N+1…
+    let hits = 0;
 
     function onAttack(_damage: number, _type: CombatType, attacker?: Enemy): void {
         if (released || attacker !== enemy) return;
         const player = scene.player;
         if (!player?.alive) return;
+        const nth = hits++;
+        if (def.every !== undefined && nth % def.every !== 0) return;
         if (def.chance < 1 && random() >= def.chance) return;
         player.banes.apply(request);
     }
