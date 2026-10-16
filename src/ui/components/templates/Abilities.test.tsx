@@ -166,10 +166,10 @@ describe("Abilities picker", () => {
         expect(slot(2)).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("lists learned, usable spells: equipped first in slot order, then by name", () => {
+    it("lists learned, usable spells: equipped first in slot order, then by name, then dormant", () => {
         renderWithProviders(<Abilities />, {
             preloadedGame: withSpare({
-                // A dormant spell (Heal: light, not a Mage school) is not offered.
+                // A dormant spell (Heal: light, not a Mage school) is listed last, disabled.
                 learnedSpells: {
                     Fireball: 2,
                     Frostbolt: 1,
@@ -191,7 +191,55 @@ describe("Abilities picker", () => {
             "Mana Shield, in slot 4",
             "Earth Shield",
             "Invocation",
+            "Heal, needs the light school",
         ]);
+    });
+
+    describe("dormant spells (school lost on ascension/respec)", () => {
+        // A Mage who learned Heal (light) while ascended, then lost light.
+        const withDormant = (overrides: Partial<GameState> = {}) =>
+            withSpare({
+                learnedSpells: { Fireball: 2, Frostbolt: 1, ManaShield: 3, Heal: 2 },
+                ...overrides,
+            });
+
+        it("shows a dormant spell greyed and aria-disabled", () => {
+            renderWithProviders(<Abilities />, { preloadedGame: withDormant() });
+
+            open(3);
+            const heal = tile("Heal");
+            expect(heal).toHaveAttribute("aria-disabled", "true");
+            expect(heal.className).toMatch(/dormant/);
+            expect(tile("Fireball")).not.toHaveAttribute("aria-disabled");
+        });
+
+        it("previews it with a Needs-the-school hint but can't equip it", () => {
+            const { store } = renderWithProviders(<Abilities />, {
+                preloadedGame: withDormant(),
+            });
+
+            open(3);
+            fireEvent.click(tile("Heal"));
+            expect(card()).toHaveTextContent("Needs the Light school.");
+            const equip = screen.getByRole("button", { name: "Equip" });
+            expect(equip).toBeDisabled();
+            fireEvent.click(equip);
+            expect(store.getState().game.abilityLoadout[2]).toBeNull();
+        });
+
+        it("becomes usable again once the school is regained (ascension changes)", () => {
+            const { store } = renderWithProviders(<Abilities />, {
+                preloadedGame: withDormant({
+                    ascension: { class: "elementalist", second: "Cleric" },
+                }),
+            });
+
+            open(3);
+            expect(tile("Heal")).not.toHaveAttribute("aria-disabled");
+            fireEvent.click(tile("Heal"));
+            fireEvent.click(screen.getByRole("button", { name: "Equip" }));
+            expect(store.getState().game.abilityLoadout[2]).toBe("Heal");
+        });
     });
 
     it("equips into an empty slot", () => {

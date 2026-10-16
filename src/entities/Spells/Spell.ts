@@ -68,6 +68,10 @@ class Spell extends GameObjects.Sprite {
     // Holds whatever the (subclass-overridable) startAnimation() returns. The
     // base returns void and the value is never read back, so it stays untyped.
     public animation: unknown;
+    // Whether the spell is listening to the player resource's "change" (off
+    // while killed by a cooldown-delay spell), so a resource swap re-binds only
+    // a listening spell.
+    private watchingResource = false;
 
     constructor({ scene, x, y, key, ...config }: SpellOptions) {
         super(scene, x, y, key);
@@ -122,7 +126,19 @@ class Spell extends GameObjects.Sprite {
         this.scene.events.off("spell:enableall", this.monitorSpell, this);
         this.scene.events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
         this.player.resource.off("change", this.onResourceChangeHandler, this);
+        this.watchingResource = false;
         this.button.cleanup();
+    }
+
+    // The player's resource was swapped (ascension change): move the listener
+    // from `previous` to the new resource, re-read the cost in its currency and
+    // re-check readiness. Cooldowns are untouched.
+    rebindResource(previous: Pick<Phaser.Events.EventEmitter, "off">): void {
+        previous.off("change", this.onResourceChangeHandler, this);
+        this.typedCost = this.cost[this.player.resource.name];
+        if (!this.watchingResource) return;
+        this.player.resource.on("change", this.onResourceChangeHandler, this);
+        this.onResourceChangeHandler();
     }
 
     // Apply a level change in place (cooldown, button and listeners untouched).
@@ -165,7 +181,10 @@ class Spell extends GameObjects.Sprite {
     }
 
     monitorSpell(): void {
+        // off() first: spell:enableall may re-monitor an already-watching spell.
+        this.player.resource.off("change", this.onResourceChangeHandler, this);
         this.player.resource.on("change", this.onResourceChangeHandler, this);
+        this.watchingResource = true;
         if (this.checkReady()) this.enableSpell();
     }
 
@@ -183,6 +202,7 @@ class Spell extends GameObjects.Sprite {
 
     killSpell(): void {
         this.player.resource.off("change", this.onResourceChangeHandler, this);
+        this.watchingResource = false;
         this.disableSpell("kill spell");
     }
 
