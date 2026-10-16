@@ -93,6 +93,11 @@ describe("applyDifficulty", () => {
         expect(applyDifficulty({ ...stats, damage: 25 }, 1.5).damage).toBe(38);
     });
 
+    it("scales a flat health regen value with health (#633)", () => {
+        expect(applyDifficulty({ ...stats, health_regen_value: 8 }, 2).health_regen_value).toBe(16);
+        expect(applyDifficulty(stats, 2)).not.toHaveProperty("health_regen_value");
+    });
+
     it("leaves stats unchanged at 1", () => {
         expect(applyDifficulty(stats, 1)).toEqual(stats);
     });

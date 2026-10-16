@@ -1092,6 +1092,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     ): Enemy {
         const enemy = enemyTypes[enemyId] as EnemyConfig;
         const { damage, speed, range, attack_speed, health_max, health_regen_rate } = enemy;
+        const health_regen_value = enemy.health_regen_value ?? 0;
 
         // AssignType's constructor returns the Melee/Ranged/Healer instance it
         // builds, so the value is an Enemy even though TypeScript types `new
@@ -1099,7 +1100,15 @@ export default class BiomeScene extends Scene implements MinionHost {
         const spawned = new AssignType(enemy.type, {
             scene: this,
             key: enemyId,
-            attributes: { damage, speed, range, attack_speed, health_max, health_regen_rate },
+            attributes: {
+                damage,
+                speed,
+                range,
+                attack_speed,
+                health_max,
+                health_regen_rate,
+                health_regen_value,
+            },
             type: enemy.type,
             x,
             y,
@@ -1176,11 +1185,20 @@ export default class BiomeScene extends Scene implements MinionHost {
     ): Enemy {
         const miniboss = promoteToMiniboss(minibossId);
         const { damage, speed, range, attack_speed, health_max, health_regen_rate } = miniboss;
+        const health_regen_value = miniboss.health_regen_value ?? 0;
 
         const spawned = new Miniboss({
             scene: this,
             key: minibossId,
-            attributes: { damage, speed, range, attack_speed, health_max, health_regen_rate },
+            attributes: {
+                damage,
+                speed,
+                range,
+                attack_speed,
+                health_max,
+                health_regen_rate,
+                health_regen_value,
+            },
             type: miniboss.type,
             x,
             y,

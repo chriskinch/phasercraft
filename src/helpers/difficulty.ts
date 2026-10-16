@@ -78,15 +78,18 @@ export function difficultyLevel(multiplier: number): number {
 /**
  * Health and damage scaled by `multiplier`, rounded to whole points; at 1 they
  * are returned unchanged. Healing is a fraction of max health, so it scales
- * with the health it restores and needs nothing here.
+ * with the health it restores and needs nothing here. A flat health regen
+ * value (#633) scales with the health it restores.
  */
-export function applyDifficulty<S extends { damage: number; health_max: number }>(
-    stats: S,
-    multiplier: number
-): S {
-    return {
+export function applyDifficulty<
+    S extends { damage: number; health_max: number; health_regen_value?: number },
+>(stats: S, multiplier: number): S {
+    const scaled: S = {
         ...stats,
         damage: Math.round(stats.damage * multiplier),
         health_max: Math.round(stats.health_max * multiplier),
     };
+    if (stats.health_regen_value !== undefined)
+        scaled.health_regen_value = Math.round(stats.health_regen_value * multiplier);
+    return scaled;
 }

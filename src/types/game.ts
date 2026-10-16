@@ -664,7 +664,10 @@ export interface EnemyAttributes {
     range: number;
     attack_speed: number;
     health_max: number;
+    // Health regen: `health_regen_value` every `health_regen_rate` seconds. The
+    // value defaults to 0 (none); scales with difficulty like health (#633).
     health_regen_rate: number;
+    health_regen_value?: number;
 }
 export interface EnemyConfig extends EnemyAttributes {
     type: Capitalize<CombatType>;

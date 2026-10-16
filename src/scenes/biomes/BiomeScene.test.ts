@@ -437,13 +437,13 @@ describe("BiomeScene.spawnHost", () => {
             return counts;
         };
 
-        // Tundra: egbert tier 3 (weakest), slime tier 5 (strongest).
+        // Tundra: egbert tier 3 (weakest), bonecaller tier 6 (strongest, #633).
         const start = draw(0);
-        expect(start.egbert / start.slime).toBeCloseTo(2, 1);
+        expect(start.egbert / start.bonecaller).toBeCloseTo(2, 1);
         const edge = draw(1000);
-        expect(edge.slime / edge.egbert).toBeCloseTo(3, 1);
+        expect(edge.bonecaller / edge.egbert).toBeCloseTo(3, 1);
         const middle = draw(500);
-        expect(middle.slime / middle.egbert).toBeCloseTo(1, 1);
+        expect(middle.bonecaller / middle.egbert).toBeCloseTo(1, 1);
     });
 
     it("sizes a creature by its sprite's default frame, and a miniboss at miniboss scale", () => {
