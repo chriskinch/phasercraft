@@ -304,7 +304,7 @@ const AscendRow: React.FC = () => {
                     </select>
                     <span className={styles.hint}>
                         {ascendedTitle(ascendedClassFor(character, second))}. Skips the level{" "}
-                        {ASCENSION_LEVEL} gate; sprite and resource apply on the next area.
+                        {ASCENSION_LEVEL} gate; sprite and resource apply at once.
                     </span>
                     <Button
                         text="Ascend"

@@ -16,6 +16,9 @@ interface AbilitySlotProps {
     // Black count-style pill, bottom-right (picker: the slot number a spell
     // already sits in). Decorative; fold its meaning into `label`.
     badge?: string;
+    // Greyed out and marked aria-disabled (a dormant spell): still tappable so
+    // its card and "Needs the X school" hint can be read, but not equippable.
+    dormant?: boolean;
 }
 
 // An ability slot: the Equipment slot's emboss look (56px footprint, see
@@ -26,10 +29,12 @@ export const AbilitySlot: React.FC<AbilitySlotProps> = ({
     onClick,
     children,
     badge,
+    dormant,
 }) => (
     <button
         type="button"
-        className={`${theme.pixelEmboss} ${styles.slot}`}
+        className={`${theme.pixelEmboss} ${styles.slot} ${dormant ? styles.dormant : ""}`}
+        aria-disabled={dormant || undefined}
         style={selected ? pixelEmbossVars({ rgb: SELECTED_RGB, a: 0.3 }) : undefined}
         aria-label={label}
         aria-pressed={selected ?? false}

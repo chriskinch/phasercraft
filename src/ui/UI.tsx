@@ -110,6 +110,9 @@ const UI: React.FC = () => {
             component: asMenuComponent(Altar),
             title: "Altar of Ascension",
             close: true,
+            // Fits the screen: the path list scrolls inside, so the cost line
+            // and the Begin Trial / Respec button stay visible on phones.
+            scroll: true,
         },
         biomeSelect: {
             component: asMenuComponent(BiomeSelect),

@@ -377,13 +377,13 @@ describe("TownScene altar", () => {
         expect(scene.altarLabel.setText).toHaveBeenCalledWith("Reach level 50");
     });
 
-    it("does not open once ascended", () => {
+    it("opens the picker in respec mode once ascended (step 7b)", () => {
         withGame({ level: atLevel(60), ascension: { class: "paladin", second: "Cleric" } });
         const scene = makeScene() as AltarScene;
 
         scene.handleInteraction("altar", "altar", "Altar of Ascension");
 
-        expect(pickerOpened()).toBe(false);
+        expect(pickerOpened()).toBe(true);
     });
 
     it("opens after reaching level 50 while still standing on the locked altar", () => {

@@ -279,3 +279,25 @@ describe("Resource.regenerate", () => {
         expect(resource.stats.value).toBe(60);
     });
 });
+
+describe("Rage.cleanup", () => {
+    it("also releases its scene listeners, idempotently", async () => {
+        const { default: Rage } = await import("./Rage");
+        const rage = Object.create(Rage.prototype) as {
+            scene_events: { off: ReturnType<typeof vi.fn> };
+            subscriptions: unknown[];
+            tick: { remove: ReturnType<typeof vi.fn> };
+            generate: () => void;
+            cleanup: () => void;
+        };
+        rage.subscriptions = [];
+        rage.tick = { remove: vi.fn() };
+        rage.scene_events = { off: vi.fn() };
+
+        rage.cleanup();
+        rage.cleanup();
+
+        expect(rage.scene_events.off).toHaveBeenCalledWith("player:attacked", rage.generate, rage);
+        expect(rage.scene_events.off).toHaveBeenCalledWith("player:attack", rage.generate, rage);
+    });
+});

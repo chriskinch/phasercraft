@@ -5,6 +5,8 @@ import {
     altarState,
     ascensionPreview,
     ascensionPreviews,
+    RESPEC_COST,
+    respecShortfall,
 } from "./ascensionAltar";
 
 describe("altarState (gating)", () => {
@@ -18,7 +20,7 @@ describe("altarState (gating)", () => {
         expect(altarState(100, null)).toBe("open");
     });
 
-    it("stays shut once ascended, at any level (the respec seam)", () => {
+    it("is ascended once ascended, at any level (opens the respec picker)", () => {
         const ascension = { class: "paladin", second: "Cleric" } as const;
         expect(altarState(50, ascension)).toBe("ascended");
         expect(altarState(10, ascension)).toBe("ascended");
@@ -104,5 +106,25 @@ describe("ascensionPreview (picker mapping)", () => {
                 expect(preview.gained.every((s) => preview.schools.includes(s))).toBe(true);
             }
         }
+    });
+});
+
+describe("respecShortfall (respec cost, step 7b)", () => {
+    it("costs 1000 coins and 1 Soul Prism", () => {
+        expect(RESPEC_COST).toEqual({ coins: 1000, special: "soul-prism", specials: 1 });
+    });
+
+    it("is empty when both are covered", () => {
+        expect(respecShortfall({ coins: 1000, specials: { "soul-prism": 1 } })).toEqual([]);
+    });
+
+    it("names what is missing", () => {
+        expect(respecShortfall({ coins: 800, specials: {} })).toEqual([
+            "200 more coins",
+            "1 more Soul Prism",
+        ]);
+        expect(respecShortfall({ coins: 5000, specials: { "soul-prism": 0 } })).toEqual([
+            "1 more Soul Prism",
+        ]);
     });
 });

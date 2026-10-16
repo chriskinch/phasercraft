@@ -77,6 +77,22 @@ describe("UI overlay scrolling screens", () => {
         expect(container.style.minHeight).toBe("0px");
     });
 
+    it("the altar picker fits the screen so its action button stays visible", () => {
+        renderWithProviders(<UI />, {
+            preloadedGame: {
+                showUi: true,
+                menu: "altar",
+                character: "Warrior",
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
+            },
+        });
+
+        const container = screen.getByTestId("menu-container");
+        const scroll = screen.getByTestId("menu-scroll");
+        expect(scroll).toContainElement(screen.getByRole("button", { name: "Begin Trial" }));
+        expect(container.style.minHeight).toBe("0px");
+    });
+
     it("screens not flagged `scroll` keep the unwrapped container", () => {
         renderWithProviders(<UI />, {
             preloadedGame: { showUi: true, menu: "save", previousMenu: "menu" },
