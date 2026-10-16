@@ -23,7 +23,8 @@ export type AbilityHandler<K extends AbilityKind> = (
 export type AbilityRegistry = { [K in AbilityKind]: AbilityHandler<K> };
 
 export interface MinionSpawnOptions {
-    // Drawn this many times over; the species' own scale otherwise.
+    // Its sprite drawn this many times its species' sprite scale (#633); the
+    // body, hitbox and HUD stay regular-sized.
     scale?: number;
     // Replaces the minion's difficulty-scaled max health.
     health_max?: number;

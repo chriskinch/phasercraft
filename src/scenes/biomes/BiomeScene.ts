@@ -1082,8 +1082,9 @@ export default class BiomeScene extends Scene implements MinionHost {
     // Creates a regular enemy at a point the spawn director has already vetted,
     // at the difficulty of its configuration's centre. With `minion` (#628) it
     // is a summoned minion or split child: no loot, no XP, none of its
-    // species' abilities (so a splitter's children never split), drawn at
-    // `minion.scale` when given.
+    // species' abilities (so a splitter's children never split), its sprite
+    // drawn `minion.scale` times its species' sprite scale when given — sprite
+    // only, like every creature's size (#633).
     spawnEnemy(
         enemyId: EnemyType,
         { x, y }: { x: number; y: number },
@@ -1124,12 +1125,12 @@ export default class BiomeScene extends Scene implements MinionHost {
             wave_multiplier: 1,
             difficulty,
             coin_multiplier: enemy.coin_multiplier,
-            sprite_scale: spriteScale(enemyId),
+            sprite_scale: spriteScale(enemyId) * (minion?.scale ?? 1),
             ...(minion
                 ? { minion: { health_max: minion.health_max } }
                 : { abilities: enemy.abilities }),
         }) as unknown as Enemy;
-        const scale = minion?.scale ?? speciesScale(enemyId);
+        const scale = speciesScale(enemyId);
         if (scale !== 1) spawned.setScale(scale);
         this.enemies.add(spawned);
         return spawned;
@@ -1144,7 +1145,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     spawnMinion(species: EnemyType, parent: Enemy, options: MinionSpawnOptions = {}): Enemy | null {
         if (this.game_over) return null;
         const frame = this.textures.getFrame(species);
-        const scale = options.scale ?? speciesScale(species);
+        // The body, not the sprite: `options.scale` sizes the sprite alone.
+        const scale = speciesScale(species);
         const size = { width: frame.width * scale, height: frame.height * scale };
         const at = this.minionPoint(parent, size);
         const spawned = this.spawnEnemy(species, at, parent.difficulty, options);
