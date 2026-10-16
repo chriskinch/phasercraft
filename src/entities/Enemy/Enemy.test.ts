@@ -681,3 +681,24 @@ describe("Enemy.scaleToDifficulty", () => {
         expect(scaled(6).level).toBe(30);
     });
 });
+
+describe("Enemy.scaleSprite", () => {
+    it("scales the sprite alone, up from its feet (#631)", () => {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        const monster = { height: 32, y: 0, setScale: vi.fn() };
+        const health = { y: -30 };
+        const level_label = { y: -31 };
+        const setScale = vi.fn();
+        const setSize = vi.fn();
+        Object.assign(enemy, { monster, health, level_label, setScale, setSize });
+
+        enemy.scaleSprite(2);
+
+        expect(monster.setScale).toHaveBeenCalledWith(2);
+        // Bottom edge stays at +16: centre moves up by half the growth.
+        expect(monster.y).toBe(-16);
+        expect(setScale).not.toHaveBeenCalled();
+        expect(setSize).not.toHaveBeenCalled();
+        expect([health.y, level_label.y]).toEqual([-30, -31]);
+    });
+});

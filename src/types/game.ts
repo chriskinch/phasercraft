@@ -671,10 +671,15 @@ export interface EnemyConfig extends EnemyAttributes {
     coin_multiplier: number;
     loot_table: LootTable;
     aggro_radius?: number;
-    // Drawn this many times over (default 1), for the few creatures meant to
-    // loom larger (#621). Scales the body and the spawn footprint with it. A
-    // miniboss is drawn at MINIBOSS_SCALE whatever its creature's own scale.
+    // Draws the whole creature — body, hitbox, HUD — this many times over
+    // (default 1). Not for creature size: no species may set it
+    // (creatureSize.test.ts); kept for split children (#628). A miniboss is
+    // drawn at MINIBOSS_SCALE whatever its creature's own scale.
     scale?: number;
+    // Draws only the sprite this many times over; the body, hitbox, health bar
+    // and label stay regular-sized (#631). Defaults by art family — see
+    // spriteScale in config/creatureSize.ts. Ignored for a miniboss.
+    sprite_scale?: number;
     // Attached on spawn (#622); none by default. Promotion to miniboss scales
     // their params (MINIBOSS_ABILITY_SCALERS).
     abilities?: AbilityDef[];
@@ -702,6 +707,8 @@ export interface EnemyOptions {
     // Set for a summoned minion or split child (#628): no loot, no XP, and
     // `health_max`, when given, replaces its difficulty-scaled max health.
     minion?: MinionOptions;
+    // The species' `sprite_scale` (EnemyConfig): the sprite alone, drawn larger.
+    sprite_scale?: number;
 }
 
 export interface MinionOptions {
