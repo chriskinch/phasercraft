@@ -14,3 +14,9 @@
     pointer-events: none;
     text-align: center;
 }
+
+/* Pinned along the bottom instead (see ToastProps.placement). */
+.bottom {
+    top: auto;
+    bottom: 0.5em;
+}

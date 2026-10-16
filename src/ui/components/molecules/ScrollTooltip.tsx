@@ -3,7 +3,8 @@ import React from "react";
 import { Tooltip } from "react-tooltip";
 import { SPELL_DEFS } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
-import type { SpellCost, SpellLevel } from "@/types/game";
+import type { SpellLevel } from "@/types/game";
+import { costResource } from "@/lib/spellCost";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { ScrollStatus } from "@/lib/scrollStatus";
 import styles from "./PartTooltip.module.css";
@@ -14,15 +15,13 @@ interface ScrollTooltipProps {
     spell: SpellType;
     level: SpellLevel;
     status: ScrollStatus;
-    // The player's resource (mana / rage / energy); cost is shown in it.
+    // The player's resource as stored ("Rage", "Mana", "Energy"; any case);
+    // cost is shown in it, as the cast charges it.
     resource?: string;
     // Anchor-relative placement; edge columns open inward so the card stays
     // inside the inventory box.
     place?: "top" | "top-start" | "top-end";
 }
-
-const isCostKey = (r: string | undefined): r is keyof SpellCost =>
-    r === "mana" || r === "rage" || r === "energy";
 
 // Hover/tap card for a scroll in the Equipment Scrolls tab: name, level and
 // classes, effect, cost and cooldown, then the readability hint (purple when
@@ -36,7 +35,7 @@ const ScrollTooltip: React.FC<ScrollTooltipProps> = ({
     place = "top",
 }) => {
     const def = SPELL_DEFS[spell];
-    const costKey = isCostKey(resource) ? resource : "mana";
+    const costKey = costResource(resource);
 
     return (
         <Tooltip

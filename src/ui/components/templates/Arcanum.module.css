@@ -43,3 +43,8 @@
     padding: 0;
     color: #4d5d66;
 }
+
+/* Craft tab: the result card anchors the craft toast (ArcanumCraft). */
+.craftResult {
+    position: relative;
+}
