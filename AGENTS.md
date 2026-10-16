@@ -149,6 +149,13 @@ before starting work; link PRs to the relevant phase issue.
     - Mock entities at this seam in tests: build a constructor-free fake with
       `Object.create(Entity.prototype)`, stub the emitters/timers, and assert `cleanup()`
       releases them (see the HUD/Resource/Spell lifecycle tests).
+- **New creature = size by sprite only.** A creature looks bigger by drawing its
+  sprite larger (`sprite_scale`, grown up from its feet), never by `scale`, which
+  grows its body, hitbox, health bar and level label too — those stay the same for
+  every creature. Bestiary art defaults to `BESTIARY_SPRITE_SCALE` (2×,
+  `src/config/creatureSize.ts`); set `sprite_scale` in `enemies.json` only to
+  override it, and say so in the issue. `creatureSize.test.ts` enforces this; check
+  it on the mobile-landscape screenshot.
 - **New ability = define its level scaling.** Part of the spec for adding any ability:
   list its scalable aspects in `SPELL_ASPECTS` (wire non-`power` ones in the spell's
   `applyLevel()`) and give it a `scaling` entry in `SPELL_DEFS` (`src/types/game.ts`) —

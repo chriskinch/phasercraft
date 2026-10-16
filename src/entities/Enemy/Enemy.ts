@@ -188,6 +188,8 @@ class Enemy extends GameObjects.Container {
             .bitmapText(-16, -31, FONTS.outline, `Lv ${this.level}`, pixelFontSize(1))
             .setOrigin(1, 0);
         this.add(this.level_label);
+        // After setSize, so the body keeps the regular sprite's size.
+        if (config.sprite_scale && config.sprite_scale !== 1) this.scaleSprite(config.sprite_scale);
 
         this.banes = new Banes(this.scene, this);
         // After health and banes: handlers watch the one and buff through the other.
@@ -523,6 +525,18 @@ class Enemy extends GameObjects.Container {
         this.scene_events.off("pointerdown:game", this.deselect, this);
         this.scene_events.off("pointerdown:enemy", this.deselect, this);
         this.scene_events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
+    }
+
+    /**
+     * Draws the sprite `scale` times over (#631) and nothing else: the
+     * container — body, hitbox, health bar, level label — keeps a regular
+     * creature's size and offsets. Grows up from its feet, so it stands where
+     * a regular one would; the baked art sits in the bottom half of its cell,
+     * so at 2× it still clears the bar.
+     */
+    scaleSprite(scale: number): void {
+        this.monster.setScale(scale);
+        this.monster.y = (this.monster.height * (1 - scale)) / 2;
     }
 
     dropLoot(): void {

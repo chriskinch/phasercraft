@@ -84,7 +84,17 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
         name: "Forest",
         backgroundColor: "#4a7c3f",
         difficulty: 1,
-        enemies: ["baby-ghoul", "skeleton", "ghoul", "imp"],
+        enemies: [
+            "baby-ghoul",
+            "skeleton",
+            "ghoul",
+            "imp",
+            "fungant",
+            "gnome",
+            "boar",
+            "fairy",
+            "fungiant",
+        ],
     },
     desert: {
         id: "desert",

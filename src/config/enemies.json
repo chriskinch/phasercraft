@@ -47,6 +47,66 @@
             }
         ]
     },
+    "boar": {
+        "type": "Melee",
+        "tier": 2,
+        "damage": 60,
+        "speed": 65,
+        "range": 40,
+        "attack_speed": 1.5,
+        "health_max": 120,
+        "health_regen_rate": 0,
+        "coin_multiplier": 1.5,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 55,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 40,
+                "bonus": 1
+            },
+            {
+                "name": "boar-tusk",
+                "rate": 35,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "enrage",
+                "threshold": 0.5,
+                "speed": 1.5
+            }
+        ]
+    },
     "egbert": {
         "type": "Healer",
         "tier": 3,
@@ -95,6 +155,197 @@
             }
         ]
     },
+    "fairy": {
+        "type": "Ranged",
+        "tier": 2,
+        "damage": 15,
+        "speed": 70,
+        "range": 120,
+        "attack_speed": 1,
+        "health_max": 50,
+        "health_regen_rate": 0,
+        "coin_multiplier": 1.3,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 50,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 45,
+                "bonus": 1
+            },
+            {
+                "name": "fairy-dust",
+                "rate": 35,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "haste",
+                "radius": 120,
+                "speed": 1.3,
+                "attack_speed": 1.3
+            },
+            {
+                "kind": "flee",
+                "distance": 100
+            }
+        ]
+    },
+    "fungant": {
+        "type": "Melee",
+        "tier": 1,
+        "damage": 30,
+        "speed": 45,
+        "range": 40,
+        "attack_speed": 1,
+        "health_max": 40,
+        "health_regen_rate": 0,
+        "coin_multiplier": 1,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 40,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 15,
+                "bonus": 1
+            },
+            {
+                "name": "spore-cap",
+                "rate": 30,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "deathBlast",
+                "radius": 64,
+                "damage": 2,
+                "fuse_ms": 600,
+                "bane": {
+                    "kind": "poison"
+                }
+            }
+        ]
+    },
+    "fungiant": {
+        "type": "Melee",
+        "tier": 3,
+        "damage": 90,
+        "speed": 25,
+        "range": 40,
+        "attack_speed": 1,
+        "health_max": 300,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 80,
+                "bonus": 1
+            },
+            {
+                "name": "mycelium-heart",
+                "rate": 60,
+                "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "summon",
+                "species": "fungant",
+                "count": 2,
+                "interval": 8,
+                "cap": 3
+            }
+        ]
+    },
     "ghoul": {
         "type": "Melee",
         "tier": 2,
@@ -140,6 +391,68 @@
                 "name": "scroll",
                 "rate": 5,
                 "bonus": 0
+            }
+        ]
+    },
+    "gnome": {
+        "type": "Ranged",
+        "tier": 1,
+        "damage": 25,
+        "speed": 55,
+        "range": 140,
+        "attack_speed": 1,
+        "health_max": 60,
+        "health_regen_rate": 0,
+        "coin_multiplier": 1.1,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 60,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 25,
+                "bonus": 1
+            },
+            {
+                "name": "gnome-cap",
+                "rate": 30,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "onHit",
+                "bane": "slow",
+                "chance": 1,
+                "durationMs": 2000,
+                "magnitude": 0.3
             }
         ]
     },
