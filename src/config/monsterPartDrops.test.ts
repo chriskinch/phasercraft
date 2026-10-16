@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import enemyTypes from "@config/enemies.json";
 import { BIOMES } from "@/scenes/biomes/biomes";
+import { spriteScale } from "./creatureSize";
 import { MONSTER_PART_SOURCES, type EnemyConfig, type EnemyType } from "@/types/game";
 
 // Bestiary waves (#631–#633): each shipped new species drops its signature
@@ -34,11 +35,7 @@ describe("forest wave (#631)", () => {
     });
 
     it.each(["fungant", "gnome", "boar", "fairy", "fungiant"] as const)(
-        "draws %s's sprite alone at double size",
-        (id) => {
-            const config = enemyTypes[id] as EnemyConfig;
-            expect(config.sprite_scale).toBe(2);
-            expect(config.scale).toBeUndefined();
-        }
+        "draws %s's sprite at double size",
+        (id) => expect(spriteScale(id)).toBe(2)
     );
 });

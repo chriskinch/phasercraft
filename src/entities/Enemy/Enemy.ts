@@ -189,7 +189,7 @@ class Enemy extends GameObjects.Container {
             .setOrigin(1, 0);
         this.add(this.level_label);
         // After setSize, so the body keeps the regular sprite's size.
-        if (config.sprite_scale) this.scaleSprite(config.sprite_scale);
+        if (config.sprite_scale && config.sprite_scale !== 1) this.scaleSprite(config.sprite_scale);
 
         this.banes = new Banes(this.scene, this);
         // After health and banes: handlers watch the one and buff through the other.
