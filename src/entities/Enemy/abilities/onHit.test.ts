@@ -49,6 +49,35 @@ describe("onHit", () => {
         expect(apply).toHaveBeenCalledTimes(1);
     });
 
+    it("with `every`, applies on the first hit and every Nth after (#632)", () => {
+        const { apply, attach, hit } = setup();
+        attach({ ...poison, every: 5 });
+
+        const landed = Array.from({ length: 11 }, () => {
+            const before = apply.mock.calls.length;
+            hit();
+            return apply.mock.calls.length > before;
+        });
+
+        // Hits 1, 6 and 11.
+        expect(landed.map((on, i) => (on ? i + 1 : 0)).filter(Boolean)).toEqual([1, 6, 11]);
+    });
+
+    it("with `every`, counts only this enemy's hits on a live player", () => {
+        const { apply, player, other, attach, hit } = setup();
+        attach({ ...poison, every: 2 });
+
+        hit(); // 1st: lands
+        hit(other); // not this enemy's
+        player.alive = false;
+        hit(); // dead player: not counted
+        player.alive = true;
+        hit(); // 2nd: skipped
+        hit(); // 3rd: lands
+
+        expect(apply).toHaveBeenCalledTimes(2);
+    });
+
     it("applies nothing without a hit", () => {
         const { apply, events, attach } = setup();
         attach(poison);

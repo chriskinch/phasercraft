@@ -102,7 +102,17 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
         name: "Desert",
         backgroundColor: "#d9c06a",
         difficulty: 1.5,
-        enemies: ["imp", "ghoul", "satyr", "egbert"],
+        enemies: [
+            "imp",
+            "ghoul",
+            "satyr",
+            "egbert",
+            "bandit",
+            "orc",
+            "bog-horror",
+            "devil",
+            "dinosaur",
+        ],
     },
     tundra: {
         id: "tundra",

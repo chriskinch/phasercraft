@@ -39,3 +39,13 @@ describe("forest wave (#631)", () => {
         (id) => expect(spriteScale(id)).toBe(2)
     );
 });
+
+describe("desert wave (#632)", () => {
+    const desert = ["bandit", "orc", "bog-horror", "devil", "dinosaur"] as const;
+
+    it("adds all five desert species to the desert pool", () => {
+        expect(BIOMES.desert.enemies).toEqual(expect.arrayContaining([...desert]));
+    });
+
+    it.each(desert)("draws %s's sprite at double size", (id) => expect(spriteScale(id)).toBe(2));
+});

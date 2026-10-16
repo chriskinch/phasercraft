@@ -170,6 +170,8 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             (!isFiniteNumber(def.durationMs) || def.durationMs <= 0)
         )
             errors.push("onHit.durationMs must be a positive number");
+        if (def.every !== undefined && !isPositiveInteger(def.every))
+            errors.push("onHit.every must be a positive integer");
         if (def.magnitude !== undefined && (!isFiniteNumber(def.magnitude) || def.magnitude <= 0))
             errors.push("onHit.magnitude must be a positive number");
         else if (

@@ -47,6 +47,69 @@
             }
         ]
     },
+    "bandit": {
+        "type": "Melee",
+        "tier": 2,
+        "damage": 55,
+        "speed": 75,
+        "range": 40,
+        "attack_speed": 2,
+        "health_max": 90,
+        "health_regen_rate": 0,
+        "coin_multiplier": 1.5,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 55,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 45,
+                "bonus": 1
+            },
+            {
+                "name": "bandit-sash",
+                "rate": 35,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "onHit",
+                "bane": "weaken",
+                "chance": 1,
+                "durationMs": 2000,
+                "magnitude": 0.2,
+                "every": 5
+            }
+        ]
+    },
     "boar": {
         "type": "Melee",
         "tier": 2,
@@ -104,6 +167,192 @@
                 "kind": "enrage",
                 "threshold": 0.5,
                 "speed": 1.5
+            }
+        ]
+    },
+    "bog-horror": {
+        "type": "Melee",
+        "tier": 3,
+        "damage": 50,
+        "speed": 45,
+        "range": 40,
+        "attack_speed": 1,
+        "health_max": 160,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 80,
+                "bonus": 1
+            },
+            {
+                "name": "bog-eye",
+                "rate": 45,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "aura",
+                "radius": 64,
+                "damage": 15,
+                "intervalMs": 1000,
+                "bane": {
+                    "kind": "burn"
+                }
+            }
+        ]
+    },
+    "devil": {
+        "type": "Ranged",
+        "tier": 4,
+        "damage": 70,
+        "speed": 40,
+        "range": 120,
+        "attack_speed": 1,
+        "health_max": 220,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2.5,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 220,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 75,
+                "bonus": 1
+            },
+            {
+                "name": "devil-tail",
+                "rate": 60,
+                "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "summon",
+                "species": "imp",
+                "count": 1,
+                "interval": 10,
+                "cap": 2
+            }
+        ]
+    },
+    "dinosaur": {
+        "type": "Ranged",
+        "tier": 4,
+        "damage": 100,
+        "speed": 35,
+        "range": 100,
+        "attack_speed": 0.8,
+        "health_max": 280,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2.5,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 220,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 75,
+                "bonus": 1
+            },
+            {
+                "name": "dino-scale",
+                "rate": 50,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "onHit",
+                "bane": "burn",
+                "chance": 0.5
             }
         ]
     },
@@ -476,6 +725,59 @@
                 "name": "gem",
                 "rate": 30,
                 "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ]
+    },
+    "orc": {
+        "type": "Melee",
+        "tier": 3,
+        "damage": 80,
+        "speed": 35,
+        "range": 40,
+        "attack_speed": 1,
+        "health_max": 260,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 80,
+                "bonus": 1
+            },
+            {
+                "name": "orc-tooth",
+                "rate": 45,
+                "bonus": 0
             },
             {
                 "name": "scrap",

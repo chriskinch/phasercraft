@@ -634,10 +634,13 @@ export interface AuraAbilityDef {
 // overrides the bane's default duration; `magnitude` its strength: damage per
 // tick for a DoT bane (poison, burn), the fraction taken off each affected stat
 // for a stat bane (slow, weaken: 0.3 = −30%). Both default to BANE_DEFS.
+// `every` (a positive integer), if set, limits it to every Nth landed hit,
+// starting with the first: hits 1, N+1, 2N+1… (`chance` still rolls on those).
 export interface OnHitAbilityDef {
     kind: "onHit";
     bane: BaneKind;
     chance: number;
+    every?: number;
     durationMs?: number;
     magnitude?: number;
 }
