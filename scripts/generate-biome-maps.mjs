@@ -799,14 +799,11 @@ const FENCE_SOLID = [
     FENCE_CORNER,
 ];
 
-/**
- * `sortBase` on a `structure props` tile: how many tiles below it the prop
- * stands, for BiomeScene's per-tile depth sorting. A canopy or boulder top is
- * one tile above its base, which the game assumes when the property is absent
- * — as it is for the gateway's beam, one above its posts. Only the sliver over
- * the beam needs saying: it is two above.
- */
-const GATE_SORT_BASE = Object.fromEntries(GATE.sliver.map((id) => [id, 2]));
+// Every tile of a standing prop sorts on its base, in map rows below it.
+const GATE_SORT_BASE = Object.fromEntries([
+    ...GATE.sliver.map((id) => [id, 2]),
+    ...GATE.beam.map((id) => [id, 1]),
+]);
 
 function tilesets(biome) {
     const solidProps = solidPropsFor(biome);
@@ -853,7 +850,16 @@ function tilesets(biome) {
             spacing: 0,
             tilecount: 120,
             tileheight: 16,
-            tiles: tileProperties({ collides: solidProps }),
+            tiles: tileProperties(
+                { collides: solidProps },
+                {
+                    sortBase: Object.fromEntries([
+                        ...biome.vegetation.map(([canopy]) => [canopy, 1]),
+                        ...BOULDER.top.map((id) => [id, 1]),
+                        [SIGN_TOP, 1],
+                    ]),
+                }
+            ),
             tilewidth: 16,
         },
         {

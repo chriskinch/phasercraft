@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { OverlayWindows, WINDOW_SIZE, cullBounds, withinBounds } from "./propOverlayWindows";
+import { OverlayWindows, cullBounds, withinBounds } from "./propOverlayWindows";
 
 describe("cullBounds", () => {
     const out = () => ({ left: 0, top: 0, right: 0, bottom: 0 });
@@ -53,7 +53,7 @@ describe("withinBounds", () => {
 describe("OverlayWindows", () => {
     const a = { id: "a" };
     const b = { id: "b" };
-    const window = (start: number) => Array.from({ length: WINDOW_SIZE }, (_, i) => start + i);
+    const window = (start: number) => Array.from({ length: 4 }, (_, i) => start + i);
 
     function record(windows: OverlayWindows<object>, frame: Array<[object, number]>) {
         windows.begin();

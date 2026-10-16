@@ -38,7 +38,7 @@ export interface BiomeMap {
     layers: string[];
     // Layers whose tiles can carry `collides: true`. The rest are decoration.
     collisionLayers: string[];
-    // Layers holding the upper half of a standing prop — canopies, boulder tops.
+    // All standing props: bases and upper pieces share their ground anchor.
     // These draw beneath the characters like every other layer, and BiomeScene
     // additionally redraws the few tiles near a character as individually
     // depth-sorted sprites, so walking up behind a tree puts its canopy in
@@ -64,7 +64,7 @@ function biomeMap(id: BiomeId): BiomeMap {
         ],
         layers: ["terrain", "terrain props", "paths", "structure", "structure props"],
         collisionLayers: ["terrain", "structure"],
-        propLayers: ["structure props"],
+        propLayers: ["structure", "structure props"],
         propsTextures: {
             [`${id}_ [resources]`]: `${id}Props`,
             [`${id}_ [fencesAndWalls]`]: `${id}FenceProps`,

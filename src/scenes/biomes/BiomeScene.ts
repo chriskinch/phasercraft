@@ -1,13 +1,4 @@
-import {
-    Scene,
-    Input,
-    GameObjects,
-    Display,
-    Scenes,
-    Tilemaps,
-    Geom,
-    Math as PhaserMath,
-} from "phaser";
+import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import AssignType from "@entities/Enemy/AssignType";
 import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
@@ -31,16 +22,6 @@ import { resolveBiome, type BiomeDefinition } from "./biomes";
 import SpawnDirector, { type SpawnHost } from "./SpawnDirector";
 import SpawnDebugOverlay from "./SpawnDebugOverlay";
 import MinibossChanceReadout from "./MinibossChanceReadout";
-import {
-    OverlayWindows,
-    WINDOW_DX,
-    WINDOW_DY,
-    WINDOW_SIZE,
-    cullBounds,
-    withinBounds,
-    type Bounds,
-    type ViewRect,
-} from "./propOverlayWindows";
 import { buildWalkability, isFootprintSpawnable, type WalkabilityGrid } from "@helpers/walkability";
 import { SHORE_ART_SIZE, SHORE_CELL, SHORE_OFFSET, shoreGrid } from "@helpers/shoreCollision";
 import { addBanner } from "@scenes/pixelFonts";
@@ -65,26 +46,12 @@ import type { GameSceneConfig } from "@/scenes/SelectScene";
 import type { PlayerType } from "@entities/Player/AssignClass";
 import { throwError } from "rxjs";
 import { addSafeZone } from "@/scenes/safeZone";
-import { setDepthIfChanged, type DepthTarget } from "@helpers/setDepthIfChanged";
-
-interface FeetSortable extends DepthTarget {
-    y: number;
-    height: number;
-}
-
-// sortCharactersByFeet's per-frame callbacks, hoisted so a frame allocates none.
-function sortOnFeet(character: FeetSortable): void {
-    setDepthIfChanged(character, character.y + character.height / 2);
-}
+import { sortCharacter } from "@helpers/worldDepth";
+import WorldPropDepth from "@scenes/WorldPropDepth";
 
 function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
-    if (enemy.active) sortOnFeet(enemy as unknown as FeetSortable);
+    if (enemy.active) sortCharacter(enemy as Enemy);
 }
-
-// How far past the camera view, in tiles, a character still gets prop
-// overlays. Its window's tiles reach at most two tiles across and three up
-// from it, so beyond that none of them can be on screen.
-const OVERLAY_CULL_MARGIN_TILES = 4;
 
 // Summoned minions and split children (#628) land this far (world px) from
 // their parent, at most; tries this many points before standing on the parent.
@@ -149,19 +116,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     // Enemies bump off each other. One collider for the whole group, set up
     // per area; enemies used to add a fresh one each as they spawned.
     private enemy_collider?: Phaser.Physics.Arcade.Collider;
-    // Prop layers, and the small recycled pool of sprites that redraws the few
-    // prop tiles near a character so they can sort against them individually.
     private prop_layers: Tilemaps.TilemapLayer[] = [];
-    private prop_overlays: GameObjects.Sprite[] = [];
-    // updatePropOverlays() state, reused every frame rather than reallocated:
-    // the characters and tile windows last drawn for (see propOverlayWindows),
-    // the prop tiles already drawn (as numeric layer/cell keys), and scratch
-    // for the camera cull and the tile conversions.
-    private overlay_windows = new OverlayWindows<{ x: number; y: number }>();
-    private overlay_seen = new Set<number>();
-    private overlay_bounds: Bounds = { left: 0, top: 0, right: 0, bottom: 0 };
-    private overlay_view: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
-    private overlay_point = new PhaserMath.Vector2();
+    private prop_depth?: WorldPropDepth;
     // Tiles an enemy may spawn on: pure land the player can reach on foot.
     // Rebuilt in create() once the player's start is known.
     public spawn_grid!: WalkabilityGrid;
@@ -354,7 +310,7 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         this.collision_layers = [];
         this.prop_layers = [];
-        this.overlay_windows.invalidate();
+        this.prop_depth?.cleanup();
 
         layers.forEach((name, index) => {
             const layer = this.map.createLayer(name, images);
@@ -387,6 +343,12 @@ export default class BiomeScene extends Scene implements MinionHost {
             }
         });
 
+        this.prop_depth = new WorldPropDepth(
+            this,
+            this.prop_layers.map((layer) => ({
+                layer,
+            }))
+        );
         this.buildShore();
 
         const width = this.map.widthInPixels * scale;
@@ -456,228 +418,20 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.shore = layer;
     }
 
-    /**
-     * Re-sorts the characters on their feet instead of their middle.
-     *
-     * In a biome this is the only depth write for the player and live enemies
-     * (`Enemy.death()` pins a corpse at its `y`). Both are Containers holding a
-     * Sprite at (0, 0) with the default 0.5 origin — so `y` is the *middle* of
-     * the visible character, not the ground it stands on.
-     * Props sort on their base, the bottom of the two-tile prop. Mixing the two
-     * references is what let a bush level with the player draw over them: its
-     * base sat just below the player's middle, though well above the player's
-     * feet.
-     *
-     * Applying the same correction to the player and to every enemy keeps their
-     * sorting against each other intact while putting all four references —
-     * player, enemies, prop bases — on the ground. This is the town's
-     * `setDepthByY(player)` idea; the town can use `y + height` because it only
-     * ever sorts the player against object sprites, whereas here the characters
-     * must also stay correct against each other, so it is the true half-height.
-     *
-     * Runs every frame, so it allocates nothing: module-level callback over the
-     * group's own Set (no `getChildren()` copy), and an unchanged depth is not
-     * rewritten — Phaser queues a display-list sort on every depth write.
-     */
     private sortCharactersByFeet(): void {
-        sortOnFeet(this.player);
+        sortCharacter(this.player);
         this.enemies.children.forEach(sortEnemyOnFeet);
     }
 
-    /**
-     * Redraws the handful of prop tiles around each character as individually
-     * depth-sorted sprites, so a canopy is in front of a character standing
-     * behind the tree and behind one standing in front of it.
-     *
-     * Why not simply put the prop layer in front? A tile layer carries a single
-     * depth, so it is either wholly in front of every character or wholly
-     * behind — which is why a canopy ended up covering a health bar belonging to
-     * a player standing *below* the tree. No amount of shifting a character's
-     * depth can fix that; the town avoids it by y-sorting individual object
-     * sprites, which is only possible per prop.
-     *
-     * Why not convert the whole layer to sprites, as the town does? Measured:
-     * the forest holds 5,303 prop tiles, and turning all of them into sprites
-     * dropped the frame rate from ~50 to ~35, because every character changing
-     * depth re-sorts a display list that size each frame. Only props that can
-     * actually overlap a character matter, and there are never more than a few
-     * dozen of those, so the pool stays tiny and the cost is flat.
-     *
-     * The prop layer still draws every canopy *behind* the characters, so this
-     * only has to add the in-front case; the duplicate is the same pixels in
-     * the same place and is invisible.
-     *
-     * Incremental: most frames nobody crosses a tile edge, so the overlays
-     * would come out exactly as they already are. Each frame records which
-     * characters are looked around and the tile cells their windows cover,
-     * and only redraws when that differs from the last drawn frame (see
-     * propOverlayWindows). Characters well outside the camera are left out, as
-     * their overlays could not be seen. Anything else that changes what the
-     * overlays draw (new prop layers, the pool being rebuilt, prop tiles being
-     * edited) must call `overlay_windows.invalidate()`.
-     */
     private updatePropOverlays(): void {
-        if (!this.prop_layers.length) return;
-
-        const scale = this.biome.map.scale;
-        const tile_w = this.map.tileWidth * scale;
-        const tile_h = this.map.tileHeight * scale;
-        const layers = this.prop_layers;
-        const bounds = this.overlayCullBounds(tile_w, tile_h);
-
-        // `enemies.children` is the group's own Set, read in place: Phaser 4's
-        // getChildren() copies it into a fresh array on every call.
-        const windows = this.overlay_windows;
-        windows.begin();
-        this.recordOverlayWindow(this.player, bounds, tile_w, tile_h);
-        for (const enemy of this.enemies.children) {
-            const body = enemy as unknown as { x: number; y: number; active: boolean };
-            if (body.active) this.recordOverlayWindow(body, bounds, tile_w, tile_h);
+        if (!this.prop_depth) return;
+        this.prop_depth.begin(this.player);
+        this.prop_depth.add(this.player.hero);
+        for (const child of this.enemies.children) {
+            const enemy = child as Enemy;
+            if (enemy.active) this.prop_depth.add(enemy.monster);
         }
-        if (!windows.changed()) return;
-
-        const { characters, cells } = windows;
-        const seen = this.overlay_seen;
-        seen.clear();
-        const map_w = this.map.width;
-        const layer_cells = map_w * this.map.height;
-        let used = 0;
-
-        for (let c = 0; c < characters.length; c++) {
-            for (let l = 0; l < layers.length; l++) {
-                const layer = layers[l];
-                const window = (c * layers.length + l) * WINDOW_SIZE;
-                // A prop is two tiles tall and a character about the same, so a
-                // 3-wide by 4-tall window around them covers everything that can
-                // overlap. Same cells, same order as looking up each world point.
-                for (let dy = 0; dy < WINDOW_DY.length; dy++) {
-                    for (let dx = 0; dx < WINDOW_DX.length; dx++) {
-                        const tile = layer.getTileAt(
-                            cells[window + dx],
-                            cells[window + WINDOW_DX.length + dy]
-                        );
-                        if (!tile || tile.index < 0) continue;
-
-                        // One key per layer and cell, as the old
-                        // `${layer name}:${x},${y}` string was; layer names are
-                        // unique within a map, so the index identifies it too.
-                        const key = l * layer_cells + tile.y * map_w + tile.x;
-                        if (seen.has(key)) continue;
-                        seen.add(key);
-
-                        used = this.drawPropOverlay(tile, layer, used, scale, tile_h);
-                    }
-                }
-            }
-        }
-
-        // Park whatever the pool did not need this frame.
-        for (let i = used; i < this.prop_overlays.length; i++) {
-            this.prop_overlays[i].setVisible(false);
-        }
-        windows.commit();
-    }
-
-    /**
-     * The world box a character must stand in to get overlays this frame: the
-     * camera's view, both last frame's and the one it is about to follow the
-     * player to, plus OVERLAY_CULL_MARGIN_TILES.
-     */
-    private overlayCullBounds(tile_w: number, tile_h: number): Bounds {
-        const camera = this.cameras.main;
-        // Where startFollow puts the view in the camera's preRender: scroll
-        // centred on the player and clamped to the bounds (getScroll), and a
-        // view `size / zoom` across around that scroll's midpoint.
-        const scroll = camera.getScroll(this.player.x, this.player.y, this.overlay_point);
-        const next = this.overlay_view;
-        next.width = camera.width / camera.zoomX;
-        next.height = camera.height / camera.zoomY;
-        next.x = scroll.x + camera.width * 0.5 - next.width / 2;
-        next.y = scroll.y + camera.height * 0.5 - next.height / 2;
-        return cullBounds(
-            this.overlay_bounds,
-            camera.worldView,
-            next,
-            OVERLAY_CULL_MARGIN_TILES * tile_w,
-            OVERLAY_CULL_MARGIN_TILES * tile_h
-        );
-    }
-
-    /**
-     * Records `character` and the tile cells its window covers on each prop
-     * layer, unless it is outside `bounds`. Converted with the layer's own
-     * worldToTileXY at the very world points the window was always looked up
-     * at, which is how getTileAtWorldXY converts them, so these are exactly
-     * the cells a per-point lookup hits.
-     */
-    private recordOverlayWindow(
-        character: { x: number; y: number },
-        bounds: Bounds,
-        tile_w: number,
-        tile_h: number
-    ): void {
-        const { x, y } = character;
-        if (!withinBounds(bounds, x, y)) return;
-
-        const { characters, cells } = this.overlay_windows;
-        characters.push(character);
-        const point = this.overlay_point;
-        for (const layer of this.prop_layers) {
-            // On an orthogonal map a column depends only on x and a row only on
-            // y, so three conversions give all three columns and the first
-            // three rows, and a fourth the last row.
-            layer.worldToTileXY(x + WINDOW_DX[0] * tile_w, y + WINDOW_DY[0] * tile_h, true, point);
-            const col_0 = point.x;
-            const row_0 = point.y;
-            layer.worldToTileXY(x + WINDOW_DX[1] * tile_w, y + WINDOW_DY[1] * tile_h, true, point);
-            const col_1 = point.x;
-            const row_1 = point.y;
-            layer.worldToTileXY(x + WINDOW_DX[2] * tile_w, y + WINDOW_DY[2] * tile_h, true, point);
-            const col_2 = point.x;
-            const row_2 = point.y;
-            layer.worldToTileXY(x, y + WINDOW_DY[3] * tile_h, true, point);
-            cells.push(col_0, col_1, col_2, row_0, row_1, row_2, point.y);
-        }
-    }
-
-    /** Places one pooled sprite over `tile`, growing the pool if needed. */
-    private drawPropOverlay(
-        tile: Phaser.Tilemaps.Tile,
-        layer: Tilemaps.TilemapLayer,
-        used: number,
-        scale: number,
-        tile_h: number
-    ): number {
-        const tileset = tile.tileset;
-        if (!tileset) return used;
-
-        // The prop layer mixes sheets — resources and the entrance gateway —
-        // so each tile draws from its own tileset's spritesheet.
-        const texture = this.biome.map.propsTextures[tileset.name];
-        if (!texture) return used;
-
-        const world = layer.tileToWorldXY(tile.x, tile.y);
-        if (!world) return used;
-
-        let sprite = this.prop_overlays[used];
-        if (!sprite) {
-            sprite = this.add.sprite(0, 0, texture).setOrigin(0, 0);
-            sprite.setScale(scale);
-            this.prop_overlays.push(sprite);
-        }
-
-        sprite.setTexture(texture, tile.index - tileset.firstgid);
-        sprite.setPosition(world.x, world.y);
-        // Sort on the bottom of the whole prop, not of this tile. Most of these
-        // are the *upper* halves of two-tile props, so the base sits one tile
-        // lower; taller props (the entrance gateway's beam) say how far down
-        // theirs is with a `sortBase` tile property. Matches the town's
-        // `sprite.y + sprite.height` convention.
-        const sort_base = (tile.properties as { sortBase?: unknown } | undefined)?.sortBase;
-        const tiles_below = typeof sort_base === "number" ? sort_base : 1;
-        sprite.setDepth(world.y + tile_h * (tiles_below + 1));
-        sprite.setVisible(true);
-        return used + 1;
+        this.prop_depth.end();
     }
 
     /**
@@ -1274,16 +1028,9 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.collision_layers = [];
         this.shore = undefined;
 
-        // The overlay pool is scene-owned, but scene instances are reused across
-        // scene.start() and field initialisers do not re-run — so a stale pool
-        // would survive into the next visit pointing at destroyed sprites.
-        this.prop_overlays.forEach((sprite) => sprite.destroy());
-        this.prop_overlays = [];
+        this.prop_depth?.cleanup();
+        this.prop_depth = undefined;
         this.prop_layers = [];
-        // Drop the last frame's character references along with the pool, and
-        // make the next visit draw from scratch.
-        this.overlay_windows.invalidate();
-        this.overlay_seen.clear();
 
         // Release the travel-request subscription.
         if (this.travel_subscription) {
