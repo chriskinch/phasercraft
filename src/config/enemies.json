@@ -104,7 +104,7 @@
                 "kind": "onHit",
                 "bane": "weaken",
                 "chance": 1,
-                "durationMs": 4000,
+                "durationMs": 2000,
                 "magnitude": 0.2,
                 "every": 5
             }
