@@ -982,6 +982,149 @@ export const RECIPES: Recipe[] = [
             ],
         },
     },
+    // Monster-part recipes (#634): every part is used by at least one. Quality
+    // follows the highest-tier part (fine ≤2, rare 3, epic 4+). Unlearnt until a
+    // schematic is found; none are starters.
+    {
+        id: "spore-cap-hood",
+        materials: { "spore-cap": 6, "gnome-cap": 4, cloth: 8 },
+        coins: 10,
+        result: {
+            name: "Spore-Cap Hood",
+            category: ITEM_CATEGORIES.HELMET,
+            set: EQUIPMENT_SLOTS.HELM,
+            icon: "helmet_14",
+            quality: "fine",
+            cost: 15,
+            stats: [
+                { name: STAT_NAMES.DEFENCE, value: 25 },
+                { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 25 },
+            ],
+        },
+    },
+    {
+        id: "tuskbreaker-axe",
+        materials: { "boar-tusk": 5, "bandit-sash": 3, scrap: 10 },
+        coins: 10,
+        result: {
+            name: "Tuskbreaker Axe",
+            category: ITEM_CATEGORIES.AXE,
+            set: EQUIPMENT_SLOTS.WEAPON,
+            icon: "axe_5",
+            quality: "fine",
+            cost: 15,
+            stats: [
+                { name: STAT_NAMES.ATTACK_POWER, value: 35 },
+                { name: STAT_NAMES.CRITICAL_CHANCE, value: 15 },
+            ],
+        },
+    },
+    {
+        id: "fae-dust-charm",
+        materials: { "fairy-dust": 5, "gnome-cap": 3, cloth: 6 },
+        coins: 10,
+        result: {
+            name: "Fae-Dust Charm",
+            category: ITEM_CATEGORIES.AMULET,
+            set: EQUIPMENT_SLOTS.AMULET,
+            icon: "amulet_1",
+            quality: "fine",
+            cost: 15,
+            stats: [
+                { name: STAT_NAMES.MAGIC_POWER, value: 30 },
+                { name: STAT_NAMES.SPEED, value: 20 },
+            ],
+        },
+    },
+    {
+        id: "mycelium-mantle",
+        materials: { "mycelium-heart": 3, "spore-cap": 6, cloth: 15 },
+        coins: 30,
+        result: {
+            name: "Mycelium Mantle",
+            category: ITEM_CATEGORIES.ARMOR,
+            set: EQUIPMENT_SLOTS.BODY,
+            icon: "armor_5",
+            quality: "rare",
+            cost: 40,
+            stats: [
+                { name: STAT_NAMES.DEFENCE, value: 40 },
+                { name: STAT_NAMES.HEALTH_MAX, value: 25 },
+                { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 15 },
+            ],
+        },
+    },
+    {
+        id: "frostfang-blade",
+        materials: { "ice-shuriken": 4, "orc-tooth": 4, scrap: 15 },
+        coins: 30,
+        result: {
+            name: "Frostfang Blade",
+            category: ITEM_CATEGORIES.SWORD,
+            set: EQUIPMENT_SLOTS.WEAPON,
+            icon: "sword_12",
+            quality: "rare",
+            cost: 40,
+            stats: [
+                { name: STAT_NAMES.ATTACK_POWER, value: 45 },
+                { name: STAT_NAMES.ATTACK_SPEED, value: 20 },
+                { name: STAT_NAMES.CRITICAL_CHANCE, value: 15 },
+            ],
+        },
+    },
+    {
+        id: "bog-eye-pendant",
+        materials: { "bog-eye": 3, "gel-core": 3, ichor: 8 },
+        coins: 30,
+        result: {
+            name: "Bog-Eye Pendant",
+            category: ITEM_CATEGORIES.AMULET,
+            set: EQUIPMENT_SLOTS.AMULET,
+            icon: "amulet_3",
+            quality: "rare",
+            cost: 40,
+            stats: [
+                { name: STAT_NAMES.MAGIC_POWER, value: 50 },
+                { name: STAT_NAMES.HEALTH_REGEN_RATE, value: 30 },
+            ],
+        },
+    },
+    {
+        id: "trollhide-cuirass",
+        materials: { "troll-hide": 4, "dino-scale": 3, "orc-tooth": 4, scrap: 20 },
+        coins: 80,
+        result: {
+            name: "Trollhide Cuirass",
+            category: ITEM_CATEGORIES.ARMOR,
+            set: EQUIPMENT_SLOTS.BODY,
+            icon: "armor_20",
+            quality: "epic",
+            cost: 90,
+            stats: [
+                { name: STAT_NAMES.DEFENCE, value: 60 },
+                { name: STAT_NAMES.HEALTH_MAX, value: 50 },
+                { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 20 },
+            ],
+        },
+    },
+    {
+        id: "hexbone-staff",
+        materials: { "rune-shard": 3, "grave-dust": 2, "devil-tail": 3, ichor: 10 },
+        coins: 80,
+        result: {
+            name: "Hexbone Staff",
+            category: ITEM_CATEGORIES.STAFF,
+            set: EQUIPMENT_SLOTS.WEAPON,
+            icon: "staff_2",
+            quality: "epic",
+            cost: 90,
+            stats: [
+                { name: STAT_NAMES.MAGIC_POWER, value: 70 },
+                { name: STAT_NAMES.CRITICAL_CHANCE, value: 30 },
+                { name: STAT_NAMES.ATTACK_SPEED, value: 30 },
+            ],
+        },
+    },
 ];
 
 // Recipes a new character already knows, so the Blacksmith teaches the shop's
