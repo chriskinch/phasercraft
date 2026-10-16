@@ -8,6 +8,7 @@ import SpellIcon from "@components/SpellIcon";
 import { ABILITY_SLOTS, SPELL_DEFS } from "@/types/game";
 import type { SpellCost, SpellType } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
+import { schoolLabel } from "@/config/classes";
 import type { RootState } from "@store";
 import styles from "./Abilities.module.css";
 
@@ -48,17 +49,21 @@ const Abilities: React.FC = () => {
     // The spell highlighted inside the picker.
     const [previewed, setPreviewed] = useState<SpellType | null>(null);
 
-    // Learned spells the character can use (dormant spells are never offered).
-    const choices = useMemo(
-        () =>
-            pickerOrder(
-                (Object.keys(learned) as SpellType[]).filter(
-                    (s) => learned[s] && canLearn(character, ascension, s)
-                ),
+    // Learned spells the character can use, then the dormant ones (school lost
+    // on ascension/respec): listed greyed after the rest, never equippable.
+    const { choices, dormant } = useMemo(() => {
+        const known = (Object.keys(learned) as SpellType[]).filter((s) => learned[s]);
+        const usable = (s: SpellType) => canLearn(character, ascension, s);
+        return {
+            choices: pickerOrder(known.filter(usable), loadout),
+            dormant: pickerOrder(
+                known.filter((s) => !usable(s)),
                 loadout
             ),
-        [learned, loadout, character, ascension]
-    );
+        };
+    }, [learned, loadout, character, ascension]);
+    const isDormant = (s: SpellType | null) => s !== null && dormant.includes(s);
+    const dormantHint = (s: SpellType) => `Needs the ${schoolLabel(SPELL_DEFS[s].school)} school`;
 
     const levelOf = (s: SpellType | null) => (s ? (learned[s] ?? 1) : 1);
     const resource = toResource(resourceType);
@@ -71,8 +76,9 @@ const Abilities: React.FC = () => {
     if (view === "picker") {
         const from = previewed ? loadout.indexOf(previewed) : -1;
         const swap = from !== -1 && from !== selected;
+        const blocked = isDormant(previewed);
         const onEquip = () => {
-            if (!previewed) return;
+            if (!previewed || blocked) return;
             dispatch(equipAbility(selected, previewed));
             setView("slots");
         };
@@ -82,7 +88,7 @@ const Abilities: React.FC = () => {
                     <h3 className={styles.sectionLabel} id="abilities-picker">
                         Choose for slot {selected + 1}
                     </h3>
-                    {choices.length === 0 ? (
+                    {choices.length + dormant.length === 0 ? (
                         <p className={styles.emptyNote}>Read scrolls to learn new abilities.</p>
                     ) : (
                         <div
@@ -108,6 +114,17 @@ const Abilities: React.FC = () => {
                                     </AbilitySlot>
                                 );
                             })}
+                            {dormant.map((s) => (
+                                <AbilitySlot
+                                    key={s}
+                                    label={`${SPELL_DEFS[s].name}, ${dormantHint(s).toLowerCase()}`}
+                                    selected={s === previewed}
+                                    dormant
+                                    onClick={() => setPreviewed(s)}
+                                >
+                                    <SpellIcon icon={SPELL_DEFS[s].icon_name} />
+                                </AbilitySlot>
+                            ))}
                         </div>
                     )}
                 </section>
@@ -116,13 +133,19 @@ const Abilities: React.FC = () => {
                     level={levelOf(previewed)}
                     resourceType={resource}
                     emptyText="Tap an ability to see it."
-                    note={from !== -1 ? `Equipped in slot ${from + 1}` : undefined}
+                    note={
+                        previewed && blocked
+                            ? `${dormantHint(previewed)}.`
+                            : from !== -1
+                              ? `Equipped in slot ${from + 1}`
+                              : undefined
+                    }
                 />
                 <section className={styles.actionsSection}>
                     {!inTown && <p className={styles.townNote}>Change in town</p>}
                     <Button
                         text={swap ? "Swap" : "Equip"}
-                        disabled={!inTown || !previewed || from === selected}
+                        disabled={!inTown || !previewed || blocked || from === selected}
                         onClick={onEquip}
                     />
                     <Button text="Back" onClick={() => setView("slots")} />

@@ -23,7 +23,7 @@ import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
 import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
-import { playerLook } from "@/config/classes";
+import { playerLook, type Ascension } from "@/config/classes";
 import type {
     CombatType,
     PlayerOptions,
@@ -108,6 +108,10 @@ class Player extends GameObjects.Container {
     public body!: Physics.Arcade.Body;
     // Owns the cast flow (priming, approach, wind-ups, interrupts).
     public casting!: CastingController;
+    // The base class's sheet/resource and the stats its resource bar is built
+    // from, kept so an ascension change can rebuild the look live.
+    private base_resource_type?: string;
+    private resource_options: Record<string, unknown> = {};
     // Ranged classes set this to fire their basic attack as a homing
     // projectile (damage on impact) instead of an instant melee swing.
     public attack_projectile?: SpellProjectileConfig;
@@ -126,6 +130,8 @@ class Player extends GameObjects.Container {
     }: PlayerOptions) {
         super(scene, x, y);
         this.classification = classification;
+        this.base_resource_type = resource_type;
+        this.resource_options = { ...stats };
         this.attack_projectile = attack_projectile;
         this.name = "player";
         this.uuid = uuid();
@@ -217,6 +223,10 @@ class Player extends GameObjects.Container {
                 { init: false }
             )
         );
+        // Ascend / respec / god-mode ascend apply live (maintainer, 2026-10-16).
+        // Before watchLoadout(): the resource swaps before the loadout sync
+        // unslots dormant spells.
+        this.watchAscension();
 
         this.scene_events = scene.events;
 
@@ -755,6 +765,58 @@ class Player extends GameObjects.Container {
                 repeat: animation.repeat,
             });
         });
+    }
+
+    // Follow ascension changes in the store; released in cleanup().
+    watchAscension(): void {
+        this.subscriptions.push(
+            mapStateToData(
+                "ascension",
+                (ascension: unknown) => this.applyAscension((ascension as Ascension) ?? null),
+                { init: false }
+            )
+        );
+    }
+
+    // An ascension change mid-scene: rebuild the animations from the new
+    // sheet and restart the current one, and swap the resource bar when the
+    // ascended class uses a different resource.
+    applyAscension(ascension: Ascension | null): void {
+        // Released subscriptions can't call this, but never touch a destroyed player.
+        if (!this.scene) return;
+        const look = playerLook(this.classification, this.base_resource_type, ascension);
+        this.createAnimations(look.texture);
+        // Removing the old animations stopped the hero's; replay it (or idle)
+        // so it picks up the new sheet's frames.
+        const playing = this.alive
+            ? (this.hero.anims.currentAnim?.key ?? "player-idle")
+            : "player-death";
+        this.hero.anims.play(playing);
+        const wanted = look.resource_type;
+        if (this.alive && wanted && wanted.toLowerCase() !== this.resource.name) {
+            this.swapResource(wanted as AssignResourceName);
+        }
+    }
+
+    // Replace the resource bar with a fresh `type` one at its normal starting
+    // value (as on entering an area). The old one is released (store
+    // subscriptions, regen timer, Rage's scene listeners) and destroyed, and
+    // the slotted spells re-bind their cost and "change" listener to the new one.
+    swapResource(type: AssignResourceName): void {
+        const previous = this.resource;
+        const { x, y } = previous;
+        previous.cleanup();
+        Object.values(previous.bars).forEach((bar) => bar.destroy());
+        previous.destroy();
+        this.resource = AssignResource(type, {
+            container: this,
+            scene: this.scene,
+            x,
+            y,
+            ...this.resource_options,
+        });
+        this.add(this.resource);
+        this.spells.forEach((spell) => spell.rebindResource(previous));
     }
 
     cleanup(): void {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import Player from "./Player";
 import store from "@store";
 import { createSpell } from "@entities/Spells/AssignSpell";
-import { loadGame, readScroll } from "@store/gameReducer";
+import { loadGame, readScroll, respecAscension } from "@store/gameReducer";
 import type Spell from "@entities/Spells/Spell";
 import type { SpellLevel, SpellType } from "@/types/game";
 
@@ -217,5 +217,49 @@ describe("Player loadout store subscription", () => {
         store.dispatch(readScroll("SiphonSoul", 1));
 
         expect(player.spells.map((s) => s.type)).toEqual(["Frostbolt"]);
+    });
+});
+
+// Respec applies live (maintainer, 2026-10-16): the reducer unslots spells
+// dormant under the new schools, and the ability bar follows without a reload.
+describe("Player ability bar on an ascension change", () => {
+    let player: PlayerUnderTest;
+
+    beforeEach(() => {
+        // A Paladin (Warrior × Cleric) in town with Heal (light) slotted.
+        store.dispatch(
+            loadGame({
+                character: "Warrior",
+                currentArea: "town",
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
+                ascension: { class: "paladin", second: "Cleric" },
+                coins: 1000,
+                specials: { "soul-prism": 1 },
+                learnedSpells: { Heal: 1, Whirlwind: 1 },
+                abilityLoadout: ["Heal", "Whirlwind", null, null, null],
+            })
+        );
+        player = makePlayer();
+        player.syncFromStore();
+        player.watchLoadout();
+    });
+
+    afterEach(() => player.cleanup());
+
+    it("a respec that loses a school takes its spell off the bar and ends its cooldown", () => {
+        const [heal, whirlwind] = player.spells;
+        heal.cooldownTimer = { stop: vi.fn() };
+
+        // Knight (Warrior × Warrior) has no light.
+        store.dispatch(respecAscension("Warrior"));
+
+        expect(player.spells.map((s) => s.type)).toEqual(["Whirlwind"]);
+        expect(player.spells[0]).toBe(whirlwind);
+        expect(heal.cooldownTimer.stop).toHaveBeenCalled();
+        expect(player.casting.notifyDisabled).toHaveBeenCalledWith(heal);
+        expect(heal.destroy).toHaveBeenCalled();
+        expect(heal.button.destroy).toHaveBeenCalled();
+        // Still learned: dormant, not lost.
+        expect(store.getState().game.learnedSpells.Heal).toBe(1);
     });
 });

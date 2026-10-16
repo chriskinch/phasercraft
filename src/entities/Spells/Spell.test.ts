@@ -405,3 +405,49 @@ describe("Spell.setValue shared definitions", () => {
                 }
     });
 });
+
+// A live resource swap on ascension change (maintainer, 2026-10-16).
+describe("Spell.rebindResource", () => {
+    const emitter = (name: string, value = 100) => ({
+        name,
+        on: vi.fn(),
+        off: vi.fn(),
+        getValue: () => value,
+    });
+    const makeBound = (watching: boolean) => {
+        const spell = Object.create(Spell.prototype) as {
+            typedCost: number;
+            onResourceChangeHandler: () => void;
+            rebindResource: Spell["rebindResource"];
+        };
+        const mana = emitter("mana");
+        Object.assign(spell, {
+            cost: { rage: 20, mana: 50, energy: 30 },
+            typedCost: 20,
+            watchingResource: watching,
+            player: { resource: mana },
+        });
+        spell.onResourceChangeHandler = vi.fn();
+        return { spell, mana, rage: emitter("rage") };
+    };
+
+    it("moves the change listener to the new resource and re-reads the cost", () => {
+        const { spell, mana, rage } = makeBound(true);
+
+        spell.rebindResource(rage);
+
+        expect(rage.off).toHaveBeenCalledWith("change", spell.onResourceChangeHandler, spell);
+        expect(mana.on).toHaveBeenCalledWith("change", spell.onResourceChangeHandler, spell);
+        expect(spell.typedCost).toBe(50);
+        expect(spell.onResourceChangeHandler).toHaveBeenCalled();
+    });
+
+    it("does not start listening for a killed spell (cooldown-delay)", () => {
+        const { spell, mana, rage } = makeBound(false);
+
+        spell.rebindResource(rage);
+
+        expect(mana.on).not.toHaveBeenCalled();
+        expect(spell.typedCost).toBe(50);
+    });
+});

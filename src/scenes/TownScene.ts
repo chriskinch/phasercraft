@@ -497,17 +497,16 @@ export default class TownScene extends Scene {
         return state;
     }
 
-    // Walking onto the altar. Only `open` opens the path picker; below the level
-    // gate the label already says what is needed.
+    // Walking onto the altar. `open` opens the path picker and `ascended` opens
+    // it in respec mode (docs/specs/ascension.md, step 7b: coins + a Soul Prism,
+    // applied instantly, no trial); below the level gate the label already says
+    // what is needed.
     private onAltar(): void {
         switch (this.refreshAltar()) {
             case "open":
+            case "ascended":
                 store.dispatch(switchUi("altar"));
                 store.dispatch(toggleUi("altar"));
-                break;
-            case "ascended":
-                // Respec seam (docs/specs/ascension.md, step 7b): coins + a Soul
-                // Prism re-open the picker here, and a win re-ascends.
                 break;
             case "locked":
                 break;
