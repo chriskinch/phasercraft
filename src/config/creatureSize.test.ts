@@ -8,8 +8,7 @@ const species = Object.entries(enemyTypes) as [EnemyType, EnemyConfig][];
 
 describe("creature size", () => {
     it.each(species)("%s never sets the whole-body `scale`", (_id, config) => {
-        // `scale` grows the body, hitbox and HUD too; only split children use it,
-        // and they get it from the split ability, not enemies.json.
+        // `scale` grows the body, hitbox and HUD too; size is sprite-only.
         expect(config).not.toHaveProperty("scale");
     });
 

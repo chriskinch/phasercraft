@@ -596,8 +596,8 @@ export interface SummonAbilityDef {
     cap: number;
 }
 //
-// split (#628): on death spawns `count` children of `species`, drawn `scale`
-// times over, each with `hp` × the parent's max health (0 < hp ≤ 1). Children
+// split (#628): on death spawns `count` children of `species`, their sprite
+// drawn `scale` times the species' (sprite only, #633), each with `hp` × the parent's max health (0 < hp ≤ 1). Children
 // are minions: no loot, no XP.
 export interface SplitAbilityDef {
     kind: "split";
@@ -664,7 +664,10 @@ export interface EnemyAttributes {
     range: number;
     attack_speed: number;
     health_max: number;
+    // Health regen: `health_regen_value` every `health_regen_rate` seconds. The
+    // value defaults to 0 (none); scales with difficulty like health (#633).
     health_regen_rate: number;
+    health_regen_value?: number;
 }
 export interface EnemyConfig extends EnemyAttributes {
     type: Capitalize<CombatType>;
@@ -676,7 +679,7 @@ export interface EnemyConfig extends EnemyAttributes {
     aggro_radius?: number;
     // Draws the whole creature — body, hitbox, HUD — this many times over
     // (default 1). Not for creature size: no species may set it
-    // (creatureSize.test.ts); kept for split children (#628). A miniboss is
+    // (creatureSize.test.ts). A miniboss is
     // drawn at MINIBOSS_SCALE whatever its creature's own scale.
     scale?: number;
     // Draws only the sprite this many times over; the body, hitbox, health bar

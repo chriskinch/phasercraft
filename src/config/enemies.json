@@ -234,6 +234,68 @@
             }
         ]
     },
+    "bonecaller": {
+        "type": "Ranged",
+        "tier": 6,
+        "damage": 90,
+        "speed": 35,
+        "range": 140,
+        "attack_speed": 1,
+        "health_max": 300,
+        "health_regen_rate": 0,
+        "coin_multiplier": 4,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 250,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 150,
+                "bonus": 1
+            },
+            {
+                "name": "grave-dust",
+                "rate": 60,
+                "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "summon",
+                "species": "skeleton",
+                "count": 2,
+                "interval": 10,
+                "cap": 4
+            }
+        ]
+    },
     "devil": {
         "type": "Ranged",
         "tier": 4,
@@ -469,6 +531,69 @@
             }
         ]
     },
+    "frost-ninja": {
+        "type": "Ranged",
+        "tier": 3,
+        "damage": 60,
+        "speed": 70,
+        "range": 140,
+        "attack_speed": 1.2,
+        "health_max": 110,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 80,
+                "bonus": 1
+            },
+            {
+                "name": "ice-shuriken",
+                "rate": 45,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "onHit",
+                "bane": "slow",
+                "chance": 1,
+                "every": 3,
+                "durationMs": 2000,
+                "magnitude": 0.4
+            }
+        ]
+    },
     "fungant": {
         "type": "Melee",
         "tier": 1,
@@ -595,6 +720,74 @@
             }
         ]
     },
+    "gel-slime": {
+        "type": "Melee",
+        "tier": 3,
+        "damage": 70,
+        "speed": 30,
+        "range": 40,
+        "attack_speed": 1,
+        "health_max": 200,
+        "health_regen_rate": 0,
+        "sprite_scale": 3,
+        "coin_multiplier": 2,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 80,
+                "bonus": 1
+            },
+            {
+                "name": "gel-core",
+                "rate": 45,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "split",
+                "species": "gel-slime",
+                "count": 2,
+                "scale": 0.5,
+                "hp": 0.25
+            },
+            {
+                "kind": "onHit",
+                "bane": "poison",
+                "chance": 0.5
+            }
+        ]
+    },
     "ghoul": {
         "type": "Melee",
         "tier": 2,
@@ -702,6 +895,75 @@
                 "chance": 1,
                 "durationMs": 2000,
                 "magnitude": 0.3
+            }
+        ]
+    },
+    "hexer": {
+        "type": "Ranged",
+        "tier": 5,
+        "damage": 50,
+        "speed": 40,
+        "range": 140,
+        "attack_speed": 1,
+        "health_max": 180,
+        "health_regen_rate": 0,
+        "coin_multiplier": 3,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 80,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 150,
+                "bonus": 1
+            },
+            {
+                "name": "rune-shard",
+                "rate": 55,
+                "bonus": 0
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ],
+        "abilities": [
+            {
+                "kind": "shieldAllies",
+                "radius": 150,
+                "interval": 6,
+                "amount": 0.3
+            },
+            {
+                "kind": "onHit",
+                "bane": "weaken",
+                "chance": 1,
+                "every": 5,
+                "durationMs": 2000,
+                "magnitude": 0.2
             }
         ]
     },
@@ -927,6 +1189,60 @@
                 "name": "gem",
                 "rate": 150,
                 "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            }
+        ]
+    },
+    "troll": {
+        "type": "Melee",
+        "tier": 4,
+        "damage": 140,
+        "speed": 30,
+        "range": 40,
+        "attack_speed": 0.8,
+        "health_max": 400,
+        "health_regen_rate": 1,
+        "health_regen_value": 8,
+        "coin_multiplier": 2.5,
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 220,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 75,
+                "bonus": 1
+            },
+            {
+                "name": "troll-hide",
+                "rate": 50,
+                "bonus": 0
             },
             {
                 "name": "scrap",

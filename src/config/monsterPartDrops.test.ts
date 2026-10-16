@@ -49,3 +49,25 @@ describe("desert wave (#632)", () => {
 
     it.each(desert)("draws %s's sprite at double size", (id) => expect(spriteScale(id)).toBe(2));
 });
+
+describe("tundra wave (#633)", () => {
+    const tundra = ["frost-ninja", "gel-slime", "troll", "hexer", "bonecaller"] as const;
+
+    it("adds all five tundra species to the tundra pool", () => {
+        expect(BIOMES.tundra.enemies).toEqual(expect.arrayContaining([...tundra]));
+    });
+
+    it.each(tundra.filter((id) => id !== "gel-slime"))("draws %s's sprite at double size", (id) =>
+        expect(spriteScale(id)).toBe(2)
+    );
+
+    it("draws gel-slime's sprite at 3× (1.5 × the bestiary default)", () => {
+        expect(spriteScale("gel-slime")).toBe(3);
+    });
+
+    it("gives the troll health regen", () => {
+        const troll = enemyTypes.troll as EnemyConfig;
+        expect(troll.health_regen_rate).toBeGreaterThan(0);
+        expect(troll.health_regen_value).toBeGreaterThan(0);
+    });
+});

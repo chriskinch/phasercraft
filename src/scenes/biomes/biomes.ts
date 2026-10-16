@@ -120,7 +120,16 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
         name: "Tundra",
         backgroundColor: "#e8eef2",
         difficulty: 2,
-        enemies: ["satyr", "egbert", "slime"],
+        enemies: [
+            "satyr",
+            "egbert",
+            "slime",
+            "frost-ninja",
+            "gel-slime",
+            "troll",
+            "hexer",
+            "bonecaller",
+        ],
     },
 };
 
