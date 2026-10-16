@@ -1,3 +1,4 @@
+import { sortCharacter } from "@helpers/worldDepth";
 import { Display, GameObjects, Input, Scene, Scenes } from "phaser";
 import AssignClass, { type PlayerType, type PlayerName } from "@entities/Player/AssignClass";
 import AscensionBoss, { createBossAnimations } from "@entities/Enemy/boss/AscensionBoss";
@@ -148,8 +149,8 @@ export default class TrialScene extends Scene {
         if (this.player.alive) {
             this.player.update(this.input.activePointer, this.cursors, time, delta);
         }
-        this.player.setDepth(this.player.y);
-        if (this.boss?.alive) this.boss.setDepth(this.boss.y);
+        sortCharacter(this.player);
+        if (this.boss?.alive) sortCharacter(this.boss);
         if (this.cursors?.esc?.isDown) this.leave("left");
     }
 

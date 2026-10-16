@@ -10,17 +10,6 @@
 // sprites on the same tiles at the same depths, so the skipped frame is
 // identical to a redrawn one.
 
-// The window around a character, in tiles: 3 wide by 4 tall, the same offsets
-// updatePropOverlays() has always looked at (a prop is two tiles tall and a
-// character about the same).
-export const WINDOW_DX = [-1, 0, 1] as const;
-export const WINDOW_DY = [-2, -1, 0, 1] as const;
-// Per character and prop layer: the tile column of each WINDOW_DX offset, then
-// the tile row of each WINDOW_DY offset. On an orthogonal map a cell's column
-// depends only on its world x and its row only on its world y, so these seven
-// numbers pin down all twelve cells.
-export const WINDOW_SIZE = WINDOW_DX.length + WINDOW_DY.length;
-
 export interface Bounds {
     left: number;
     top: number;
@@ -66,8 +55,7 @@ export function withinBounds(bounds: Bounds, x: number, y: number): boolean {
  * overlays were last drawn for. Buffers are swapped, not reallocated.
  */
 export class OverlayWindows<T> {
-    // This frame's characters, in draw order, and their windows: WINDOW_SIZE
-    // numbers per character per prop layer.
+    // This frame's models and their variable-size tile window bounds.
     characters: T[] = [];
     cells: number[] = [];
     private drawn_characters: T[] = [];

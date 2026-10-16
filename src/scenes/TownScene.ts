@@ -12,10 +12,12 @@ import {
 } from "@store/gameReducer";
 import mapStateToData from "@helpers/mapStateToData";
 import type { PlayerType } from "@entities/Player/AssignClass";
-import type Player from "@entities/Player/Player";
 import type { GameSceneConfig } from "@/scenes/SelectScene";
 import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import UI from "@entities/UI/HUD";
+import { foregroundDepth } from "@helpers/foregroundDepth";
+import { sortAtFeet, sortCharacter } from "@helpers/worldDepth";
+import WorldPropDepth, { type DepthLayer } from "@scenes/WorldPropDepth";
 import { addSafeZone } from "@/scenes/safeZone";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { specialTextureKey } from "@entities/Loot/Special";
@@ -62,13 +64,8 @@ export default class TownScene extends Scene {
         UI: 10000,
         TOP: 99999,
     };
-    private setDepthByY(
-        sprite: GameObjects.Sprite | Player | Tilemaps.TilemapLayer | Tilemaps.TilemapGPULayer,
-        offset: number = 0
-    ): void {
-        const depth = sprite.y + sprite.height + offset;
-        sprite.setDepth(depth);
-    }
+    private propDepth?: WorldPropDepth;
+    private depthObjects: GameObjects.Sprite[] = [];
 
     private createAnimationForSprite(
         sprite: GameObjects.Sprite,
@@ -344,24 +341,41 @@ export default class TownScene extends Scene {
 
         const allTilesets = Object.values(tilesets).filter((tileset) => tileset !== null);
 
-        const layerNames = [
-            "terrain",
-            "terrain floor",
-            "terrain props",
-            "terrain flairs",
-            "structure",
-            "structure foreground",
-            "flairs",
-        ];
-        layerNames.forEach((layerName, index) => {
-            const layer = this.townMap.createLayer(layerName, allTilesets);
-            if (layer) {
-                layer.setScale(2);
-                if (layerName === "structure foreground")
-                    this.setDepthByY(layer, this.global_game_height);
+        const footprints =
+            this.townMap.getObjectLayer("collision map")?.objects.map((object) => ({
+                left: object.x ?? 0,
+                top: object.y ?? 0,
+                right: (object.x ?? 0) + (object.width ?? 0),
+                bottom: (object.y ?? 0) + (object.height ?? 0),
+            })) ?? [];
+        const depthLayers: DepthLayer[] = [];
+        // The map author already split ground, structure faces and foreground
+        // caps. Preserve that split and the exact Tiled layer order.
+        this.townMap.layers.forEach((data, index) => {
+            const layer = this.townMap.createLayer(data.name, allTilesets);
+            if (!layer) return;
+            layer.setScale(2);
+            layer.setDepth(index - this.townMap.layers.length);
+            if (layer instanceof Tilemaps.TilemapLayer && data.name.endsWith("foreground")) {
+                depthLayers.push({
+                    layer,
+                    depthAt: (tile) => {
+                        const depth = foregroundDepth(
+                            {
+                                left: tile.pixelX,
+                                top: tile.pixelY,
+                                right: tile.pixelX + tile.width,
+                                bottom: tile.pixelY + tile.height,
+                            },
+                            footprints
+                        );
+                        return depth === undefined ? undefined : layer.y + depth * layer.scaleY;
+                    },
+                });
             }
         });
 
+        this.propDepth = new WorldPropDepth(this, depthLayers);
         this.createObjectLayers();
 
         const originalMapWidth = this.townMap.widthInPixels;
@@ -395,7 +409,8 @@ export default class TownScene extends Scene {
                     sprite.setScale(2);
                     sprite.setX(sprite.x * 2);
                     sprite.setY(sprite.y * 2);
-                    this.setDepthByY(sprite);
+                    sortAtFeet(sprite, sprite);
+                    this.depthObjects.push(sprite);
                     this.addAnimationsToSprite(sprite);
                 }
             });
@@ -737,10 +752,17 @@ export default class TownScene extends Scene {
         }
         // Open a shop / interaction when the player walks onto its POI.
         this.updateInteractions();
-        this.setDepthByY(this.player);
+        sortCharacter(this.player);
+        this.propDepth?.begin(this.player);
+        this.propDepth?.add(this.player.hero);
+        for (const sprite of this.depthObjects) this.propDepth?.add(sprite);
+        this.propDepth?.end();
     }
 
     shutdown(): void {
+        this.propDepth?.cleanup();
+        this.propDepth = undefined;
+        this.depthObjects = [];
         // Runs from the SHUTDOWN event. Idempotent: every release below is a
         // no-op when it has already happened.
         this.release_safe_zone?.();
