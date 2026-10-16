@@ -27,8 +27,8 @@ Reproduction steps:
 Before commit (PR base):
 After commit (PR head):
 
-| Before                              | After                               |
-| ----------------------------------- | ----------------------------------- |
+| Before                               | After                                |
+| ------------------------------------ | ------------------------------------ |
 | <!-- Embed base screenshot here. --> | <!-- Embed head screenshot here. --> |
 
 Clips (motion/animation changes):
