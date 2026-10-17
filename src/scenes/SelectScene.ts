@@ -15,6 +15,9 @@ export interface GameSceneConfig {
     // The ascension trial's pick (TrialScene only): the second class a win
     // ascends with.
     second?: PlayerName;
+    // God-mode start (BiomeScene only): place the player in front of the map's
+    // POI zone of this name instead of at `player-start`.
+    poi?: string;
 }
 
 export default class SelectScene extends Scene {
@@ -44,8 +47,17 @@ export default class SelectScene extends Scene {
         this.config.type = character;
         // "combat" drops the player straight into the default biome for faster
         // manual testing; the default lands in the normal entry scene (Town).
-        if (readSettings().startLocation === "combat") {
+        const { startLocation } = readSettings();
+        if (startLocation === "combat") {
             this.scene.start("BiomeScene", { ...this.config, biome: DEFAULT_BIOME });
+            return;
+        }
+        if (startLocation === "cave") {
+            this.scene.start("BiomeScene", {
+                ...this.config,
+                biome: "forest",
+                poi: "dungeon-entrance",
+            });
             return;
         }
         this.scene.start("TownScene", this.config);

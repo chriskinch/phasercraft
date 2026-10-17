@@ -223,10 +223,13 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.createBiomeEnvironment();
 
         const spawn = this.findPlayerStart() ?? this.findOpenSpawn();
+        // A God-mode POI start only moves the player: difficulty, spawning and
+        // exploration still measure from the map's own start.
+        const arrival = this.findPoiStart(this.config.poi) ?? spawn;
         this.player = new AssignClass(this.config.type, {
             scene: this,
-            x: spawn.x,
-            y: spawn.y,
+            x: arrival.x,
+            y: arrival.y,
         }) as PlayerType;
         this.spawn_grid = this.buildSpawnGrid(spawn);
         this.player_start = { x: spawn.x, y: spawn.y };
@@ -576,6 +579,24 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         const scale = this.biome.map.scale;
         const start = { x: marker.x * scale, y: marker.y * scale };
+        return this.isOpenAt(start.x, start.y) ? start : null;
+    }
+
+    /**
+     * God-mode start beside a POI: the centre of the named zone on the map's
+     * `POI` layer, one tile below it so the player faces it. Null when there is
+     * no such zone or that spot is solid.
+     */
+    private findPoiStart(name: string | undefined): { x: number; y: number } | null {
+        if (!name) return null;
+        const zone = this.map.findObject("POI", (object) => object.name === name);
+        if (!zone || zone.x === undefined || zone.y === undefined) return null;
+
+        const scale = this.biome.map.scale;
+        const start = {
+            x: (zone.x + (zone.width ?? 0) / 2) * scale,
+            y: (zone.y + (zone.height ?? 0) + this.map.tileHeight / 2) * scale,
+        };
         return this.isOpenAt(start.x, start.y) ? start : null;
     }
 

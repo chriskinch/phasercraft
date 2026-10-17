@@ -137,13 +137,15 @@ describe("Settings template", () => {
             expect(screen.getByRole("button", { name: "Combat" })).toBeInTheDocument();
         });
 
-        it("reflects a persisted combat start location and toggles back to default", () => {
+        it("cycles a persisted combat start location on to cave, then back to default", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true, startLocation: "combat" });
 
             renderWithProviders(<Settings />);
 
             fireEvent.click(screen.getByRole("button", { name: "Combat" }));
+            expect(readSettings().startLocation).toBe("cave");
 
+            fireEvent.click(screen.getByRole("button", { name: "Cave" }));
             expect(readSettings().startLocation).toBe("default");
             expect(screen.getByRole("button", { name: "Default" })).toBeInTheDocument();
         });

@@ -87,7 +87,8 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
    `biomes.ts` disagree.
 5. **Generate:** `npm run maps:biomes <biome>`. Diff the `.tmj`: changes must stay
    inside the pad and trail.
-6. **Verify** in game on mobile landscape: collision, depth sorting behind/in front of
+6. **Verify** in game on mobile landscape (God mode → Start location **Cave** drops you at
+   the forest cave's `dungeon-entrance`; `findPoiStart` works for any POI zone name): collision, depth sorting behind/in front of
    props, animation. Attach before/after screenshots to the PR (AGENTS.md visual rule).
 
 ## Forest cave entrance (reference)
