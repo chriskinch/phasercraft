@@ -37,8 +37,11 @@ describe("SPECIAL_DROP_POOL", () => {
         expect(SPECIAL_DROP_POOL.map((s) => s.id)).not.toContain("soul-prism");
         expect(SPECIAL_DROP_POOL).toEqual(SPECIAL_ITEMS.filter((s) => s.id !== "soul-prism"));
         expect(SPECIAL_DROP_POOL.map((s) => s.id).sort()).toEqual([
+            "elder-spore",
             "ember-core",
             "frost-shard",
+            "infernal-brand",
+            "lich-phylactery",
             "troll-heart",
             "void-pearl",
         ]);

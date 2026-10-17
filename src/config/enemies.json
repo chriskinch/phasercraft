@@ -306,6 +306,11 @@
                 "bonus": 0
             },
             {
+                "name": "lich-phylactery",
+                "rate": 3,
+                "bonus": 0
+            },
+            {
                 "name": "scroll",
                 "rate": 5,
                 "bonus": 0
@@ -370,6 +375,11 @@
             {
                 "name": "schematic",
                 "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "infernal-brand",
+                "rate": 3,
                 "bonus": 0
             },
             {
@@ -762,6 +772,11 @@
             {
                 "name": "schematic",
                 "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "elder-spore",
+                "rate": 3,
                 "bonus": 0
             },
             {

@@ -471,6 +471,19 @@ describe("Enemy.dropLoot", () => {
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 
+    it("drops a biome special by name (#635)", () => {
+        const enemy = dropOne("lich-phylactery");
+
+        expect(vi.mocked(Special)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(Special)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            id: "lich-phylactery",
+        });
+        expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
     it("drops a Scroll for a scroll entry", () => {
         const enemy = dropOne("scroll");
 
