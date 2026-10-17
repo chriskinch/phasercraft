@@ -336,14 +336,17 @@ export const merchantRestockRemaining = (now: number): number =>
 // Deterministic base stock (0..MERCHANT_MAX_STOCK inclusive) for a part type in a
 // given window. A tiny FNV-1a hash of `window:type` gives a stable spread with
 // nothing stored — not security-sensitive, just needs to look random per window.
-export const merchantPartsBase = (window: number, type: ComponentType): number => {
-    const key = `${window}:${type}`;
+export const merchantPartsBase = (window: number, type: ComponentType): number =>
+    fnv1a(`${window}:${type}`) % (MERCHANT_MAX_STOCK + 1);
+
+// FNV-1a over a string, as an unsigned 32-bit int: the shops' stable per-window spread.
+function fnv1a(key: string): number {
     let h = 2166136261;
     for (let i = 0; i < key.length; i++) {
         h = Math.imul(h ^ key.charCodeAt(i), 16777619);
     }
-    return (h >>> 0) % (MERCHANT_MAX_STOCK + 1);
-};
+    return h >>> 0;
+}
 
 export const ITEM_QUALITY_WEIGHTS = {
     AMULET: 3,
@@ -1144,6 +1147,32 @@ export const RECIPES: Recipe[] = [
 export const INITIAL_RECIPES = ["scrappers-blade", "padded-jerkin", "bonecap-helm"];
 
 export const recipeById = (id: string): Recipe | undefined => RECIPES.find((r) => r.id === id);
+
+// --- Blacksmith schematic shop (Step 4c) ---------------------------------------
+// The Blacksmith sells SCHEMATIC_SHOP_SIZE schematics per wall-clock window, the
+// Merchant's stateless hash trick on a 24h cycle. Stock is picked from every
+// non-starter recipe and shown filtered to the unlearnt, so buying one (which
+// learns it for good) takes it off the shelf with nothing to persist.
+export const SCHEMATIC_RESTOCK_MS = 24 * 60 * 60 * 1000;
+export const SCHEMATIC_SHOP_SIZE = 3;
+// A schematic costs this many times its recipe's craft coins (placeholder balance).
+export const SCHEMATIC_PRICE_MULTIPLIER = 5;
+
+export const schematicWindow = (now: number): number => Math.floor(now / SCHEMATIC_RESTOCK_MS);
+
+export const schematicRestockRemaining = (now: number): number =>
+    SCHEMATIC_RESTOCK_MS - (now % SCHEMATIC_RESTOCK_MS);
+
+export const schematicPrice = (recipe: Recipe): number => recipe.coins * SCHEMATIC_PRICE_MULTIPLIER;
+
+// The window's stock: the SCHEMATIC_SHOP_SIZE non-starter recipes whose
+// `window:id` hashes lowest — a stable per-window shuffle of the catalog.
+export const schematicStock = (window: number): string[] =>
+    RECIPES.filter((r) => !INITIAL_RECIPES.includes(r.id))
+        .map((r) => ({ id: r.id, rank: fnv1a(`${window}:${r.id}`) }))
+        .sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id))
+        .slice(0, SCHEMATIC_SHOP_SIZE)
+        .map((r) => r.id);
 
 // --- Special items (Blacksmith Step 4d) ---------------------------------------
 // A rare drop the player can slot into one craft to add a bonus stat to the

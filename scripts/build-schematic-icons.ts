@@ -1,5 +1,5 @@
-// Bakes the schematic world-drop books, one per dropper tier (Blacksmith Step 4b):
-//   public/graphics/images/loot/schematic/tier-<n>.png
+// Bakes the schematic world-drop books, one per recipe quality (Blacksmith Steps 4b/4c):
+//   public/graphics/images/loot/schematic/<quality>.png
 //
 //   npm run schematics:build
 //
@@ -14,7 +14,7 @@ import { encodePng } from "./png.ts";
 import {
     buildSchematicSprite,
     SCHEMATIC_SOURCE,
-    SCHEMATIC_TIERS,
+    SCHEMATIC_QUALITIES,
     schematicImage,
 } from "../src/helpers/schematicSprites.ts";
 import type { RgbaImage } from "../src/helpers/scrollSprites.ts";
@@ -28,9 +28,9 @@ const { data, info } = await sharp(path.join(IMAGES, SCHEMATIC_SOURCE))
     .toBuffer({ resolveWithObject: true });
 const source: RgbaImage = { width: info.width, height: info.height, data: new Uint8Array(data) };
 
-for (const tier of SCHEMATIC_TIERS) {
-    const out = path.join(IMAGES, schematicImage(tier));
+for (const quality of SCHEMATIC_QUALITIES) {
+    const out = path.join(IMAGES, schematicImage(quality));
     mkdirSync(path.dirname(out), { recursive: true });
-    writeFileSync(out, encodePng(buildSchematicSprite(source, tier)));
+    writeFileSync(out, encodePng(buildSchematicSprite(source, quality)));
 }
-console.log(`wrote ${SCHEMATIC_TIERS.length} schematic books`);
+console.log(`wrote ${SCHEMATIC_QUALITIES.length} schematic books`);

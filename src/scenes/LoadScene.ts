@@ -9,7 +9,7 @@ import { SPECIAL_ITEMS } from "@/types/game";
 import { specialTextureKey } from "@entities/Loot/Special";
 import { SCROLL_TEXTURE } from "@entities/Loot/Scroll";
 import { schematicTextureKey } from "@entities/Loot/Schematic";
-import { SCHEMATIC_TIERS, schematicImage } from "@helpers/schematicSprites";
+import { SCHEMATIC_QUALITIES, schematicImage } from "@helpers/schematicSprites";
 import { MONSTER_PARTS_ATLAS } from "@entities/Loot/Crafting";
 import { DROP_IMAGE } from "@helpers/scrollSprites";
 
@@ -129,8 +129,8 @@ export default class LoadScene extends Scene {
         this.load.atlas(MONSTER_PARTS_ATLAS, "atlas/monster-parts.png", "atlas/monster-parts.json");
         // Every scroll world drop shares one generic sprite (#385).
         this.load.image(SCROLL_TEXTURE, `images/${DROP_IMAGE}`);
-        for (const tier of SCHEMATIC_TIERS) {
-            this.load.image(schematicTextureKey(tier), `images/${schematicImage(tier)}`);
+        for (const quality of SCHEMATIC_QUALITIES) {
+            this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);
         }
         this.load.spritesheet("heal-effect", "spritesheets/spells/heal.png", {
             frameWidth: 192,

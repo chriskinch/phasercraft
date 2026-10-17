@@ -4,7 +4,7 @@ import Projectile from "@entities/Weapons/Projectile";
 import type { CombatType } from "@/types/game";
 import { playSfx } from "@services/sfx";
 import Special from "@entities/Loot/Special";
-import Schematic from "@entities/Loot/Schematic";
+import { dropSchematic } from "@entities/Loot/Schematic";
 import Scroll from "@entities/Loot/Scroll";
 import Crafting from "@entities/Loot/Crafting";
 
@@ -16,7 +16,7 @@ import Crafting from "@entities/Loot/Crafting";
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 vi.mock("@entities/Loot/Special", () => ({ default: vi.fn() }));
-vi.mock("@entities/Loot/Schematic", () => ({ default: vi.fn() }));
+vi.mock("@entities/Loot/Schematic", () => ({ dropSchematic: vi.fn() }));
 vi.mock("@entities/Loot/Scroll", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/Crafting", () => ({ default: vi.fn() }));
 // The scene's shared selection ring, at the module seam.
@@ -492,7 +492,7 @@ describe("Enemy.dropLoot", () => {
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 
-    it("drops a Schematic carrying the mob's tier and coin multiplier", () => {
+    it("drops a schematic carrying the mob's tier and coin multiplier", () => {
         vi.mocked(Crafting).mockClear();
         const enemy = Object.create(Enemy.prototype) as Enemy;
         Object.assign(enemy, {
@@ -506,8 +506,8 @@ describe("Enemy.dropLoot", () => {
 
         enemy.dropLoot();
 
-        expect(vi.mocked(Schematic)).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Schematic)).toHaveBeenCalledWith({
+        expect(vi.mocked(dropSchematic)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(dropSchematic)).toHaveBeenCalledWith({
             scene: enemy.scene,
             x: 5,
             y: 6,

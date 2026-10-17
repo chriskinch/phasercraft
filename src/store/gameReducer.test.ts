@@ -31,6 +31,7 @@ import {
     setBaseStats,
     addSpecial,
     learnRecipe,
+    buySchematic,
     grantStarterItems,
     starterScrolls,
     STARTER_ITEMS,
@@ -61,6 +62,9 @@ import {
     componentBuyPrice,
     merchantPartsBase,
     recipeById,
+    RECIPES,
+    schematicPrice,
+    schematicStock,
     specialById,
     SPELL_RECIPES,
     SCROLL_DISPEL_COST,
@@ -608,6 +612,31 @@ describe("gameReducer", () => {
             const next = gameReducer(before, craftItem("no-such-recipe"));
             expect(next.inventory).toEqual([]);
             expect(next.coins).toBe(before.coins);
+        });
+
+        describe("buySchematic", () => {
+            const WINDOW = 20_000;
+            const [onSale] = schematicStock(WINDOW);
+            const price = schematicPrice(recipeById(onSale)!);
+            const notOnSale = RECIPES.find(
+                (r) => !INITIAL_RECIPES.includes(r.id) && !schematicStock(WINDOW).includes(r.id)
+            )!.id;
+
+            it("learns a stocked schematic and charges its price", () => {
+                const before = stocked(1, price);
+                const next = gameReducer(before, buySchematic(onSale, WINDOW));
+                expect(next.recipes).toEqual([...before.recipes, onSale]);
+                expect(next.coins).toBe(0);
+            });
+
+            it("refuses one not on sale this window, already known, or unaffordable", () => {
+                const rich = stocked(1, 9999);
+                expect(gameReducer(rich, buySchematic(notOnSale, WINDOW))).toEqual(rich);
+                const known = gameReducer(rich, learnRecipe(onSale));
+                expect(gameReducer(known, buySchematic(onSale, WINDOW))).toEqual(known);
+                const poor = stocked(1, price - 1);
+                expect(gameReducer(poor, buySchematic(onSale, WINDOW))).toEqual(poor);
+            });
         });
 
         it("learnRecipe adds an unlearnt recipe once and ignores unknown ids", () => {

@@ -356,7 +356,7 @@ is the source of truth for the screen; the table below covers the data model.
 | Crafted output | **Hand-authored fixed statline** per recipe, not armory-generated. The Blacksmith is the known-outcome counterpart to the Armory's gamble, and crafting stays working when `VITE_ARMORY_URL` is unset.      |
 | Stat payoff    | A recipe's stats sit at the **top of its quality band's pool** (fine 25–50 → 50, rare 40–80 → 80, epic 65–130 → 130). Targeting a known item buys you the best roll of that tier.                           |
 | Unlock model   | **Schematics.** `recipes: string[]` (known ids) in the save, seeded with `INITIAL_RECIPES`. Unlearnt recipes are **not shown at all** — finding them is the discovery (supersedes the earlier silhouettes). |
-| Schematic drop | **Boss: guaranteed. All other mobs: 1%.** Rolled at collect against the known set, weighted by the killed mob's level.                                                                                      |
+| Schematic drop | **Boss: guaranteed. All other mobs: 1%.** Rolled at drop against the known set (book coloured by recipe quality), weighted by the killed mob's level.                                                       |
 | Mob level      | Per-mob `tier` integer in `enemies.json` (added in #598, named `tier` so it doesn't clash with the displayed `Lv`) — biome difficulty alone would weight every mob in a biome identically.                  |
 | Schematic shop | Blacksmith also **sells** schematics on a **24h** rotating window (same wall-clock hash trick as the Merchant's parts). Price = **5×** the recipe's craft coin cost (`SCHEMATIC_PRICE_MULTIPLIER`).         |
 | Balance        | Recipe input value ≈ **3–4×** the armory coin cost of the tier. All numbers placeholder — tune in review.                                                                                                   |
@@ -399,12 +399,16 @@ is the source of truth for the screen; the table below covers the data model.
       → a gem's worth of coins
 - [x] Tier weighting (`src/lib/schematicDrops.ts`): per-recipe weight by quality —
       fine `7 − tier`, rare `3`, epic `tier` (tier clamped 1–6). Placeholder balance
+- [x] Recipe rolled **at drop** (not pickup), so the book on the ground is coloured
+      by the recipe's quality (green fine, blue rare, purple epic); nothing left to
+      learn → a gem drops instead; a duplicate learnt before pickup pays a gem's worth
 
 #### Step 4c — Schematic shop
 
-- [ ] Blacksmith buy tab: 24h rotating schematic stock, hash-picked from the full
-      catalog and filtered to the unlearnt. Buying learns the recipe permanently, so
-      "already bought" is implicit — **no delta state to persist** (unlike the
+- [x] Blacksmith buy view (from the recipe picker's **Schematics** button): **3**
+      schematics per 24h window, hash-picked from the non-starter catalog and
+      filtered to the unlearnt, books coloured by recipe quality. Buying learns the
+      recipe permanently, so "already bought" is implicit — **no delta state to persist** (unlike the
       Merchant's `partsDelta`)
 
 #### Step 4d — Special items (#481)
