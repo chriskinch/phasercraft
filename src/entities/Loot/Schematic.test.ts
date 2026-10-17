@@ -1,17 +1,21 @@
 import { describe, it, expect, vi } from "vitest";
-import Schematic, { schematicTextureKey } from "./Schematic";
+import Schematic, { dropSchematic, schematicTextureKey } from "./Schematic";
+import Gem, { GEM_BASE_VALUE } from "./Gem";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import { learnRecipe } from "@store/gameReducer";
-import { GEM_BASE_VALUE } from "./Gem";
 import { RECIPES } from "@/types/game";
 
 // Blacksmith schematic world drop (Step 4b). Constructor-free fake on the real
 // prototype, per the lifecycle-test convention.
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
+vi.mock("./Gem", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("./Gem")>()),
+    default: vi.fn(),
+}));
 
 interface SchematicUnderTest {
-    tier: number;
+    recipeId: string;
     coin_multiplier?: number;
     activateTimer?: { remove: ReturnType<typeof vi.fn> };
     collider?: object;
@@ -24,9 +28,9 @@ interface SchematicUnderTest {
     collect(): void;
 }
 
-function makeSchematic(tier = 1, coin_multiplier?: number): SchematicUnderTest {
+function makeSchematic(recipeId = "frostfang-blade", coin_multiplier?: number): SchematicUnderTest {
     const schematic = Object.create(Schematic.prototype) as SchematicUnderTest;
-    schematic.tier = tier;
+    schematic.recipeId = recipeId;
     schematic.coin_multiplier = coin_multiplier;
     schematic.scene = {
         physics: { world: { removeCollider: vi.fn() } },
@@ -36,33 +40,37 @@ function makeSchematic(tier = 1, coin_multiplier?: number): SchematicUnderTest {
 }
 
 describe("Schematic", () => {
-    it("draws the book colour-coded to the dropper's tier, clamped to 1–6", () => {
-        expect(schematicTextureKey(1)).toBe("schematic-drop-1");
-        expect(schematicTextureKey(6)).toBe("schematic-drop-6");
-        expect(schematicTextureKey(0)).toBe("schematic-drop-1");
-        expect(schematicTextureKey(9)).toBe("schematic-drop-6");
+    it("draws the book coloured by its recipe's quality", () => {
+        expect(schematicTextureKey("fine")).toBe("schematic-fine");
+        expect(schematicTextureKey("epic")).toBe("schematic-epic");
     });
 
-    it("teaches one unlearnt recipe on collect, with the pickup sound", () => {
-        const before = store.getState().game.recipes;
+    it("teaches its recipe on collect, with the pickup sound", () => {
+        expect(store.getState().game.recipes).not.toContain("frostfang-blade");
 
-        makeSchematic(3).collect();
+        makeSchematic("frostfang-blade").collect();
 
-        const after = store.getState().game.recipes;
-        expect(after).toHaveLength(before.length + 1);
-        expect(before).not.toContain(after[after.length - 1]);
+        expect(store.getState().game.recipes).toContain("frostfang-blade");
         expect(playSfx).toHaveBeenCalledWith("coin");
     });
 
-    it("pays a gem's worth of coins once every recipe is known", () => {
-        RECIPES.forEach((r) => store.dispatch(learnRecipe(r.id)));
+    it("pays a gem's worth of coins if its recipe was learnt since it dropped", () => {
         const recipes = store.getState().game.recipes;
         const coins = store.getState().game.coins;
 
-        makeSchematic(6, 3).collect();
+        makeSchematic("frostfang-blade", 3).collect();
 
         expect(store.getState().game.recipes).toEqual(recipes);
         expect(store.getState().game.coins).toBe(coins + GEM_BASE_VALUE * 3);
+    });
+
+    it("drops a gem instead once every recipe is known", () => {
+        RECIPES.forEach((r) => store.dispatch(learnRecipe(r.id)));
+        const config = { scene: {} as never, x: 1, y: 2, coin_multiplier: 2 };
+
+        dropSchematic({ ...config, tier: 4 });
+
+        expect(vi.mocked(Gem)).toHaveBeenCalledWith(config);
     });
 
     it("destroys itself once the collect tween ends", () => {

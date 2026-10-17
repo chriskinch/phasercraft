@@ -4,38 +4,59 @@ import { playSfx } from "@services/sfx";
 import { addCoins, learnRecipe } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import coinValue from "@helpers/coinValue";
-import { GEM_BASE_VALUE } from "@entities/Loot/Gem";
-import { clampTier, rollSchematic } from "@/lib/schematicDrops";
+import Gem, { GEM_BASE_VALUE } from "@entities/Loot/Gem";
+import { rollSchematic } from "@/lib/schematicDrops";
+import { recipeById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 
-// Phaser texture key for the world-drop sprite (loaded in LoadScene): one book
-// per dropper tier, colour-coded (helpers/schematicSprites.ts).
-export const schematicTextureKey = (tier: number) => `schematic-drop-${clampTier(tier)}`;
+// Phaser texture key for a schematic book (loaded in LoadScene): one per recipe
+// quality, coloured like the item it teaches (helpers/schematicSprites.ts).
+export const schematicTextureKey = (quality: string) => `schematic-${quality}`;
 
 interface SchematicConfig {
     scene: Scene;
     x: number;
     y: number;
-    // The dropper's species tier: weights which recipe the schematic teaches.
-    tier: number;
-    // The dropper's payout multiplier, for the coins paid when nothing is left to learn.
+    // The recipe this schematic teaches, rolled when it dropped.
+    recipeId: string;
+    // The dropper's payout multiplier, for the coins paid if the recipe is
+    // already known by the time it is picked up.
     coin_multiplier?: number;
 }
 
+interface DropConfig {
+    scene: Scene;
+    x: number;
+    y: number;
+    // The dropper's species tier: weights which recipe the schematic teaches.
+    tier: number;
+    coin_multiplier?: number;
+}
+
+/**
+ * Drops a schematic from a kill: the recipe is rolled now against the recipes
+ * known, weighted by the dropper's tier, so the book shows its quality colour on
+ * the ground. With nothing left to learn it drops a gem instead.
+ */
+export const dropSchematic = ({ tier, ...config }: DropConfig): Schematic | Gem => {
+    const recipeId = rollSchematic(store.getState().game.recipes, tier);
+    return recipeId ? new Schematic({ ...config, recipeId }) : new Gem(config);
+};
+
 // A Blacksmith schematic (Step 4b) dropped in the world. Collected by walking
-// over it, like a scroll; the recipe it teaches is rolled at pickup against the
-// recipes known then, so it never teaches one already learnt. With every recipe
-// known it pays out a gem's worth of coins instead.
+// over it, like a scroll; picking it up teaches its recipe. If that recipe was
+// learnt since it dropped (a second copy), it pays a gem's worth of coins instead.
 class Schematic extends GameObjects.Sprite {
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
     public collider?: Physics.Arcade.Collider;
-    public tier: number;
+    public recipeId: string;
     public coin_multiplier?: number;
 
     constructor(config: SchematicConfig) {
-        super(config.scene, config.x, config.y, schematicTextureKey(config.tier));
-        this.tier = config.tier;
+        const quality = recipeById(config.recipeId)?.result.quality ?? "fine";
+        super(config.scene, config.x, config.y, schematicTextureKey(quality));
+        this.recipeId = config.recipeId;
         this.coin_multiplier = config.coin_multiplier;
         config.scene.physics.world.enable(this);
         config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
@@ -77,9 +98,11 @@ class Schematic extends GameObjects.Sprite {
     }
 
     collect(): void {
-        const recipe = rollSchematic(store.getState().game.recipes, this.tier);
+        const known = store.getState().game.recipes.includes(this.recipeId);
         store.dispatch(
-            recipe ? learnRecipe(recipe) : addCoins(coinValue(GEM_BASE_VALUE, this.coin_multiplier))
+            known
+                ? addCoins(coinValue(GEM_BASE_VALUE, this.coin_multiplier))
+                : learnRecipe(this.recipeId)
         );
         playSfx("coin");
         this.scene.tweens.add({

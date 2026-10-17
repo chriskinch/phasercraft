@@ -21,7 +21,7 @@ import { FONTS, pixelFontSize } from "@config/fonts";
 import Coin from "@entities/Loot/Coin";
 import Special from "@entities/Loot/Special";
 import Scroll from "@entities/Loot/Scroll";
-import Schematic from "@entities/Loot/Schematic";
+import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
 import Banes from "@entities/UI/Banes";
@@ -582,7 +582,7 @@ class Enemy extends GameObjects.Container {
                 case "scroll":
                     return new Scroll({ scene: this.scene, x: this.x, y: this.y });
                 case "schematic":
-                    return new Schematic({
+                    return dropSchematic({
                         scene: this.scene,
                         x: this.x,
                         y: this.y,

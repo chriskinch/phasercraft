@@ -2,7 +2,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Blacksmith from "@components/Blacksmith";
-import { COMPONENT_DEFS, RECIPES, recipeById, specialById } from "@/types/game";
+import {
+    COMPONENT_DEFS,
+    INITIAL_RECIPES,
+    RECIPES,
+    SCHEMATIC_RESTOCK_MS,
+    recipeById,
+    schematicPrice,
+    schematicStock,
+    specialById,
+} from "@/types/game";
 import { STAT_POSITIVE, STAT_NEGATIVE } from "@ui/themes";
 import type { ComponentType } from "@/types/game";
 import type { GameState } from "@store/gameReducer";
@@ -208,6 +217,81 @@ describe("Blacksmith recipe picker", () => {
         fireEvent.click(screen.getByRole("button", { name: "Back" }));
         expect(screen.getByTestId("forge")).toBeTruthy();
         expect(screen.getByText("No recipe")).toBeTruthy();
+    });
+});
+
+describe("Blacksmith schematic shop", () => {
+    // Pin the wall clock to a known 24h window, 1h in, so stock is fixed.
+    const WINDOW = 20_000;
+    const stock = schematicStock(WINDOW).map((id) => recipeById(id)!);
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(WINDOW * SCHEMATIC_RESTOCK_MS + 60 * 60 * 1000);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const openShop = () => {
+        fireEvent.click(screen.getByTestId("recipe-card"));
+        fireEvent.click(screen.getByRole("button", { name: "Schematics" }));
+    };
+    const options = () => within(screen.getByTestId("schematic-shop")).queryAllByRole("option");
+
+    it("opens from the recipe picker with this window's stock, prices and countdown", () => {
+        render({ recipes: [...INITIAL_RECIPES] });
+        openShop();
+
+        expect(options().map((o) => o.textContent)).toEqual(
+            stock.map((r) => `${r.result.name}${schematicPrice(r)} coins`)
+        );
+        expect(screen.getByTestId("restock").textContent).toBe("New stock in 23:00:00");
+    });
+
+    it("leaves known recipes off the shelf, and says when it is sold out", () => {
+        const { unmount } = render({ recipes: [...INITIAL_RECIPES, stock[0].id] });
+        openShop();
+        expect(options()).toHaveLength(stock.length - 1);
+        unmount();
+
+        render({ recipes: RECIPES.map((r) => r.id) });
+        openShop();
+        expect(options()).toHaveLength(0);
+        expect(screen.getByTestId("restock").textContent).toMatch(/^Sold out\./);
+    });
+
+    it("shows the recipe it teaches, with its craft cost labelled", () => {
+        render({ recipes: [...INITIAL_RECIPES] });
+        openShop();
+        fireEvent.click(options()[0]);
+
+        const detail = screen.getByTestId("shop-detail");
+        expect(detail.textContent).toContain(stock[0].result.name);
+        expect(detail.textContent).toContain(`Craft cost: ${stock[0].coins} coins`);
+    });
+
+    it("disables Buy when the player cannot afford it", () => {
+        render({ recipes: [...INITIAL_RECIPES], coins: schematicPrice(stock[0]) - 1 });
+        openShop();
+        fireEvent.click(options()[0]);
+
+        const buy = screen.getByRole("button", {
+            name: `Not enough coins · ${schematicPrice(stock[0])} coins`,
+        });
+        expect((buy as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("buying learns the recipe, charges for it and takes it off the shelf", () => {
+        const price = schematicPrice(stock[0]);
+        const { store } = render({ recipes: [...INITIAL_RECIPES], coins: price });
+        openShop();
+        fireEvent.click(options()[0]);
+        fireEvent.click(screen.getByRole("button", { name: `Buy · ${price} coins` }));
+
+        expect(store.getState().game.recipes).toContain(stock[0].id);
+        expect(store.getState().game.coins).toBe(0);
+        expect(options()).toHaveLength(stock.length - 1);
+
+        fireEvent.click(screen.getByRole("button", { name: "Back" }));
+        expect(screen.getByRole("option", { name: new RegExp(stock[0].result.name) })).toBeTruthy();
     });
 });
 
