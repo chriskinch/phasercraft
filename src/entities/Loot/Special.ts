@@ -74,7 +74,7 @@ class Special extends GameObjects.Sprite {
 
     collect(): void {
         store.dispatch(addSpecial(this.specialId));
-        if (this.source) store.dispatch(recordDrop(this.source.species, this.source.drop));
+        if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");
         this.scene.tweens.add({
             targets: this,

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Enemy from "./Enemy";
+import Miniboss from "./Miniboss";
 import Projectile from "@entities/Weapons/Projectile";
 import type { CombatType } from "@/types/game";
 import { playSfx } from "@services/sfx";
@@ -389,7 +390,7 @@ describe("Enemy.death", () => {
 
 // Bestiary (#636): a death counts a kill of the species; a minion's does not.
 describe("Enemy.death bestiary kill", () => {
-    const die = (minion: boolean) => {
+    const die = (minion: boolean, miniboss = false) => {
         const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
             monster: { death: ReturnType<typeof vi.fn> };
             health: { remove: ReturnType<typeof vi.fn> };
@@ -407,6 +408,7 @@ describe("Enemy.death bestiary kill", () => {
         enemy.decompose = vi.fn();
         enemy.key = "fungant";
         enemy.minion = minion;
+        if (miniboss) Object.setPrototypeOf(enemy, Miniboss.prototype);
         enemy.death();
     };
 
@@ -420,6 +422,13 @@ describe("Enemy.death bestiary kill", () => {
     it("does not count a minion", () => {
         die(true);
         expect(store.getState().game.bestiary.fungant).toBeUndefined();
+    });
+
+    it("counts a miniboss as its own entry, not its species", () => {
+        die(false, true);
+        expect(store.getState().game.bestiary).toEqual({
+            "miniboss:fungant": { kills: 1, seenDrops: [] },
+        });
     });
 });
 
@@ -496,7 +505,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
-            source: { species: "ghoul", drop: "special" },
+            source: { entry: "ghoul", drop: "special" },
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
@@ -509,7 +518,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
-            source: { species: "ghoul", drop: "soul-prism" },
+            source: { entry: "ghoul", drop: "soul-prism" },
             id: "soul-prism",
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
@@ -523,7 +532,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
-            source: { species: "ghoul", drop: "lich-phylactery" },
+            source: { entry: "ghoul", drop: "lich-phylactery" },
             id: "lich-phylactery",
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
@@ -537,7 +546,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
-            source: { species: "ghoul", drop: "scroll" },
+            source: { entry: "ghoul", drop: "scroll" },
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });

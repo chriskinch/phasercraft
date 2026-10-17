@@ -463,7 +463,7 @@ class Enemy extends GameObjects.Container {
         this.scene.events.off("pointerdown:game", this.deselect, this);
         this.scene.events.emit("enemy:dead", this);
         // Bestiary (#636): minions are not kills, like they are worth no XP.
-        if (!this.minion) store.dispatch(recordKill(this.key));
+        if (!this.minion) store.dispatch(recordKill(this.bestiaryId()));
         this.monster.death();
         this.alive = false;
         this.active = false;
@@ -544,6 +544,11 @@ class Enemy extends GameObjects.Container {
         this.monster.y = (this.monster.height * (1 - scale)) / 2;
     }
 
+    /** This creature's bestiary entry (#636): its species; Miniboss overrides. */
+    bestiaryId(): string {
+        return this.key;
+    }
+
     dropLoot(): void {
         if (this.minion || !this.loot_table) return;
 
@@ -568,7 +573,7 @@ class Enemy extends GameObjects.Container {
                 scene: this.scene,
                 x: this.x,
                 y: this.y,
-                source: { species: this.key, drop: name },
+                source: { entry: this.bestiaryId(), drop: name },
             };
             switch (name) {
                 case "coin":

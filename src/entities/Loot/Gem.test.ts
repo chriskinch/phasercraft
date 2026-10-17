@@ -44,9 +44,9 @@ describe("Gem.cleanup", () => {
     });
 });
 
-// Bestiary (#636): picking a drop up reveals it under the species it came from.
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
 describe("Gem.collect bestiary reveal", () => {
-    const collect = (source?: { species: string; drop: string }) => {
+    const collect = (source?: { entry: string; drop: string }) => {
         const loot = Object.create(Gem.prototype) as Gem;
         Object.assign(loot, { ...{ value: 5 }, source, y: 0, scene: { tweens: { add: vi.fn() } } });
         loot.collect();
@@ -54,8 +54,8 @@ describe("Gem.collect bestiary reveal", () => {
 
     beforeEach(() => store.dispatch(loadGame({})));
 
-    it("records the drop against its species", () => {
-        collect({ species: "baby-ghoul", drop: "gem" });
+    it("records the drop against its entry", () => {
+        collect({ entry: "baby-ghoul", drop: "gem" });
         expect(store.getState().game.bestiary["baby-ghoul"]?.seenDrops).toEqual(["gem"]);
     });
 

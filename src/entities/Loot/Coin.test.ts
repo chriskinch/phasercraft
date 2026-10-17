@@ -58,9 +58,9 @@ describe("Coin.cleanup", () => {
     });
 });
 
-// Bestiary (#636): picking a drop up reveals it under the species it came from.
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
 describe("Coin.collect bestiary reveal", () => {
-    const collect = (source?: { species: string; drop: string }) => {
+    const collect = (source?: { entry: string; drop: string }) => {
         const loot = Object.create(Coin.prototype) as Coin;
         Object.assign(loot, { ...{ value: 1 }, source, y: 0, scene: { tweens: { add: vi.fn() } } });
         loot.collect();
@@ -68,8 +68,8 @@ describe("Coin.collect bestiary reveal", () => {
 
     beforeEach(() => store.dispatch(loadGame({})));
 
-    it("records the drop against its species", () => {
-        collect({ species: "baby-ghoul", drop: "coin" });
+    it("records the drop against its entry", () => {
+        collect({ entry: "baby-ghoul", drop: "coin" });
         expect(store.getState().game.bestiary["baby-ghoul"]?.seenDrops).toEqual(["coin"]);
     });
 

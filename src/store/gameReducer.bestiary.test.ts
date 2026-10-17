@@ -18,6 +18,11 @@ describe("bestiary slice (#636)", () => {
         });
     });
 
+    it("recordKill counts a miniboss as its own entry", () => {
+        const state = gameReducer(initial(), recordKill("miniboss:orc"));
+        expect(state.bestiary).toEqual({ "miniboss:orc": { kills: 1, seenDrops: [] } });
+    });
+
     it("recordKill ignores a key that is not a species", () => {
         expect(gameReducer(initial(), recordKill("ascension-boss")).bestiary).toEqual({});
     });

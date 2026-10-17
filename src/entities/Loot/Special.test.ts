@@ -83,9 +83,9 @@ describe("Special", () => {
     });
 });
 
-// Bestiary (#636): picking a drop up reveals it under the species it came from.
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
 describe("Special.collect bestiary reveal", () => {
-    const collect = (source?: { species: string; drop: string }) => {
+    const collect = (source?: { entry: string; drop: string }) => {
         const loot = Object.create(Special.prototype) as Special;
         Object.assign(loot, {
             ...{ specialId: "elder-spore" },
@@ -98,8 +98,8 @@ describe("Special.collect bestiary reveal", () => {
 
     beforeEach(() => store.dispatch(loadGame({})));
 
-    it("records the drop against its species", () => {
-        collect({ species: "fungiant", drop: "elder-spore" });
+    it("records the drop against its entry", () => {
+        collect({ entry: "fungiant", drop: "elder-spore" });
         expect(store.getState().game.bestiary["fungiant"]?.seenDrops).toEqual(["elder-spore"]);
     });
 

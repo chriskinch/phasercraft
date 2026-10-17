@@ -70,9 +70,9 @@ describe("craftingTexture (#630)", () => {
     });
 });
 
-// Bestiary (#636): picking a drop up reveals it under the species it came from.
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
 describe("Crafting.collect bestiary reveal", () => {
-    const collect = (source?: { species: string; drop: string }) => {
+    const collect = (source?: { entry: string; drop: string }) => {
         const crafting = Object.create(Crafting.prototype) as Crafting;
         Object.assign(crafting, {
             name: "spore-cap",
@@ -85,8 +85,8 @@ describe("Crafting.collect bestiary reveal", () => {
 
     beforeEach(() => store.dispatch(loadGame({})));
 
-    it("records the drop against its species", () => {
-        collect({ species: "fungant", drop: "spore-cap" });
+    it("records the drop against its entry", () => {
+        collect({ entry: "fungant", drop: "spore-cap" });
         expect(store.getState().game.bestiary.fungant?.seenDrops).toEqual(["spore-cap"]);
     });
 

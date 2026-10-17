@@ -8,6 +8,7 @@ import enemyTypes from "@config/enemies.json";
 // species' name, kills and its drops — each "???" until picked up from it.
 
 const creatures = () => within(screen.getByRole("list", { name: "Creatures" }));
+const minibosses = () => within(screen.getByRole("list", { name: "Minibosses" }));
 const details = () => within(screen.getByRole("region", { name: "Creature details" }));
 
 describe("Bestiary template", () => {
@@ -16,6 +17,9 @@ describe("Bestiary template", () => {
 
         const tiles = creatures().getAllByRole("button", { name: "Unknown creature" });
         expect(tiles).toHaveLength(Object.keys(enemyTypes).length);
+        expect(minibosses().getAllByRole("button", { name: "Unknown miniboss" })).toHaveLength(
+            Object.keys(enemyTypes).length
+        );
         expect(
             creatures()
                 .getAllByTestId("creature-portrait")
@@ -37,6 +41,21 @@ describe("Bestiary template", () => {
         expect(details().getByText("Forest, Desert")).toBeInTheDocument();
         expect(details().getByText("Slain: 3")).toBeInTheDocument();
         expect(details().getByTestId("creature-portrait").dataset.silhouette).toBeUndefined();
+    });
+
+    it("unlocks a miniboss apart from its creature", () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: {
+                bestiary: { "miniboss:orc": { kills: 1, seenDrops: ["soul-prism"] } },
+            },
+        });
+
+        expect(creatures().queryByRole("button", { name: "Orc" })).toBeNull();
+        fireEvent.click(minibosses().getByRole("button", { name: "Orc Miniboss" }));
+
+        expect(details().getByRole("heading", { name: "Orc Miniboss" })).toBeInTheDocument();
+        expect(details().getByText("Slain: 1")).toBeInTheDocument();
+        expect(details().getByText("Soul Prism")).toBeInTheDocument();
     });
 
     it("reveals only the drops picked up from that species", () => {

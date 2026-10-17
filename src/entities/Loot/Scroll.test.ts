@@ -92,9 +92,9 @@ describe("Scroll", () => {
     });
 });
 
-// Bestiary (#636): picking a drop up reveals it under the species it came from.
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
 describe("Scroll.collect bestiary reveal", () => {
-    const collect = (source?: { species: string; drop: string }) => {
+    const collect = (source?: { entry: string; drop: string }) => {
         const loot = Object.create(Scroll.prototype) as Scroll;
         Object.assign(loot, {
             ...{ spell: "Fireball", level: 1 },
@@ -107,8 +107,8 @@ describe("Scroll.collect bestiary reveal", () => {
 
     beforeEach(() => store.dispatch(loadGame({})));
 
-    it("records the drop against its species", () => {
-        collect({ species: "fungant", drop: "scroll" });
+    it("records the drop against its entry", () => {
+        collect({ entry: "fungant", drop: "scroll" });
         expect(store.getState().game.bestiary["fungant"]?.seenDrops).toEqual(["scroll"]);
     });
 

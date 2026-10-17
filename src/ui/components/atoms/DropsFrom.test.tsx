@@ -18,11 +18,12 @@ describe("DropsFrom", () => {
                 bestiary: {
                     skeleton: { kills: 2, seenDrops: ["bone"] },
                     "baby-ghoul": { kills: 1, seenDrops: ["coin", "bone"] },
+                    "miniboss:satyr": { kills: 1, seenDrops: ["bone"] },
                 },
             },
         });
         expect(screen.getByTestId("drops-from")).toHaveTextContent(
-            "Drops from: Baby Ghoul, Skeleton"
+            "Drops from: Baby Ghoul, Skeleton, Satyr Miniboss"
         );
     });
 });
