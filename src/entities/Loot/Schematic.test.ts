@@ -3,7 +3,7 @@ import Schematic, { dropSchematic, schematicTextureKey } from "./Schematic";
 import Gem, { GEM_BASE_VALUE } from "./Gem";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { learnRecipe } from "@store/gameReducer";
+import { learnRecipe, loadGame } from "@store/gameReducer";
 import { RECIPES } from "@/types/game";
 
 // Blacksmith schematic world drop (Step 4b). Constructor-free fake on the real
@@ -74,6 +74,15 @@ describe("Schematic", () => {
         expect(vi.mocked(Gem)).toHaveBeenCalledWith(config);
     });
 
+    it("drops its gem stand-in without the schematic's bestiary source (#636)", () => {
+        RECIPES.forEach((r) => store.dispatch(learnRecipe(r.id)));
+        const config = { scene: {} as never, x: 1, y: 2, coin_multiplier: 2 };
+
+        dropSchematic({ ...config, tier: 4, source: { entry: "orc", drop: "schematic" } });
+
+        expect(vi.mocked(Gem)).toHaveBeenLastCalledWith(config);
+    });
+
     it("destroys itself once the collect tween ends", () => {
         const schematic = makeSchematic();
         schematic.destroy = vi.fn();
@@ -111,5 +120,20 @@ describe("Schematic", () => {
 
         expect(timer.remove).toHaveBeenCalledTimes(1);
         expect(schematic.scene.physics.world.removeCollider).toHaveBeenCalledTimes(1);
+    });
+});
+
+// Bestiary (#636): picking a schematic up reveals it under its dropper's entry.
+describe("Schematic.collect bestiary reveal", () => {
+    it("records the drop against its entry", () => {
+        store.dispatch(loadGame({}));
+        const schematic = makeSchematic() as SchematicUnderTest & {
+            source?: { entry: string; drop: string };
+        };
+        schematic.source = { entry: "miniboss:orc", drop: "schematic" };
+
+        schematic.collect();
+
+        expect(store.getState().game.bestiary["miniboss:orc"]?.seenDrops).toEqual(["schematic"]);
     });
 });

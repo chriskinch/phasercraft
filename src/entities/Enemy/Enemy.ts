@@ -10,6 +10,8 @@ import {
     Types,
 } from "phaser";
 import { v4 as uuid } from "uuid";
+import store from "@store";
+import { recordKill } from "@store/gameReducer";
 import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
@@ -464,6 +466,8 @@ class Enemy extends GameObjects.Container {
         this.scene.events.off("pointerdown:enemy", this.deselect, this);
         this.scene.events.off("pointerdown:game", this.deselect, this);
         this.scene.events.emit("enemy:dead", this);
+        // Bestiary (#636): minions are not kills, like they are worth no XP.
+        if (!this.minion) store.dispatch(recordKill(this.bestiaryId()));
         this.monster.death();
         this.alive = false;
         this.active = false;
@@ -544,6 +548,11 @@ class Enemy extends GameObjects.Container {
         this.monster.y = (this.monster.height * (1 - scale)) / 2;
     }
 
+    /** This creature's bestiary entry (#636): its species; Miniboss overrides. */
+    bestiaryId(): string {
+        return this.key;
+    }
+
     dropLoot(): void {
         if (this.minion || !this.loot_table) return;
 
@@ -564,36 +573,30 @@ class Enemy extends GameObjects.Container {
         const coin_multiplier = this.coin_multiplier ?? 1;
 
         loot.forEach((name) => {
+            const at = {
+                scene: this.scene,
+                x: this.x,
+                y: this.y,
+                source: { entry: this.bestiaryId(), drop: name },
+            };
             switch (name) {
                 case "coin":
-                    return new Coin({ scene: this.scene, x: this.x, y: this.y, coin_multiplier });
+                    return new Coin({ ...at, coin_multiplier });
                 case "gem":
-                    return new Gem({ scene: this.scene, x: this.x, y: this.y, coin_multiplier });
+                    return new Gem({ ...at, coin_multiplier });
                 // Explicit cases: `default` routes any other name to Crafting.
                 case "special":
-                    return new Special({ scene: this.scene, x: this.x, y: this.y });
+                    return new Special(at);
                 case "soul-prism":
-                    return new Special({
-                        scene: this.scene,
-                        x: this.x,
-                        y: this.y,
-                        id: "soul-prism",
-                    });
+                    return new Special({ ...at, id: "soul-prism" });
                 case "scroll":
-                    return new Scroll({ scene: this.scene, x: this.x, y: this.y });
+                    return new Scroll(at);
                 case "schematic":
-                    return dropSchematic({
-                        scene: this.scene,
-                        x: this.x,
-                        y: this.y,
-                        tier: this.tier,
-                        coin_multiplier,
-                    });
+                    return dropSchematic({ ...at, tier: this.tier, coin_multiplier });
                 default:
                     // A special named outright (#635): a summoner's own biome special.
-                    if (specialById(name))
-                        return new Special({ scene: this.scene, x: this.x, y: this.y, id: name });
-                    return new Crafting({ scene: this.scene, x: this.x, y: this.y, key: name });
+                    if (specialById(name)) return new Special({ ...at, id: name });
+                    return new Crafting({ ...at, key: name });
             }
         });
     }

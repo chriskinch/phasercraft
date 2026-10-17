@@ -1,13 +1,14 @@
 import { GameObjects, Scene, Physics, Time } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addCoins, learnRecipe } from "@store/gameReducer";
+import { addCoins, learnRecipe, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import coinValue from "@helpers/coinValue";
 import Gem, { GEM_BASE_VALUE } from "@entities/Loot/Gem";
 import { rollSchematic } from "@/lib/schematicDrops";
 import { recipeById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import type { LootSource } from "@/lib/bestiary";
 
 // Phaser texture key for a schematic book (loaded in LoadScene): one per recipe
 // quality, coloured like the item it teaches (helpers/schematicSprites.ts).
@@ -22,6 +23,8 @@ interface SchematicConfig {
     // The dropper's payout multiplier, for the coins paid if the recipe is
     // already known by the time it is picked up.
     coin_multiplier?: number;
+    // The bestiary entry and loot-table entry it dropped from (#636), if any.
+    source?: LootSource;
 }
 
 interface DropConfig {
@@ -31,6 +34,7 @@ interface DropConfig {
     // The dropper's species tier: weights which recipe the schematic teaches.
     tier: number;
     coin_multiplier?: number;
+    source?: LootSource;
 }
 
 /**
@@ -40,7 +44,9 @@ interface DropConfig {
  */
 export const dropSchematic = ({ tier, ...config }: DropConfig): Schematic | Gem => {
     const recipeId = rollSchematic(store.getState().game.recipes, tier);
-    return recipeId ? new Schematic({ ...config, recipeId }) : new Gem(config);
+    // The gem stand-in is not a schematic drop, so it reveals nothing (#636).
+    const { source, ...rest } = config;
+    return recipeId ? new Schematic({ ...config, recipeId }) : new Gem(rest);
 };
 
 // A Blacksmith schematic (Step 4b) dropped in the world. Collected by walking
@@ -52,12 +58,14 @@ class Schematic extends GameObjects.Sprite {
     public collider?: Physics.Arcade.Collider;
     public recipeId: string;
     public coin_multiplier?: number;
+    public source?: LootSource;
 
     constructor(config: SchematicConfig) {
         const quality = recipeById(config.recipeId)?.result.quality ?? "fine";
         super(config.scene, config.x, config.y, schematicTextureKey(quality));
         this.recipeId = config.recipeId;
         this.coin_multiplier = config.coin_multiplier;
+        this.source = config.source;
         config.scene.physics.world.enable(this);
         config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
 
@@ -104,6 +112,7 @@ class Schematic extends GameObjects.Sprite {
                 ? addCoins(coinValue(GEM_BASE_VALUE, this.coin_multiplier))
                 : learnRecipe(this.recipeId)
         );
+        if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");
         this.scene.tweens.add({
             targets: this,
