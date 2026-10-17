@@ -74,6 +74,24 @@ describe("SPELL_DEFS", () => {
         expect(["arcane", "fire", "light", "frost", "earth", "dark"]).toContain(def.school);
     });
 
+    it("uses the class-agnostic display names; ids stay unchanged", () => {
+        expect({
+            Enrage: SPELL_DEFS.Enrage.name,
+            AimedShot: SPELL_DEFS.AimedShot.name,
+            Multishot: SPELL_DEFS.Multishot.name,
+            Smite: SPELL_DEFS.Smite.name,
+            BattleStomp: SPELL_DEFS.BattleStomp.name,
+            ManaShield: SPELL_DEFS.ManaShield.name,
+        }).toEqual({
+            Enrage: "Fury",
+            AimedShot: "Piercing Bolt",
+            Multishot: "Volley",
+            Smite: "Radiant Strike",
+            BattleStomp: "Rupture",
+            ManaShield: "Barrier",
+        });
+    });
+
     it("puts Fireball in the fire school", () => {
         expect(SPELL_DEFS.Fireball.school).toBe("fire");
     });

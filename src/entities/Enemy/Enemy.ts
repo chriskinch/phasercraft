@@ -23,6 +23,7 @@ import { FONTS, pixelFontSize } from "@config/fonts";
 import Coin from "@entities/Loot/Coin";
 import Special from "@entities/Loot/Special";
 import Scroll from "@entities/Loot/Scroll";
+import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
 import Banes from "@entities/UI/Banes";
@@ -82,6 +83,8 @@ class Enemy extends GameObjects.Container {
     public loot_chance: number;
     // Set by scaleToDifficulty(), from the constructor.
     public coin_multiplier!: number;
+    // Species tier (EnemyConfig): weights the recipe a dropped schematic teaches.
+    public tier: number;
     public active_group: GameObjects.Group;
     public alive: boolean;
     public wave_multiplier: number;
@@ -163,6 +166,7 @@ class Enemy extends GameObjects.Container {
 
         this.wave_multiplier = config.wave_multiplier || 0;
         this.loot_table = config.loot_table || [];
+        this.tier = config.tier ?? 1;
         this.scaleToDifficulty(
             this.setStats(config.attributes, this.wave_multiplier),
             config.coin_multiplier,
@@ -587,6 +591,8 @@ class Enemy extends GameObjects.Container {
                     return new Special({ ...at, id: "soul-prism" });
                 case "scroll":
                     return new Scroll(at);
+                case "schematic":
+                    return dropSchematic({ ...at, tier: this.tier, coin_multiplier });
                 default:
                     // A special named outright (#635): a summoner's own biome special.
                     if (specialById(name)) return new Special({ ...at, id: name });

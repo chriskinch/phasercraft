@@ -22,6 +22,8 @@ import {
     COMPONENT_DEFS,
     isMonsterPart,
     INITIAL_RECIPES,
+    schematicPrice,
+    schematicStock,
     componentBuyPrice,
     merchantWindow,
     merchantPartsBase,
@@ -450,6 +452,16 @@ export const sellComponent = createAction("SELL_COMPONENT", (stackId: string, co
 // `specialId` optionally slots one owned special item into the craft.
 export const craftItem = createAction("CRAFT_ITEM", (recipeId: string, specialId?: string) => ({
     payload: { recipeId, specialId },
+}));
+
+// Buys a schematic from the Blacksmith's stock for `window` (Step 4c): learns it.
+export const buySchematic = createAction("BUY_SCHEMATIC", (id: string, window: number) => ({
+    payload: { id, window },
+}));
+
+// Learns a recipe from a schematic (Blacksmith Step 4b); permanent.
+export const learnRecipe = createAction("LEARN_RECIPE", (id: string) => ({
+    payload: { id },
 }));
 
 export const addSpecial = createAction("ADD_SPECIAL", (id: string) => ({
@@ -881,6 +893,23 @@ export const gameReducer = createReducer(initState, (builder) => {
                 if (stack.quantity <= 0) remove(state.components, (s) => s.id === stackId);
             }
         )
+        .addCase(buySchematic, (state, action: PayloadAction<{ id: string; window: number }>) => {
+            const { id, window } = action.payload;
+            const recipe = recipeById(id);
+            // All-or-nothing: on sale this window, not yet known, affordable.
+            if (!recipe || !schematicStock(window).includes(id)) return;
+            if (state.recipes.includes(id)) return;
+            const price = schematicPrice(recipe);
+            if (state.coins < price) return;
+            state.coins -= price;
+            state.recipes.push(id);
+        })
+        .addCase(learnRecipe, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            // Unknown ids have no recipe, and a known one is already learnt.
+            if (!recipeById(id) || state.recipes.includes(id)) return;
+            state.recipes.push(id);
+        })
         .addCase(addSpecial, (state, action: PayloadAction<{ id: string }>) => {
             const { id } = action.payload;
             // Unknown ids have no definition — ignore them, like addComponent.

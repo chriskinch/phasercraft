@@ -83,6 +83,7 @@ const isComponent = (name: string): name is ComponentType => Object.hasOwn(COMPO
 
 const DROP_NAMES: Record<string, string> = {
     special: "Special item",
+    schematic: "Schematic",
     scroll: "Spell scroll",
 };
 
@@ -95,6 +96,7 @@ export const dropName = (name: string): string =>
 // `special` entry, which has no one picture.
 export const dropIcon = (name: string): string | null => {
     if (name === "scroll") return "graphics/images/scroll-drop.png";
+    if (name === "schematic") return "graphics/images/loot/book/book_12.png";
     if (isComponent(name)) return `graphics/images/loot/crafting/${COMPONENT_DEFS[name].icon}.png`;
     const special = specialById(name);
     return special ? `graphics/images/loot/misc/${special.icon}.png` : null;

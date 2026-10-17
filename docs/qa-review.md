@@ -76,6 +76,19 @@ Check each of the following. For every failure, write a specific, actionable fin
 | **Storage discipline**   | No direct `localStorage` calls — must go through the typed save/storage service.                                                                                      |
 | **Tests**                | If logic changed, tests are present next to the changed file (`foo.test.ts`).                                                                                         |
 
+**Visual evidence check:** for any change to the game's appearance (including UI,
+text, layout, sprites, maps, effects, camera, and animation), require labeled
+Before (PR base) / After (current PR head) screenshots embedded side by side in
+the PR body for each affected view. Require the same scene/game state, device/profile,
+viewport, and settings; recorded profile, viewport, reproduction steps, and base/head
+commit SHAs; and flagship mobile landscape unless the maintainer requested otherwise.
+New visuals show the equivalent base view without the addition. Motion/animation
+changes also require before/after clips. Evidence must reflect the current pictured
+result after subsequent pushes; inline images must use GitHub attachments or durable
+URLs, not only expiring CI artifact links. Missing, stale, or non-comparable required
+evidence is a REQUEST_CHANGES finding. Nonvisual PRs state "Not applicable" with a
+brief reason; check that claim against the diff.
+
 **Step 5b — Classify auto-merge eligibility:**
 
 Decides whether an agent may merge without the maintainer. History: maintainer interventions on agent PRs were almost all taste calls (look, feel, layout, copy, balance numbers) or device-only bugs (viewport, input, rendering on Android) in feature/UI PRs. Docs, tests, refactors, tooling and objective crash fixes landed untouched. When in doubt → `NEEDS MAINTAINER`.

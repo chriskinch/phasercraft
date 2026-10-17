@@ -92,6 +92,23 @@ describe("ArcanumCraft", () => {
         expect(screen.getByRole("button", { name: /Can't craft/ })).toBeDisabled();
     });
 
+    it("shows the craft toast in the result card, clear of the recipe card's controls", () => {
+        open({
+            spellRecipes: ["Fireball"],
+            components: stocked(),
+            specials: { [fireball.special]: 1 },
+            coins: fireball.coins,
+            scrolls: {},
+        });
+        slotFireball();
+        fireEvent.click(screen.getByRole("button", { name: `Craft · ${fireball.coins} coins` }));
+
+        const toast = screen.getByRole("status");
+        expect(toast).toHaveTextContent("Crafted 1 Fireball L1");
+        expect(screen.getByTestId("spell-will-craft")).toContainElement(toast);
+        expect(screen.getByTestId("spell-recipe-card").parentElement).not.toContainElement(toast);
+    });
+
     describe("Soul Prism", () => {
         const prism = SPECIAL_RECIPES["soul-prism"];
 
