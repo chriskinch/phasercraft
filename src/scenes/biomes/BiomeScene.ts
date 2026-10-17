@@ -1,5 +1,7 @@
 import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
+import NavigationMap from "@helpers/pathfinding";
+import { collisionRectangles } from "@helpers/collisionGeometry";
 import AssignType from "@entities/Enemy/AssignType";
 import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -64,6 +66,7 @@ function speciesScale(id: EnemyType): number {
 }
 
 export default class BiomeScene extends Scene implements MinionHost {
+    public navigation?: NavigationMap;
     private global_tick: number = 42;
     private global_attack_speed: number = 1;
     private global_attack_delay: number = 250;
@@ -450,6 +453,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         }
 
         const layers = this.shore ? [...this.collision_layers, this.shore] : this.collision_layers;
+        this.navigation = new NavigationMap(this.physics.world.bounds, collisionRectangles(layers));
         this.map_colliders = layers.flatMap((layer) => [
             this.physics.add.collider(this.player, layer),
             this.physics.add.collider(this.enemies, layer),

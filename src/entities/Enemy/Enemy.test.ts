@@ -176,7 +176,12 @@ interface LifecycleEnemy {
         };
         time: { addEvent: ReturnType<typeof vi.fn> };
     };
-    body: { setAcceleration: ReturnType<typeof vi.fn>; maxVelocity: { x: number } };
+    body: {
+        setAcceleration: ReturnType<typeof vi.fn>;
+        setVelocity: ReturnType<typeof vi.fn>;
+        maxVelocity: { x: number };
+    };
+    monster: { idle?: ReturnType<typeof vi.fn> };
     stats: { speed: number };
     abilities: { kind: "enrage"; cleanup: ReturnType<typeof vi.fn> }[];
     on: ReturnType<typeof vi.fn>;
@@ -216,7 +221,8 @@ function makeLifecycleEnemy(): LifecycleEnemy {
         },
         time: { addEvent: vi.fn(() => timer()) },
     };
-    enemy.body = { setAcceleration: vi.fn(), maxVelocity: { x: 1000 } };
+    enemy.body = { setAcceleration: vi.fn(), setVelocity: vi.fn(), maxVelocity: { x: 1000 } };
+    enemy.monster = { idle: vi.fn() };
     enemy.stats = { speed: 50 };
     enemy.abilities = [
         { kind: "enrage", cleanup: vi.fn() },
@@ -645,6 +651,18 @@ describe("Enemy depth", () => {
 });
 
 describe("Enemy.movementAnimationHandler", () => {
+    it("walks on a vertical path segment and idles immediately on completion", () => {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        const monster = { walk: vi.fn(), idle: vi.fn() };
+        const body = { velocity: { x: 0, y: 20 }, setAcceleration: vi.fn(), setVelocity: vi.fn() };
+        Object.assign(enemy, { key: "imp", monster, body, states: { movement: "wandering" } });
+        enemy.movementAnimationHandler();
+        expect(monster.walk).toHaveBeenCalledWith("imp-right-up");
+        enemy.setIdle();
+        expect(body.setVelocity).toHaveBeenCalledWith(0);
+        expect(body.setAcceleration).toHaveBeenCalledWith(0);
+        expect(monster.idle).toHaveBeenCalledOnce();
+    });
     function makeWalker(vx: number) {
         const enemy = Object.create(Enemy.prototype) as Enemy;
         const monster = { walk: vi.fn(), idle: vi.fn() };

@@ -868,7 +868,10 @@ describe("BiomeScene.setupMapCollisions", () => {
         // player was ever given a collider. Registering the *group* covers
         // enemies spawned later without re-registering.
         const { scene } = makeScene();
-        const layers = [{ id: "terrain" }, { id: "structure" }];
+        const layers = [
+            { id: "terrain", layer: { data: [] } },
+            { id: "structure", layer: { data: [] } },
+        ];
         const collider = vi.fn((a, b) => ({ a, b }));
         scene.collision_layers = layers;
         scene.player = { ...scene.player, body: { velocity: { x: 0, y: 0 } } };

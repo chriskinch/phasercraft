@@ -1,5 +1,7 @@
 import { Scene, GameObjects, Geom, Input, Tilemaps, Types, Scenes } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
+import NavigationMap from "@helpers/pathfinding";
+import type { Rect } from "@helpers/walkability";
 import store from "@store";
 import {
     toggleHUD,
@@ -33,6 +35,7 @@ const GATE_SPAWN_OFFSET = 70;
 const ALTAR_SPAWN_OFFSET = { x: 0, y: 76 } as const;
 
 export default class TownScene extends Scene {
+    public navigation?: NavigationMap;
     public player!: PlayerType;
     private config!: GameSceneConfig;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys & { esc?: Input.Keyboard.Key };
@@ -549,6 +552,7 @@ export default class TownScene extends Scene {
             return;
         }
 
+        const obstacles: Rect[] = [];
         collisionLayer.objects.forEach((obj: Types.Tilemaps.TiledObject, index: number) => {
             // Tiled rect/ellipse objects always carry x/y/width/height; the
             // non-null assertions preserve the original arithmetic exactly.
@@ -556,6 +560,7 @@ export default class TownScene extends Scene {
             const scaledY = obj.y! * 2;
             const scaledWidth = obj.width! * 2;
             const scaledHeight = obj.height! * 2;
+            obstacles.push({ x: scaledX, y: scaledY, width: scaledWidth, height: scaledHeight });
 
             let collisionBody: GameObjects.GameObject;
 
@@ -585,6 +590,7 @@ export default class TownScene extends Scene {
                 this.handleCollisionIdle();
             });
         });
+        this.navigation = new NavigationMap(this.physics.world.bounds, obstacles);
     }
 
     private handleCollisionIdle(): void {

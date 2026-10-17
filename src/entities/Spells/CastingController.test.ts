@@ -381,7 +381,7 @@ describe("CastingController approach (walk into range)", () => {
         controller.request(spell);
 
         controller.update();
-        expect(controller.player.moveToWorldPoint).toHaveBeenCalledWith(enemy);
+        expect(controller.player.moveToWorldPoint).toHaveBeenCalledWith(enemy, 8);
         expect(spell.castSpell).not.toHaveBeenCalled();
 
         controller.player.x = 450;
@@ -850,7 +850,7 @@ describe("CastingController min cast range (Charge)", () => {
         controller.onEnemyTap(far);
         expect(controller.getState()).toBe("approaching");
         controller.update();
-        expect(controller.player.moveToWorldPoint).toHaveBeenCalledWith(far);
+        expect(controller.player.moveToWorldPoint).toHaveBeenCalledWith(far, 8);
         controller.player.x = 150;
         controller.update();
         expect(spell.castSpell).toHaveBeenCalledWith(far);

@@ -39,6 +39,7 @@ import type {
 } from "@/types/game";
 import { specialById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import MovementPath from "@entities/MovementPath";
 
 interface EnemyStats extends EnemyAttributes {
     health_value?: number;
@@ -103,6 +104,8 @@ class Enemy extends GameObjects.Container {
     public home: { x: number; y: number };
     public distance_to_player!: number;
     public destination!: PhaserMath.Vector2 | null;
+    private movement?: MovementPath;
+    private movementBias = 1;
     public caution!: number;
     public circling!: Phaser.Tweens.Tween | null;
     public wandering_looped_timer: Phaser.Time.TimerEvent | null = null;
@@ -237,6 +240,7 @@ class Enemy extends GameObjects.Container {
             );
 
             if (this.isStunned()) {
+                this.movement?.cancel();
                 this.body.setAcceleration(0, 0);
                 this.body.setVelocity(0, 0);
                 this.monster.freeze();
@@ -249,16 +253,6 @@ class Enemy extends GameObjects.Container {
             if (this.distance_to_player < this.attack_radius && this.states.attack === "primed")
                 this.attack();
 
-            this.movementAnimationHandler();
-
-            if (
-                this.destination &&
-                PhaserMath.Distance.BetweenPoints(this, this.destination) < 10 &&
-                this.states.movement !== "idle"
-            ) {
-                this.setIdle();
-            }
-
             if (this.isInAggroDistance()) {
                 if (this.states.movement !== "chasing") this.setChasing();
                 this.move({ bias: this.caution });
@@ -269,6 +263,20 @@ class Enemy extends GameObjects.Container {
                     this.setWandering();
                 }
             }
+
+            if (this.movement?.target) {
+                const speed = Math.min(this.body.maxVelocity.x, this.stats.speed);
+                const accelerated =
+                    this.movementBias === 0
+                        ? 0
+                        : Math.min(
+                              speed,
+                              this.body.speed + (200 * Math.abs(this.movementBias) * delta) / 1000
+                          );
+                this.body.setAcceleration(0);
+                if (!this.movement.follow(accelerated, delta)) this.setIdle(true);
+            }
+            this.movementAnimationHandler();
 
             if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
         }
@@ -321,9 +329,22 @@ class Enemy extends GameObjects.Container {
 
     move({ target = this.target, bias = 1 }: MoveOptions = {}): void {
         if (!target || this.isStunned()) return;
-        const physicsTarget = target as GameObjects.GameObject;
-        const speed = Math.min(this.body.maxVelocity.x, this.stats.speed);
-        this.scene.physics.accelerateToObject(this, physicsTarget, 200 * bias, speed, speed);
+        if (
+            !("x" in target) ||
+            !("y" in target) ||
+            typeof target.x !== "number" ||
+            typeof target.y !== "number"
+        )
+            return;
+        this.movementBias = bias;
+        this.movement ??= new MovementPath(this);
+        // A negative caution is the existing circling/flee retreat intent.
+        const goal =
+            bias < 0
+                ? { x: this.x + (this.x - target.x), y: this.y + (this.y - target.y) }
+                : target;
+        if (bias === 0) return;
+        this.movement.request(goal, 8);
     }
 
     enemySpawned(): void {
@@ -343,9 +364,12 @@ class Enemy extends GameObjects.Container {
         this.setWandering();
     }
 
-    setIdle(): void {
+    setIdle(preservePath = false): void {
+        if (!preservePath) this.movement?.cancel();
         this.states.movement = "idle";
         this.body.setAcceleration(0);
+        this.body.setVelocity(0);
+        this.monster.idle();
     }
 
     wander(): void {
@@ -384,7 +408,7 @@ class Enemy extends GameObjects.Container {
     }
 
     movementAnimationHandler(): void {
-        const is_moving = this.body.velocity.x !== 0;
+        const is_moving = this.body.velocity.x !== 0 || this.body.velocity.y !== 0;
         if (!is_moving) {
             this.monster.idle();
             return;
@@ -452,6 +476,7 @@ class Enemy extends GameObjects.Container {
     }
 
     death(): void {
+        this.movement?.cancel();
         // The corpse leaves the feet sort (BiomeScene.sortCharactersByFeet
         // skips inactive enemies), so pin it where it has always decomposed:
         // its middle, the depth update() used to write in the frame it died.
@@ -511,6 +536,7 @@ class Enemy extends GameObjects.Container {
      * Listeners on the enemy's own emitter go with destroy().
      */
     cleanup(): void {
+        this.movement?.cleanup();
         this.wandering_looped_timer?.remove();
         this.wandering_looped_timer = null;
         this.swing?.remove(false);

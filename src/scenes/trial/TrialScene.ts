@@ -1,4 +1,5 @@
 import { sortCharacter } from "@helpers/worldDepth";
+import NavigationMap from "@helpers/pathfinding";
 import { Display, GameObjects, Input, Scene, Scenes } from "phaser";
 import AssignClass, { type PlayerType, type PlayerName } from "@entities/Player/AssignClass";
 import AscensionBoss, { createBossAnimations } from "@entities/Enemy/boss/AscensionBoss";
@@ -32,6 +33,7 @@ export const TRIAL_END_DELAY_MS = 2500;
 export type TrialOutcome = "won" | "lost" | "left";
 
 export default class TrialScene extends Scene {
+    public navigation?: NavigationMap;
     public player!: PlayerType;
     public enemies!: GameObjects.Group;
     public active_enemies!: GameObjects.Group;
@@ -94,6 +96,7 @@ export default class TrialScene extends Scene {
 
         this.drawArena();
         this.physics.world.setBounds(0, 0, ARENA.width, ARENA.height);
+        this.navigation = new NavigationMap(this.physics.world.bounds, []);
         this.cameras.main.setBounds(0, 0, ARENA.width, ARENA.height);
 
         const type = this.config.type;
