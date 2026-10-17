@@ -246,6 +246,21 @@ describe("Blacksmith schematic shop", () => {
         expect(screen.getByTestId("restock").textContent).toBe("New stock in 23:00:00");
     });
 
+    it("reads the clock when opened, not when the Blacksmith was", () => {
+        render({ recipes: [...INITIAL_RECIPES] });
+        // The menu sits open past the 24h rollover before the shop is opened.
+        vi.setSystemTime((WINDOW + 1) * SCHEMATIC_RESTOCK_MS + 1000);
+        openShop();
+
+        const next = schematicStock(WINDOW + 1).map((id) => recipeById(id)!.result.name);
+        expect(options().map((o) => o.textContent)).toEqual(
+            next.map(
+                (name, i) =>
+                    `${name}${schematicPrice(recipeById(schematicStock(WINDOW + 1)[i])!)} coins`
+            )
+        );
+    });
+
     it("leaves known recipes off the shelf, and says when it is sold out", () => {
         const { unmount } = render({ recipes: [...INITIAL_RECIPES, stock[0].id] });
         openShop();

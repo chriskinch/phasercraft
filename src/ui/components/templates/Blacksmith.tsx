@@ -436,7 +436,14 @@ const Blacksmith: React.FC = () => {
                             setView("forge");
                         }}
                     />
-                    <Button text="Schematics" onClick={() => setView("shop")} />
+                    <Button
+                        text="Schematics"
+                        onClick={() => {
+                            // The clock only ticks while the shop is open: catch it up.
+                            setNow(Date.now());
+                            setView("shop");
+                        }}
+                    />
                     <Button text="Back" onClick={() => setView("forge")} />
                 </section>
             </div>
