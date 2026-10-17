@@ -12,18 +12,24 @@ describe("DropsFrom", () => {
         expect(screen.queryByTestId("drops-from")).toBeNull();
     });
 
-    it("names each species it has been picked up from", () => {
+    it("is absent for a universal drop", () => {
+        renderWithProviders(<DropsFrom drop="scrap" />, {
+            preloadedGame: { bestiary: { skeleton: { kills: 2, seenDrops: ["scrap"] } } },
+        });
+        expect(screen.queryByTestId("drops-from")).toBeNull();
+    });
+
+    it("names each entry it has been picked up from", () => {
         renderWithProviders(<DropsFrom drop="bone" />, {
             preloadedGame: {
                 bestiary: {
                     skeleton: { kills: 2, seenDrops: ["bone"] },
-                    "baby-ghoul": { kills: 1, seenDrops: ["coin", "bone"] },
-                    "miniboss:satyr": { kills: 1, seenDrops: ["bone"] },
+                    "miniboss:skeleton": { kills: 1, seenDrops: ["coin", "bone"] },
                 },
             },
         });
         expect(screen.getByTestId("drops-from")).toHaveTextContent(
-            "Drops from: Baby Ghoul, Skeleton, Satyr Miniboss"
+            "Drops from: Skeleton, Skeleton Miniboss"
         );
     });
 });

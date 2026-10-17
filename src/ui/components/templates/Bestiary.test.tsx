@@ -46,7 +46,7 @@ describe("Bestiary template", () => {
     it("unlocks a miniboss apart from its creature", () => {
         renderWithProviders(<Bestiary />, {
             preloadedGame: {
-                bestiary: { "miniboss:orc": { kills: 1, seenDrops: ["soul-prism"] } },
+                bestiary: { "miniboss:orc": { kills: 1, seenDrops: ["orc-tooth"] } },
             },
         });
 
@@ -55,24 +55,35 @@ describe("Bestiary template", () => {
 
         expect(details().getByRole("heading", { name: "Orc Miniboss" })).toBeInTheDocument();
         expect(details().getByText("Slain: 1")).toBeInTheDocument();
-        expect(details().getByText("Soul Prism")).toBeInTheDocument();
+        expect(details().getByText("Orc Tooth")).toBeInTheDocument();
     });
 
-    it("reveals only the drops picked up from that species", () => {
+    it("reveals only the drops picked up from that species, without universal ones", () => {
         renderWithProviders(<Bestiary />, {
-            preloadedGame: { bestiary: { fungant: { kills: 1, seenDrops: ["spore-cap"] } } },
+            preloadedGame: {
+                bestiary: { fungiant: { kills: 1, seenDrops: ["coin", "elder-spore"] } },
+            },
         });
 
-        fireEvent.click(creatures().getByRole("button", { name: "Fungant" }));
+        fireEvent.click(creatures().getByRole("button", { name: "Fungiant" }));
 
         const drops = within(details().getByRole("list", { name: "Drops" })).getAllByRole(
             "listitem"
         );
-        expect(drops).toHaveLength(enemyTypes.fungant.loot_table.length);
-        const seen = drops.filter((d) => d.dataset.seen === "true");
-        expect(seen.map((d) => d.textContent)).toEqual(["Spore Cap"]);
-        expect(
-            drops.filter((d) => d.dataset.seen === "false").every((d) => d.textContent === "????")
-        ).toBe(true);
+        expect(drops.map((d) => [d.dataset.seen, d.textContent])).toEqual([
+            ["false", "????"],
+            ["true", "Elder Spore"],
+        ]);
+    });
+
+    it("says so when a creature has no drops of its own", () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: { bestiary: { imp: { kills: 1, seenDrops: ["coin"] } } },
+        });
+
+        fireEvent.click(creatures().getByRole("button", { name: "Imp" }));
+
+        expect(details().getByText("No drops of its own")).toBeInTheDocument();
+        expect(details().queryByRole("list", { name: "Drops" })).toBeNull();
     });
 });

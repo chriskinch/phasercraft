@@ -24,7 +24,8 @@ const SECTIONS: { label: string; ids: BestiaryId[] }[] = [
 
 // The bestiary (#636): every creature, and every creature's miniboss as its own
 // entry, as a silhouette until its first kill; then its name, biomes, kill
-// count and each drop the player has picked up from it.
+// count and each drop the player has picked up from it. Universal drops
+// (coins, gems, …) are left out: they say nothing about one creature.
 const Bestiary: React.FC = () => {
     const bestiary = useSelector((state: RootState) => state.game.bestiary);
     const [picked, setPicked] = useState<BestiaryId>(BESTIARY_SPECIES[0]);
@@ -74,7 +75,10 @@ const Bestiary: React.FC = () => {
                         .join(", ")}
                 </p>
                 <p className={styles.line}>{known ? `Slain: ${entry.kills}` : "Not yet slain"}</p>
-                {known && (
+                {known && entryDrops(picked).length === 0 && (
+                    <p className={styles.line}>No drops of its own</p>
+                )}
+                {known && entryDrops(picked).length > 0 && (
                     <ul className={styles.drops} aria-label="Drops">
                         {entryDrops(picked).map((drop) => {
                             const seen = entry.seenDrops.includes(drop);

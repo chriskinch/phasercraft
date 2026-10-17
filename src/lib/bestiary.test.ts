@@ -14,6 +14,8 @@ import {
     migrateBestiary,
     minibossId,
     revealedSources,
+    SHARED_CREATURE_DROPS,
+    SHARED_MINIBOSS_DROPS,
 } from "./bestiary";
 
 describe("bestiary species (#636)", () => {
@@ -31,8 +33,32 @@ describe("bestiary species (#636)", () => {
         expect(entryBiomes("troll")).toEqual(["tundra"]);
     });
 
-    it("lists a species' drops in loot-table order", () => {
-        expect(entryDrops("fungant")).toEqual(enemyTypes.fungant.loot_table.map((e) => e.name));
+    it("lists a species' own drops, leaving out the universal ones", () => {
+        expect(entryDrops("fungant")).toEqual(["spore-cap"]);
+        expect(entryDrops("fungiant")).toEqual(["mycelium-heart", "elder-spore"]);
+        expect(entryDrops("baby-ghoul")).toEqual([]);
+    });
+
+    it("finds the drops every creature shares", () => {
+        expect([...SHARED_CREATURE_DROPS].sort()).toEqual([
+            "cloth",
+            "coin",
+            "gem",
+            "ichor",
+            "scrap",
+            "scroll",
+            "special",
+        ]);
+        expect([...SHARED_MINIBOSS_DROPS].sort()).toEqual([
+            "cloth",
+            "coin",
+            "gem",
+            "ichor",
+            "scrap",
+            "scroll",
+            "soul-prism",
+            "special",
+        ]);
     });
 });
 
@@ -52,8 +78,8 @@ describe("miniboss entries", () => {
         expect(entrySpecies(orc)).toBe("orc");
         expect(entryName(orc)).toBe("Orc Miniboss");
         expect(entryBiomes(orc)).toEqual(entryBiomes("orc"));
-        expect(entryDrops(orc)).toEqual(promoteToMiniboss("orc").loot_table.map((e) => e.name));
-        expect(entryDrops(orc)).toContain("soul-prism");
+        expect(promoteToMiniboss("orc").loot_table.map((e) => e.name)).toContain("orc-tooth");
+        expect(entryDrops(orc)).toEqual(["orc-tooth"]);
     });
 });
 
@@ -65,29 +91,28 @@ describe("drop names and icons", () => {
         expect(dropName("special")).toBe("Special item");
     });
 
-    it("has a picture for every drop but the random special", () => {
+    it("has a picture for every drop the bestiary lists", () => {
         const drops = new Set([...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].flatMap(entryDrops));
-        for (const drop of drops) {
-            if (drop === "special") expect(dropIcon(drop)).toBeNull();
-            else expect(dropIcon(drop)).toMatch(/\.png$/);
-        }
+        for (const drop of drops) expect(dropIcon(drop)).toMatch(/\.png$/);
+        expect(dropIcon("special")).toBeNull();
     });
 });
 
 describe("revealedSources", () => {
-    it("lists only species the drop was picked up from, in bestiary order", () => {
+    it("lists only entries the drop was picked up from, in bestiary order", () => {
         const bestiary = {
-            satyr: { kills: 3, seenDrops: ["bone"] },
-            "baby-ghoul": { kills: 1, seenDrops: ["bone", "coin"] },
+            skeleton: { kills: 2, seenDrops: ["bone", "coin"] },
             ghoul: { kills: 2, seenDrops: [] },
             "miniboss:skeleton": { kills: 1, seenDrops: ["bone"] },
         };
-        expect(revealedSources(bestiary, "bone")).toEqual([
-            "baby-ghoul",
-            "satyr",
-            "miniboss:skeleton",
-        ]);
-        expect(revealedSources(bestiary, "ichor")).toEqual([]);
+        expect(revealedSources(bestiary, "bone")).toEqual(["skeleton", "miniboss:skeleton"]);
+        expect(revealedSources(bestiary, "orc-tooth")).toEqual([]);
+    });
+
+    it("never names a source for a universal drop", () => {
+        expect(revealedSources({ skeleton: { kills: 2, seenDrops: ["coin"] } }, "coin")).toEqual(
+            []
+        );
     });
 });
 

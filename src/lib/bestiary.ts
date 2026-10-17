@@ -56,18 +56,34 @@ export const entryName = (id: string): string => {
 export const entryBiomes = (id: BestiaryId): BiomeId[] =>
     BIOME_IDS.filter((biome) => BIOMES[biome].enemies.includes(entrySpecies(id)));
 
-// What an entry can drop: its loot-table entry names, in table order. A
-// miniboss's is its promoted table (it adds the Soul Prism).
-export const entryDrops = (id: BestiaryId): string[] =>
+const lootNames = (id: BestiaryId): string[] =>
     (isMiniboss(id)
         ? promoteToMiniboss(entrySpecies(id)).loot_table
         : enemyTypes[id].loot_table
     ).map((entry) => entry.name);
 
-// The entries the player has seen drop `name`: creatures, then minibosses.
+// Loot every one of `ids` drops — nothing to learn about any single one.
+const sharedBy = (ids: BestiaryId[]): Set<string> =>
+    new Set(lootNames(ids[0]).filter((name) => ids.every((id) => lootNames(id).includes(name))));
+
+// Universal drops, left out of the bestiary: today coins, gems, the random
+// special and scroll, and the base parts (scrap, cloth, ichor); minibosses also
+// all share the Soul Prism. Derived, so a drop stops being universal on its own.
+export const SHARED_CREATURE_DROPS = sharedBy(BESTIARY_SPECIES);
+export const SHARED_MINIBOSS_DROPS = sharedBy(BESTIARY_MINIBOSSES);
+
+// What an entry can drop that not every creature (or every miniboss) does: its
+// loot-table entry names, in table order. A miniboss's is its promoted table.
+export const entryDrops = (id: BestiaryId): string[] => {
+    const shared = isMiniboss(id) ? SHARED_MINIBOSS_DROPS : SHARED_CREATURE_DROPS;
+    return lootNames(id).filter((name) => !shared.has(name));
+};
+
+// The entries the player has seen drop `name`, among those it is not a shared
+// drop of: creatures, then minibosses.
 export const revealedSources = (bestiary: Bestiary, name: string): BestiaryId[] =>
-    [...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].filter((id) =>
-        bestiary[id]?.seenDrops.includes(name)
+    [...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].filter(
+        (id) => bestiary[id]?.seenDrops.includes(name) && entryDrops(id).includes(name)
     );
 
 const isComponent = (name: string): name is ComponentType => Object.hasOwn(COMPONENT_DEFS, name);
