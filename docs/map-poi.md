@@ -48,12 +48,17 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `collides: true` | Blocks the player, on `terrain`/`structure` only. Arcade collides against the **whole** tile.                                                                                                                 |
 | `sortBase: N`    | The tile sorts N map rows lower, at its prop's bottom row (see `docs/world-depth.md`). It is fixed per tile id, so use it only for pieces that always sit N rows above their base (mushroom caps, rock tops). |
+| `ground: true`   | Flat walkable art on a prop layer; never drawn over characters.                                                                                                                                               |
 | `animation`      | Tiled tile animation. Runs on the tile layer and on depth-sorted overlays.                                                                                                                                    |
 
 ## Gotchas
 
 - **`terrain props` draws _under_ `paths`.** On a soil pad, ground decals (skulls)
   must go on `structure` without `collides`.
+- Every tile on a prop layer (`structure`, `structure props`) needs a depth role:
+  `collides`, `sortBase` or `ground: true`. Flat walkable art there (stone apron, skulls)
+  without `ground` sorts as a standing prop and draws over feet. `biomeMaps.test.ts`
+  enforces this.
 - Standing props: put the base on `structure` (with `collides`) and the upper piece on
   `structure props` with `sortBase`.
 - The fantasy cave arch is 3 wide, so it can't be exactly centred in an even-width POI.

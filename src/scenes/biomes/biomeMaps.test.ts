@@ -3,8 +3,12 @@ import { readFileSync } from "node:fs";
 import { BIOMES, BIOME_IDS } from "./biomes";
 
 interface MapData {
-    tilesets: { name: string }[];
-    layers: { name: string; objects?: { name: string }[] }[];
+    tilesets: {
+        name: string;
+        firstgid: number;
+        tiles?: { id: number; properties?: { name: string }[] }[];
+    }[];
+    layers: { name: string; data?: number[]; objects?: { name: string }[] }[];
 }
 
 const readMap = (id: string): MapData =>
@@ -22,5 +26,26 @@ describe("shipped biome maps", () => {
     it("stamps the forest cave's dungeon entrance onto the POI layer", () => {
         const poi = readMap("forest").layers.find((layer) => layer.name === "POI");
         expect(poi?.objects?.map((object) => object.name)).toContain("dungeon-entrance");
+    });
+
+    // Prop layers depth-sort their tiles against characters; a POI tile that is
+    // neither solid, anchored nor flat ground would draw over feet walking on it.
+    it("gives every stamped POI prop tile a depth role", () => {
+        const map = readMap("forest");
+        const poiSets = map.tilesets.filter((set) => set.firstgid >= 539);
+        const roles = ["collides", "sortBase", "ground"];
+        const missing = new Set<string>();
+        for (const layer of map.layers) {
+            if (!BIOMES.forest.map.propLayers.includes(layer.name)) continue;
+            for (const gid of layer.data ?? []) {
+                const set = poiSets.findLast((s) => s.firstgid <= gid);
+                if (!set) continue;
+                const tile = set.tiles?.find((t) => t.id === gid - set.firstgid);
+                if (!tile?.properties?.some((p) => roles.includes(p.name))) {
+                    missing.add(`${set.name}:${gid - set.firstgid}`);
+                }
+            }
+        }
+        expect([...missing]).toEqual([]);
     });
 });

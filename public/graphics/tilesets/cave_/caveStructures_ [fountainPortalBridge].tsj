@@ -9,7 +9,28 @@
  "tilecount": 360,
  "tiledversion": "1.11.2",
  "tileheight": 16,
- "tiles": [],
+ "tiles": [
+  {
+   "id": 321,
+   "properties": [
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": 339,
+   "properties": [
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
+    }
+   ]
+  }
+ ],
  "tilewidth": 16,
  "type": "tileset",
  "version": "1.10"
