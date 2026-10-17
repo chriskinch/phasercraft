@@ -88,10 +88,11 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 ## Forest cave entrance (reference)
 
 10×10 at forest tile 278,276. Plateau ridge across rows 0–4 with the stone arch at
-cols 4–6, rows 2–4. Stone apron rows 5–6. Lit braziers (caveObjects* 112, animated
+cols 4–6, rows 2–4. Stone apron rows 5–6. Lit braziers (`caveObjects_` 112, animated
 112–115) at cols 3 and 7. Brown and orange mushrooms (23/12, 24/13). Big rock (35–36 /
-46–47), small rocks (48, 49). Skulls (`skulls*`: the 6×6 `\_0087_skull.png`padded into
-four 16px variants).`dungeon-entrance` zone: 3×1 tiles on the apron's top row.
+46–47), small rocks (48, 49). Skulls on `skulls_`, made by padding the 6×6
+`_0087_skull.png` into four 16px variants. The `dungeon-entrance` zone covers 3×1
+tiles on the apron's top row.
 
 ## Later
 
