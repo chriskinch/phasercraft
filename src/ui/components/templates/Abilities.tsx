@@ -6,16 +6,12 @@ import AbilitySlot, { LockedSlot } from "@components/AbilitySlot";
 import AbilityCard from "@components/AbilityCard";
 import SpellIcon from "@components/SpellIcon";
 import { ABILITY_SLOTS, SPELL_DEFS } from "@/types/game";
-import type { SpellCost, SpellType } from "@/types/game";
+import type { SpellType } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
+import { costResource } from "@/lib/spellCost";
 import { schoolLabel } from "@/config/classes";
 import type { RootState } from "@store";
 import styles from "./Abilities.module.css";
-
-const RESOURCES: readonly (keyof SpellCost)[] = ["rage", "mana", "energy"];
-// Player classes store it capitalised ("Rage"); SpellCost keys are lowercase.
-const toResource = (type: string | undefined): keyof SpellCost =>
-    RESOURCES.find((r) => r === type?.toLowerCase()) ?? "mana";
 
 // Picker order (spec open question 4, issue default): equipped first in slot
 // order, then the rest by name.
@@ -66,7 +62,7 @@ const Abilities: React.FC = () => {
     const dormantHint = (s: SpellType) => `Needs the ${schoolLabel(SPELL_DEFS[s].school)} school`;
 
     const levelOf = (s: SpellType | null) => (s ? (learned[s] ?? 1) : 1);
-    const resource = toResource(resourceType);
+    const resource = costResource(resourceType);
 
     const openPicker = () => {
         setPreviewed(spell && choices.includes(spell) ? spell : null);

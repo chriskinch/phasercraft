@@ -101,5 +101,8 @@ None open. Boss HP/damage/charge-time numbers are set in the boss PR for review.
 - **School resonance** — 3+ slotted spells of one school → small set bonus.
 - **School weaving** — casting two schools within ~3 s triggers their combo school's effect.
 - **Ascension preview** — altar shows every path pre-L50 (schools, sprite).
-- **Class-agnostic spell renames** (e.g. Enrage → Fury).
+- ~~**Class-agnostic spell renames**~~ — done (display names only; ids, saves and
+  recipe keys unchanged): Enrage → Fury, AimedShot → Piercing Bolt, Multishot → Volley,
+  Smite → Radiant Strike, BattleStomp → Rupture, ManaShield → Barrier; PowerInfusion
+  unchanged.
 - Ascended-school spells, one per PR.

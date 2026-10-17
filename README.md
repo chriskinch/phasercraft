@@ -10,11 +10,11 @@ Phasercraft is an isometric action RPG featuring deep character customization, s
 
 Each class offers distinct playstyles, resource management, and combat approaches:
 
-- **⚔️ Warrior** - Melee tank with Rage resource. High health and defense, specializes in area damage (Whirlwind) and self-buffs (Enrage)
-- **✨ Cleric** - Holy support with Mana resource. Balanced stats with powerful healing (Heal, Faith) and divine damage (Smite, Consecration)
+- **⚔️ Warrior** - Melee tank with Rage resource. High health and defense, specializes in area damage (Whirlwind) and self-buffs (Fury)
+- **✨ Cleric** - Holy support with Mana resource. Balanced stats with powerful healing (Heal, Faith) and divine damage (Radiant Strike, Consecration)
 - **🔥 Mage** - Elemental caster with Mana resource. Glass cannon with devastating spells (Fireball, Frostbolt) and magical shields
 - **🌙 Occultist** - Dark magic user with Mana resource. Life-draining abilities (Siphon Soul) and frost magic
-- **🏹 Ranger** - Ranged fighter with Energy resource. High critical chance, trap setting (Snare Trap), and multi-target attacks (Multishot)
+- **🏹 Ranger** - Ranged fighter with Energy resource. High critical chance, trap setting (Snare Trap), and multi-target attacks (Volley)
 
 ### Advanced Magic System
 

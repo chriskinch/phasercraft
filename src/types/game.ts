@@ -1351,7 +1351,7 @@ export interface SpellDef {
 // Description/effect copy is PLACEHOLDER — to be replaced with final copy.
 export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     AimedShot: {
-        name: "Aimed Shot",
+        name: "Piercing Bolt",
         description: "A steadied shot that hits hard.",
         effect: "Wind-up, then fires a homing arrow at an enemy.",
         school: "arcane",
@@ -1363,7 +1363,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     BattleStomp: {
-        name: "Battle Stomp",
+        name: "Rupture",
         description: "Shake the ground underfoot.",
         effect: "Stuns nearby enemies.",
         school: "arcane",
@@ -1419,7 +1419,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     Enrage: {
-        name: "Enrage",
+        name: "Fury",
         description: "Let the fury take over.",
         effect: "Boosts crit, attack power and health regen for a short time.",
         school: "fire",
@@ -1514,7 +1514,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { resource_regen_value: SPELL_LEVEL_POWER },
     },
     ManaShield: {
-        name: "Mana Shield",
+        name: "Barrier",
         description: "A barrier woven from mana.",
         effect: "Absorbs incoming damage.",
         school: "arcane",
@@ -1525,7 +1525,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     Multishot: {
-        name: "Multishot",
+        name: "Volley",
         description: "Loose a volley of arrows.",
         effect: "Fires at several nearby enemies at once.",
         school: "arcane",
@@ -1565,7 +1565,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     Smite: {
-        name: "Smite",
+        name: "Radiant Strike",
         description: "Holy wrath strikes a foe.",
         effect: "Damages an enemy and heals you.",
         school: "light",

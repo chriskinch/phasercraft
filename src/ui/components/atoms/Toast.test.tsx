@@ -19,6 +19,14 @@ describe("Toast", () => {
         expect(onDone).toHaveBeenCalledTimes(1);
     });
 
+    it("pins to the top by default and to the bottom on request", () => {
+        const { rerender } = render(<Toast message="x" onDone={() => {}} />);
+        const top = screen.getByRole("status").className;
+        rerender(<Toast message="x" onDone={() => {}} placement="bottom" />);
+        expect(screen.getByRole("status").className).not.toBe(top);
+        expect(screen.getByRole("status").className).toMatch(/bottom/);
+    });
+
     it("clears its timer on unmount", () => {
         vi.useFakeTimers();
         const onDone = vi.fn();
