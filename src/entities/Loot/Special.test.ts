@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import Special, { specialTextureKey } from "./Special";
+import { loadGame } from "@store/gameReducer";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import { SPECIAL_DROP_POOL, SPECIAL_ITEMS } from "@/types/game";
@@ -37,8 +38,11 @@ describe("SPECIAL_DROP_POOL", () => {
         expect(SPECIAL_DROP_POOL.map((s) => s.id)).not.toContain("soul-prism");
         expect(SPECIAL_DROP_POOL).toEqual(SPECIAL_ITEMS.filter((s) => s.id !== "soul-prism"));
         expect(SPECIAL_DROP_POOL.map((s) => s.id).sort()).toEqual([
+            "elder-spore",
             "ember-core",
             "frost-shard",
+            "infernal-brand",
+            "lich-phylactery",
             "troll-heart",
             "void-pearl",
         ]);
@@ -76,5 +80,31 @@ describe("Special", () => {
 
         expect(() => special.cleanup()).not.toThrow();
         expect(special.scene.physics.world.removeCollider).not.toHaveBeenCalled();
+    });
+});
+
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
+describe("Special.collect bestiary reveal", () => {
+    const collect = (source?: { entry: string; drop: string }) => {
+        const loot = Object.create(Special.prototype) as Special;
+        Object.assign(loot, {
+            ...{ specialId: "elder-spore" },
+            source,
+            y: 0,
+            scene: { tweens: { add: vi.fn() } },
+        });
+        loot.collect();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records the drop against its entry", () => {
+        collect({ entry: "fungiant", drop: "elder-spore" });
+        expect(store.getState().game.bestiary["fungiant"]?.seenDrops).toEqual(["elder-spore"]);
+    });
+
+    it("records nothing for a drop with no source", () => {
+        collect();
+        expect(store.getState().game.bestiary).toEqual({});
     });
 });

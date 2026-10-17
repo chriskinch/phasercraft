@@ -1,5 +1,5 @@
-import { MONSTER_PART_SOURCES } from "@/types/game";
-import type { LootDropRate, LootTable, MonsterPartType } from "@/types/game";
+import { BIOME_SPECIAL_SOURCES, MONSTER_PART_SOURCES } from "@/types/game";
+import type { BiomeSpecialId, LootDropRate, LootTable, MonsterPartType } from "@/types/game";
 
 // Loot rarity by difficulty (#597): the further out and the harsher the biome,
 // the more freely an enemy drops its rarer loot — rare on the forest's doorstep,
@@ -36,7 +36,13 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     ichor: "uncommon",
     scroll: "rare",
     special: "epic",
+    schematic: "epic",
     ...MONSTER_PART_RARITY,
+    // A summoner's own special (#635): epic, like the random `special` entry.
+    ...(Object.fromEntries(Object.keys(BIOME_SPECIAL_SOURCES).map((id) => [id, "epic"])) as Record<
+        BiomeSpecialId,
+        LootRarity
+    >),
     // Miniboss-only and pinned (MINIBOSS_PINNED_LOOT), so difficulty never boosts it.
     "soul-prism": "epic",
 };

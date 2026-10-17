@@ -22,6 +22,8 @@ import {
     COMPONENT_DEFS,
     isMonsterPart,
     INITIAL_RECIPES,
+    schematicPrice,
+    schematicStock,
     componentBuyPrice,
     merchantWindow,
     merchantPartsBase,
@@ -63,6 +65,8 @@ import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import type { ActiveBane } from "@entities/UI/baneDefs";
+import { isBestiaryId, migrateBestiary } from "@/lib/bestiary";
+import type { Bestiary } from "@/lib/bestiary";
 
 // Where the player has asked to travel. The React overlay writes it, the active
 // Phaser scene reads it and clears it — the store is the only bridge between the
@@ -172,6 +176,8 @@ export interface GameState {
     // Read-only mirror of the player's active banes for the HUD (#624). The
     // effects themselves live Phaser-side (PlayerBanes); transient, reset on load.
     playerBanes: ActiveBane[];
+    // Kills and picked-up drops per species and per miniboss (#636). Persisted.
+    bestiary: Bestiary;
 }
 
 export type ScrollStock = GameState["scrolls"];
@@ -390,6 +396,7 @@ const initState: GameState = {
     merchant: freshMerchant(),
     arcanumTab: "merge",
     playerBanes: [],
+    bestiary: {},
     ...seedAbilities(null),
 };
 
@@ -447,12 +454,33 @@ export const craftItem = createAction("CRAFT_ITEM", (recipeId: string, specialId
     payload: { recipeId, specialId },
 }));
 
+// Buys a schematic from the Blacksmith's stock for `window` (Step 4c): learns it.
+export const buySchematic = createAction("BUY_SCHEMATIC", (id: string, window: number) => ({
+    payload: { id, window },
+}));
+
+// Learns a recipe from a schematic (Blacksmith Step 4b); permanent.
+export const learnRecipe = createAction("LEARN_RECIPE", (id: string) => ({
+    payload: { id },
+}));
+
 export const addSpecial = createAction("ADD_SPECIAL", (id: string) => ({
     payload: { id },
 }));
 
 export const sellComponentStack = createAction("SELL_COMPONENT_STACK", (stackId: string) => ({
     payload: { stackId },
+}));
+
+// A non-minion kill of bestiary entry `id` (#636): a species, or its miniboss
+// (`miniboss:<species>`). Unknown ids are ignored.
+export const recordKill = createAction("RECORD_KILL", (id: string) => ({
+    payload: { id },
+}));
+
+// The player picked up `drop` (a loot-table entry name) from bestiary entry `id`.
+export const recordDrop = createAction("RECORD_DROP", (id: string, drop: string) => ({
+    payload: { id, drop },
 }));
 
 export const addLoot = createAction("ADD_LOOT", (id: string) => ({
@@ -865,6 +893,23 @@ export const gameReducer = createReducer(initState, (builder) => {
                 if (stack.quantity <= 0) remove(state.components, (s) => s.id === stackId);
             }
         )
+        .addCase(buySchematic, (state, action: PayloadAction<{ id: string; window: number }>) => {
+            const { id, window } = action.payload;
+            const recipe = recipeById(id);
+            // All-or-nothing: on sale this window, not yet known, affordable.
+            if (!recipe || !schematicStock(window).includes(id)) return;
+            if (state.recipes.includes(id)) return;
+            const price = schematicPrice(recipe);
+            if (state.coins < price) return;
+            state.coins -= price;
+            state.recipes.push(id);
+        })
+        .addCase(learnRecipe, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            // Unknown ids have no recipe, and a known one is already learnt.
+            if (!recipeById(id) || state.recipes.includes(id)) return;
+            state.recipes.push(id);
+        })
         .addCase(addSpecial, (state, action: PayloadAction<{ id: string }>) => {
             const { id } = action.payload;
             // Unknown ids have no definition — ignore them, like addComponent.
@@ -913,6 +958,18 @@ export const gameReducer = createReducer(initState, (builder) => {
             state.merchant.partsDelta[stack.type] =
                 (state.merchant.partsDelta[stack.type] ?? 0) + stack.quantity;
             remove(state.components, (s) => s.id === stackId);
+        })
+        .addCase(recordKill, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            if (!isBestiaryId(id)) return;
+            const entry = (state.bestiary[id] ??= { kills: 0, seenDrops: [] });
+            entry.kills += 1;
+        })
+        .addCase(recordDrop, (state, action: PayloadAction<{ id: string; drop: string }>) => {
+            const { id, drop } = action.payload;
+            if (!isBestiaryId(id)) return;
+            const entry = (state.bestiary[id] ??= { kills: 0, seenDrops: [] });
+            if (!entry.seenDrops.includes(drop)) entry.seenDrops.push(drop);
         })
         .addCase(addLoot, (state, action: PayloadAction<{ id: string }>) => {
             const loot = state.loot.find((l) => l.id === action.payload.id);
@@ -996,6 +1053,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 arcanumTab: "merge",
                 // Transient: banes belong to the run that applied them.
                 playerBanes: [],
+                // Saves written before the bestiary (#636) have seen nothing.
+                bestiary: migrateBestiary(loaded.bestiary),
                 // Saves written before abilities get the class kit at L1 and the
                 // kit loadout; unknown spell ids are dropped.
                 ascension,

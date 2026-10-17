@@ -1,0 +1,120 @@
+/* Fills the menu's scroll box: the creature grid and the detail panel each
+   scroll on their own, so both stay in view on phone landscape. */
+.bestiary {
+    box-sizing: border-box;
+    display: flex;
+    gap: 1em;
+    height: 100%;
+}
+
+.lists {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.heading {
+    margin: 0 0 0.25em;
+    font-size: 1em;
+}
+
+.lists section + section .heading {
+    margin-top: 0.75em;
+}
+
+.species {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.4em;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 76px;
+    padding: 0;
+    border: 3px solid transparent;
+    background: rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+}
+
+/* A miniboss tile: a warm tint marks it apart from its creature's. */
+.boss {
+    background: rgba(214, 60, 40, 0.12);
+}
+
+.picked {
+    border-color: #44bff7;
+    background: rgba(68, 191, 247, 0.15);
+}
+
+.detail {
+    flex: 0 0 15em;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25em;
+}
+
+/* The panel scrolls; its children keep their size rather than shrink to fit
+   (the portrait has no content, so it would shrink away). */
+.detail > * {
+    flex: none;
+}
+
+.name {
+    margin: 0;
+    font-size: 1.2em;
+}
+
+.line {
+    margin: 0;
+    font-size: 0.9em;
+}
+
+.drops {
+    align-self: stretch;
+    list-style: none;
+    margin: 0.5em 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+    font-size: 0.9em;
+}
+
+.drop {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+
+.drop[data-seen="false"] {
+    opacity: 0.6;
+}
+
+.dropIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    font-weight: bold;
+}
+
+.dropIcon img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+}

@@ -1,14 +1,25 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { craftItem, componentTotal, missingMaterials } from "@store/gameReducer";
+import { buySchematic, craftItem, componentTotal, missingMaterials } from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
-import { COMPONENT_DEFS, RECIPES, SPECIAL_ITEMS, isSlottableSpecial } from "@/types/game";
+import {
+    COMPONENT_DEFS,
+    RECIPES,
+    SPECIAL_ITEMS,
+    isSlottableSpecial,
+    recipeById,
+    schematicPrice,
+    schematicRestockRemaining,
+    schematicStock,
+    schematicWindow,
+} from "@/types/game";
 import type { ComponentType, Recipe, RecipeResult, SlottableSpecial } from "@/types/game";
 import { colorForQuality } from "@/lib/armoryClient";
 import { appliedStatValue, conversionFor, formatStatValue } from "@/lib/statConversion";
 import { specialBonusRow } from "@/lib/specialBonus";
 import { playSfx } from "@services/sfx";
+import { SCHEMATIC_ICON_CATEGORY } from "@helpers/schematicSprites";
 import { pixelEmbossVars, STAT_POSITIVE, STAT_NEGATIVE } from "@ui/themes";
 import type { RootState } from "@store";
 import theme from "@ui/themes.module.css";
@@ -70,6 +81,13 @@ const statRows = (result: RecipeResult) =>
         };
     });
 
+// hh:mm:ss for the schematic shop's "new stock in" countdown.
+const formatCountdown = (ms: number): string => {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
+};
+
 // Forge-line slot, shared with the Arcanum's Craft tab.
 const Slot = ForgeSlot;
 
@@ -77,7 +95,7 @@ const Blacksmith: React.FC = () => {
     const dispatch = useDispatch();
     const { coins, components, recipes, specials } = useSelector((state: RootState) => state.game);
 
-    const [view, setView] = useState<"forge" | "picker" | "specials">("forge");
+    const [view, setView] = useState<"forge" | "picker" | "specials" | "shop">("forge");
     // The recipe on the forge line, and the one highlighted inside the picker.
     const [slotted, setSlotted] = useState<string | null>(null);
     const [previewed, setPreviewed] = useState<string | null>(null);
@@ -90,6 +108,22 @@ const Blacksmith: React.FC = () => {
         result: RecipeResult;
         special: SlottableSpecial | null;
     } | null>(null);
+
+    // The schematic shop (Step 4c): this 24h window's stock, minus what is known.
+    // Ticks once a second while open, for the countdown and the rollover.
+    const [shopPreviewed, setShopPreviewed] = useState<string | null>(null);
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (view !== "shop") return;
+        const id = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(id);
+    }, [view]);
+    const shopWindow = schematicWindow(now);
+    const shopStock = schematicStock(shopWindow)
+        .filter((id) => !recipes.includes(id))
+        .map((id) => recipeById(id)!);
+    const shopPreview = shopStock.find((r) => r.id === shopPreviewed) ?? null;
+    const restock = `New stock in ${formatCountdown(schematicRestockRemaining(now))}`;
 
     // One craft sound per accepted craft, on the hammer's impact frame. Keyed
     // on `crafted`, which only turns non-null after a craft the reducer took,
@@ -154,6 +188,120 @@ const Blacksmith: React.FC = () => {
         // The special is used up by the craft, so it leaves the slot.
         setSlottedSpecial(null);
     };
+
+    // A recipe's details: what it needs, what it makes and its craft cost. Shared
+    // by the recipe picker and the schematic shop, which labels the craft cost so it
+    // is not mistaken for the schematic's price.
+    const recipeDetail = (r: Recipe, costLabel = "") => (
+        <div
+            className={styles.resultCard}
+            style={
+                {
+                    "--rarity": colorForQuality(r.result.quality),
+                } as React.CSSProperties
+            }
+        >
+            <h3 className={styles.resultName}>{r.result.name}</h3>
+            <p className={styles.resultMeta}>
+                {r.result.quality} · {r.result.set}
+            </p>
+            <h4 className={styles.sectionLabel}>Needs</h4>
+            <ul className={styles.rows}>
+                {materialEntries(r).map(([type, need]) => {
+                    const have = componentTotal(components, type);
+                    return (
+                        <li key={type}>
+                            <span>{COMPONENT_DEFS[type].name}</span>
+                            <span className={have >= need ? styles.ready : styles.short}>
+                                {have}/{need}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+            <h4 className={styles.sectionLabel}>Stats</h4>
+            <ul className={styles.rows}>
+                {statRows(r.result).map((s) => (
+                    <li key={s.name}>
+                        <span>{s.label}</span>
+                        <span className={styles.ready}>{s.display}</span>
+                    </li>
+                ))}
+            </ul>
+            <p className={styles.costLine}>
+                {costLabel}
+                {r.coins} coins
+            </p>
+        </div>
+    );
+
+    // --- Schematic shop -----------------------------------------------------
+    if (view === "shop") {
+        const price = shopPreview ? schematicPrice(shopPreview) : 0;
+        const buyLabel = !shopPreview
+            ? "Buy"
+            : coins < price
+              ? `Not enough coins · ${price} coins`
+              : `Buy · ${price} coins`;
+        return (
+            <div className={styles.blacksmith} style={STAT_VARS} data-testid="schematic-shop">
+                <section className={styles.pickerList} role="listbox" aria-label="Schematics">
+                    <p className={`${styles.muted} ${styles.restock}`} data-testid="restock">
+                        {shopStock.length === 0 ? `Sold out. ${restock}` : restock}
+                    </p>
+                    {shopStock.map((r) => (
+                        <button
+                            key={r.id}
+                            type="button"
+                            role="option"
+                            aria-selected={r.id === shopPreviewed}
+                            className={styles.pickerRow}
+                            onClick={() => setShopPreviewed(r.id)}
+                        >
+                            <Slot
+                                quality={r.result.quality}
+                                category={SCHEMATIC_ICON_CATEGORY}
+                                icon={r.result.quality}
+                            />
+                            <span className={styles.pickerText}>
+                                <span className={styles.pickerName}>{r.result.name}</span>
+                                <span
+                                    className={
+                                        coins >= schematicPrice(r) ? styles.ready : styles.short
+                                    }
+                                >
+                                    {schematicPrice(r)} coins
+                                </span>
+                            </span>
+                        </button>
+                    ))}
+                </section>
+
+                <section className={styles.pickerDetail} data-testid="shop-detail">
+                    {shopPreview ? (
+                        recipeDetail(shopPreview, "Craft cost: ")
+                    ) : (
+                        <p className={styles.muted}>
+                            Choose a schematic to see the recipe it teaches.
+                        </p>
+                    )}
+                </section>
+
+                <section className={styles.pickerActions}>
+                    <Button
+                        text={buyLabel}
+                        disabled={!shopPreview || coins < price}
+                        onClick={() => {
+                            if (!shopPreview) return;
+                            dispatch(buySchematic(shopPreview.id, shopWindow));
+                            setShopPreviewed(null);
+                        }}
+                    />
+                    <Button text="Back" onClick={() => setView("picker")} />
+                </section>
+            </div>
+        );
+    }
 
     // --- Special item picker -----------------------------------------------
     if (view === "specials") {
@@ -272,47 +420,7 @@ const Blacksmith: React.FC = () => {
 
                 <section className={styles.pickerDetail} data-testid="picker-detail">
                     {preview ? (
-                        <div
-                            className={styles.resultCard}
-                            style={
-                                {
-                                    "--rarity": colorForQuality(preview.result.quality),
-                                } as React.CSSProperties
-                            }
-                        >
-                            <h3 className={styles.resultName}>{preview.result.name}</h3>
-                            <p className={styles.resultMeta}>
-                                {preview.result.quality} · {preview.result.set}
-                            </p>
-                            <h4 className={styles.sectionLabel}>Needs</h4>
-                            <ul className={styles.rows}>
-                                {materialEntries(preview).map(([type, need]) => {
-                                    const have = componentTotal(components, type);
-                                    return (
-                                        <li key={type}>
-                                            <span>{COMPONENT_DEFS[type].name}</span>
-                                            <span
-                                                className={
-                                                    have >= need ? styles.ready : styles.short
-                                                }
-                                            >
-                                                {have}/{need}
-                                            </span>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                            <h4 className={styles.sectionLabel}>Stats</h4>
-                            <ul className={styles.rows}>
-                                {statRows(preview.result).map((s) => (
-                                    <li key={s.name}>
-                                        <span>{s.label}</span>
-                                        <span className={styles.ready}>{s.display}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className={styles.costLine}>{preview.coins} coins</p>
-                        </div>
+                        recipeDetail(preview)
                     ) : (
                         <p className={styles.muted}>Choose a recipe to see what it makes.</p>
                     )}
@@ -326,6 +434,14 @@ const Blacksmith: React.FC = () => {
                             if (!preview) return;
                             setSlotted(preview.id);
                             setView("forge");
+                        }}
+                    />
+                    <Button
+                        text="Schematics"
+                        onClick={() => {
+                            // The clock only ticks while the shop is open: catch it up.
+                            setNow(Date.now());
+                            setView("shop");
                         }}
                     />
                     <Button text="Back" onClick={() => setView("forge")} />

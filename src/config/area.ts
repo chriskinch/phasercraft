@@ -1,6 +1,7 @@
 import enemyTypes from "@config/enemies.json";
 import { SOUL_PRISM_DROP_RATE, SPECIAL_DROP_RATE } from "@/types/game";
 import { SCROLL_DROP_RATE } from "@/lib/scrollDrops";
+import { SCHEMATIC_DROP_RATE } from "@/lib/schematicDrops";
 import { scaleAbilitiesForMiniboss } from "@config/enemyAbilities";
 import type { EnemyConfig, EnemyType, LootDropRate, LootTable } from "@/types/game";
 import type { Settings } from "@services/settingsStorage";
@@ -198,6 +199,7 @@ export function scaleLootTable(loot_table: LootTable, multiplier: number): LootT
 const MINIBOSS_PINNED_RATES: Partial<Record<LootDropRate["name"], number>> = {
     special: SPECIAL_DROP_RATE.miniboss,
     scroll: SCROLL_DROP_RATE.miniboss,
+    schematic: SCHEMATIC_DROP_RATE.miniboss,
     // A 0.25% chance, not a guaranteed one; pinned so neither scaling nor
     // difficulty (which rounds) can change it.
     "soul-prism": SOUL_PRISM_DROP_RATE.miniboss,
@@ -221,7 +223,8 @@ export function promoteToMiniboss(id: EnemyType): EnemyConfig {
         range: MINIBOSS_SCALING.range,
         aggro_radius: MINIBOSS_SCALING.aggro_radius,
         coin_multiplier: MINIBOSS_SCALING.coin_multiplier,
-        // Special items and scrolls are not scaled with the rest (MINIBOSS_PINNED_RATES).
+        // Special items, scrolls and schematics are not scaled with the rest
+        // (MINIBOSS_PINNED_RATES).
         // The Soul Prism is miniboss-only, so it is appended here, never in enemies.json.
         loot_table: [
             ...scaleLootTable(base.loot_table, MINIBOSS_SCALING.loot).map((item) => {

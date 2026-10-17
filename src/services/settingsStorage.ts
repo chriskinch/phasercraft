@@ -8,8 +8,9 @@
 
 // Where a new game drops the player. "default" is the game's normal entry
 // (currently Town, but that may change); "combat" jumps straight into the
-// default biome, which speeds up manual testing of combat.
-export type StartLocation = "default" | "combat";
+// default biome, which speeds up manual testing of combat; "cave" drops the
+// player at the forest cave's dungeon entrance (docs/map-poi.md).
+export type StartLocation = "default" | "combat" | "cave";
 
 export interface Settings {
     // Reveals every setting except sfxVolume on the Settings screen; while it is

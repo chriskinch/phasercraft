@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Enemy from "./Enemy";
+import Miniboss from "./Miniboss";
 import Projectile from "@entities/Weapons/Projectile";
 import type { CombatType } from "@/types/game";
 import { playSfx } from "@services/sfx";
 import Special from "@entities/Loot/Special";
+import { dropSchematic } from "@entities/Loot/Schematic";
 import Scroll from "@entities/Loot/Scroll";
 import Crafting from "@entities/Loot/Crafting";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
 
 // Enemy.attack VFX: melee/healer enemies play the player's swoosh angled at the
 // player and hit immediately; ranged enemies fire a homing bolt and the hit
@@ -15,6 +19,7 @@ import Crafting from "@entities/Loot/Crafting";
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 vi.mock("@entities/Loot/Special", () => ({ default: vi.fn() }));
+vi.mock("@entities/Loot/Schematic", () => ({ dropSchematic: vi.fn() }));
 vi.mock("@entities/Loot/Scroll", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/Crafting", () => ({ default: vi.fn() }));
 // The scene's shared selection ring, at the module seam.
@@ -385,6 +390,50 @@ describe("Enemy.death", () => {
     });
 });
 
+// Bestiary (#636): a death counts a kill of the species; a minion's does not.
+describe("Enemy.death bestiary kill", () => {
+    const die = (minion: boolean, miniboss = false) => {
+        const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
+            monster: { death: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn> };
+            decompose: ReturnType<typeof vi.fn>;
+            death(): void;
+            key: string;
+            minion: boolean;
+        };
+        Object.assign(enemy.scene, {
+            events: { emit: vi.fn(), off: vi.fn() },
+            physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
+        });
+        enemy.monster = { death: vi.fn() };
+        enemy.health = { remove: vi.fn() };
+        enemy.decompose = vi.fn();
+        enemy.key = "fungant";
+        enemy.minion = minion;
+        if (miniboss) Object.setPrototypeOf(enemy, Miniboss.prototype);
+        enemy.death();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records a kill of its species", () => {
+        die(false);
+        expect(store.getState().game.bestiary.fungant).toEqual({ kills: 1, seenDrops: [] });
+    });
+
+    it("does not count a minion", () => {
+        die(true);
+        expect(store.getState().game.bestiary.fungant).toBeUndefined();
+    });
+
+    it("counts a miniboss as its own entry, not its species", () => {
+        die(false, true);
+        expect(store.getState().game.bestiary).toEqual({
+            "miniboss:fungant": { kills: 1, seenDrops: [] },
+        });
+    });
+});
+
 describe("Enemy.enemySpawned", () => {
     it("stores the player collider rather than leaking it", () => {
         const enemy = makeLifecycleEnemy();
@@ -437,12 +486,14 @@ describe("Enemy.dropLoot", () => {
             x: number;
             y: number;
             scene: object;
+            key: string;
             loot_table: Array<{ name: string; rate: number; bonus: number }>;
             dropLoot(): void;
         };
         enemy.x = 5;
         enemy.y = 6;
         enemy.scene = {};
+        enemy.key = "ghoul";
         enemy.loot_table = [{ name, rate: 100, bonus: 0 }];
         enemy.dropLoot();
         return enemy;
@@ -452,7 +503,12 @@ describe("Enemy.dropLoot", () => {
         const enemy = dropOne("special");
 
         expect(vi.mocked(Special)).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Special)).toHaveBeenCalledWith({ scene: enemy.scene, x: 5, y: 6 });
+        expect(vi.mocked(Special)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "ghoul", drop: "special" },
+        });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 
@@ -464,7 +520,22 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
+            source: { entry: "ghoul", drop: "soul-prism" },
             id: "soul-prism",
+        });
+        expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
+    it("drops a biome special by name (#635)", () => {
+        const enemy = dropOne("lich-phylactery");
+
+        expect(vi.mocked(Special)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(Special)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "ghoul", drop: "lich-phylactery" },
+            id: "lich-phylactery",
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
@@ -473,7 +544,39 @@ describe("Enemy.dropLoot", () => {
         const enemy = dropOne("scroll");
 
         expect(vi.mocked(Scroll)).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Scroll)).toHaveBeenCalledWith({ scene: enemy.scene, x: 5, y: 6 });
+        expect(vi.mocked(Scroll)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "ghoul", drop: "scroll" },
+        });
+        expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
+    it("drops a schematic carrying the mob's tier and coin multiplier", () => {
+        vi.mocked(Crafting).mockClear();
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        Object.assign(enemy, {
+            x: 5,
+            y: 6,
+            scene: {},
+            key: "orc",
+            tier: 4,
+            coin_multiplier: 2,
+            loot_table: [{ name: "schematic", rate: 100, bonus: 0 }],
+        });
+
+        enemy.dropLoot();
+
+        expect(vi.mocked(dropSchematic)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(dropSchematic)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "orc", drop: "schematic" },
+            tier: 4,
+            coin_multiplier: 2,
+        });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 

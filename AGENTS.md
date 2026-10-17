@@ -164,6 +164,9 @@ before starting work; link PRs to the relevant phase issue.
 - **New ability = define its Arcanum recipe.** Also give it a `SPELL_RECIPES` entry
   (`src/types/game.ts`): components, coins and its one mandatory special item. A test
   fails if any spell lacks one. Values are a balance call: ask the maintainer.
+- **New map POI = follow `docs/map-poi.md`.** Biome maps are generated, so never hand-edit
+  `public/graphics/tilesets/biomes/*-map.tmj`. Author the POI as its own `.tmj` in
+  `assets/maps/poi/` and have the generator stamp it (soil pad, trail, tiles, objects).
 - All `localStorage` access goes through the typed save/storage service (Phase 2);
   never call `JSON.parse(localStorage.getItem(...))` directly.
 - Redux is the single source of truth for game state shared with the React UI; the
@@ -182,6 +185,20 @@ before starting work; link PRs to the relevant phase issue.
 - **Screenshots and visual previews:** default to a flagship mobile device in
   **landscape orientation** for all screenshots and visual evidence captured or
   shared with the maintainer, unless the maintainer explicitly requests otherwise.
+
+- **Visual changes require PR evidence:** any PR changing the game's appearance
+  (UI, text, layout, sprites, maps, effects, camera, or animation) must embed labeled
+  **Before** (PR base) and **After** (current PR head) screenshots side by side in
+  the PR body before review. Capture each affected view in the same scene/game state
+  with the same device/profile, viewport, and settings; record the profile, viewport,
+  reproduction steps, and base/head commit SHAs. Use flagship mobile landscape unless
+  the maintainer explicitly requests otherwise. For new visuals, show the equivalent
+  base view without the addition. Include before/after clips for motion or animation
+  changes as well. Refresh evidence after pushes that affect the pictured result.
+  Upload images as GitHub attachments or use durable image URLs that render inline;
+  an expiring CI artifact link alone is insufficient. Nonvisual PRs mark visual
+  evidence **Not applicable** and briefly explain why. QA requests changes when
+  required evidence is missing, stale, or does not show comparable affected views.
 
 ## graphify (codebase knowledge graph)
 

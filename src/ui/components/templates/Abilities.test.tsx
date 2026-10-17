@@ -26,7 +26,7 @@ describe("Abilities template", () => {
         expect(slot(1)).toHaveAccessibleName("Slot 1: Fireball");
         expect(slot(2)).toHaveAccessibleName("Slot 2: Frostbolt");
         expect(slot(3)).toHaveAccessibleName("Slot 3: empty");
-        expect(slot(4)).toHaveAccessibleName("Slot 4: Mana Shield");
+        expect(slot(4)).toHaveAccessibleName("Slot 4: Barrier");
         expect(slot(3)).toHaveTextContent("+");
         expect(slot(1).querySelector("[data-icon]")).toHaveAttribute(
             "data-icon",
@@ -66,7 +66,7 @@ describe("Abilities template", () => {
         fireEvent.click(slot(4));
         expect(slot(4)).toHaveAttribute("aria-pressed", "true");
         expect(slot(1)).toHaveAttribute("aria-pressed", "false");
-        expect(within(card()).getByRole("heading", { name: "Mana Shield" })).toBeInTheDocument();
+        expect(within(card()).getByRole("heading", { name: "Barrier" })).toBeInTheDocument();
         expect(card()).toHaveTextContent("Level 3 · Arcane");
         expect(card()).toHaveTextContent("RangeSelf");
         // Max level: no next-level preview.
@@ -138,7 +138,7 @@ describe("Abilities template", () => {
 });
 
 describe("Abilities picker", () => {
-    // Mage with Fireball (slot 1), Frostbolt (slot 2), Mana Shield (slot 4)
+    // Mage with Fireball (slot 1), Frostbolt (slot 2), Barrier (slot 4)
     // slotted; Earth Shield learned but unslotted.
     const withSpare = (overrides: Partial<GameState> = {}) =>
         mage({
@@ -188,7 +188,7 @@ describe("Abilities picker", () => {
         expect(names).toEqual([
             "Fireball, in slot 1",
             "Frostbolt, in slot 2",
-            "Mana Shield, in slot 4",
+            "Barrier, in slot 4",
             "Earth Shield",
             "Invocation",
             "Heal, needs the light school",
@@ -270,7 +270,7 @@ describe("Abilities picker", () => {
         const { store } = renderWithProviders(<Abilities />, { preloadedGame: withSpare() });
 
         open(1);
-        fireEvent.click(tile("Mana Shield"));
+        fireEvent.click(tile("Barrier"));
         expect(card()).toHaveTextContent("Equipped in slot 4");
         expect(screen.queryByRole("button", { name: "Equip" })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Swap" }));
@@ -296,8 +296,8 @@ describe("Abilities picker", () => {
         renderWithProviders(<Abilities />, { preloadedGame: withSpare() });
 
         open(3);
-        expect(tile("Mana Shield")).toHaveTextContent("4");
-        expect(tile("Mana Shield")).toHaveAccessibleName("Mana Shield, in slot 4");
+        expect(tile("Barrier")).toHaveTextContent("4");
+        expect(tile("Barrier")).toHaveAccessibleName("Barrier, in slot 4");
     });
 
     it("shows the empty state when no abilities are learned", () => {

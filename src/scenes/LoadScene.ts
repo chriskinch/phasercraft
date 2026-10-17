@@ -8,6 +8,8 @@ import { SFX } from "@services/sfx";
 import { SPECIAL_ITEMS } from "@/types/game";
 import { specialTextureKey } from "@entities/Loot/Special";
 import { SCROLL_TEXTURE } from "@entities/Loot/Scroll";
+import { schematicTextureKey } from "@entities/Loot/Schematic";
+import { SCHEMATIC_QUALITIES, schematicImage } from "@helpers/schematicSprites";
 import { MONSTER_PARTS_ATLAS } from "@entities/Loot/Crafting";
 import { DROP_IMAGE } from "@helpers/scrollSprites";
 
@@ -127,6 +129,9 @@ export default class LoadScene extends Scene {
         this.load.atlas(MONSTER_PARTS_ATLAS, "atlas/monster-parts.png", "atlas/monster-parts.json");
         // Every scroll world drop shares one generic sprite (#385).
         this.load.image(SCROLL_TEXTURE, `images/${DROP_IMAGE}`);
+        for (const quality of SCHEMATIC_QUALITIES) {
+            this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);
+        }
         this.load.spritesheet("heal-effect", "spritesheets/spells/heal.png", {
             frameWidth: 192,
             frameHeight: 192,
@@ -361,6 +366,16 @@ export default class LoadScene extends Scene {
             this.load.image(`${biome}Path`, `${dir}/${biome}Path_.png`);
             this.load.image(`${biome}Resources`, `${dir}/${biome}_ [resources].png`);
             this.load.image(`${biome}FencesAndWalls`, `${dir}/${biome}_ [fencesAndWalls].png`);
+        }
+
+        // Point-of-interest sheets the forest's cave entrance stamps in.
+        for (const [key, file] of [
+            ["caveCliff", "cave_ [cliff].png"],
+            ["caveObjects", "caveObjects_.png"],
+            ["caveStructures", "caveStructures_ [fountainPortalBridge].png"],
+            ["poiSkulls", "skulls_.png"],
+        ]) {
+            this.load.image(key, `tilesets/cave_/${file}`);
         }
 
         // The same resource sheets again, as spritesheets. BiomeScene draws a

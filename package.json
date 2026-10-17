@@ -46,7 +46,8 @@
         "fonts:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-pixel-font.ts",
         "players:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-player-sheets.ts",
         "enemies:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-enemy-sheets.ts",
-        "parts:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-monster-parts.ts"
+        "parts:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-monster-parts.ts",
+        "schematics:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-schematic-icons.ts"
     },
     "dependencies": {
         "@reduxjs/toolkit": "^2.8.2",

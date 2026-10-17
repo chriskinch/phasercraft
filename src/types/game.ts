@@ -336,14 +336,17 @@ export const merchantRestockRemaining = (now: number): number =>
 // Deterministic base stock (0..MERCHANT_MAX_STOCK inclusive) for a part type in a
 // given window. A tiny FNV-1a hash of `window:type` gives a stable spread with
 // nothing stored — not security-sensitive, just needs to look random per window.
-export const merchantPartsBase = (window: number, type: ComponentType): number => {
-    const key = `${window}:${type}`;
+export const merchantPartsBase = (window: number, type: ComponentType): number =>
+    fnv1a(`${window}:${type}`) % (MERCHANT_MAX_STOCK + 1);
+
+// FNV-1a over a string, as an unsigned 32-bit int: the shops' stable per-window spread.
+function fnv1a(key: string): number {
     let h = 2166136261;
     for (let i = 0; i < key.length; i++) {
         h = Math.imul(h ^ key.charCodeAt(i), 16777619);
     }
-    return (h >>> 0) % (MERCHANT_MAX_STOCK + 1);
-};
+    return h >>> 0;
+}
 
 export const ITEM_QUALITY_WEIGHTS = {
     AMULET: 3,
@@ -439,7 +442,15 @@ export interface LootStat {
     abbreviation?: string;
 }
 
-type LootType = "coin" | "gem" | ComponentType | "special" | "scroll" | "soul-prism";
+type LootType =
+    | "coin"
+    | "gem"
+    | ComponentType
+    | "special"
+    | "scroll"
+    | "schematic"
+    | "soul-prism"
+    | BiomeSpecialId;
 
 // The four generic parts every enemy can drop (and the Merchant sells).
 export type BaseComponentType = "scrap" | "cloth" | "ichor" | "bone";
@@ -704,6 +715,9 @@ export interface EnemyOptions {
     aggro_radius?: number;
     circling_radius?: number;
     coin_multiplier: number;
+    // The species' tier (EnemyConfig): weights which recipe a schematic teaches.
+    // Defaults to 1.
+    tier?: number;
     active_group: Phaser.GameObjects.Group;
     wave_multiplier?: number;
     // Distance × biome stat multiplier (#596); 1 (the default) leaves stats as is.
@@ -982,6 +996,149 @@ export const RECIPES: Recipe[] = [
             ],
         },
     },
+    // Monster-part recipes (#634): every part is used by at least one. Quality
+    // follows the highest-tier part (fine ≤2, rare 3, epic 4+). Unlearnt until a
+    // schematic is found; none are starters.
+    {
+        id: "spore-cap-hood",
+        materials: { "spore-cap": 6, "gnome-cap": 4, cloth: 8 },
+        coins: 10,
+        result: {
+            name: "Spore-Cap Hood",
+            category: ITEM_CATEGORIES.HELMET,
+            set: EQUIPMENT_SLOTS.HELM,
+            icon: "helmet_14",
+            quality: "fine",
+            cost: 15,
+            stats: [
+                { name: STAT_NAMES.DEFENCE, value: 25 },
+                { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 25 },
+            ],
+        },
+    },
+    {
+        id: "tuskbreaker-axe",
+        materials: { "boar-tusk": 5, "bandit-sash": 3, scrap: 10 },
+        coins: 10,
+        result: {
+            name: "Tuskbreaker Axe",
+            category: ITEM_CATEGORIES.AXE,
+            set: EQUIPMENT_SLOTS.WEAPON,
+            icon: "axe_5",
+            quality: "fine",
+            cost: 15,
+            stats: [
+                { name: STAT_NAMES.ATTACK_POWER, value: 35 },
+                { name: STAT_NAMES.CRITICAL_CHANCE, value: 15 },
+            ],
+        },
+    },
+    {
+        id: "fae-dust-charm",
+        materials: { "fairy-dust": 5, "gnome-cap": 3, cloth: 6 },
+        coins: 10,
+        result: {
+            name: "Fae-Dust Charm",
+            category: ITEM_CATEGORIES.AMULET,
+            set: EQUIPMENT_SLOTS.AMULET,
+            icon: "amulet_1",
+            quality: "fine",
+            cost: 15,
+            stats: [
+                { name: STAT_NAMES.MAGIC_POWER, value: 30 },
+                { name: STAT_NAMES.SPEED, value: 20 },
+            ],
+        },
+    },
+    {
+        id: "mycelium-mantle",
+        materials: { "mycelium-heart": 3, "spore-cap": 6, cloth: 15 },
+        coins: 30,
+        result: {
+            name: "Mycelium Mantle",
+            category: ITEM_CATEGORIES.ARMOR,
+            set: EQUIPMENT_SLOTS.BODY,
+            icon: "armor_5",
+            quality: "rare",
+            cost: 40,
+            stats: [
+                { name: STAT_NAMES.DEFENCE, value: 40 },
+                { name: STAT_NAMES.HEALTH_MAX, value: 25 },
+                { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 15 },
+            ],
+        },
+    },
+    {
+        id: "frostfang-blade",
+        materials: { "ice-shuriken": 4, "orc-tooth": 4, scrap: 15 },
+        coins: 30,
+        result: {
+            name: "Frostfang Blade",
+            category: ITEM_CATEGORIES.SWORD,
+            set: EQUIPMENT_SLOTS.WEAPON,
+            icon: "sword_12",
+            quality: "rare",
+            cost: 40,
+            stats: [
+                { name: STAT_NAMES.ATTACK_POWER, value: 45 },
+                { name: STAT_NAMES.ATTACK_SPEED, value: 20 },
+                { name: STAT_NAMES.CRITICAL_CHANCE, value: 15 },
+            ],
+        },
+    },
+    {
+        id: "bog-eye-pendant",
+        materials: { "bog-eye": 3, "gel-core": 3, ichor: 8 },
+        coins: 30,
+        result: {
+            name: "Bog-Eye Pendant",
+            category: ITEM_CATEGORIES.AMULET,
+            set: EQUIPMENT_SLOTS.AMULET,
+            icon: "amulet_3",
+            quality: "rare",
+            cost: 40,
+            stats: [
+                { name: STAT_NAMES.MAGIC_POWER, value: 50 },
+                { name: STAT_NAMES.HEALTH_REGEN_RATE, value: 30 },
+            ],
+        },
+    },
+    {
+        id: "trollhide-cuirass",
+        materials: { "troll-hide": 4, "dino-scale": 3, "orc-tooth": 4, scrap: 20 },
+        coins: 80,
+        result: {
+            name: "Trollhide Cuirass",
+            category: ITEM_CATEGORIES.ARMOR,
+            set: EQUIPMENT_SLOTS.BODY,
+            icon: "armor_20",
+            quality: "epic",
+            cost: 90,
+            stats: [
+                { name: STAT_NAMES.DEFENCE, value: 60 },
+                { name: STAT_NAMES.HEALTH_MAX, value: 50 },
+                { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 20 },
+            ],
+        },
+    },
+    {
+        id: "hexbone-staff",
+        materials: { "rune-shard": 3, "grave-dust": 2, "devil-tail": 3, ichor: 10 },
+        coins: 80,
+        result: {
+            name: "Hexbone Staff",
+            category: ITEM_CATEGORIES.STAFF,
+            set: EQUIPMENT_SLOTS.WEAPON,
+            icon: "staff_2",
+            quality: "epic",
+            cost: 90,
+            stats: [
+                { name: STAT_NAMES.MAGIC_POWER, value: 70 },
+                { name: STAT_NAMES.CRITICAL_CHANCE, value: 30 },
+                { name: STAT_NAMES.ATTACK_SPEED, value: 30 },
+            ],
+        },
+    },
 ];
 
 // Recipes a new character already knows, so the Blacksmith teaches the shop's
@@ -990,6 +1147,32 @@ export const RECIPES: Recipe[] = [
 export const INITIAL_RECIPES = ["scrappers-blade", "padded-jerkin", "bonecap-helm"];
 
 export const recipeById = (id: string): Recipe | undefined => RECIPES.find((r) => r.id === id);
+
+// --- Blacksmith schematic shop (Step 4c) ---------------------------------------
+// The Blacksmith sells SCHEMATIC_SHOP_SIZE schematics per wall-clock window, the
+// Merchant's stateless hash trick on a 24h cycle. Stock is picked from every
+// non-starter recipe and shown filtered to the unlearnt, so buying one (which
+// learns it for good) takes it off the shelf with nothing to persist.
+export const SCHEMATIC_RESTOCK_MS = 24 * 60 * 60 * 1000;
+export const SCHEMATIC_SHOP_SIZE = 3;
+// A schematic costs this many times its recipe's craft coins (placeholder balance).
+export const SCHEMATIC_PRICE_MULTIPLIER = 5;
+
+export const schematicWindow = (now: number): number => Math.floor(now / SCHEMATIC_RESTOCK_MS);
+
+export const schematicRestockRemaining = (now: number): number =>
+    SCHEMATIC_RESTOCK_MS - (now % SCHEMATIC_RESTOCK_MS);
+
+export const schematicPrice = (recipe: Recipe): number => recipe.coins * SCHEMATIC_PRICE_MULTIPLIER;
+
+// The window's stock: the SCHEMATIC_SHOP_SIZE non-starter recipes whose
+// `window:id` hashes lowest — a stable per-window shuffle of the catalog.
+export const schematicStock = (window: number): string[] =>
+    RECIPES.filter((r) => !INITIAL_RECIPES.includes(r.id))
+        .map((r) => ({ id: r.id, rank: fnv1a(`${window}:${r.id}`) }))
+        .sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id))
+        .slice(0, SCHEMATIC_SHOP_SIZE)
+        .map((r) => r.id);
 
 // --- Special items (Blacksmith Step 4d) ---------------------------------------
 // A rare drop the player can slot into one craft to add a bonus stat to the
@@ -1058,6 +1241,35 @@ export const SPECIAL_ITEMS: SpecialItem[] = [
         bonus: { name: STAT_NAMES.HEALTH_MAX, value: 25 },
         cost: 20,
     },
+    // One per biome (#635): in the random special pool like the rest, and its
+    // biome's summoner drops it by name (BIOME_SPECIAL_SOURCES).
+    {
+        id: "elder-spore",
+        name: "Elder Spore",
+        icon: "misc_4",
+        quality: "rare",
+        description: "Shaken loose from a fungiant's crown. It hums with slow green life.",
+        bonus: { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 20 },
+        cost: 12,
+    },
+    {
+        id: "infernal-brand",
+        name: "Infernal Brand",
+        icon: "misc_12",
+        quality: "epic",
+        description: "A devil's branding iron, still glowing. Whatever it marks moves faster.",
+        bonus: { name: STAT_NAMES.ATTACK_SPEED, value: 30 },
+        cost: 20,
+    },
+    {
+        id: "lich-phylactery",
+        name: "Lich Phylactery",
+        icon: "misc_10",
+        quality: "epic",
+        description: "The bonecaller kept something precious in here. It still whispers.",
+        bonus: { name: STAT_NAMES.MAGIC_POWER, value: 30 },
+        cost: 20,
+    },
     // Ascension respec currency (docs/specs/ascension.md). No bonus, so it stays
     // out of the Blacksmith; never a random `special` drop (SPECIAL_DROP_POOL).
     {
@@ -1072,6 +1284,16 @@ export const SPECIAL_ITEMS: SpecialItem[] = [
 
 export const specialById = (id: string): SpecialItem | undefined =>
     SPECIAL_ITEMS.find((s) => s.id === id);
+
+// The biome specials (#635) and the summoner that drops each by name, at
+// BIOME_SPECIAL_DROP_RATE, on top of the random 1% `special` entry.
+export type BiomeSpecialId = "elder-spore" | "infernal-brand" | "lich-phylactery";
+export const BIOME_SPECIAL_SOURCES: Record<BiomeSpecialId, { species: string }> = {
+    "elder-spore": { species: "fungiant" },
+    "infernal-brand": { species: "devil" },
+    "lich-phylactery": { species: "bonecaller" },
+};
+export const BIOME_SPECIAL_DROP_RATE = 3;
 
 // Drop rates for the `special` loot-table entry, in `Enemy.dropLoot`'s "drops
 // per kill x 100" units: the same odds as schematic drops (docs/ROADMAP.md,
@@ -1162,7 +1384,7 @@ export interface SpellDef {
 // Description/effect copy is PLACEHOLDER — to be replaced with final copy.
 export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     AimedShot: {
-        name: "Aimed Shot",
+        name: "Piercing Bolt",
         description: "A steadied shot that hits hard.",
         effect: "Wind-up, then fires a homing arrow at an enemy.",
         school: "arcane",
@@ -1174,7 +1396,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     BattleStomp: {
-        name: "Battle Stomp",
+        name: "Rupture",
         description: "Shake the ground underfoot.",
         effect: "Stuns nearby enemies.",
         school: "arcane",
@@ -1230,7 +1452,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     Enrage: {
-        name: "Enrage",
+        name: "Fury",
         description: "Let the fury take over.",
         effect: "Boosts crit, attack power and health regen for a short time.",
         school: "fire",
@@ -1325,7 +1547,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { resource_regen_value: SPELL_LEVEL_POWER },
     },
     ManaShield: {
-        name: "Mana Shield",
+        name: "Barrier",
         description: "A barrier woven from mana.",
         effect: "Absorbs incoming damage.",
         school: "arcane",
@@ -1336,7 +1558,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     Multishot: {
-        name: "Multishot",
+        name: "Volley",
         description: "Loose a volley of arrows.",
         effect: "Fires at several nearby enemies at once.",
         school: "arcane",
@@ -1376,7 +1598,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         scaling: { power: SPELL_LEVEL_POWER },
     },
     Smite: {
-        name: "Smite",
+        name: "Radiant Strike",
         description: "Holy wrath strikes a foe.",
         effect: "Damages an enemy and heals you.",
         school: "light",

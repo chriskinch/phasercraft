@@ -10,6 +10,7 @@ import Altar from "@components/Altar";
 import Arcanum from "@components/Arcanum";
 import ArcanumTabs from "@components/ArcanumTabs";
 import Armory from "@components/Armory";
+import Bestiary from "@components/Bestiary";
 import BiomeSelect from "@components/BiomeSelect";
 import Blacksmith from "@components/Blacksmith";
 import ConfirmReturn from "@components/ConfirmReturn";
@@ -138,6 +139,13 @@ const UI: React.FC = () => {
         abilities: {
             component: asMenuComponent(Abilities),
             title: "Abilities",
+            navigation: true,
+            scroll: true,
+        },
+        // Personal screen, like Character/Equipment/Abilities (#636).
+        bestiary: {
+            component: asMenuComponent(Bestiary),
+            title: "Bestiary",
             navigation: true,
             scroll: true,
         },

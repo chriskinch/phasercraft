@@ -24,6 +24,7 @@ import { pixelEmbossVars, STAT_POSITIVE, STAT_NEGATIVE } from "@ui/themes";
 import type { RootState } from "@store";
 // Same forge-line layout as the Blacksmith (docs/specs/blacksmith-crafting-ui.md).
 import styles from "./Blacksmith.module.css";
+import arcanumStyles from "./Arcanum.module.css";
 
 // Arcanum → Craft (#582): a learnt spell recipe turns components + coins + its
 // one mandatory special item into 1 L1 scroll. The recipe card opens a picker of
@@ -346,11 +347,12 @@ const ArcanumCraft: React.FC = () => {
                     disabled={!status?.enabled}
                     onClick={onCraft}
                 />
-                {toast && <Toast key={toast.id} message={toast.message} onDone={clearToast} />}
             </section>
 
+            {/* The toast sits in the result card (no controls there), pinned to
+                its bottom, so it never covers the recipe card's × or Craft. */}
             <section
-                className={styles.resultCard}
+                className={`${styles.resultCard} ${arcanumStyles.craftResult}`}
                 data-testid="spell-will-craft"
                 style={
                     {
@@ -390,6 +392,14 @@ const ArcanumCraft: React.FC = () => {
                     </>
                 ) : (
                     <p className={styles.muted}>Choose a recipe to see the scroll it makes.</p>
+                )}
+                {toast && (
+                    <Toast
+                        key={toast.id}
+                        message={toast.message}
+                        onDone={clearToast}
+                        placement="bottom"
+                    />
                 )}
             </section>
         </div>
