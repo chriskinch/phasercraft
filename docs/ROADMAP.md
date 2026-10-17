@@ -390,12 +390,15 @@ is the source of truth for the screen; the table below covers the data model.
 
 #### Step 4b — Schematic drops
 
-- [ ] `schematic` loot type + `Schematic` entity (full `cleanup()` per the lifecycle
+- [x] `schematic` loot type + `Schematic` entity (full `cleanup()` per the lifecycle
       rules); **explicit `case` in `Enemy.dropLoot()`** — its `default:` branch routes
       any unrecognised name to `Crafting`, so a schematic would silently mint a
       component without one
-- [ ] `level` per mob in `enemies.json`/`bosses.json`; drop-table entries (boss 100,
-      others 1); `learnRecipe` action; all-recipes-known → converts to coins
+- [x] Mob level = species `tier` (#598); drop-table entries (miniboss 100 pinned,
+      others 1, epic-rarity difficulty boost); `learnRecipe` action; all-recipes-known
+      → a gem's worth of coins
+- [x] Tier weighting (`src/lib/schematicDrops.ts`): per-recipe weight by quality —
+      fine `7 − tier`, rare `3`, epic `tier` (tier clamped 1–6). Placeholder balance
 
 #### Step 4c — Schematic shop
 

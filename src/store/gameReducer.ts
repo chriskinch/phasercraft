@@ -447,6 +447,11 @@ export const craftItem = createAction("CRAFT_ITEM", (recipeId: string, specialId
     payload: { recipeId, specialId },
 }));
 
+// Learns a recipe from a schematic (Blacksmith Step 4b); permanent.
+export const learnRecipe = createAction("LEARN_RECIPE", (id: string) => ({
+    payload: { id },
+}));
+
 export const addSpecial = createAction("ADD_SPECIAL", (id: string) => ({
     payload: { id },
 }));
@@ -865,6 +870,12 @@ export const gameReducer = createReducer(initState, (builder) => {
                 if (stack.quantity <= 0) remove(state.components, (s) => s.id === stackId);
             }
         )
+        .addCase(learnRecipe, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            // Unknown ids have no recipe, and a known one is already learnt.
+            if (!recipeById(id) || state.recipes.includes(id)) return;
+            state.recipes.push(id);
+        })
         .addCase(addSpecial, (state, action: PayloadAction<{ id: string }>) => {
             const { id } = action.payload;
             // Unknown ids have no definition — ignore them, like addComponent.

@@ -36,6 +36,7 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     ichor: "uncommon",
     scroll: "rare",
     special: "epic",
+    schematic: "epic",
     ...MONSTER_PART_RARITY,
     // A summoner's own special (#635): epic, like the random `special` entry.
     ...(Object.fromEntries(Object.keys(BIOME_SPECIAL_SOURCES).map((id) => [id, "epic"])) as Record<
