@@ -368,6 +368,16 @@ export default class LoadScene extends Scene {
             this.load.image(`${biome}FencesAndWalls`, `${dir}/${biome}_ [fencesAndWalls].png`);
         }
 
+        // Point-of-interest sheets the forest's cave entrance stamps in.
+        for (const [key, file] of [
+            ["caveCliff", "cave_ [cliff].png"],
+            ["caveObjects", "caveObjects_.png"],
+            ["caveStructures", "caveStructures_ [fountainPortalBridge].png"],
+            ["poiSkulls", "skulls_.png"],
+        ]) {
+            this.load.image(key, `tilesets/cave_/${file}`);
+        }
+
         // The same resource sheets again, as spritesheets. BiomeScene draws a
         // handful of prop tiles as individual sprites so they can sort against
         // the characters by their own y (see `updatePropOverlays`), and that

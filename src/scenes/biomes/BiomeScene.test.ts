@@ -1288,3 +1288,36 @@ describe("BiomeScene town exit", () => {
         expect(confirmCalls()).toHaveLength(0);
     });
 });
+
+describe("BiomeScene.findPoiStart (God-mode cave start)", () => {
+    interface PoiStartScene {
+        biome: (typeof BIOMES)["forest"];
+        map: { tileHeight: number; findObject: ReturnType<typeof vi.fn> };
+        isOpenAt: ReturnType<typeof vi.fn>;
+        findPoiStart(name: string | undefined): { x: number; y: number } | null;
+    }
+    const zone = { name: "dungeon-entrance", x: 64, y: 80, width: 48, height: 16 };
+    const makePoiScene = (open = true) => {
+        const scene = Object.create(BiomeScene.prototype) as PoiStartScene;
+        scene.biome = BIOMES.forest;
+        scene.map = {
+            tileHeight: 16,
+            findObject: vi.fn((layer: string, match: (o: typeof zone) => boolean) =>
+                layer === "POI" && match(zone) ? zone : null
+            ),
+        };
+        scene.isOpenAt = vi.fn(() => open);
+        return scene;
+    };
+
+    it("stands the player one tile below the zone's centre, in world px", () => {
+        // x: (64 + 24) * 2; y: (80 + 16 + 8) * 2
+        expect(makePoiScene().findPoiStart("dungeon-entrance")).toEqual({ x: 176, y: 208 });
+    });
+
+    it("falls back (null) without a name, an unknown zone or a solid spot", () => {
+        expect(makePoiScene().findPoiStart(undefined)).toBeNull();
+        expect(makePoiScene().findPoiStart("nowhere")).toBeNull();
+        expect(makePoiScene(false).findPoiStart("dungeon-entrance")).toBeNull();
+    });
+});

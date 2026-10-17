@@ -22,6 +22,7 @@ import {
     withGodModeGate,
     writeSettings,
     type Settings as SettingsData,
+    type StartLocation,
 } from "@services/settingsStorage";
 
 import styles from "./Settings.module.css";
@@ -213,6 +214,18 @@ const DebugSpawnPicker: React.FC = () => {
     );
 };
 
+// The start-location button cycles Default → Combat → Cave.
+const NEXT_START_LOCATION: Record<StartLocation, StartLocation> = {
+    default: "combat",
+    combat: "cave",
+    cave: "default",
+};
+const START_LOCATION_LABELS: Record<StartLocation, string> = {
+    default: "Default",
+    combat: "Combat",
+    cave: "Cave",
+};
+
 const BASE_CLASSES = Object.keys(CLASS_KITS) as PlayerName[];
 
 const CharacterLevelRow: React.FC = () => {
@@ -339,7 +352,7 @@ const Settings: React.FC = () => {
         update(withGodModeGate({ ...settings, godMode: !settings.godMode }));
 
     const toggleStartLocation = () =>
-        update({ startLocation: settings.startLocation === "combat" ? "default" : "combat" });
+        update({ startLocation: NEXT_START_LOCATION[settings.startLocation] });
 
     const onSfxVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) =>
         update({ sfxVolume: Math.min(100, toNonNegativeInt(event.target.value)) });
@@ -450,8 +463,8 @@ const Settings: React.FC = () => {
                         <div className={styles.row}>
                             <span className={styles.label}>Start location</span>
                             <Button
-                                text={settings.startLocation === "combat" ? "Combat" : "Default"}
-                                on={settings.startLocation === "combat"}
+                                text={START_LOCATION_LABELS[settings.startLocation]}
+                                on={settings.startLocation !== "default"}
                                 onClick={toggleStartLocation}
                             />
                         </div>

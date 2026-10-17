@@ -78,7 +78,8 @@ describe("shipped map depth anchors", () => {
             const tops = map.layers.find((l) => l.name === "structure props")!;
             const bases = map.layers.find((l) => l.name === "structure")!;
             for (const [index, gid] of tops.data!.entries()) {
-                if (!gid) continue;
+                // POI sheets (appended from 539) are checked in biomeMaps.test.ts.
+                if (!gid || gid >= 539) continue;
                 const rows = property(map, gid, "sortBase");
                 expect(rows).toBeGreaterThan(0);
                 // Gate beams bridge an opening, so only resource props must have a base tile below.
