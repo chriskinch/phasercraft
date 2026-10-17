@@ -62,35 +62,26 @@ const lootNames = (id: BestiaryId): string[] =>
         : enemyTypes[id].loot_table
     ).map((entry) => entry.name);
 
-// Loot every one of `ids` drops — nothing to learn about any single one.
-const sharedBy = (ids: BestiaryId[]): Set<string> =>
-    new Set(lootNames(ids[0]).filter((name) => ids.every((id) => lootNames(id).includes(name))));
+// Coins and gems drop from everything, so the bestiary leaves them out.
+export const HIDDEN_DROPS: ReadonlySet<string> = new Set(["coin", "gem"]);
 
-// Universal drops, left out of the bestiary: today coins, gems, the random
-// special and scroll, and the base parts (scrap, cloth, ichor); minibosses also
-// all share the Soul Prism. Derived, so a drop stops being universal on its own.
-export const SHARED_CREATURE_DROPS = sharedBy(BESTIARY_SPECIES);
-export const SHARED_MINIBOSS_DROPS = sharedBy(BESTIARY_MINIBOSSES);
+// What an entry can drop, bar HIDDEN_DROPS: its loot-table entry names, in
+// table order. A miniboss's is its promoted table.
+export const entryDrops = (id: BestiaryId): string[] =>
+    lootNames(id).filter((name) => !HIDDEN_DROPS.has(name));
 
-// What an entry can drop that not every creature (or every miniboss) does: its
-// loot-table entry names, in table order. A miniboss's is its promoted table.
-export const entryDrops = (id: BestiaryId): string[] => {
-    const shared = isMiniboss(id) ? SHARED_MINIBOSS_DROPS : SHARED_CREATURE_DROPS;
-    return lootNames(id).filter((name) => !shared.has(name));
-};
-
-// The entries the player has seen drop `name`, among those it is not a shared
-// drop of: creatures, then minibosses.
+// The entries the player has seen drop `name`: creatures, then minibosses.
+// Never any for a hidden drop.
 export const revealedSources = (bestiary: Bestiary, name: string): BestiaryId[] =>
-    [...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].filter(
-        (id) => bestiary[id]?.seenDrops.includes(name) && entryDrops(id).includes(name)
-    );
+    HIDDEN_DROPS.has(name)
+        ? []
+        : [...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].filter((id) =>
+              bestiary[id]?.seenDrops.includes(name)
+          );
 
 const isComponent = (name: string): name is ComponentType => Object.hasOwn(COMPONENT_DEFS, name);
 
 const DROP_NAMES: Record<string, string> = {
-    coin: "Coins",
-    gem: "Gems",
     special: "Special item",
     scroll: "Spell scroll",
 };
@@ -103,7 +94,6 @@ export const dropName = (name: string): string =>
 // Image for a loot-table entry, relative like LootIcon's; null for the random
 // `special` entry, which has no one picture.
 export const dropIcon = (name: string): string | null => {
-    if (name === "coin" || name === "gem") return `graphics/images/loot/crafting/${name}.png`;
     if (name === "scroll") return "graphics/images/scroll-drop.png";
     if (isComponent(name)) return `graphics/images/loot/crafting/${COMPONENT_DEFS[name].icon}.png`;
     const special = specialById(name);

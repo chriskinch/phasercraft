@@ -58,32 +58,24 @@ describe("Bestiary template", () => {
         expect(details().getByText("Orc Tooth")).toBeInTheDocument();
     });
 
-    it("reveals only the drops picked up from that species, without universal ones", () => {
+    it("reveals only the drops picked up from that species, bar coins and gems", () => {
         renderWithProviders(<Bestiary />, {
             preloadedGame: {
-                bestiary: { fungiant: { kills: 1, seenDrops: ["coin", "elder-spore"] } },
+                bestiary: { fungant: { kills: 1, seenDrops: ["coin", "spore-cap", "scrap"] } },
             },
         });
 
-        fireEvent.click(creatures().getByRole("button", { name: "Fungiant" }));
+        fireEvent.click(creatures().getByRole("button", { name: "Fungant" }));
 
         const drops = within(details().getByRole("list", { name: "Drops" })).getAllByRole(
             "listitem"
         );
-        expect(drops.map((d) => [d.dataset.seen, d.textContent])).toEqual([
-            ["false", "????"],
-            ["true", "Elder Spore"],
-        ]);
-    });
-
-    it("says so when a creature has no drops of its own", () => {
-        renderWithProviders(<Bestiary />, {
-            preloadedGame: { bestiary: { imp: { kills: 1, seenDrops: ["coin"] } } },
-        });
-
-        fireEvent.click(creatures().getByRole("button", { name: "Imp" }));
-
-        expect(details().getByText("No drops of its own")).toBeInTheDocument();
-        expect(details().queryByRole("list", { name: "Drops" })).toBeNull();
+        expect(drops).toHaveLength(
+            enemyTypes.fungant.loot_table.filter((e) => e.name !== "coin" && e.name !== "gem")
+                .length
+        );
+        const seen = drops.filter((d) => d.dataset.seen === "true");
+        expect(seen.map((d) => d.textContent).sort()).toEqual(["Scrap", "Spore Cap"]);
+        expect(details().queryByText("Coins")).toBeNull();
     });
 });

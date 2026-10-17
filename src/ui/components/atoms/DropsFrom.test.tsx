@@ -12,9 +12,9 @@ describe("DropsFrom", () => {
         expect(screen.queryByTestId("drops-from")).toBeNull();
     });
 
-    it("is absent for a universal drop", () => {
-        renderWithProviders(<DropsFrom drop="scrap" />, {
-            preloadedGame: { bestiary: { skeleton: { kills: 2, seenDrops: ["scrap"] } } },
+    it("is absent for coins and gems", () => {
+        renderWithProviders(<DropsFrom drop="gem" />, {
+            preloadedGame: { bestiary: { skeleton: { kills: 2, seenDrops: ["gem"] } } },
         });
         expect(screen.queryByTestId("drops-from")).toBeNull();
     });
