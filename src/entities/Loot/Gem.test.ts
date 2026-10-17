@@ -1,5 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import Gem from "./Gem";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
+
+vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 
 // Regression test for the Phase 2 Gem lifecycle fix (issue #307). The gem's own
 // "loot:collect" listener is removed by Phaser's destroy(), but the activate
@@ -37,5 +41,26 @@ describe("Gem.cleanup", () => {
 
         expect(() => gem.cleanup()).not.toThrow();
         expect(gem.scene.physics.world.removeCollider).not.toHaveBeenCalled();
+    });
+});
+
+// Bestiary (#636): picking a drop up reveals it under the species it came from.
+describe("Gem.collect bestiary reveal", () => {
+    const collect = (source?: { species: string; drop: string }) => {
+        const loot = Object.create(Gem.prototype) as Gem;
+        Object.assign(loot, { ...{ value: 5 }, source, y: 0, scene: { tweens: { add: vi.fn() } } });
+        loot.collect();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records the drop against its species", () => {
+        collect({ species: "baby-ghoul", drop: "gem" });
+        expect(store.getState().game.bestiary["baby-ghoul"]?.seenDrops).toEqual(["gem"]);
+    });
+
+    it("records nothing for a drop with no source", () => {
+        collect();
+        expect(store.getState().game.bestiary).toEqual({});
     });
 });

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import Special, { specialTextureKey } from "./Special";
+import { loadGame } from "@store/gameReducer";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import { SPECIAL_DROP_POOL, SPECIAL_ITEMS } from "@/types/game";
@@ -79,5 +80,31 @@ describe("Special", () => {
 
         expect(() => special.cleanup()).not.toThrow();
         expect(special.scene.physics.world.removeCollider).not.toHaveBeenCalled();
+    });
+});
+
+// Bestiary (#636): picking a drop up reveals it under the species it came from.
+describe("Special.collect bestiary reveal", () => {
+    const collect = (source?: { species: string; drop: string }) => {
+        const loot = Object.create(Special.prototype) as Special;
+        Object.assign(loot, {
+            ...{ specialId: "elder-spore" },
+            source,
+            y: 0,
+            scene: { tweens: { add: vi.fn() } },
+        });
+        loot.collect();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records the drop against its species", () => {
+        collect({ species: "fungiant", drop: "elder-spore" });
+        expect(store.getState().game.bestiary["fungiant"]?.seenDrops).toEqual(["elder-spore"]);
+    });
+
+    it("records nothing for a drop with no source", () => {
+        collect();
+        expect(store.getState().game.bestiary).toEqual({});
     });
 });
