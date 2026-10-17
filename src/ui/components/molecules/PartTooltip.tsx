@@ -2,6 +2,7 @@ import React from "react";
 import { Tooltip } from "react-tooltip";
 import { COMPONENT_DEFS, componentBuyPrice } from "@/types/game";
 import type { ComponentType } from "@/types/game";
+import DropsFrom from "@components/DropsFrom";
 import styles from "./PartTooltip.module.css";
 
 interface PartTooltipProps {
@@ -30,6 +31,7 @@ const PartTooltip: React.FC<PartTooltipProps> = ({ id, type }) => {
                     <img src="./UI/icons/coin.gif" alt="Price:" /> {price}
                 </div>
                 <p className={styles.description}>{def.description}</p>
+                <DropsFrom drop={type} className={styles.source} />
             </div>
         </Tooltip>
     );

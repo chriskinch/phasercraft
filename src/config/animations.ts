@@ -13,7 +13,7 @@ interface AnimationConfig {
     repeat: number;
 }
 
-interface EnemyType {
+export interface EnemySheet {
     frame: string;
     frameWidth: number;
     frameHeight: number;
@@ -22,8 +22,205 @@ interface EnemyType {
 
 interface EnemyConfig {
     atlas: string;
-    types: EnemyType[];
+    types: EnemySheet[];
 }
+
+// The original creatures' sheets in the `enemy` atlas. Exported for the
+// bestiary portraits (#636), which draw one frame of each.
+export const ENEMY_SHEETS: EnemyConfig = {
+    atlas: "enemy",
+    types: [
+        {
+            frame: "baby-ghoul",
+            frameWidth: 24,
+            frameHeight: 30,
+            animations: [
+                {
+                    key: "baby-ghoul-idle",
+                    frames: { start: 12, end: 17 },
+                    repeat: -1,
+                },
+                {
+                    key: "baby-ghoul-right-up",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "baby-ghoul-left-down",
+                    frames: { start: 6, end: 11 },
+                    repeat: -1,
+                },
+                {
+                    key: "baby-ghoul-death",
+                    frames: { start: 18, end: 21 },
+                    repeat: 0,
+                },
+            ],
+        },
+        {
+            frame: "imp",
+            frameWidth: 24,
+            frameHeight: 30,
+            animations: [
+                {
+                    key: "imp-right-up",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "imp-left-down",
+                    frames: { start: 6, end: 11 },
+                    repeat: -1,
+                },
+                {
+                    key: "imp-idle",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "imp-death",
+                    frames: { start: 12, end: 15 },
+                    repeat: 0,
+                },
+            ],
+        },
+        {
+            frame: "ghoul",
+            frameWidth: 24,
+            frameHeight: 32,
+            animations: [
+                {
+                    key: "ghoul-right-up",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "ghoul-left-down",
+                    frames: { start: 6, end: 11 },
+                    repeat: -1,
+                },
+                {
+                    key: "ghoul-idle",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "ghoul-death",
+                    frames: { start: 12, end: 16 },
+                    repeat: 0,
+                },
+            ],
+        },
+        {
+            frame: "satyr",
+            frameWidth: 24,
+            frameHeight: 32,
+            animations: [
+                {
+                    key: "satyr-right-up",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "satyr-left-down",
+                    frames: { start: 6, end: 11 },
+                    repeat: -1,
+                },
+                {
+                    key: "satyr-idle",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "satyr-death",
+                    frames: { start: 12, end: 16 },
+                    repeat: 0,
+                },
+            ],
+        },
+        {
+            frame: "egbert",
+            frameWidth: 24,
+            frameHeight: 30,
+            animations: [
+                {
+                    key: "egbert-right-up",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "egbert-left-down",
+                    frames: { start: 6, end: 11 },
+                    repeat: -1,
+                },
+                {
+                    key: "egbert-idle",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "egbert-death",
+                    frames: { start: 12, end: 15 },
+                    repeat: 0,
+                },
+            ],
+        },
+        {
+            frame: "slime",
+            frameWidth: 30,
+            frameHeight: 32,
+            animations: [
+                {
+                    key: "slime-right-up",
+                    frames: { start: 0, end: 3 },
+                    repeat: -1,
+                },
+                {
+                    key: "slime-left-down",
+                    frames: { start: 4, end: 7 },
+                    repeat: -1,
+                },
+                {
+                    key: "slime-idle",
+                    frames: { start: 0, end: 3 },
+                    repeat: -1,
+                },
+                {
+                    key: "slime-death",
+                    frames: { start: 8, end: 11 },
+                    repeat: 0,
+                },
+            ],
+        },
+        {
+            frame: "skeleton",
+            frameWidth: 24,
+            frameHeight: 32,
+            animations: [
+                {
+                    key: "skeleton-right-up",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "skeleton-left-down",
+                    frames: { start: 6, end: 11 },
+                    repeat: -1,
+                },
+                {
+                    key: "skeleton-idle",
+                    frames: { start: 0, end: 5 },
+                    repeat: -1,
+                },
+                {
+                    key: "skeleton-death",
+                    frames: { start: 12, end: 16 },
+                    repeat: 0,
+                },
+            ],
+        },
+    ],
+};
 
 export default function createAnimations(scene: Phaser.Scene): void {
     scene.anims.create({
@@ -59,204 +256,9 @@ export default function createAnimations(scene: Phaser.Scene): void {
         repeatDelay: 2000,
     });
 
-    const enemies: EnemyConfig = {
-        atlas: "enemy",
-        types: [
-            {
-                frame: "baby-ghoul",
-                frameWidth: 24,
-                frameHeight: 30,
-                animations: [
-                    {
-                        key: "baby-ghoul-idle",
-                        frames: { start: 12, end: 17 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "baby-ghoul-right-up",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "baby-ghoul-left-down",
-                        frames: { start: 6, end: 11 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "baby-ghoul-death",
-                        frames: { start: 18, end: 21 },
-                        repeat: 0,
-                    },
-                ],
-            },
-            {
-                frame: "imp",
-                frameWidth: 24,
-                frameHeight: 30,
-                animations: [
-                    {
-                        key: "imp-right-up",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "imp-left-down",
-                        frames: { start: 6, end: 11 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "imp-idle",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "imp-death",
-                        frames: { start: 12, end: 15 },
-                        repeat: 0,
-                    },
-                ],
-            },
-            {
-                frame: "ghoul",
-                frameWidth: 24,
-                frameHeight: 32,
-                animations: [
-                    {
-                        key: "ghoul-right-up",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "ghoul-left-down",
-                        frames: { start: 6, end: 11 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "ghoul-idle",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "ghoul-death",
-                        frames: { start: 12, end: 16 },
-                        repeat: 0,
-                    },
-                ],
-            },
-            {
-                frame: "satyr",
-                frameWidth: 24,
-                frameHeight: 32,
-                animations: [
-                    {
-                        key: "satyr-right-up",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "satyr-left-down",
-                        frames: { start: 6, end: 11 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "satyr-idle",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "satyr-death",
-                        frames: { start: 12, end: 16 },
-                        repeat: 0,
-                    },
-                ],
-            },
-            {
-                frame: "egbert",
-                frameWidth: 24,
-                frameHeight: 30,
-                animations: [
-                    {
-                        key: "egbert-right-up",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "egbert-left-down",
-                        frames: { start: 6, end: 11 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "egbert-idle",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "egbert-death",
-                        frames: { start: 12, end: 15 },
-                        repeat: 0,
-                    },
-                ],
-            },
-            {
-                frame: "slime",
-                frameWidth: 30,
-                frameHeight: 32,
-                animations: [
-                    {
-                        key: "slime-right-up",
-                        frames: { start: 0, end: 3 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "slime-left-down",
-                        frames: { start: 4, end: 7 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "slime-idle",
-                        frames: { start: 0, end: 3 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "slime-death",
-                        frames: { start: 8, end: 11 },
-                        repeat: 0,
-                    },
-                ],
-            },
-            {
-                frame: "skeleton",
-                frameWidth: 24,
-                frameHeight: 32,
-                animations: [
-                    {
-                        key: "skeleton-right-up",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "skeleton-left-down",
-                        frames: { start: 6, end: 11 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "skeleton-idle",
-                        frames: { start: 0, end: 5 },
-                        repeat: -1,
-                    },
-                    {
-                        key: "skeleton-death",
-                        frames: { start: 12, end: 16 },
-                        repeat: 0,
-                    },
-                ],
-            },
-        ],
-    };
-
-    enemies.types.forEach((enemy) => {
+    ENEMY_SHEETS.types.forEach((enemy) => {
         scene.textures.addSpriteSheetFromAtlas(enemy.frame, {
-            atlas: enemies.atlas,
+            atlas: ENEMY_SHEETS.atlas,
             frame: enemy.frame,
             frameWidth: enemy.frameWidth,
             frameHeight: enemy.frameHeight,

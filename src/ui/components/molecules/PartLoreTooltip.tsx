@@ -2,6 +2,7 @@ import React from "react";
 import { Tooltip } from "react-tooltip";
 import { COMPONENT_DEFS } from "@/types/game";
 import type { ComponentType } from "@/types/game";
+import DropsFrom from "@components/DropsFrom";
 import styles from "./PartTooltip.module.css";
 
 interface PartLoreTooltipProps {
@@ -23,6 +24,7 @@ const PartLoreTooltip: React.FC<PartLoreTooltipProps> = ({ id, type }) => {
             <div className={styles.card}>
                 <h3 className={styles.title}>{def.name}</h3>
                 <p className={styles.description}>{def.lore}</p>
+                <DropsFrom drop={type} className={styles.source} />
             </div>
         </Tooltip>
     );
