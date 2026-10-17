@@ -55,6 +55,7 @@ describe("Schematic", () => {
     });
 
     it("pays a gem's worth of coins if its recipe was learnt since it dropped", () => {
+        store.dispatch(learnRecipe("frostfang-blade"));
         const recipes = store.getState().game.recipes;
         const coins = store.getState().game.coins;
 
