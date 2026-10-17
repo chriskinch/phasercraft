@@ -1,0 +1,16 @@
+{
+ "columns": 18,
+ "image": "caveStructures_ [fountainPortalBridge].png",
+ "imageheight": 320,
+ "imagewidth": 288,
+ "margin": 0,
+ "name": "caveStructures_ [fountainPortalBridge]",
+ "spacing": 0,
+ "tilecount": 360,
+ "tiledversion": "1.11.2",
+ "tileheight": 16,
+ "tiles": [],
+ "tilewidth": 16,
+ "type": "tileset",
+ "version": "1.10"
+}

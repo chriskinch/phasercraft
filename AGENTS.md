@@ -164,6 +164,9 @@ before starting work; link PRs to the relevant phase issue.
 - **New ability = define its Arcanum recipe.** Also give it a `SPELL_RECIPES` entry
   (`src/types/game.ts`): components, coins and its one mandatory special item. A test
   fails if any spell lacks one. Values are a balance call: ask the maintainer.
+- **New map POI = follow `docs/map-poi.md`.** Biome maps are generated, so never hand-edit
+  `public/graphics/tilesets/biomes/*-map.tmj`. Author the POI as its own `.tmj` in
+  `assets/maps/poi/` and have the generator stamp it (soil pad, trail, tiles, objects).
 - All `localStorage` access goes through the typed save/storage service (Phase 2);
   never call `JSON.parse(localStorage.getItem(...))` directly.
 - Redux is the single source of truth for game state shared with the React UI; the

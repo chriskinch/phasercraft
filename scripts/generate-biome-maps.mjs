@@ -46,8 +46,8 @@
  * out of the corner grid before any tile is looked up.
  */
 
-import { writeFileSync, mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -268,6 +268,10 @@ const BIOMES = {
         // landed on `structure props`, left it neither solid nor sorted on its
         // own base.
         scatter: [40, 52, 41, 53, 42, 54, 37, 49],
+        // Hand-authored areas stamped in after generation (see `applyPois`).
+        // x/y is the POI's top-left tile. The cave sits in the far corner from
+        // the start, where distance scaling makes the forest toughest.
+        pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 278, y: 276 }],
     },
     desert: {
         seed: 0x5eed_de,
@@ -753,7 +757,213 @@ function generate(name, biome) {
         }
     }
 
-    return { terrain, terrainProps, paths, structure, structureProps };
+    return { terrain, terrainProps, paths, structure, structureProps, water, path };
+}
+
+// ── points of interest ────────────────────────────────────────────────────────
+
+/**
+ * POIs are hand-authored .tmj chunks (see docs/map-poi.md) stamped into the
+ * generated map after `generate` has run. They are a post-pass with their own
+ * rng, so adding or editing one leaves the rest of the biome byte-identical:
+ * only the soil pad, the trail to it and the POI's own tiles change.
+ *
+ * Each POI gets a rounded pad of soil (the path layer, so the grass edge is the
+ * path autotile's) `POI_MARGIN` tiles wider than itself on every side, kept
+ * dry and clear of props, and a trail from its south edge winding back to the
+ * nearest existing path.
+ */
+const POI_MARGIN = 2;
+// Corner radius of the pad, in tiles — the path autotile rounds the rest.
+const POI_PAD_RADIUS = 2;
+
+/** Reads a POI .tmj, resolving external .tsj tilesets the way Tiled does. */
+function readPoi(file) {
+    const path = resolve(ROOT, file);
+    const map = JSON.parse(readFileSync(path, "utf8"));
+    const tilesets = map.tilesets.map(({ firstgid, source, ...embedded }) => {
+        if (!source)
+            return { firstgid, ...embedded, imagePath: resolve(dirname(path), embedded.image) };
+        const tsj = resolve(dirname(path), source);
+        const set = JSON.parse(readFileSync(tsj, "utf8"));
+        return { firstgid, ...set, imagePath: resolve(dirname(tsj), set.image) };
+    });
+    return { ...map, tilesets };
+}
+
+/**
+ * Removes whatever prop stands on tile (x, y) — and the rest of it, so a tree
+ * never loses its trunk but keeps its canopy, or a boulder half of itself.
+ */
+function clearProp(biome, layers, x, y) {
+    const { structure, structureProps, terrainProps } = layers;
+    const at = (tx, ty) => ty * WIDTH + tx;
+    const canopies = new Set(biome.vegetation.map(([canopy]) => canopy));
+    const bases = new Set(biome.vegetation.map(([, base]) => base));
+    const clear = (layer, tx, ty) => {
+        if (tx >= 0 && ty >= 0 && tx < WIDTH && ty < HEIGHT) layer[at(tx, ty)] = 0;
+    };
+    const clearBoulder = (left, bottom) => {
+        for (const dx of [0, 1]) {
+            clear(structure, left + dx, bottom);
+            clear(structureProps, left + dx, bottom - 1);
+        }
+    };
+
+    const base = structure[at(x, y)];
+    if (bases.has(base)) clear(structureProps, x, y - 1);
+    if (base === BOULDER.bottom[0]) clearBoulder(x, y);
+    if (base === BOULDER.bottom[1]) clearBoulder(x - 1, y);
+
+    const top = structureProps[at(x, y)];
+    if (canopies.has(top)) clear(structure, x, y + 1);
+    if (top === BOULDER.top[0]) clearBoulder(x, y + 1);
+    if (top === BOULDER.top[1]) clearBoulder(x - 1, y + 1);
+
+    clear(structure, x, y);
+    clear(structureProps, x, y);
+    clear(terrainProps, x, y);
+}
+
+/**
+ * Lays each POI's pad and trail into the generated layers and returns the POIs,
+ * read, for `build` to stamp their tiles and objects on top. Runs on the local
+ * tile ids `generate` produced; the POI tiles themselves carry gids from other
+ * tilesets, so they are stamped after serialisation instead.
+ */
+function applyPois(name, biome, layers) {
+    const pois = (biome.pois ?? []).map((poi) => ({ ...poi, map: readPoi(poi.file) }));
+    if (!pois.length) return pois;
+
+    const random = rng(biome.seed ^ 0x9015);
+    const { water, path, terrain, paths } = layers;
+    const before = { water: water.slice(), path: path.slice() };
+
+    for (const { x, y, map } of pois) {
+        const left = x - POI_MARGIN;
+        const top = y - POI_MARGIN;
+        const right = x + map.width + POI_MARGIN;
+        const bottom = y + map.height + POI_MARGIN;
+
+        // Corners within `grow` of the pad's rounded rectangle.
+        const inPad = (cx, cy, grow) => {
+            const r = POI_PAD_RADIUS + grow;
+            const dx = Math.max(left + POI_PAD_RADIUS - cx, 0, cx - (right - POI_PAD_RADIUS));
+            const dy = Math.max(top + POI_PAD_RADIUS - cy, 0, cy - (bottom - POI_PAD_RADIUS));
+            return Math.hypot(dx, dy) <= r;
+        };
+        for (let cy = top - 3; cy <= bottom + 3; cy++) {
+            for (let cx = left - 3; cx <= right + 3; cx++) {
+                // Dry land two corners beyond the pad, so no shoreline touches it.
+                if (inPad(cx, cy, 2)) water[cy * CW + cx] = 0;
+                if (inPad(cx, cy, 0)) path[cy * CW + cx] = 1;
+            }
+        }
+    }
+    removeDiagonals(water);
+
+    const nearWater = (cx, cy) => {
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const nx = cx + dx;
+                const ny = cy + dy;
+                if (nx >= 0 && ny >= 0 && nx < CW && ny < CH && water[ny * CW + nx]) return true;
+            }
+        }
+        return false;
+    };
+
+    // Trails: out of the pad's south edge below the door, pulled towards the
+    // map's centre (where the entrance road ends), stopping once they join a
+    // path that was already there.
+    for (const { x, y, map } of pois) {
+        let cx = x + map.width / 2;
+        let cy = y + map.height + POI_MARGIN;
+        // South-west: out past the door, then the pull bends it home.
+        let heading = (Math.PI * 3) / 4;
+        const target = { x: CW / 2, y: CH / 2 };
+        for (let step = 0; step < WIDTH * 4; step++) {
+            let joined = false;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const px = Math.round(cx) + dx;
+                    const py = Math.round(cy) + dy;
+                    if (px < 0 || py < 0 || px >= CW || py >= CH || nearWater(px, py)) continue;
+                    if (step > 4 && before.path[py * CW + px]) joined = true;
+                    path[py * CW + px] = 1;
+                }
+            }
+            if (joined) break;
+            heading += (random() - 0.5) * 0.45;
+            const bearing = Math.atan2(target.y - cy, target.x - cx);
+            heading += Math.atan2(Math.sin(bearing - heading), Math.cos(bearing - heading)) * 0.1;
+            cx += Math.cos(heading);
+            cy += Math.sin(heading);
+        }
+    }
+    removeDiagonals(path);
+
+    // Re-tile only where a mask changed, clearing props off any of those tiles
+    // that are no longer open ground. Untouched tiles keep everything, such as
+    // the entrance gateway's beam over the road.
+    for (let y = 0; y < HEIGHT; y++) {
+        for (let x = 0; x < WIDTH; x++) {
+            const i = y * WIDTH + x;
+            const waterMask = maskAt(water, x, y);
+            const pathMask = maskAt(path, x, y);
+            const waterChanged = waterMask !== maskAt(before.water, x, y);
+            const pathChanged = pathMask !== maskAt(before.path, x, y);
+            if (!waterChanged && !pathChanged) continue;
+            if (waterChanged) terrain[i] = WATER_BY_MASK[waterMask];
+            if (pathChanged) {
+                if (PATH_BY_MASK[pathMask] === undefined)
+                    throw new Error(
+                        `${name}: no path tile for corner mask ${pathMask} at ${x},${y}`
+                    );
+                paths[i] =
+                    pathMask === 15 && random() < PATH_DECO_CHANCE
+                        ? PATH_DECO[Math.floor(random() * PATH_DECO.length)]
+                        : PATH_BY_MASK[pathMask];
+            }
+            if (waterMask !== 0 || pathMask !== 0) clearProp(biome, layers, x, y);
+        }
+    }
+    return pois;
+}
+
+/**
+ * The biome's own tilesets plus every tileset its POIs use that it lacks,
+ * appended with fresh firstgids. Returns the list and a function mapping a
+ * POI's gid to the biome map's.
+ */
+function withPoiTilesets(base, pois) {
+    const all = [...base];
+    const byName = new Map(all.map((set) => [set.name, set]));
+    const biomesDir = resolve(ROOT, "public/graphics/tilesets/biomes");
+
+    for (const { map } of pois) {
+        for (const { firstgid, imagePath, source, ...set } of map.tilesets) {
+            if (byName.has(set.name)) continue;
+            const last = all[all.length - 1];
+            const added = {
+                ...set,
+                firstgid: last.firstgid + last.tilecount,
+                image: relative(biomesDir, imagePath),
+            };
+            delete added.type;
+            delete added.version;
+            delete added.tiledversion;
+            all.push(added);
+            byName.set(set.name, added);
+        }
+    }
+
+    const remap = (poiMap, gid) => {
+        if (!gid) return 0;
+        const local = poiMap.tilesets.findLast((set) => set.firstgid <= gid);
+        return byName.get(local.name).firstgid + (gid - local.firstgid);
+    };
+    return { tilesets: all, remap };
 }
 
 // ── .tmj serialisation ────────────────────────────────────────────────────────
@@ -901,9 +1111,50 @@ function tileLayer(id, name, data, firstgid) {
     };
 }
 
+/**
+ * Copies each POI's tiles and objects into the serialised map, offset to the
+ * POI's position: tile layers onto the biome layer of the same name (empty
+ * cells leave the biome's tile showing), objects into the object layer of the
+ * same name.
+ */
+function stampPois(map, pois) {
+    const { tilesets, remap } = withPoiTilesets(map.tilesets, pois);
+    map.tilesets = tilesets;
+    const layers = new Map(map.layers.map((layer) => [layer.name, layer]));
+
+    for (const poi of pois) {
+        for (const source of poi.map.layers) {
+            const dest = layers.get(source.name);
+            if (!dest || dest.type !== source.type) {
+                throw new Error(`${poi.file}: no biome ${source.type} named "${source.name}"`);
+            }
+            if (source.type === "objectgroup") {
+                for (const object of source.objects) {
+                    dest.objects.push({
+                        ...object,
+                        id: map.nextobjectid++,
+                        x: object.x + poi.x * TILE,
+                        y: object.y + poi.y * TILE,
+                    });
+                }
+                continue;
+            }
+            source.data.forEach((gid, i) => {
+                if (!gid) return;
+                const x = poi.x + (i % source.width);
+                const y = poi.y + Math.floor(i / source.width);
+                // Keep Tiled's flip bits; remap only the tile id beneath them.
+                const id = gid & 0x1fffffff;
+                dest.data[y * WIDTH + x] = gid - id + remap(poi.map, id);
+            });
+        }
+    }
+}
+
 function build(name, biome) {
     const layers = generate(name, biome);
-    return {
+    const pois = applyPois(name, biome, layers);
+    const map = {
         backgroundcolor: biome.backgroundcolor,
         compressionlevel: -1,
         height: HEIGHT,
@@ -915,8 +1166,7 @@ function build(name, biome) {
             tileLayer(4, "structure", layers.structure, RESOURCE_GID),
             tileLayer(5, "structure props", layers.structureProps, RESOURCE_GID),
             // Left empty on purpose: collision is authored by hand in Tiled once
-            // the layout settles, the same way the town map does it. POIs come
-            // in a later pass.
+            // the layout settles, the same way the town map does it.
             {
                 color: "#ff0000",
                 draworder: "topdown",
@@ -994,6 +1244,8 @@ function build(name, biome) {
         version: "1.10",
         width: WIDTH,
     };
+    stampPois(map, pois);
+    return map;
 }
 
 const requested = process.argv.slice(2);

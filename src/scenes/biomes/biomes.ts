@@ -53,7 +53,16 @@ export interface BiomeMap {
     scale: number;
 }
 
-function biomeMap(id: BiomeId): BiomeMap {
+// Tilesets the forest's POIs add to its map (see docs/map-poi.md). Names must
+// match the .tsj files the POI .tmj references; LoadScene loads the images.
+export const CAVE_TILESETS = [
+    { name: "cave_ [cliff]", image: "caveCliff" },
+    { name: "caveObjects_", image: "caveObjects" },
+    { name: "caveStructures_ [fountainPortalBridge]", image: "caveStructures" },
+    { name: "skulls_", image: "poiSkulls" },
+];
+
+function biomeMap(id: BiomeId, poiTilesets: BiomeMap["tilesets"] = []): BiomeMap {
     return {
         key: `${id}-map`,
         tilesets: [
@@ -61,6 +70,7 @@ function biomeMap(id: BiomeId): BiomeMap {
             { name: `${id}Path_`, image: `${id}Path` },
             { name: `${id}_ [resources]`, image: `${id}Resources` },
             { name: `${id}_ [fencesAndWalls]`, image: `${id}FencesAndWalls` },
+            ...poiTilesets,
         ],
         layers: ["terrain", "terrain props", "paths", "structure", "structure props"],
         collisionLayers: ["terrain", "structure"],
@@ -80,7 +90,7 @@ function biomeMap(id: BiomeId): BiomeMap {
 export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     forest: {
         id: "forest",
-        map: biomeMap("forest"),
+        map: biomeMap("forest", CAVE_TILESETS),
         name: "Forest",
         backgroundColor: "#4a7c3f",
         difficulty: 1,
