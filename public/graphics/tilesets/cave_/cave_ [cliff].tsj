@@ -17,6 +17,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 8
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -27,6 +32,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 12
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -37,6 +47,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 4
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -47,6 +62,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 8
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -197,6 +217,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 10
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -217,6 +242,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 5
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1077,6 +1107,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 10
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1097,6 +1132,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 5
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1217,6 +1257,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 10
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1237,6 +1282,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 5
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1297,6 +1347,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 2
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1307,6 +1362,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 3
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },
@@ -1317,6 +1377,11 @@
      "name": "solidCorners",
      "type": "int",
      "value": 1
+    },
+    {
+     "name": "ground",
+     "type": "bool",
+     "value": true
     }
    ]
   },

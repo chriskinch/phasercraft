@@ -48,4 +48,16 @@ describe("shipped biome maps", () => {
         }
         expect([...missing]).toEqual([]);
     });
+
+    // Masked edge art is opaque: once a character can stand in its open half,
+    // it must draw over the tile, not behind it.
+    it("marks every half-solid POI edge tile as ground", () => {
+        for (const set of readMap("forest").tilesets.filter((s) => s.firstgid >= 539)) {
+            for (const tile of set.tiles ?? []) {
+                const names = tile.properties?.map((p) => p.name) ?? [];
+                if (names.includes("solidCorners"))
+                    expect(names, `${set.name}:${tile.id}`).toContain("ground");
+            }
+        }
+    });
 });

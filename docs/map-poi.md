@@ -57,7 +57,8 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 - **Erase, don't paint blanks.** Transparent cells of a sheet painted over a tile still
   stamp a tile with no depth role (the test fails). Use Tiled's eraser.
 - New cliff edge pieces need a `solidCorners` mask in `cave_ [cliff].tsj`: mark the
-  quadrants the outline and the solid side cover. Lip and face fill tiles keep `collides`.
+  quadrants the outline and the solid side cover. Give them `ground: true` too: the
+  art is opaque, so once a character can step into the open half it must draw over it. Lip and face fill tiles keep `collides`.
 
 - **`terrain props` draws _under_ `paths`.** On a soil pad, ground decals (skulls)
   must go on `structure` without `collides`.
