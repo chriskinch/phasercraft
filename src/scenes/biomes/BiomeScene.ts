@@ -23,7 +23,14 @@ import SpawnDirector, { type SpawnHost } from "./SpawnDirector";
 import SpawnDebugOverlay from "./SpawnDebugOverlay";
 import MinibossChanceReadout from "./MinibossChanceReadout";
 import { buildWalkability, isFootprintSpawnable, type WalkabilityGrid } from "@helpers/walkability";
-import { SHORE_ART_SIZE, SHORE_CELL, SHORE_OFFSET, shoreGrid } from "@helpers/shoreCollision";
+import {
+    SHORE_ART_SIZE,
+    SHORE_CELL,
+    SHORE_OFFSET,
+    shoreGrid,
+    type ShoreGrid,
+} from "@helpers/shoreCollision";
+import { quadrantGrid } from "@helpers/quadrantCollision";
 import { addBanner } from "@scenes/pixelFonts";
 import { findDebugSpawnPoint } from "./debugSpawnPoint";
 import { pixelFontSize } from "@config/fonts";
@@ -113,6 +120,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     // Hidden collision layer blocking the water side of shoreline tiles, which
     // the whole-tile terrain collision leaves walkable. See buildShore().
     private shore?: Phaser.Tilemaps.TilemapLayer;
+    // The same for cliff edges, from their `solidCorners` masks. See buildCliffEdges().
+    private cliff_edges?: Phaser.Tilemaps.TilemapLayer;
     // Enemies bump off each other. One collider for the whole group, set up
     // per area; enemies used to add a fresh one each as they spawned.
     private enemy_collider?: Phaser.Physics.Arcade.Collider;
@@ -353,6 +362,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             }))
         );
         this.buildShore();
+        this.buildCliffEdges();
 
         const width = this.map.widthInPixels * scale;
         const height = this.map.heightInPixels * scale;
@@ -385,8 +395,56 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         // Collision cells in the map's own tile units, then world px.
         const art = this.map.tileWidth / SHORE_ART_SIZE;
-        const cell = SHORE_CELL * art;
-        const offset = -SHORE_OFFSET * art * this.biome.map.scale;
+        this.shore = this.hiddenCollisionLayer(
+            "shore",
+            grid,
+            SHORE_CELL * art,
+            -SHORE_OFFSET * art * this.biome.map.scale
+        );
+    }
+
+    /**
+     * Cliff edge tiles (POIs, docs/map-poi.md) draw their outline part-way
+     * across the cell, so they carry a `solidCorners` mask instead of
+     * `collides`, and this blocks just those quadrants on a hidden half-tile
+     * layer. Skipped when the map has none.
+     */
+    private buildCliffEdges(): void {
+        const { width, height } = this.map;
+        const masks = new Array<number | undefined>(width * height);
+        let any = false;
+        for (const layer of this.collision_layers) {
+            for (let y = 0; y < height; y++) {
+                const row = layer.layer.data[y];
+                if (!row) continue;
+                for (let x = 0; x < width; x++) {
+                    const corners = (row[x]?.properties as { solidCorners?: unknown } | undefined)
+                        ?.solidCorners;
+                    if (typeof corners !== "number") continue;
+                    masks[y * width + x] = (masks[y * width + x] ?? 0) | corners;
+                    any = true;
+                }
+            }
+        }
+        if (!any) return;
+        this.cliff_edges = this.hiddenCollisionLayer(
+            "cliff edges",
+            quadrantGrid(width, height, masks),
+            this.map.tileWidth / 2,
+            0
+        );
+    }
+
+    /**
+     * An invisible, colliding tile layer of `cell`-sized squares (map px) for
+     * each blocked cell of `grid`, shifted by `offset` world px.
+     */
+    private hiddenCollisionLayer(
+        name: string,
+        grid: ShoreGrid,
+        cell: number,
+        offset: number
+    ): Phaser.Tilemaps.TilemapLayer {
         // Built from a 2D index array (0 = blocked, -1 = open) with `insertNull`,
         // so only blocked cells get a Tile: a blank layer would allocate one per
         // cell (~361k on a 300x300 map), nearly all of them empty.
@@ -396,29 +454,24 @@ export default class BiomeScene extends Scene implements MinionHost {
             for (let x = 0; x < grid.cols; x++) row[x] = grid.cells[y * grid.cols + x] ? 0 : -1;
             data.push(row);
         }
-        const shore = this.make.tilemap({
+        const map = this.make.tilemap({
             data,
             tileWidth: cell,
             tileHeight: cell,
             insertNull: true,
         });
         // The layer is never drawn; any image will do as its tileset.
-        const tileset = shore.addTilesetImage(
-            "shore",
-            this.biome.map.tilesets[0].image,
-            cell,
-            cell
-        );
-        const layer = tileset ? shore.createLayer(0, tileset, offset, offset) : null;
+        const tileset = map.addTilesetImage(name, this.biome.map.tilesets[0].image, cell, cell);
+        const layer = tileset ? map.createLayer(0, tileset, offset, offset) : null;
         if (!layer || !(layer instanceof Tilemaps.TilemapLayer)) {
-            throw Error(`${this.biome.id}: could not build the shoreline collision layer`);
+            throw Error(`${this.biome.id}: could not build the ${name} collision layer`);
         }
 
-        // Parse2DArray names its one layer "layer"; keep the old blank layer's name.
-        layer.layer.name = "shore";
+        // Parse2DArray names its one layer "layer"; name it after what it blocks.
+        layer.layer.name = name;
         layer.setScale(this.biome.map.scale).setVisible(false);
         layer.setCollision(0);
-        this.shore = layer;
+        return layer;
     }
 
     private sortCharactersByFeet(): void {
@@ -452,7 +505,9 @@ export default class BiomeScene extends Scene implements MinionHost {
             return;
         }
 
-        const layers = this.shore ? [...this.collision_layers, this.shore] : this.collision_layers;
+        const layers = [...this.collision_layers, this.shore, this.cliff_edges].filter(
+            (layer): layer is Phaser.Tilemaps.TilemapLayer => layer !== undefined
+        );
         this.map_colliders = layers.flatMap((layer) => [
             this.physics.add.collider(this.player, layer),
             this.physics.add.collider(this.enemies, layer),
@@ -501,7 +556,11 @@ export default class BiomeScene extends Scene implements MinionHost {
         mark(
             this.collision_layers.map((layer) => layer.layer.data),
             solid,
-            (tile) => tile.collides
+            // A cliff edge tile is only part solid, but no spot to spawn on.
+            (tile) =>
+                tile.collides ||
+                typeof (tile.properties as { solidCorners?: unknown } | undefined)?.solidCorners ===
+                    "number"
         );
 
         return buildWalkability({
@@ -518,6 +577,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     /** True when no collidable layer has a solid tile at this world position. */
     private isOpenAt(x: number, y: number): boolean {
         if (this.shore?.getTileAtWorldXY(x, y)?.collides) return false;
+        if (this.cliff_edges?.getTileAtWorldXY(x, y)?.collides) return false;
         return this.collision_layers.every((layer) => {
             const tile = layer.getTileAtWorldXY(x, y);
             return !tile?.collides;
@@ -1070,6 +1130,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.enemy_collider = undefined;
         this.collision_layers = [];
         this.shore = undefined;
+        this.cliff_edges = undefined;
 
         this.prop_depth?.cleanup();
         this.prop_depth = undefined;

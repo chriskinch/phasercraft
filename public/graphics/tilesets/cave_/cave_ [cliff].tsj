@@ -14,9 +14,9 @@
    "id": 47,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 8
     }
    ]
   },
@@ -24,9 +24,9 @@
    "id": 48,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 12
     }
    ]
   },
@@ -34,9 +34,9 @@
    "id": 49,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 4
     }
    ]
   },
@@ -44,9 +44,9 @@
    "id": 50,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 8
     }
    ]
   },
@@ -194,9 +194,9 @@
    "id": 93,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 10
     }
    ]
   },
@@ -214,9 +214,9 @@
    "id": 95,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 5
     }
    ]
   },
@@ -394,7 +394,7 @@
    "id": 141,
    "properties": [
     {
-     "name": "collides",
+     "name": "ground",
      "type": "bool",
      "value": true
     }
@@ -404,7 +404,7 @@
    "id": 142,
    "properties": [
     {
-     "name": "collides",
+     "name": "ground",
      "type": "bool",
      "value": true
     }
@@ -1074,9 +1074,9 @@
    "id": 323,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 10
     }
    ]
   },
@@ -1094,9 +1094,9 @@
    "id": 325,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 5
     }
    ]
   },
@@ -1214,9 +1214,9 @@
    "id": 369,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 10
     }
    ]
   },
@@ -1234,9 +1234,9 @@
    "id": 371,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 5
     }
    ]
   },
@@ -1294,9 +1294,9 @@
    "id": 415,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 2
     }
    ]
   },
@@ -1304,9 +1304,9 @@
    "id": 416,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 3
     }
    ]
   },
@@ -1314,9 +1314,9 @@
    "id": 417,
    "properties": [
     {
-     "name": "collides",
-     "type": "bool",
-     "value": true
+     "name": "solidCorners",
+     "type": "int",
+     "value": 1
     }
    ]
   },

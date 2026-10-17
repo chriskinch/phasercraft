@@ -44,14 +44,20 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 
 ### Tile properties (on the `.tsj`)
 
-| Property         | Effect                                                                                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `collides: true` | Blocks the player, on `terrain`/`structure` only. Arcade collides against the **whole** tile.                                                                                                                 |
-| `sortBase: N`    | The tile sorts N map rows lower, at its prop's bottom row (see `docs/world-depth.md`). It is fixed per tile id, so use it only for pieces that always sit N rows above their base (mushroom caps, rock tops). |
-| `ground: true`   | Flat walkable art on a prop layer; never drawn over characters.                                                                                                                                               |
-| `animation`      | Tiled tile animation. Runs on the tile layer and on depth-sorted overlays.                                                                                                                                    |
+| Property          | Effect                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collides: true`  | Blocks the player, on `terrain`/`structure` only. Arcade collides against the **whole** tile.                                                                                                                 |
+| `sortBase: N`     | The tile sorts N map rows lower, at its prop's bottom row (see `docs/world-depth.md`). It is fixed per tile id, so use it only for pieces that always sit N rows above their base (mushroom caps, rock tops). |
+| `solidCorners: N` | Edge tiles whose outline crosses the cell (cliff walls): blocks only the masked half-tile quadrants (NW=1, NE=2, SW=4, SE=8) on a hidden layer, like shorelines. Use instead of `collides`.                   |
+| `ground: true`    | Flat walkable art on a prop layer; never drawn over characters.                                                                                                                                               |
+| `animation`       | Tiled tile animation. Runs on the tile layer and on depth-sorted overlays.                                                                                                                                    |
 
 ## Gotchas
+
+- **Erase, don't paint blanks.** Transparent cells of a sheet painted over a tile still
+  stamp a tile with no depth role (the test fails). Use Tiled's eraser.
+- New cliff edge pieces need a `solidCorners` mask in `cave_ [cliff].tsj`: mark the
+  quadrants the outline and the solid side cover. Lip and face fill tiles keep `collides`.
 
 - **`terrain props` draws _under_ `paths`.** On a soil pad, ground decals (skulls)
   must go on `structure` without `collides`.

@@ -33,7 +33,7 @@ describe("shipped biome maps", () => {
     it("gives every stamped POI prop tile a depth role", () => {
         const map = readMap("forest");
         const poiSets = map.tilesets.filter((set) => set.firstgid >= 539);
-        const roles = ["collides", "sortBase", "ground"];
+        const roles = ["collides", "solidCorners", "sortBase", "ground"];
         const missing = new Set<string>();
         for (const layer of map.layers) {
             if (!BIOMES.forest.map.propLayers.includes(layer.name)) continue;
