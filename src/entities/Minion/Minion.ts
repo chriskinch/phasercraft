@@ -42,6 +42,10 @@ const ARRIVE_SLACK = 8;
 // plays out, its last frame holds for DEATH_HOLD_MS, then the body fades out
 // over DEATH_FADE_MS and is destroyed.
 export const DEATH_HOLD_MS = 500;
+// If the death animation never reports completing, hold anyway after its
+// length plus this margin (or DEATH_FALLBACK_MS when its length is unknown).
+export const DEATH_FALLBACK_MARGIN_MS = 250;
+export const DEATH_FALLBACK_MS = 2000;
 export const DEATH_FADE_MS = 1000;
 // A frame counts as headway when the minion covers at least this share of
 // the distance its speed allows, along the line to where it is heading.
@@ -151,6 +155,8 @@ class Minion extends GameObjects.Container {
     public fade: Phaser.Tweens.Tween | null = null;
     // The pause on the death animation's last frame before the fade.
     public hold_timer: Phaser.Time.TimerEvent | null = null;
+    // Fallback for a death animation that never completes.
+    public death_timer: Phaser.Time.TimerEvent | null = null;
     // Unit vector from the player towards where the minion trails.
     public trail: Point;
     public readonly aggro_radius: number;
@@ -528,15 +534,26 @@ class Minion extends GameObjects.Container {
         const anims = this.monster.anims;
         const death = animationKeys(this.monster.key).death;
         if (anims?.isPlaying && anims.currentAnim?.key === death) {
+            // Whichever comes first: the animation completing or the fallback.
             this.monster.once(this.deathCompleteEvent(), this.holdCorpse, this);
+            const length = anims.currentAnim.duration;
+            const wait =
+                Number.isFinite(length) && length > 0
+                    ? length + DEATH_FALLBACK_MARGIN_MS
+                    : DEATH_FALLBACK_MS;
+            this.death_timer = this.scene.time.delayedCall(wait, this.holdCorpse, [], this);
         } else {
             this.holdCorpse();
         }
     }
 
-    // The death animation is done: hold its last frame, then fade.
+    // The death animation is done (or the fallback fired): hold its last
+    // frame, then fade. The first caller wins; the other trigger is cancelled.
     holdCorpse(): void {
-        if (this.cleaned || !this.scene) return;
+        this.monster?.off(this.deathCompleteEvent(), this.holdCorpse, this);
+        this.death_timer?.remove(false);
+        this.death_timer = null;
+        if (this.cleaned || !this.scene || this.hold_timer || this.fade) return;
         this.hold_timer = this.scene.time.delayedCall(DEATH_HOLD_MS, this.fadeOut, [], this);
     }
 
@@ -577,6 +594,8 @@ class Minion extends GameObjects.Container {
         this.target = null;
         this.releaseTimers();
         this.monster?.off(this.deathCompleteEvent(), this.holdCorpse, this);
+        this.death_timer?.remove(false);
+        this.death_timer = null;
         this.hold_timer?.remove(false);
         this.hold_timer = null;
         this.fade?.remove();

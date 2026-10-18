@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Scenes } from "phaser";
 import Minion, {
     DEATH_FADE_MS,
+    DEATH_FALLBACK_MARGIN_MS,
+    DEATH_FALLBACK_MS,
     DEATH_HOLD_MS,
     MINION_DEFAULTS,
     MINION_TAG,
@@ -97,7 +99,10 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
             walk: vi.fn(),
             death: vi.fn(),
             // As after Monster.death(): the death animation is playing.
-            anims: { isPlaying: true, currentAnim: { key: "baby-ghoul-death" } },
+            anims: {
+                isPlaying: true,
+                currentAnim: { key: "baby-ghoul-death", duration: 600 },
+            },
             once: vi.fn((event: string, fn: () => void, context: unknown) =>
                 monsterListeners.push({ event, fn, context })
             ),
@@ -193,9 +198,20 @@ describe("Minion lifespan", () => {
     it("the fade waits for the death animation to finish plus the hold", () => {
         const { minion, scene, completeDeath, fireLastDelayed } = makeMinion();
         minion.die();
-        expect(scene.time.delayedCall).not.toHaveBeenCalled();
+        // Only the fallback is pending: animation length + margin.
+        expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
+        expect(scene.time.delayedCall).toHaveBeenCalledWith(
+            600 + DEATH_FALLBACK_MARGIN_MS,
+            minion.holdCorpse,
+            [],
+            minion
+        );
+        const fallback = scene.time.delayedCall.mock.results[0].value as { remove: Fn };
         expect(scene.tweens.add).not.toHaveBeenCalled();
         completeDeath();
+        // Completion wins: the fallback is cancelled.
+        expect(fallback.remove).toHaveBeenCalled();
+        expect(minion.death_timer).toBeNull();
         expect(scene.tweens.add).not.toHaveBeenCalled();
         expect(minion.hold_timer).not.toBeNull();
         fireLastDelayed();
@@ -218,11 +234,48 @@ describe("Minion lifespan", () => {
         );
     });
 
+    it("an animation that never completes still fades, after the fallback", () => {
+        const { minion, scene, fireLastDelayed } = makeMinion();
+        minion.die();
+        fireLastDelayed(); // the fallback
+        expect(minion.monster.off).toHaveBeenCalledWith(
+            "animationcomplete-baby-ghoul-death",
+            minion.holdCorpse,
+            minion
+        );
+        expect(scene.time.delayedCall).toHaveBeenLastCalledWith(
+            DEATH_HOLD_MS,
+            minion.fadeOut,
+            [],
+            minion
+        );
+        fireLastDelayed(); // the hold
+        expect(scene.tweens.add).toHaveBeenCalledTimes(1);
+        // A late completion after all that changes nothing.
+        minion.holdCorpse();
+        expect(scene.time.delayedCall).toHaveBeenCalledTimes(2);
+        expect(scene.tweens.add).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back after DEATH_FALLBACK_MS when the animation's length is unknown", () => {
+        const { minion, scene } = makeMinion();
+        Object.assign(minion.monster, {
+            anims: { isPlaying: true, currentAnim: { key: "baby-ghoul-death" } },
+        });
+        minion.die();
+        expect(scene.time.delayedCall).toHaveBeenCalledWith(
+            DEATH_FALLBACK_MS,
+            minion.holdCorpse,
+            [],
+            minion
+        );
+    });
+
     it("cleanup during the hold releases it: no fade, no throw, idempotent", () => {
         const { minion, scene, completeDeath } = makeMinion();
         minion.die();
         completeDeath();
-        const hold = scene.time.delayedCall.mock.results[0].value as {
+        const hold = scene.time.delayedCall.mock.results[1].value as {
             remove: Fn;
             fire: () => void;
         };
@@ -235,10 +288,14 @@ describe("Minion lifespan", () => {
         expect(scene.tweens.add).not.toHaveBeenCalled();
     });
 
-    it("cleanup while the animation still plays drops the completion listener", () => {
+    it("cleanup while the animation still plays drops the listener and the fallback", () => {
         const { minion, scene } = makeMinion();
         minion.die();
+        const fallback = scene.time.delayedCall.mock.results[0].value as { remove: Fn };
         minion.cleanup();
+        minion.cleanup();
+        expect(fallback.remove).toHaveBeenCalledTimes(1);
+        expect(minion.death_timer).toBeNull();
         expect(minion.monster.off).toHaveBeenCalledWith(
             "animationcomplete-baby-ghoul-death",
             minion.holdCorpse,
@@ -246,7 +303,7 @@ describe("Minion lifespan", () => {
         );
         // A late completion does nothing either.
         minion.holdCorpse();
-        expect(scene.time.delayedCall).not.toHaveBeenCalled();
+        expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
     });
 });
 
