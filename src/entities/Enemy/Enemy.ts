@@ -41,6 +41,7 @@ import type {
 } from "@/types/game";
 import { specialById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import type Minion from "@entities/Minion/Minion";
 
 interface EnemyStats extends EnemyAttributes {
     health_value?: number;
@@ -126,6 +127,11 @@ class Enemy extends GameObjects.Container {
     public kite: (() => CirclingConfig) | null = null;
     // A summoned minion or split child (#628): drops no loot and gives no XP.
     public minion = false;
+    // An allied (player) minion this enemy saw before the player (#731): it
+    // chases and attacks that instead, until the minion dies or leaves its
+    // aggro radius. Null with none, which leaves every check on the player.
+    public foe: Minion | null = null;
+    public distance_to_foe = Infinity;
 
     constructor(config: EnemyOptions) {
         // Live where it stands: no drop-in from above and nothing to land on.
@@ -237,6 +243,7 @@ class Enemy extends GameObjects.Container {
                 this,
                 (this.scene as GameSceneLike).player
             );
+            this.updateFoe(this.scene as GameSceneLike);
 
             if (this.isStunned()) {
                 this.body.setAcceleration(0, 0);
@@ -248,7 +255,7 @@ class Enemy extends GameObjects.Container {
 
             this.monster.unfreeze();
 
-            if (this.distance_to_player < this.attack_radius && this.states.attack === "primed")
+            if (this.distanceToTarget() < this.attack_radius && this.states.attack === "primed")
                 this.attack();
 
             this.movementAnimationHandler();
@@ -310,11 +317,56 @@ class Enemy extends GameObjects.Container {
     }
 
     isInCirclingDistance(): boolean {
-        return this.distance_to_player <= this.circling_radius;
+        return this.distanceToTarget() <= this.circling_radius;
     }
 
     isInAggroDistance(): boolean {
-        return this.distance_to_player <= this.aggro_radius;
+        return this.distanceToTarget() <= this.aggro_radius;
+    }
+
+    // How far off whoever it fights is: its minion foe, else the player.
+    distanceToTarget(): number {
+        return this.foe ? this.distance_to_foe : this.distance_to_player;
+    }
+
+    /**
+     * Enemies attack minions they see before the player (#731). "Sees" is the
+     * aggro radius, as for the player. An enemy already after the player keeps
+     * the player; otherwise the nearest minion in its aggro radius becomes its
+     * foe, unless the player is in it too and no further away. A foe that dies
+     * or leaves the radius is dropped and the enemy settles back to idle, as
+     * when the player gets away. No minions (or no allied group): no-op.
+     */
+    updateFoe(scene: GameSceneLike): void {
+        const foe = this.foe;
+        if (foe) {
+            const distance = PhaserMath.Distance.BetweenPoints(this, foe);
+            if (foe.alive && distance <= this.aggro_radius) {
+                this.distance_to_foe = distance;
+                return;
+            }
+            this.loseFoe(foe);
+        }
+        const allies = scene.allies;
+        if (!allies || this.target === scene.player) return;
+        const seen = allies.nearest(this, this.aggro_radius);
+        if (!seen) return;
+        if (
+            this.distance_to_player <= this.aggro_radius &&
+            this.distance_to_player <= seen.distance
+        )
+            return;
+        this.foe = seen.minion;
+        this.distance_to_foe = seen.distance;
+    }
+
+    loseFoe(foe: Minion): void {
+        this.foe = null;
+        this.distance_to_foe = Infinity;
+        if (this.target !== foe) return;
+        this.target = null;
+        this.setIdle();
+        this.setWandering();
     }
 
     isStunned(): boolean {
@@ -381,7 +433,7 @@ class Enemy extends GameObjects.Container {
         if (this.wandering_looped_timer) {
             this.wandering_looped_timer.remove();
         }
-        this.target = (this.scene as GameSceneLike).player;
+        this.target = this.foe ?? (this.scene as GameSceneLike).player;
         this.destination = null;
     }
 
@@ -459,6 +511,7 @@ class Enemy extends GameObjects.Container {
         // its middle, the depth update() used to write in the frame it died.
         this.setDepth(this.y);
         this.state = "dead";
+        this.foe = null;
         if (this.circling) this.circling.remove();
         if (this.wandering_looped_timer) this.wandering_looped_timer.remove();
         this.deselect();
@@ -525,6 +578,7 @@ class Enemy extends GameObjects.Container {
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
         releaseAbilities(this.abilities ?? []);
         this.abilities = [];
+        this.foe = null;
 
         // Removal from a world that has already shut down is a safe no-op, but
         // destroy() nulls the collider's world, so it must only run once.
@@ -604,10 +658,17 @@ class Enemy extends GameObjects.Container {
     attack(): void {
         if (this.states.attack === "primed") {
             this.states.attack = "recovering";
-            const player = (this.scene as GameSceneLike).player;
+            // A minion foe (#731) takes the hit directly; only hits on the
+            // player go out as "enemy:attack" (its damage, banes, retaliation).
+            const minion = this.foe;
+            const target = minion ?? (this.scene as GameSceneLike).player;
             const damage = this.stats.damage;
             const combat_type = this.combat_type;
             const events = this.scene.events;
+            const land = (): void => {
+                if (minion) minion.hit(damage);
+                else events.emit("enemy:attack", damage, combat_type, this);
+            };
             if (combat_type === "ranged") {
                 // Ranged attack: a homing bolt; the hit lands on impact.
                 new Projectile({
@@ -617,18 +678,18 @@ class Enemy extends GameObjects.Container {
                     key: "enemy-bolt",
                     frame: 0,
                     speed: 400,
-                    target: player,
+                    target,
                     onImpact: () => {
                         playSfx("explosion");
-                        events.emit("enemy:attack", damage, combat_type, this);
-                        this.impactBurst(player);
+                        land();
+                        this.impactBurst(target);
                     },
                 });
             } else {
                 // Melee (and healer) auto-attacks land at once: the hit sound
                 // plays with them. Ranged bolts explode on impact above.
-                this.swipe(player);
-                this.scene.events.emit("enemy:attack", damage, combat_type, this);
+                this.swipe(target);
+                land();
                 playSfx("hurt");
             }
             this.attack_ready = false;

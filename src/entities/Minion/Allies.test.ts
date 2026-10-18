@@ -1,0 +1,230 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { GameObjects } from "phaser";
+import Allies, { type MinionSummon } from "./Allies";
+import type { GameObjects as GO, Scene } from "phaser";
+
+// Allies (#731): lazy allied group + colliders, per-source cap with
+// replace-oldest, tag queries, the enemy-side nearest lookup, and cleanup.
+// Minion is mocked at the module seam with a minimal emitter.
+
+const minions = vi.hoisted(() => [] as FakeMinion[]);
+
+interface FakeMinion {
+    x: number;
+    y: number;
+    source: string;
+    tags: Set<string>;
+    alive: boolean;
+    order: number;
+    listeners: Map<string, ((...args: unknown[]) => void)[]>;
+    once(event: string, fn: (...args: unknown[]) => void): void;
+    emit(event: string, ...args: unknown[]): void;
+    hasTag(tag: string): boolean;
+    dismiss: ReturnType<typeof vi.fn>;
+    cleanup: ReturnType<typeof vi.fn>;
+    options: Record<string, unknown>;
+}
+
+vi.mock("./Minion", () => ({
+    default: vi.fn(function (this: FakeMinion, options: Record<string, unknown>) {
+        this.options = options;
+        this.x = options.x as number;
+        this.y = options.y as number;
+        this.source = options.source as string;
+        this.tags = new Set(["minion", this.source, ...((options.tags as string[]) ?? [])]);
+        this.alive = true;
+        this.order = 0;
+        this.listeners = new Map();
+        this.once = (event, fn) => {
+            this.listeners.set(event, [...(this.listeners.get(event) ?? []), fn]);
+        };
+        this.emit = (event, ...args) => {
+            const fns = this.listeners.get(event) ?? [];
+            this.listeners.delete(event);
+            fns.forEach((fn) => fn(...args));
+        };
+        this.hasTag = (tag) => this.tags.has(tag);
+        this.dismiss = vi.fn(() => {
+            this.alive = false;
+            this.emit(GameObjects.Events.DESTROY, this);
+        });
+        this.cleanup = vi.fn();
+        minions.push(this);
+    }),
+}));
+
+function collider() {
+    const c = { world: {} as object | null, destroy: vi.fn() };
+    c.destroy.mockImplementation(() => {
+        c.world = null;
+    });
+    return c;
+}
+
+function setup(obstacles: GO.GameObject[] = []) {
+    const group = { add: vi.fn(), remove: vi.fn(), runChildUpdate: true };
+    const colliders: ReturnType<typeof collider>[] = [];
+    const scene = {
+        add: { group: vi.fn(() => group) },
+        physics: {
+            add: {
+                collider: vi.fn(() => {
+                    const c = collider();
+                    colliders.push(c);
+                    return c;
+                }),
+            },
+        },
+    };
+    const hero = { name: "hero" } as unknown as GO.GameObject;
+    const enemies = { name: "enemies" } as unknown as GO.Group;
+    const allies = new Allies({
+        scene: scene as unknown as Scene,
+        player: () => hero,
+        enemies: () => enemies,
+        obstacles: () => obstacles,
+    });
+    return { allies, scene, group, colliders, hero, enemies };
+}
+
+const undead = (overrides: Partial<MinionSummon> = {}): MinionSummon => ({
+    source: "test-undead",
+    key: "baby-ghoul",
+    cap: 2,
+    duration: 20,
+    stats: { damage: 5, health_max: 20, speed: 100, attack_speed: 1, range: 30 },
+    ...overrides,
+});
+
+describe("Allies", () => {
+    beforeEach(() => {
+        minions.length = 0;
+    });
+
+    it("is inert until the first summon: no group, no colliders", () => {
+        const { allies, scene } = setup();
+        expect(allies.group).toBeNull();
+        expect(allies.query()).toEqual([]);
+        expect(allies.nearest({ x: 0, y: 0 }, 1000)).toBeNull();
+        expect(scene.add.group).not.toHaveBeenCalled();
+        expect(scene.physics.add.collider).not.toHaveBeenCalled();
+        expect(() => allies.cleanup()).not.toThrow();
+    });
+
+    it("first summon creates the group and colliders once: minions, player, enemies, map", () => {
+        const layer = { name: "layer" } as unknown as GO.GameObject;
+        const { allies, scene, group, hero, enemies } = setup([layer]);
+
+        const first = allies.summon(undead(), { x: 1, y: 2 });
+        allies.summon(undead(), { x: 3, y: 4 });
+
+        expect(scene.add.group).toHaveBeenCalledTimes(1);
+        expect(scene.add.group).toHaveBeenCalledWith({ runChildUpdate: true });
+        const pairs = scene.physics.add.collider.mock.calls as unknown[][];
+        expect(pairs).toEqual([
+            [group, group],
+            [group, hero],
+            [group, enemies],
+            [group, layer],
+        ]);
+        expect(group.add).toHaveBeenCalledWith(first);
+        expect(minions[0].options).toMatchObject({ x: 1, y: 2, source: "test-undead", slot: 0 });
+        expect(minions[1].options).toMatchObject({ slot: 1 });
+        // The cap is the source's business, not the minion's.
+        expect(minions[0].options).not.toHaveProperty("cap");
+    });
+
+    it("passes an unlimited duration through untouched", () => {
+        const { allies } = setup();
+        allies.summon(undead({ source: "pet", cap: 1, duration: null }), { x: 0, y: 0 });
+        expect(minions[0].options.duration).toBeNull();
+    });
+
+    it("at the cap, replaces the oldest of that source only", () => {
+        const { allies } = setup();
+        const other = allies.summon(undead({ source: "other", cap: 1 }), { x: 0, y: 0 });
+        const a = allies.summon(undead(), { x: 0, y: 0 });
+        const b = allies.summon(undead(), { x: 0, y: 0 });
+        const c = allies.summon(undead(), { x: 0, y: 0 });
+
+        expect((a as unknown as FakeMinion).dismiss).toHaveBeenCalledTimes(1);
+        expect((b as unknown as FakeMinion).dismiss).not.toHaveBeenCalled();
+        expect((other as unknown as FakeMinion).dismiss).not.toHaveBeenCalled();
+        expect(allies.live("test-undead")).toEqual([b, c]);
+        expect(allies.count()).toBe(3);
+    });
+
+    it("a dead minion frees its cap slot and leaves the group", () => {
+        const { allies, group } = setup();
+        const a = allies.summon(undead(), { x: 0, y: 0 }) as unknown as FakeMinion;
+        const b = allies.summon(undead(), { x: 0, y: 0 }) as unknown as FakeMinion;
+
+        a.alive = false;
+        a.emit("minion:dead", a);
+
+        expect(group.remove).toHaveBeenCalledWith(a);
+        allies.summon(undead(), { x: 0, y: 0 });
+        expect(b.dismiss).not.toHaveBeenCalled();
+        expect(allies.live("test-undead")).toHaveLength(2);
+    });
+
+    it("queries live minions by tag, oldest first", () => {
+        const { allies } = setup();
+        const a = allies.summon(undead({ tags: ["undead"] }), { x: 0, y: 0 });
+        const pet = allies.summon(undead({ source: "pet", cap: 1 }), { x: 0, y: 0 });
+        expect(allies.query()).toEqual([a, pet]);
+        expect(allies.query("undead")).toEqual([a]);
+        expect(allies.query("pet")).toEqual([pet]);
+        expect(allies.query("minion")).toEqual([a, pet]);
+    });
+
+    it("finds the nearest live minion within a radius", () => {
+        const { allies } = setup();
+        const far = allies.summon(undead({ cap: 5 }), { x: 0, y: 90 });
+        const near = allies.summon(undead({ cap: 5 }), { x: 0, y: 40 });
+        const dead = allies.summon(undead({ cap: 5 }), { x: 0, y: 10 }) as unknown as FakeMinion;
+        dead.alive = false;
+
+        expect(allies.nearest({ x: 0, y: 0 }, 100)).toEqual({ minion: near, distance: 40 });
+        expect(allies.nearest({ x: 0, y: 0 }, 30)).toBeNull();
+        expect(far).toBeTruthy();
+    });
+
+    it("halt stops minion updates and further summons", () => {
+        const { allies, group } = setup();
+        allies.summon(undead(), { x: 0, y: 0 });
+        allies.halt();
+        expect(group.runChildUpdate).toBe(false);
+        expect(allies.summon(undead(), { x: 0, y: 0 })).toBeNull();
+    });
+
+    it("refuses a cap below 1", () => {
+        const { allies } = setup();
+        expect(allies.summon(undead({ cap: 0 }), { x: 0, y: 0 })).toBeNull();
+        expect(minions).toHaveLength(0);
+    });
+
+    it("cleanup releases every collider once and each minion; idempotent", () => {
+        const { allies, colliders } = setup([{} as GO.GameObject]);
+        allies.summon(undead(), { x: 0, y: 0 });
+        allies.summon(undead({ source: "pet", cap: 1, duration: null }), { x: 0, y: 0 });
+
+        allies.cleanup();
+        allies.cleanup();
+
+        expect(colliders).toHaveLength(4);
+        colliders.forEach((c) => expect(c.destroy).toHaveBeenCalledTimes(1));
+        minions.forEach((m) => expect(m.cleanup).toHaveBeenCalledTimes(1));
+        expect(allies.group).toBeNull();
+        expect(allies.query()).toEqual([]);
+        expect(allies.summon(undead(), { x: 0, y: 0 })).toBeNull();
+    });
+
+    it("skips a collider whose world is already gone (scene torn down)", () => {
+        const { allies, colliders } = setup();
+        allies.summon(undead(), { x: 0, y: 0 });
+        colliders[0].world = null;
+        expect(() => allies.cleanup()).not.toThrow();
+        expect(colliders[0].destroy).not.toHaveBeenCalled();
+    });
+});
