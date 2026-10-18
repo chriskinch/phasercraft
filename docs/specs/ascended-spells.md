@@ -53,10 +53,23 @@ build on, not as gameplay interactions.)
 ## General rules
 
 - **Boss resistance (maintainer-set):** bosses have a natural **50% resistance to
-  slows, roots and stuns** (frozen counts as a stun). This applies to every source,
+  slows, roots and stuns** (frozen counts as a stun). It halves the **duration only**;
+  the strength is unchanged (a slow keeps its full %). This applies to every source,
   existing spells included, so no spell carries its own boss or immunity rule.
 - **One version per spell:** a spell behaves the same against bosses, minibosses and mobs.
   Only the general resistance above changes the result.
+- **Drops (maintainer-set):** scrolls of combo-school spells, including doubled schools
+  such as flare (fire × fire), drop only for ascended characters who have that school.
+- **Arcanum (maintainer-set):** a character can't trade or craft these recipes until it
+  is ascended.
+- **Single-class spells (maintainer-set):** Second Dawn (Priest), Harmony (Monk) and
+  Doom (Necromancer) stay single-class.
+- **Power (maintainer-set balance guideline):** combo spells should generally feel more
+  powerful than the simpler base spells. Each spell's PR sets this case by case.
+- **Enemy banes (maintainer-set):** enemy burn and poison reuse the player `BANE_DEFS`
+  values where that is efficient.
+- **Icons (maintainer-set):** new art for all 21 spells, in the same style as the existing
+  spell icons.
 
 ## Coverage
 
@@ -191,7 +204,8 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 - **Fantasy:** Set one enemy ablaze and let it burn.
 - **Mechanic:** `enemy`, ranged, instant. Small hit plus a strong **burn** DoT. **On
-  kill:** if the target dies while burning, the burn jumps once to the nearest enemy.
+  kill:** if the target dies while burning, the burn jumps once to the nearest enemy
+  (_proposed — confirm_).
 - **Interactions:** applies **burn (DoT)**. Reacts to **on kill** to spread it.
 - **Resource fit:** Knight, Paladin (Rage); Enchanter, Priest, Elementalist, Wizard (Mana).
   Fireball cost tier.
@@ -290,7 +304,7 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 - **Fantasy:** Step back a few seconds, before the wounds landed.
 - **Mechanic:** `self`, instant. Sets your health back to what it was ~3 s ago. Never
-  lowers health. Health only; position is not rewound.
+  lowers health. Health only; position is not rewound (_proposed — confirm_).
 - **Interactions:** also removes every **bane** applied to you inside the rewind window.
   The applied time is derived from `ActiveBane.expiresAt − durationMs`.
 - **Resource fit:** Death Knight (Rage); Enchanter, Wizard, Warlock, Conjurer (Mana);
@@ -427,7 +441,7 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
   expiry it deals a flat damage hit that scales with `magic_power` and can crit, rolled on
   the character's **base** crit chance only (`base_stats.critical_chance`, no gear or
   boon bonus). **Maintainer-set**, and the same against every target. **On kill:** if
-  the target dies while marked, you get back half the cost.
+  the target dies while marked, you get back half the cost (_proposed — confirm_).
 - **Interactions:** applies a **mark**. Reacts to **on kill** (refund). A marked kill
   leaves a **corpse** for anything that raises corpses.
 - **Resource fit:** Necromancer only (Mana). Siphon Soul cost tier.
@@ -502,20 +516,20 @@ the maintainer has set.
 
 ## New tech
 
-| Tag | What                                                                                                                                                                                       | Needed by                            | Size   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------ |
-| T0  | Widen `SpellDef.school` from `SchoolType` to `AnySchool`. `canLearn` (`src/lib/classKits.ts`) already checks `playerSchools`. Decide the combo-scroll drop policy (`SCROLL_DROP_WEIGHTS`). | all 21                               | small  |
-| T1  | Enemy DoT ticks: port `PlayerBanes`' tick timers to enemy `Banes`, tagged with their source                                                                                                | Immolate, Miasma; every DoT reaction | medium |
-| T2  | Placeable `AreaEffect`: texture option, enemy-only overlap                                                                                                                                 | Miasma                               | small  |
-| T3  | Shared enemy-root helper with queryable `rooted` state                                                                                                                                     | Entangle; every rooted reaction      | small  |
-| T4  | Player outgoing-damage hook (spells + weapon + DoT ticks)                                                                                                                                  | Harmony (Veilstep optional)          | medium |
-| T5  | Lethal-damage intercept on player `Health`                                                                                                                                                 | Second Dawn                          | medium |
-| T6  | Player health history (ring buffer)                                                                                                                                                        | Rewind                               | medium |
-| T7  | Enemy displacement (pull tween vs AI + physics)                                                                                                                                            | Undertow                             | medium |
-| T8  | Line hit-test + beam visual                                                                                                                                                                | Searing Ray                          | large  |
-| T9  | Player-owned turret entity                                                                                                                                                                 | Glass Spire                          | large  |
-| T10 | Shared minion system and allied group (#81, #82)                                                                                                                                           | Raise Thrall; Forked Bolt relays     | large  |
-| —   | **Boss resistance:** 50% vs slows, roots, stuns (maintainer-set). Applied centrally where those states are set.                                                                            | every slow/root/stun source          | small  |
+| Tag | What                                                                                                                                                                                                                                                                 | Needed by                            | Size   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------ |
+| T0  | Widen `SpellDef.school` from `SchoolType` to `AnySchool`. `canLearn` (`src/lib/classKits.ts`) already checks `playerSchools`. Combo-scroll drops limited to ascended characters with the school (`SCROLL_DROP_WEIGHTS`), and Arcanum trade/craft gated on ascension. | all 21                               | small  |
+| T1  | Enemy DoT ticks: port `PlayerBanes`' tick timers to enemy `Banes`, tagged with their source                                                                                                                                                                          | Immolate, Miasma; every DoT reaction | medium |
+| T2  | Placeable `AreaEffect`: texture option, enemy-only overlap                                                                                                                                                                                                           | Miasma                               | small  |
+| T3  | Shared enemy-root helper with queryable `rooted` state                                                                                                                                                                                                               | Entangle; every rooted reaction      | small  |
+| T4  | Player outgoing-damage hook (spells + weapon + DoT ticks)                                                                                                                                                                                                            | Harmony (Veilstep optional)          | medium |
+| T5  | Lethal-damage intercept on player `Health`                                                                                                                                                                                                                           | Second Dawn                          | medium |
+| T6  | Player health history (ring buffer)                                                                                                                                                                                                                                  | Rewind                               | medium |
+| T7  | Enemy displacement (pull tween vs AI + physics)                                                                                                                                                                                                                      | Undertow                             | medium |
+| T8  | Line hit-test + beam visual                                                                                                                                                                                                                                          | Searing Ray                          | large  |
+| T9  | Player-owned turret entity                                                                                                                                                                                                                                           | Glass Spire                          | large  |
+| T10 | Shared minion system and allied group (#81, #82)                                                                                                                                                                                                                     | Raise Thrall; Forked Bolt relays     | large  |
+| —   | **Boss resistance:** 50% vs slows, roots, stuns (maintainer-set). Applied centrally where those states are set.                                                                                                                                                      | every slow/root/stun source          | small  |
 
 Also small and per-spell: `PlayerBanes.clearAll()` (Absolution), healing-received
 modifier (Sanguine Pact), shield-gain modifier (Granite Sigil), chain hops (Forked
@@ -524,7 +538,7 @@ Bolt), break-on-damage + `frozen` flag (Petrify), on-death refund + base-crit ro
 
 Every spell PR also adds: a `SpellType` literal, `SPELL_DEFS` (with `scaling`),
 `SPELL_ASPECTS`, `SPELL_RECIPES`, `SPELL_VALUES`, an `AssignSpell` entry, an icon frame,
-the scroll glyph, and the `cleanup()` lifecycle tests the AGENTS.md conventions require.
+the scroll glyph (both from the new icon art), and the `cleanup()` lifecycle tests the AGENTS.md conventions require.
 A tag reaction whose tech doesn't exist yet lands when that tech does.
 
 ## Build order
@@ -562,20 +576,9 @@ up if Knight should not wait that long.
 
 ## Open questions
 
-"Combo spells" means the 21 new spells above, whose school is a combo school. Only
-ascended characters have those schools.
-
-1. **Drops:** can combo-spell scrolls drop for any character, or only for ascended
-   characters?
-2. **Arcanum:** can non-ascended characters trade and craft combo-spell recipes at the
-   Arcanum, even though they can't learn the spells?
-3. **Power tier:** should combo spells hit harder than base spells at the same level
-   (post-L50 content), or match base spells and differ only in mechanics?
-4. **Boss resistance:** does the 50% resistance halve the duration, the strength (e.g.
-   slow %), or both?
-5. **Enemy DoT numbers:** should Immolate and Miasma reuse the `BANE_DEFS` burn and poison
-   values (tuned for the player) or define their own?
-6. **Icons:** reuse existing `atlas-icons` frames (several are already shared or
-   mismatched) or commission new art for the 21?
-7. **Names:** any to change before code? (Granite Sigil is confirmed. The rest are
-   placeholders, chosen to be class-agnostic and clash-free.)
+1. **Names:** the maintainer answered "Yes" to "any names to change before code?". Which
+   names should change, and to what? (Granite Sigil is confirmed.)
+2. **Proposed calls to confirm:**
+    - Immolate's burn always spreads once on kill.
+    - Rewind restores health only, not position.
+    - Doom refunds half its cost when the marked target dies early.
