@@ -209,7 +209,8 @@ class Minion extends GameObjects.Container {
         }
 
         // After the sprite scale: its drawn width, not its (unscaled) body.
-        this.spacing = config.spacing ?? this.monster.displayWidth;
+        // At least 1 px: a zero (or missing) width would stack every minion.
+        this.spacing = minimumSpacing(config.spacing ?? this.monster.displayWidth);
 
         this.weapon = new Weapon({ scene, key: "weapon-swooch" });
         this.add(this.weapon);
@@ -574,11 +575,14 @@ export function formationSlot(
     follow_distance: number,
     spacing: number
 ): { offset: number; radius: number } {
-    let remaining = Math.max(0, Math.floor(slot));
-    for (let ring = 0; ; ring++) {
-        const radius = follow_distance + ring * spacing;
-        const step =
-            spacing > 0 && radius > 0 ? 2 * Math.asin(Math.min(1, spacing / (2 * radius))) : 0;
+    const base = Number.isFinite(follow_distance) ? Math.max(0, follow_distance) : 0;
+    const gap = minimumSpacing(spacing);
+    const index = Number.isFinite(slot) ? Math.max(0, Math.floor(slot)) : 0;
+    let remaining = index;
+    // Every ring holds at least one slot, so `index` rings always suffice.
+    for (let ring = 0; ring <= index; ring++) {
+        const radius = base + ring * gap;
+        const step = radius > 0 ? 2 * Math.asin(Math.min(1, gap / (2 * radius))) : 0;
         const per_side = step > 0 ? Math.floor(Math.PI / 2 / step) : 0;
         const capacity = 1 + 2 * per_side;
         if (remaining < capacity) {
@@ -588,6 +592,12 @@ export function formationSlot(
         }
         remaining -= capacity;
     }
+    return { offset: 0, radius: base + index * gap };
+}
+
+// Formation spacing is never below 1 px (zero, negative or NaN included).
+export function minimumSpacing(spacing: number): number {
+    return Number.isFinite(spacing) && spacing >= 1 ? spacing : 1;
 }
 
 export default Minion;

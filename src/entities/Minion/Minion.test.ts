@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Scenes } from "phaser";
-import Minion, { DEATH_FADE_MS, MINION_DEFAULTS, MINION_TAG, formationSlot } from "./Minion";
+import Minion, {
+    DEATH_FADE_MS,
+    MINION_DEFAULTS,
+    MINION_TAG,
+    formationSlot,
+    minimumSpacing,
+} from "./Minion";
 import TimedBanes from "@entities/UI/TimedBanes";
 import Projectile from "@entities/Weapons/Projectile";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -418,6 +424,37 @@ describe("Minion movement", () => {
             }
         }
         expect(formationSlot(0, 40, 48)).toEqual({ offset: 0, radius: 40 });
+    });
+
+    it("stays finite (never hangs) for a zero, negative or NaN spacing or slot", () => {
+        for (const [slot, distance, spacing] of [
+            [3, 40, 0],
+            [3, 40, -10],
+            [3, 40, Number.NaN],
+            [5, 0, 0],
+            [Number.NaN, 40, 48],
+            [4, Number.NaN, 48],
+            [50, 40, 1],
+        ]) {
+            const { offset, radius } = formationSlot(slot, distance, spacing);
+            expect(Number.isFinite(offset)).toBe(true);
+            expect(Number.isFinite(radius)).toBe(true);
+        }
+        // A non-positive spacing still keeps neighbours 1 px apart.
+        const a = formationSlot(1, 40, 0);
+        const b = formationSlot(2, 40, 0);
+        const gap = Math.hypot(
+            Math.cos(a.offset) * a.radius - Math.cos(b.offset) * b.radius,
+            Math.sin(a.offset) * a.radius - Math.sin(b.offset) * b.radius
+        );
+        expect(gap).toBeGreaterThanOrEqual(1 - 1e-6);
+    });
+
+    it("clamps a source's spacing to at least 1 px", () => {
+        expect(minimumSpacing(0)).toBe(1);
+        expect(minimumSpacing(-10)).toBe(1);
+        expect(minimumSpacing(Number.NaN)).toBe(1);
+        expect(minimumSpacing(48)).toBe(48);
     });
 
     it("trail points use its own spacing (the sprite's drawn width by default)", () => {
