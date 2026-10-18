@@ -43,6 +43,7 @@ export default defineConfig({
         // aren't tied to a single source file (e.g. the armory REST contract);
         // `api/**` holds the Vercel Functions and their tests.
         include: [
+            "vite.config.test.ts",
             "src/**/*.{test,spec}.{ts,tsx}",
             "test/**/*.{test,spec}.{ts,tsx}",
             "api/**/*.{test,spec}.{ts,tsx}",

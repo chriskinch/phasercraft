@@ -13,5 +13,8 @@ const context2DStub = {
     putImageData: () => {},
 };
 
-HTMLCanvasElement.prototype.getContext = (() =>
-    context2DStub) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+// Build configuration tests run in Node without browser globals.
+if (typeof HTMLCanvasElement !== "undefined") {
+    HTMLCanvasElement.prototype.getContext = (() =>
+        context2DStub) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+}
