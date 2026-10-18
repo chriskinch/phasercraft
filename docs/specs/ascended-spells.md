@@ -576,9 +576,8 @@ up if Knight should not wait that long.
 
 ## Open questions
 
-1. **Names:** the maintainer answered "Yes" to "any names to change before code?". Which
-   names should change, and to what? (Granite Sigil is confirmed.)
-2. **Proposed calls to confirm:**
-    - Immolate's burn always spreads once on kill.
-    - Rewind restores health only, not position.
-    - Doom refunds half its cost when the marked target dies early.
+Proposed calls to confirm:
+
+1. Immolate's burn always spreads once on kill.
+2. Rewind restores health only, not position.
+3. Doom refunds half its cost when the marked target dies early.
