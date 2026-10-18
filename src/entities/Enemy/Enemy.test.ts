@@ -72,6 +72,62 @@ function makeEnemy(combat_type: CombatType): EnemyUnderTest {
 
 const ProjectileMock = vi.mocked(Projectile);
 
+describe("Enemy path integration", () => {
+    it("follows and reuses a chase route, then stops and idles at its fallback", () => {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        const target = { x: 1000, y: 0 };
+        const findPath = vi.fn(() => [{ x: 20, y: 0 }]);
+        const moveTo = vi.fn();
+        const monster = { idle: vi.fn(), walk: vi.fn(), unfreeze: vi.fn() };
+        const body = {
+            x: -4,
+            y: -4,
+            width: 8,
+            height: 8,
+            speed: 0,
+            allowDrag: true,
+            maxVelocity: { x: 100 },
+            velocity: { x: 0, y: 0 },
+            updateFromGameObject: vi.fn(),
+            setAcceleration: vi.fn(),
+            setVelocity: vi.fn(),
+        };
+        Object.assign(enemy, {
+            x: 0,
+            y: 0,
+            target,
+            state: "spawned",
+            key: "imp",
+            states: { movement: "chasing", attack: "recovering" },
+            aggro_radius: 2000,
+            attack_radius: 40,
+            caution: 1,
+            stats: { speed: 100 },
+            health: { update: vi.fn(), getValue: () => 100 },
+            banes: { stunned: false },
+            monster,
+            body,
+            scene: {
+                player: target,
+                navigation: { findPath },
+                physics: { moveTo, world: { fixedStep: true, fps: 60 } },
+            },
+        });
+        enemy.update(0, 16);
+        enemy.update(16, 16);
+        expect(findPath).toHaveBeenCalledOnce();
+        expect(moveTo).toHaveBeenLastCalledWith(enemy, 20, 0, 3.2);
+        expect(body.allowDrag).toBe(false);
+        enemy.x = 20;
+        enemy.update(32, 16);
+        expect(body.setVelocity).toHaveBeenLastCalledWith(0);
+        expect(monster.idle).toHaveBeenCalled();
+        expect(enemy.states.movement).toBe("idle");
+        enemy.update(48, 16);
+        expect(findPath).toHaveBeenCalledOnce();
+    });
+});
+
 describe("Enemy.attack", () => {
     beforeEach(() => {
         ProjectileMock.mockClear();
@@ -179,7 +235,12 @@ interface LifecycleEnemy {
         };
         time: { addEvent: ReturnType<typeof vi.fn> };
     };
-    body: { setAcceleration: ReturnType<typeof vi.fn>; maxVelocity: { x: number } };
+    body: {
+        setAcceleration: ReturnType<typeof vi.fn>;
+        setVelocity: ReturnType<typeof vi.fn>;
+        maxVelocity: { x: number };
+    };
+    monster: { idle?: ReturnType<typeof vi.fn> };
     stats: { speed: number };
     abilities: { kind: "enrage"; cleanup: ReturnType<typeof vi.fn> }[];
     on: ReturnType<typeof vi.fn>;
@@ -219,7 +280,8 @@ function makeLifecycleEnemy(): LifecycleEnemy {
         },
         time: { addEvent: vi.fn(() => timer()) },
     };
-    enemy.body = { setAcceleration: vi.fn(), maxVelocity: { x: 1000 } };
+    enemy.body = { setAcceleration: vi.fn(), setVelocity: vi.fn(), maxVelocity: { x: 1000 } };
+    enemy.monster = { idle: vi.fn() };
     enemy.stats = { speed: 50 };
     enemy.abilities = [
         { kind: "enrage", cleanup: vi.fn() },
@@ -708,6 +770,18 @@ describe("Enemy depth", () => {
 });
 
 describe("Enemy.movementAnimationHandler", () => {
+    it("walks on a vertical path segment and idles immediately on completion", () => {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        const monster = { walk: vi.fn(), idle: vi.fn() };
+        const body = { velocity: { x: 0, y: 20 }, setAcceleration: vi.fn(), setVelocity: vi.fn() };
+        Object.assign(enemy, { key: "imp", monster, body, states: { movement: "wandering" } });
+        enemy.movementAnimationHandler();
+        expect(monster.walk).toHaveBeenCalledWith("imp-right-up");
+        enemy.setIdle();
+        expect(body.setVelocity).toHaveBeenCalledWith(0);
+        expect(body.setAcceleration).toHaveBeenCalledWith(0);
+        expect(monster.idle).toHaveBeenCalledOnce();
+    });
     function makeWalker(vx: number) {
         const enemy = Object.create(Enemy.prototype) as Enemy;
         const monster = { walk: vi.fn(), idle: vi.fn() };

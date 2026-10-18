@@ -1,6 +1,7 @@
 import { Math as PhaserMath, GameObjects, Scene, Physics, Display } from "phaser";
 import { v4 as uuid } from "uuid";
 import Hero from "./Hero";
+import MovementPath from "@entities/MovementPath";
 import Weapon from "@entities/Weapon";
 import { playSfx } from "@services/sfx";
 import { createSpell } from "@entities/Spells/AssignSpell";
@@ -92,6 +93,8 @@ class Player extends GameObjects.Container {
     public attack_ready: boolean;
     public delay: number;
     public destination: Destination;
+    private movement?: MovementPath;
+    private movementDelta = 1000 / 60;
     public health: AssignResourceType;
     public resource: AssignResourceType;
     public shield: AssignResourceType;
@@ -359,9 +362,14 @@ class Player extends GameObjects.Container {
         delta: number
     ): void {
         this.mouse = mouse;
+        this.movementDelta = delta;
 
-        let arrived = this.atDestination(this, this.destination);
-        if (arrived && this.body.speed > 0) {
+        if (this.dashing) {
+            this.movement?.cancel();
+        } else if (this.movement?.target) {
+            if (this.movement.follow(this.effectiveStats.speed ?? 60, delta)) this.walk();
+            else this.idle(true);
+        } else if (this.atDestination(this, this.destination) && this.body.speed > 0) {
             this.idle();
         }
 
@@ -414,23 +422,39 @@ class Player extends GameObjects.Container {
     // Move to an already-resolved world-space point (the CastingController
     // stores world points, which must not go through the camera conversion
     // that moveToPosition applies to raw pointers).
-    moveToWorldPoint(point: { x: number; y: number }): void {
+    moveToWorldPoint(point: { x: number; y: number }, replanDistance = 0): void {
         this.destination = { x: point.x, y: point.y };
-        this.scene.physics.moveTo(this, point.x, point.y, this.effectiveStats.speed);
-        this.walk();
+        this.movement ??= new MovementPath(this);
+        this.movement.request(point, replanDistance);
+        if (this.movement.follow(this.effectiveStats.speed ?? 60, this.movementDelta)) this.walk();
+        else this.idle(true);
     }
 
     // Re-aim a move in progress at the current effective speed (a slow landing
     // or expiring mid-walk). Leaves dashes, idling and finished moves alone.
     refreshSpeed(): void {
-        const { x, y } = this.destination;
+        const { x, y } = this.movement?.target ?? this.destination;
         if (!this.body || this.dashing || x === null || y === null || this.body.speed === 0) return;
+        if (this.movement) {
+            if (
+                this.movement.target &&
+                !this.movement.follow(this.effectiveStats.speed ?? 60, this.movementDelta)
+            )
+                this.idle(true);
+            return;
+        }
         this.scene.physics.moveTo(this, x, y, this.effectiveStats.speed);
     }
 
     walk(): void {
+        if (this.movement && !this.movement.target && !this.dashing) {
+            this.hero.idle();
+            return;
+        }
         let walk_animation =
-            this.x - this.destination.x! > 0 ? "player-left-down" : "player-right-up";
+            this.x - (this.movement?.target?.x ?? this.destination.x!) > 0
+                ? "player-left-down"
+                : "player-right-up";
         this.hero.walk(walk_animation);
     }
 
@@ -456,6 +480,8 @@ class Player extends GameObjects.Container {
     }
 
     death(): void {
+        this.movement?.cancel();
+        this.body.setVelocity(0);
         this.scene.events.off("pointerdown:game", this.gameDownHandler, this);
         this.scene.events.off("pointermove:game", this.gameMoveHandler, this);
         this.scene.events.off("pointerup:game", this.gameUpHandler, this);
@@ -521,12 +547,14 @@ class Player extends GameObjects.Container {
         return distance - 15 <= (this.stats.range || 0);
     }
 
-    idle(): void {
+    idle(preservePath = false): void {
+        if (!preservePath) this.movement?.cancel();
         this.body.setVelocity(0);
         this.hero.idle();
     }
 
     root(): void {
+        this.movement?.cancel();
         this.body.setVelocity(0);
         this.hero.root();
     }
@@ -541,13 +569,13 @@ class Player extends GameObjects.Container {
         // rather than towards it — invisible until the camera started
         // scrolling, because at scroll 0 the conversion is the identity. Note
         // the distance check below has always read target.x/y raw.
-        this.moveToWorldPoint(target);
         if (this.inAttackRange(target)) {
             this.idle();
             this.attack_delay = null;
             if (this.attack_ready) this.attack(target);
         } else {
-            if (!this.attack_delay) {
+            this.moveToWorldPoint(target, 8);
+            if (this.movement?.target && !this.attack_delay) {
                 this.attack_delay = this.scene.time.delayedCall(
                     (this.scene as GameSceneLike).global_attack_delay,
                     this.walk,
@@ -820,6 +848,7 @@ class Player extends GameObjects.Container {
     }
 
     cleanup(): void {
+        this.movement?.cleanup();
         this.subscriptions.forEach((unsubscribe) => unsubscribe());
         this.subscriptions = [];
 

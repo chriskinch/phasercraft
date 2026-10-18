@@ -863,12 +863,44 @@ describe("BiomeScene.shutdown", () => {
 });
 
 describe("BiomeScene.setupMapCollisions", () => {
+    it("routes around the same fine cliff cells that physics collides with", () => {
+        const { scene } = makeScene();
+        const cliff = {
+            x: 100,
+            y: 20,
+            scaleX: 1,
+            scaleY: 1,
+            layer: { data: [[{ collides: true, pixelX: 0, pixelY: 0, width: 8, height: 8 }]] },
+        };
+        const collider = vi.fn();
+        Object.assign(scene, { cliff_edges: cliff });
+        scene.collision_layers = [];
+        scene.player = { ...scene.player, body: { velocity: { x: 0, y: 0 } } };
+        Object.assign(scene.physics.world, { bounds: { x: 0, y: 0, width: 200, height: 200 } });
+        scene.physics = { ...scene.physics, add: { collider } };
+        scene.setupMapCollisions();
+        expect(collider).toHaveBeenCalledWith(scene.player, cliff);
+        expect(collider).toHaveBeenCalledWith(scene.enemies, cliff);
+        const navigation = (
+            scene as unknown as { navigation: import("@helpers/pathfinding").default }
+        ).navigation;
+        expect(
+            navigation.firstHit(
+                { x: 80, y: 24 },
+                { x: 120, y: 24 },
+                { x: 0, y: 0, width: 0, height: 0 }
+            )
+        ).toBeLessThan(1);
+    });
     it("collides the map with the enemy group as well as the player", () => {
         // Enemies ignoring water and tree trunks was the visible bug: only the
         // player was ever given a collider. Registering the *group* covers
         // enemies spawned later without re-registering.
         const { scene } = makeScene();
-        const layers = [{ id: "terrain" }, { id: "structure" }];
+        const layers = [
+            { id: "terrain", layer: { data: [] } },
+            { id: "structure", layer: { data: [] } },
+        ];
         const collider = vi.fn((a, b) => ({ a, b }));
         scene.collision_layers = layers;
         scene.player = { ...scene.player, body: { velocity: { x: 0, y: 0 } } };

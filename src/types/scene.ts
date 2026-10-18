@@ -2,6 +2,7 @@ import type { Scene, GameObjects } from "phaser";
 import type { PlayerType } from "@entities/Player/AssignClass";
 import type Enemy from "@entities/Enemy/Enemy";
 import type UI from "@entities/UI/HUD";
+import type NavigationMap from "@helpers/pathfinding";
 import type Allies from "@entities/Minion/Allies";
 
 // The surface of the gameplay scene (BiomeScene / TownScene) that entities,
@@ -18,6 +19,7 @@ import type Allies from "@entities/Minion/Allies";
 // what the consumers genuinely read; keeping it separate documents that seam
 // honestly without changing any runtime behaviour.
 export interface GameSceneLike extends Scene {
+    navigation?: NavigationMap;
     player: PlayerType;
     enemies: GameObjects.Group;
     active_enemies: GameObjects.Group;

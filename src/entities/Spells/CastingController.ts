@@ -31,7 +31,7 @@ export interface CasterLike {
     y: number;
     alive: boolean;
     idle(): void;
-    moveToWorldPoint(point: { x: number; y: number }): void;
+    moveToWorldPoint(point: { x: number; y: number }, replanDistance?: number): void;
 }
 
 // Anything a cast can land on: an enemy/player (which expose `alive`) or a
@@ -290,7 +290,7 @@ class CastingController {
             this.player.idle();
             this.startCast(spell, target);
         } else {
-            this.player.moveToWorldPoint(target);
+            this.player.moveToWorldPoint(target, 8);
         }
     }
 
