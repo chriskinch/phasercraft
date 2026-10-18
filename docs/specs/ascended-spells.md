@@ -13,6 +13,22 @@ produces it (`getAscendedSchools`, `src/config/classes.ts`). Everything below is
 **proposal** unless marked **maintainer-set**. The maintainer edits this doc before any
 code is written.
 
+## Design principle (maintainer-set)
+
+- **Spells are standalone.** Each spell is one version and works the same on every target.
+  There are no variants.
+- **Interactions are emergent.** A spell interacts only through shared tags: banes
+  (burn, poison, slow, weaken), boons, HoTs and DoTs, control states (slowed, rooted,
+  stunned, frozen), shields/absorbs, minions, turrets/constructs, marks, "on kill",
+  corpses and cooldowns.
+- **No named cross-references.** No spell names another spell in its behaviour. Any
+  future spell that applies or reacts to a tag joins in automatically, which lets
+  unplanned interactions emerge as new spells are added.
+
+The [Interaction tags](#interaction-tags) table lists which spells apply each tag and
+which react to it. (The "Engine reuse" lines name existing classes only as code to
+build on, not as gameplay interactions.)
+
 ## Conventions used below
 
 - **Names** are class-agnostic. None reuses an existing spell name or contains a school
@@ -21,22 +37,26 @@ code is written.
   fortify, shadow, obsidian, poison, death).
 - **Existing spells** go by their current display names: Radiant Strike (`Smite`), Fury
   (`Enrage`), Rupture (`BattleStomp`), Barrier (`ManaShield`), Volley (`Multishot`),
-  Piercing Bolt (`AimedShot`). Code names appear in backticks only when a sentence refers
-  to the class.
-- **Maintainer-set** marks values the maintainer has decided (review of #682,
+  Piercing Bolt (`AimedShot`).
+- **Maintainer-set** marks values the maintainer has decided (reviews of #682,
   2026-10-18). Everything else stays _proposed_.
 - **Aspects / scaling** are marked _proposed — maintainer balance call_. `P` =
   `SPELL_LEVEL_POWER` (L1 ×1, L2 ×1.35, L3 ×1.8). Cost and cooldown never scale.
-- **Synergies** are concrete interactions with existing spells, banes or other combo
-  spells. Each names the state it reads (a bane, a boon, a root, a timer). Values are
-  _proposed_. A synergy that needs engine work names its tech tag. All synergies are
-  listed together in the [Synergy map](#synergy-map).
+- **Interactions** name only tags and the state each one reads. Values are _proposed_.
 - **Recipes** are _proposed_: base components + one monster part + coins + one special
   (`SPECIAL_ITEMS`). Coins sit above the base-spell range (25–30) because these are
   post-L50 spells. The Soul Prism is never used, so it stays a respec currency.
 - **Cost tier** names an existing spell with a similar `SpellCost` (rage/mana/energy).
   Exact costs are set in each spell's PR.
-- **Tech tags** (`T0`–`T12`) refer to [New tech](#new-tech).
+- **Tech tags** (`T0`–`T10`) refer to [New tech](#new-tech).
+
+## General rules
+
+- **Boss resistance (maintainer-set):** bosses have a natural **50% resistance to
+  slows, roots and stuns** (frozen counts as a stun). This applies to every source,
+  existing spells included, so no spell carries its own boss or immunity rule.
+- **One version per spell:** a spell behaves the same against bosses, minibosses and mobs.
+  Only the general resistance above changes the result.
 
 ## Coverage
 
@@ -77,94 +97,92 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Fantasy:** The light refuses to let you fall.
 - **Mechanic:** `self`. Boon for a set duration: the next hit that would kill you instead
   leaves you at 1 HP and heals you for a share of max health. Consumed on trigger. No damage.
-- **Synergies:** when it triggers, Heal's cooldown resets so you can recover at once
-  (T11).
+- **Interactions:** on trigger, refreshes the duration of every active **boon** and
+  **HoT** on you (reads `player.boons`).
 - **Resource fit:** Priest only (Mana). Long cooldown (Invocation tier, 60 s), Heal-tier cost.
 - **Aspects:** `duration`, `heal_pct`. Scaling: `duration: P`, `heal_pct: P` (_proposed —
   maintainer balance call_).
 - **Recipe (proposed):** cloth 10, ichor 6, fairy-dust 2 · 80 coins · troll-heart.
-- **Engine reuse:** `Boon` (Retaliation-style boon on `player.boons`), `Heal`'s healing path.
+- **Engine reuse:** `Boon` on `player.boons`, `Heal`'s healing path.
 - **New tech:** T5 lethal-damage intercept on player `Health`.
 
 ### 2. Absolution — holy (light + fire)
 
 - **Fantasy:** Sacred flame burns away every affliction.
-- **Mechanic:** `self`, instant. Clears every player bane (poison, burn, slow, weaken),
-  heals you, and deals fire damage to enemies within a short radius. No bane applied.
-- **Synergies:** the heal grows by +25% for each bane it clears (reads the `PlayerBanes`
-  count before clearing). It also clears Granite Sigil's self-slow while keeping the
-  defence boon (see Granite Sigil).
+- **Mechanic:** `self`, instant. Clears every **bane** on you (poison, burn, slow, weaken,
+  whatever its source), heals you, and deals fire damage to enemies within a short radius.
+- **Interactions:** the heal grows by +25% for each bane it clears (reads the
+  `PlayerBanes` count before clearing). Self-inflicted slows count too.
 - **Resource fit:** Paladin (Rage), Priest and Elementalist (Mana). Heal-to-Consecration
-  cost tier. Medium cooldown (~15 s), so it answers banes rather than replacing Heal.
+  cost tier. Medium cooldown (~15 s).
 - **Aspects:** `power` (heal + damage). Scaling: `power: P` (_proposed — maintainer
   balance call_).
 - **Recipe (proposed):** cloth 8, scrap 6, devil-tail 2 · 60 coins · ember-core.
-- **Engine reuse:** `PlayerBanes` (#624), `Heal` healing, the Rupture radius scan with its
-  pack cap.
+- **Engine reuse:** `PlayerBanes` (#624), `Heal` healing, the `BattleStomp` radius scan
+  with its pack cap.
 - **New tech:** small: a `PlayerBanes.clearAll()` that releases every timer. Idempotent,
   per the lifecycle rules.
 
 ### 3. Rime Aegis — cryo (light + frost)
 
 - **Fantasy:** A ward of holy frost that chills anyone who strikes it.
-- **Mechanic:** `self`. Damage-absorbing shield. While it holds, any enemy that hits you
-  gets the slow bane. Ends on depletion or after its duration.
-- **Synergies:** the attackers it slows are set up for Shatter's bonus. When cast while
-  Barrier is up, the remaining Barrier absorb carries into Rime Aegis instead of being
-  lost (reads `player.shield`).
+- **Mechanic:** `self`. Damage-absorbing **shield**. While it holds, any enemy that hits
+  you gets the **slow** bane. Ends on depletion or after its duration.
+- **Interactions:** applies **slow** to attackers. If any **shield/absorb** is already on
+  you when cast, its remaining amount carries into Rime Aegis instead of being lost (reads
+  `player.shield`).
 - **Resource fit:** Elementalist (Mana), Monk (Energy). Barrier cost tier.
 - **Aspects:** `power` (absorb), `duration`, `slow`. Scaling: `power: P`,
   `slow: {1: 1, 2: 1.15, 3: 1.3}` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** cloth 8, ichor 5, ice-shuriken 2 · 60 coins · frost-shard.
-- **Engine reuse:** Barrier (`ManaShield`: player `shield` + `shield:depleted`),
-  Retaliation's enemy-attack hook for the attacker, Frostbolt's slow modifier on enemy
-  `Banes`.
+- **Engine reuse:** `ManaShield` (player `shield` + `shield:depleted`), `Retaliation`'s
+  enemy-attack hook for the attacker, `Frostbolt`'s slow modifier on enemy `Banes`.
 - **New tech:** none.
 
 ### 4. Verdict — smite (light + arcane)
 
 - **Fantasy:** A hammer of judgement falls on one foe.
-- **Mechanic:** `enemy`, ranged. Short wind-up (`castTime`), then heavy damage and a brief
-  stun. No self-heal and no projectile, which separates it from Radiant Strike.
-- **Synergies:** +30% damage against a weakened target (Enfeeble or a weaken bane; reads
-  enemy `Banes`). Its stun sets up Shatter.
+- **Mechanic:** `enemy`, ranged. Short wind-up (`castTime`), then heavy damage and a
+  brief **stun**. No self-heal, no projectile.
+- **Interactions:** applies **stun**. +30% damage against a **weakened** target (reads
+  the weaken bane on enemy `Banes`).
 - **Resource fit:** Paladin (Rage), Elementalist and Druid (Mana). Piercing Bolt cost tier.
 - **Aspects:** `power`, `duration` (stun). Scaling: `power: P` (_proposed — maintainer
   balance call_).
 - **Recipe (proposed):** scrap 10, cloth 4, rune-shard 2 · 60 coins · void-pearl.
-- **Engine reuse:** `CastingController` wind-up (Piercing Bolt/Heal), Charge's stun bane
-  (`stun = true` on enemy `Banes`), `setValue()`.
+- **Engine reuse:** `CastingController` wind-up, `Charge`'s stun bane (`stun = true` on
+  enemy `Banes`), `setValue()`.
 - **New tech:** none.
 
 ### 5. Entangle — nature (light + earth)
 
 - **Fantasy:** Roots burst from the ground and hold a pack in place, and the growth
   mends you.
-- **Mechanic:** `ground`, with `aoeRadius`. Roots up to `cap` enemies in the radius for a
-  duration and heals you a little per enemy rooted. Light damage.
-- **Synergies:** rooted enemies can't walk out of Eruption's telegraph, and Eruption deals
-  +25% to them. Requires the root to be readable state (T3).
+- **Mechanic:** `ground`, with `aoeRadius`. **Roots** up to `cap` enemies in the radius
+  for a duration. Light damage. Gives you a short **HoT** per enemy rooted.
+- **Interactions:** applies **root** and a **HoT**. Rooted is readable state (T3), so
+  anything that reacts to control states picks it up.
 - **Resource fit:** Elementalist, Druid (Mana). Snare Trap–Faith cost tier.
-- **Aspects:** `duration`, `power` (heal per root). Scaling: `duration: P`, `power: P`
+- **Aspects:** `duration`, `power` (HoT per root). Scaling: `duration: P`, `power: P`
   (_proposed — maintainer balance call_).
 - **Recipe (proposed):** cloth 8, bone 4, mycelium-heart 2 · 60 coins · troll-heart.
-- **Engine reuse:** Snare Trap's root (zero max velocity + paused anims), the Rupture pack
-  scan and cap, the target reticle's `aoeRadius`, `Heal`.
-- **New tech:** T3, small: extract Snare Trap's ad-hoc root into a shared enemy-root
-  helper with a queryable `rooted` state.
+- **Engine reuse:** `SnareTrap`'s root (zero max velocity + paused anims), the
+  `BattleStomp` pack scan and cap, the target reticle's `aoeRadius`, `Faith`'s HoT.
+- **New tech:** T3: extract the ad-hoc root into a shared enemy-root helper with a
+  queryable `rooted` state.
 
 ### 6. Harmony — ki (light + dark)
 
 - **Fantasy:** Balance light and shadow: every blow you land restores you.
-- **Mechanic:** `self`. Lifesteal boon: for a duration, a share of all damage you deal
-  heals you. Unlike Siphon Soul it needs no channel and isn't tied to one target.
-- **Synergies:** DoT ticks you caused also lifesteal: burn from Immolate and poison from
-  Miasma (T1 + T4).
+- **Mechanic:** `self`. Lifesteal **boon**: for a duration, a share of all damage you deal
+  heals you.
+- **Interactions:** your **DoT** ticks count as damage dealt, so every DoT you own
+  lifesteals too (T1 + T4).
 - **Resource fit:** Monk only (Energy). Focus cost tier.
 - **Aspects:** `duration`, `lifesteal`. Scaling: `lifesteal: P` (_proposed — maintainer
   balance call_).
 - **Recipe (proposed):** cloth 8, bone 6, bandit-sash 2 · 70 coins · void-pearl.
-- **Engine reuse:** `Boon` on `player.boons`, Focus's duration pattern.
+- **Engine reuse:** `Boon` on `player.boons`, `Focus`'s duration pattern.
 - **New tech:** T4 outgoing-damage hook. `player:attack` fires only for weapon swings, and
   spells call `health.adjustValue` on enemies directly, so the player has no "damage
   dealt" event yet.
@@ -172,18 +190,16 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 7. Immolate — flare (fire + fire)
 
 - **Fantasy:** Set one enemy ablaze and let it burn.
-- **Mechanic:** `enemy`, ranged, instant. Small hit plus a strong `burn` DoT on the enemy.
-  Optional (maintainer call): if the target dies while burning, the burn jumps to the
-  nearest enemy once.
-- **Synergies:** a Fireball that hits a burning target consumes the burn and deals its
-  remaining damage at once (reads the burn bane, T1). Searing Ray refreshes the burn.
+- **Mechanic:** `enemy`, ranged, instant. Small hit plus a strong **burn** DoT. **On
+  kill:** if the target dies while burning, the burn jumps once to the nearest enemy.
+- **Interactions:** applies **burn (DoT)**. Reacts to **on kill** to spread it.
 - **Resource fit:** Knight, Paladin (Rage); Enchanter, Priest, Elementalist, Wizard (Mana).
   Fireball cost tier.
 - **Aspects:** `power` (initial hit), `duration`, `burnPerTick`. Scaling:
   `burnPerTick: P`, `duration: {1: 1, 2: 1.2, 3: 1.4}` (_proposed — maintainer balance
   call_).
 - **Recipe (proposed):** cloth 6, ichor 6, devil-tail 2 · 60 coins · ember-core.
-- **Engine reuse:** `BANE_DEFS.burn` shape (`baneDefs.ts`), Fireball's targeting,
+- **Engine reuse:** `BANE_DEFS.burn` shape (`baneDefs.ts`), `Fireball`'s targeting,
   `setValue()`.
 - **New tech:** T1 enemy DoT ticks. Enemy `Banes` has stat modifiers and stun but no tick
   timers. Port `PlayerBanes`' tick logic.
@@ -192,18 +208,17 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 - **Fantasy:** A scalding tide drags enemies together.
 - **Mechanic:** `ground`, with `aoeRadius`. Pulls every enemy in the radius toward the
-  centre over ~0.4 s, deals light damage and applies `slow`. Pure setup for AoE spells.
-- **Synergies:** it gathers a pack for Eruption, Whirlwind and Rupture. Its slow sets up
-  Shatter and Forked Bolt. On burning enemies, it quenches the burn into a small steam
-  burst that deals the burn's remaining damage around the target (reads the burn bane,
-  T1).
+  centre over ~0.4 s, deals light damage and applies **slow**.
+- **Interactions:** applies **slow** and groups enemies for any AoE. On **burning**
+  enemies it quenches the burn into a small steam burst that deals the burn's remaining
+  damage around the target (reads the burn bane, T1).
 - **Resource fit:** Death Knight (Rage); Enchanter, Elementalist, Wizard, Warlock (Mana);
   Monk (Energy). Volley cost tier.
 - **Aspects:** `power`, `duration` (slow), `radius`. Scaling: `duration: P`,
   `radius: {1: 1, 2: 1.15, 3: 1.3}` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** cloth 8, ichor 6, gel-core 2 · 70 coins · frost-shard.
-- **Engine reuse:** the target reticle, the Rupture radius scan, Frostbolt's slow,
-  Charge's tween-driven movement (applied to enemies instead of the player).
+- **Engine reuse:** the target reticle, the `BattleStomp` radius scan, `Frostbolt`'s
+  slow, `Charge`'s tween-driven movement (applied to enemies).
 - **New tech:** T7 enemy displacement: tween enemies without fighting their
   `accelerateToObject` AI or Arcade collisions.
 
@@ -212,191 +227,180 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Fantasy:** A channelled lance of arcane fire cuts through a line of foes.
 - **Mechanic:** `enemy` (aim direction), channelled. Every tick, damages all enemies on a
   line from you toward the target, up to a max length. Moving or getting hit breaks it.
-- **Synergies:** refreshes the duration of the burn on any burning enemy it touches
-  (Immolate, T1). Focus or Invocation active when the channel starts: +1 s channel.
+- **Interactions:** refreshes the duration of every **DoT** on enemies it touches. +0.5 s
+  channel per active **boon** on you when it starts (max +1 s; reads `player.boons`).
 - **Resource fit:** the widest school (8 classes): Knight, Paladin (Rage); Enchanter,
   Elementalist, Druid, Wizard, Conjurer (Mana); Warden (Energy). Siphon Soul cost tier.
 - **Aspects:** `power` (per tick), `duration`. Scaling: `power: P` (_proposed — maintainer
   balance call_).
 - **Recipe (proposed):** cloth 8, scrap 6, rune-shard 2 · 80 coins · ember-core.
-- **Engine reuse:** Siphon Soul's channel (`channelDuration`, root, break on move/hit),
+- **Engine reuse:** `SiphonSoul`'s channel (`channelDuration`, root, break on move/hit),
   `CastingController`.
-- **New tech:** T8 line hit-test plus a stretched beam visual.
+- **New tech:** T8 line hit-test plus a stretched beam visual. DoT refresh needs T1.
 
 ### 10. Eruption — lava (fire + earth)
 
 - **Fantasy:** The ground splits and molten rock bursts up.
 - **Mechanic:** `ground`, with `aoeRadius`. Telegraphed ring for ~1 s, then one big burst
   of damage to every enemy in the radius (with a pack cap). Enemies can walk out.
-- **Synergies:** +25% against rooted (Entangle, Snare Trap; T3) or stunned (Verdict,
-  Rupture, Charge, Petrify) enemies. Undertow pulls enemies into the ring.
+- **Interactions:** +25% against **rooted**, **stunned** or **frozen** enemies (reads
+  root state, T3, and `Banes.stunned`).
 - **Resource fit:** Enchanter, Elementalist, Druid, Wizard, Conjurer (Mana); Warden
   (Energy). Consecration cost tier.
 - **Aspects:** `power`. Scaling: `power: P` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** scrap 10, bone 6, dino-scale 2 · 70 coins · ember-core.
 - **Engine reuse:** the target reticle's `aoeRadius`, a `scene.time` delayed call, the
-  Rupture scan and pack cap at a point, the shared aura ring texture for the telegraph.
-- **New tech:** none (T3 only for the root half of the synergy).
+  `BattleStomp` scan and pack cap at a point, the shared aura ring texture for the
+  telegraph.
+- **New tech:** none beyond T3 for the root read.
 
 ### 11. Sanguine Pact — blood (fire + dark)
 
 - **Fantasy:** Pay in blood for a surge of power.
-- **Mechanic:** `self`. Costs a share of _current_ health and never kills you (the Blood
-  Furnace rule), plus little or no resource. Grants a boon to `attack_power` and
-  `magic_power` for a duration. Blood Furnace turns health into mana; this turns health
-  into damage.
-- **Synergies:** while the pact holds, Siphon Soul heals twice as much (reads
-  `player.boons`). Fury's health regen also counts double toward repaying the blood.
+- **Mechanic:** `self`. Costs a share of _current_ health and never kills you, plus
+  little or no resource. Grants a **boon** to `attack_power` and `magic_power` for a
+  duration.
+- **Interactions:** while the pact holds, all healing you receive (heals, **HoTs**,
+  lifesteal) is +50% (reads `player.boons`).
 - **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy). Near-zero cost
   helps Rage open a fight.
 - **Aspects:** `duration`, `attack_power`, `magic_power`, `hp_cost`. Scaling:
   `attack_power: P`, `magic_power: P` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.
-- **Engine reuse:** Blood Furnace's non-lethal health payment, Power Infusion's stat boon.
-- **New tech:** none.
+- **Engine reuse:** `BloodFurnace`'s non-lethal health payment, `PowerInfusion`'s stat
+  boon.
+- **New tech:** small: a healing-received modifier on player `Health`.
 
 ### 12. Shatter — ice (frost + frost)
 
 - **Fantasy:** Strike a chilled foe and it splinters.
-- **Mechanic:** `enemy`, homing ice projectile. Moderate damage, multiplied when the
-  target is slowed or stunned. Consumes that slow. A finisher.
-- **Synergies:** pays off any slow (Frostbolt, Undertow, Rime Aegis) or stun (Verdict,
-  Rupture, Charge). Against a petrified target it deals its maximum bonus and ends the
-  Petrify (reads enemy `Banes.contains()` / `stunned`).
+- **Mechanic:** `enemy`, homing ice projectile. Moderate damage, multiplied against a
+  **slowed, rooted or stunned** target, and **consumes the slow**. Against a **frozen**
+  target it deals its maximum bonus and ends the freeze.
+- **Interactions:** reacts to **slowed / rooted / stunned / frozen**. Consumes **slow**
+  and **frozen** (reads enemy `Banes.contains()` / `stunned`, root state via T3).
 - **Resource fit:** Wizard, Warlock, Necromancer (Mana). Frostbolt–Fireball cost tier.
 - **Aspects:** `power`, `shatter_bonus`. Scaling: `power: P` (_proposed — maintainer
   balance call_).
 - **Recipe (proposed):** cloth 6, ichor 4, ice-shuriken 2 · 60 coins · frost-shard.
-- **Engine reuse:** Frostbolt's projectile, enemy `Banes.contains()` / `stunned`,
-  `setValue()`.
-- **New tech:** none.
+- **Engine reuse:** `Frostbolt`'s projectile, enemy `Banes`, `setValue()`.
+- **New tech:** none (T3 for the root read).
 
 ### 13. Rewind — time (frost + arcane)
 
 - **Fantasy:** Step back a few seconds, before the wounds landed.
-- **Mechanic:** `self`, instant. Sets your health (and optionally your position, a
-  maintainer call) back to what it was ~3 s ago. Never lowers health.
-- **Synergies:** also removes any player bane applied inside the rewind window. The
-  applied time is derived from `ActiveBane.expiresAt − durationMs`.
+- **Mechanic:** `self`, instant. Sets your health back to what it was ~3 s ago. Never
+  lowers health. Health only; position is not rewound.
+- **Interactions:** also removes every **bane** applied to you inside the rewind window.
+  The applied time is derived from `ActiveBane.expiresAt − durationMs`.
 - **Resource fit:** Death Knight (Rage); Enchanter, Wizard, Warlock, Conjurer (Mana);
   Assassin (Energy). Heal cost tier, long cooldown (~30 s).
 - **Aspects:** `window` (seconds rewound). Scaling: `window: {1: 1, 2: 1.33, 3: 1.67}`
   (_proposed — maintainer balance call_).
 - **Recipe (proposed):** cloth 8, ichor 6, rune-shard 2 · 80 coins · void-pearl.
 - **Engine reuse:** player `Health.adjustValue` ("heal"), `PlayerBanes`.
-- **New tech:** T6 player state history: a pause-aware ring buffer of health (and
-  position) sampled on `scene.time`, cleaned up per the lifecycle rules.
+- **New tech:** T6 player health history: a pause-aware ring buffer sampled on
+  `scene.time`, cleaned up per the lifecycle rules.
 
 ### 14. Petrify — stone (frost + earth)
 
 - **Fantasy:** Turn a foe to stone, frozen until struck.
-- **Mechanic:** `enemy`, ranged. No damage. A long stun (~4 s) that breaks early the first
-  time the target takes damage. Pure crowd control: unlike Verdict it stuns for longer,
-  deals no damage and breaks on hit.
-- **Synergies:** Shatter ends it for Shatter's maximum bonus. Eruption counts it as
-  stunned (+25%).
+- **Mechanic:** `enemy`, ranged. No damage. Applies **frozen**: a long stun (~4 s) that
+  breaks early the first time the target takes damage.
+- **Interactions:** applies **frozen** (a stun state that breaks on damage). Anything that
+  reacts to stunned or frozen picks it up.
 - **Resource fit:** Wizard, Warlock, Conjurer (Mana); Assassin (Energy). Enfeeble cost tier.
 - **Aspects:** `duration`. Scaling: `duration: P` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** scrap 8, bone 6, troll-hide 2 · 60 coins · frost-shard.
-- **Engine reuse:** Charge's stun bane, Enfeeble's targeting, enemy tint (Frostbolt).
-- **New tech:** small: break-on-damage, an enemy `Health` change listener that removes the
-  bane (released in `cleanup()`).
+- **Engine reuse:** `Charge`'s stun bane, `Enfeeble`'s targeting, enemy tint.
+- **New tech:** small: break-on-damage (an enemy `Health` change listener that removes the
+  bane, released in `cleanup()`) and a `frozen` flag on the bane.
 
 ### 15. Raise Thrall — undead (frost + dark)
 
 - **Fantasy:** Raise a frost-bound skeleton to fight for you.
-- **Mechanic:** `none` (summons at your side). One long-lived allied minion that attacks
-  the nearest enemy. Built on the shared [minion system](#minion-system), the same one
-  Raise Undead uses. **Maintainer-set:** 120 s duration, 1 s cooldown, cap 1.
-- **Synergies:** the thrall's hits apply `slow` (frost), setting up Shatter. Corpses left
-  by Doom kills can be raised by Raise Undead into the same minion pool (cap counted per
-  spell).
+- **Mechanic:** `none` (summons at your side). One long-lived allied **minion** that
+  fights for you. Built on the shared [minion system](#minion-system). **Maintainer-set:**
+  120 s duration, 1 s cooldown, cap 1. Recasting at the cap **replaces** the old thrall
+  with a fresh one.
+- **Interactions:** is a **minion**. Its hits apply **slow**.
 - **Resource fit:** Warlock, Necromancer (Mana). Power Infusion cost tier.
 - **Aspects:** `power` (thrall damage), `health` (thrall health). Duration is
   maintainer-set and does not scale. Scaling: `power: P`, `health: P` (_proposed —
   maintainer balance call_).
 - **Recipe (proposed):** bone 12, ichor 4, grave-dust 3 · 90 coins · void-pearl.
-- **Engine reuse:** the shared `Minion` entity (#81), the enemy-side `summon` ability's
-  cap bookkeeping, `scene.time` lifespan.
-- **New tech:** T10, the shared minion system (below).
+- **Engine reuse:** the shared `Minion` entity (#81), `scene.time` lifespan.
+- **New tech:** T10, the shared minion system.
 
 ### 16. Forked Bolt — lightning (arcane + arcane)
 
 - **Fantasy:** A crackling bolt leaps from foe to foe.
 - **Mechanic:** `enemy`, instant. Hits the target, then hops to the nearest not-yet-hit
-  enemy within a hop range, up to `jumps` times. Each hop deals less damage. Volley fires
-  at several enemies at once from you; this chains between them.
-- **Synergies:** conducts through slowed enemies: a hop to or from a slowed enemy
-  (Frostbolt, Undertow, Rime Aegis) loses no damage. Undertow's tight pack keeps every hop
-  in range.
+  enemy within a hop range, up to `jumps` times. Each hop deals less damage.
+- **Interactions:** a hop to or from a **slowed** enemy loses no damage. Your **minions
+  and turrets/constructs** act as relays: the bolt can pass through them (no damage to
+  them, no hop used) to reach an enemy beyond hop range.
 - **Resource fit:** Knight (Rage); Enchanter, Wizard, Conjurer (Mana); Warden, Hunter
   (Energy). Fireball–Volley cost tier.
 - **Aspects:** `power`, `jumps`. Scaling: `power: P`, `jumps: {1: 1, 2: 1, 3: 1.5}` (e.g.
   2 → 3 hops at L3) (_proposed — maintainer balance call_).
 - **Recipe (proposed):** cloth 6, scrap 6, rune-shard 2 · 70 coins · void-pearl.
-- **Engine reuse:** Volley's nearest-enemy scan (`vector.range`), `setValue()`, combat
-  text.
-- **New tech:** small: hop targeting from each hit enemy's position, plus a short
-  segment visual between hops.
+- **Engine reuse:** `Multishot`'s nearest-enemy scan (`vector.range`), `setValue()`,
+  combat text.
+- **New tech:** small: hop targeting from each hit position and a segment visual. Relays
+  need the allied group from T10.
 
 ### 17. Granite Sigil — fortify (arcane + earth)
 
-Renamed from Bulwark (maintainer: the name didn't fit the classes). Alternative name:
-**Runic Bedrock**.
+**Maintainer-set:** name confirmed. Self-slow 15%.
 
 - **Fantasy:** A glowing rune sinks into your skin and turns it to living rock.
-- **Mechanic:** `self`. Defensive boon: large `defence` (and optionally `health_max`)
-  increase for a duration. **No self-root.** While it lasts you carry a minor self-slow
-  (proposed −15% move speed), the price of stone skin. The defensive counterpart to Power
-  Infusion. Unlike Retaliation it reflects nothing.
-- **Synergies:** while the sigil holds, Earth Shield gets +2 charges (reads
-  `player.boons`). The self-slow is modelled as a removable slow, so a slow-removing
-  ability (Absolution today, any future cleanse) lifts it and keeps the defence.
+- **Mechanic:** `self`. Defensive **boon**: a large `defence` increase for a duration.
+  **No self-root.** While it lasts you carry a **15% self-slow** (maintainer-set).
+- **Interactions:** the self-slow is a real **slow** bane on `PlayerBanes`, so anything
+  that removes slows or banes lifts it and the defence stays. While the sigil holds, any
+  **shield/absorb** you gain is +20% (reads `player.boons`).
 - **Resource fit:** Enchanter, Wizard, Conjurer (Mana); Warden, Hunter (Energy). Focus
   cost tier.
-- **Aspects:** `duration`, `defence`, `health_max`, `self_slow` (not scaled). Scaling:
-  `defence: P`, `duration: {1: 1, 2: 1.25, 3: 1.5}` (_proposed — maintainer balance
-  call_).
+- **Aspects:** `duration`, `defence`. Self-slow is maintainer-set and does not scale.
+  Scaling: `defence: P`, `duration: {1: 1, 2: 1.25, 3: 1.5}` (_proposed — maintainer
+  balance call_).
 - **Recipe (proposed):** scrap 10, bone 6, troll-hide 2 · 60 coins · troll-heart.
-- **Engine reuse:** `Boon`, the Power Infusion/Focus stat-boon pattern
-  (`STAT_NAMES.DEFENCE`), the `slow` entry in `BANE_DEFS` for the self-slow (on
-  `PlayerBanes`, so a cleanse removes it).
-- **New tech:** none.
+- **Engine reuse:** `Boon`, the `PowerInfusion`/`Focus` stat-boon pattern
+  (`STAT_NAMES.DEFENCE`), `BANE_DEFS.slow` on `PlayerBanes`.
+- **New tech:** small: a shield-gain modifier on player `shield`.
 
 ### 18. Veilstep — shadow (arcane + dark)
 
 - **Fantasy:** Vanish and reappear behind your foe, blade ready.
-- **Mechanic:** `enemy`, `castRange`. Instant teleport to a point behind the target (no
-  dash, so it can't be interrupted). The next damaging hit within ~3 s is empowered.
-  **Maintainer-set:** the empowered strike is a guaranteed crit **and** deals +15% damage.
-  Charge is a visible rush with a stun; this is a blink with an empowered strike.
-- **Synergies:** an empowered strike on a Doomed target cuts Doom's remaining delay to
-  1 s (reads the Doom bane's timer).
+- **Mechanic:** `enemy`, `castRange`. Instant teleport to a point behind the target. The
+  next damaging hit within ~3 s is empowered. **Maintainer-set:** the empowered strike is
+  a guaranteed crit **and** deals +15% damage.
+- **Interactions:** the empowered strike makes every pending **mark** (delayed hit) on the
+  target resolve at once (reads the mark's timer).
 - **Resource fit:** Death Knight (Rage), Warlock (Mana), Assassin (Energy). Charge cost
   tier.
 - **Aspects:** `duration` (empower window), `castRange` (not scaled). The +15% and the
   crit are maintainer-set and do not scale. Scaling: `duration: P` (_proposed —
   maintainer balance call_).
 - **Recipe (proposed):** cloth 8, bone 4, bandit-sash 2 · 60 coins · void-pearl.
-- **Engine reuse:** Charge's enemy targeting and min-range gate, `player.setPosition`, a
-  short boon (Focus/Fury pattern) carrying the crit and damage modifiers.
-- **New tech:** none for weapon hits: consuming the empower on the first hit can reuse
-  `player:attack`. Covering spell hits needs T4 (otherwise the empower stays a timed
-  window).
+- **Engine reuse:** `Charge`'s enemy targeting and min-range gate, `player.setPosition`, a
+  short boon carrying the crit and damage modifiers.
+- **New tech:** none for weapon hits (consume on `player:attack`). Covering spell hits
+  needs T4.
 
 ### 19. Glass Spire — obsidian (earth + earth)
 
 - **Fantasy:** Raise a spire of volcanic glass that fires shards at nearby enemies.
-- **Mechanic:** `ground`. Places a stationary turret for a lifespan. Every ~1 s it fires a
-  homing shard at the nearest enemy in range. One spire at a time.
-- **Synergies:** casting Volley while a spire stands also fires a volley from the spire
-  (T12). Shards deal +20% to rooted enemies (Snare Trap, Entangle; T3).
+- **Mechanic:** `ground`. Places a stationary **turret/construct** for a lifespan. Every
+  ~1 s it fires a homing shard at the nearest enemy in range. One spire at a time.
+- **Interactions:** is a **construct**. Shards deal +20% to **rooted** enemies (T3).
 - **Resource fit:** Wizard, Conjurer (Mana); Hunter (Energy). Earth Shield cost tier.
 - **Aspects:** `power` (per shard), `lifespan`. Scaling: `power: P`,
   `lifespan: {1: 1, 2: 1.25, 3: 1.5}` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** scrap 10, bone 6, dino-scale 3 · 80 coins · troll-heart.
-- **Engine reuse:** Snare Trap's ground placement and `Trap` lifespan object, `Projectile`
-  (homing), Volley's nearest-enemy scan.
+- **Engine reuse:** `SnareTrap`'s ground placement and `Trap` lifespan object,
+  `Projectile` (homing), `Multishot`'s nearest-enemy scan.
 - **New tech:** T9 player-owned turret: an entity with its own repeating `scene.time`
   timer, targeting, and `cleanup()` on destroy and `SHUTDOWN`.
 
@@ -404,10 +408,9 @@ Renamed from Bulwark (maintainer: the name didn't fit the classes). Alternative 
 
 - **Fantasy:** A lingering cloud of rot that sickens all who pass through.
 - **Mechanic:** `ground`, with `aoeRadius`. A cloud that lasts ~6 s. Enemies inside get the
-  `poison` bane, refreshed while they stay. No direct hit. Eruption is one burst; this is
-  area denial over time.
-- **Synergies:** Siphon Soul drains +30% from a poisoned target. Enfeeble on a poisoned
-  target also extends the poison by its own duration (reads the poison bane, T1).
+  **poison** bane, refreshed while they stay. No direct hit.
+- **Interactions:** applies **poison (DoT)**. Enemies inside the cloud take +20% from
+  every **DoT** (reads enemy `Banes`, T1).
 - **Resource fit:** Warlock (Mana), Assassin (Energy). Consecration cost tier.
 - **Aspects:** `lifespan`, `poisonPerTick`, `duration` (bane). Scaling:
   `poisonPerTick: P`, `lifespan: {1: 1, 2: 1.2, 3: 1.4}` (_proposed — maintainer balance
@@ -420,116 +423,77 @@ Renamed from Bulwark (maintainer: the name didn't fit the classes). Alternative 
 ### 21. Doom — death (dark + dark)
 
 - **Fantasy:** Mark a foe for death. When the mark comes due, it pays.
-- **Mechanic:** `enemy`, ranged. A visible mark (bane) that expires after **6 s**.
-    - **Non-boss targets (proposed):** one heavy hit on expiry. If the target dies before
-      then, you get back half the cost (maintainer call: or the cooldown resets).
-    - **Bosses (maintainer-set):** on expiry, a flat damage hit that scales with
-      `magic_power` and can crit. The crit roll uses the character's **base** crit chance
-      only (`base_stats.critical_chance`), ignoring gear and boon bonuses.
-- **Synergies:** a Doomed enemy that dies leaves a corpse Raise Undead can raise (#82
-  corpse window). Veilstep's empowered strike cuts the remaining delay to 1 s.
+- **Mechanic:** `enemy`, ranged. Applies a visible **mark** that expires after **6 s**. On
+  expiry it deals a flat damage hit that scales with `magic_power` and can crit, rolled on
+  the character's **base** crit chance only (`base_stats.critical_chance`, no gear or
+  boon bonus). **Maintainer-set**, and the same against every target. **On kill:** if
+  the target dies while marked, you get back half the cost.
+- **Interactions:** applies a **mark**. Reacts to **on kill** (refund). A marked kill
+  leaves a **corpse** for anything that raises corpses.
 - **Resource fit:** Necromancer only (Mana). Siphon Soul cost tier.
 - **Aspects:** `power`. The 6 s delay is maintainer-set and does not scale. Scaling:
   `power: P` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** bone 10, ichor 6, grave-dust 3 · 80 coins · void-pearl.
-- **Engine reuse:** an enemy `Banes` entry with a timed expiry (Enfeeble), BaneIndicator
-  for the mark, `setValue()`.
-- **New tech:** small: an on-target-death check (refund via the player resource),
-  released in `cleanup()`. Also small: a boss check (`Miniboss` and boss scenes) and a
-  crit roll against `base_stats` instead of `stats` (`Player.isCritical()` reads live
-  stats).
+- **Engine reuse:** an enemy `Banes` entry with a timed expiry (`Enfeeble`),
+  BaneIndicator for the mark, `setValue()`.
+- **New tech:** small: an on-target-death check (refund via the player resource), released
+  in `cleanup()`, and a crit roll against `base_stats` instead of `stats`
+  (`Player.isCritical()` reads live stats).
 
-## Synergy map
+## Interaction tags
 
-Values are _proposed_ unless the spell section marks them maintainer-set.
+Each spell lists only tags. A tag works with any spell, existing or future, that applies
+or reacts to it. Existing spells already apply several tags (e.g. slow, weaken, stun,
+root, shields, boons, HoTs); they are not listed here.
 
-| Spell         | Interacts with                                            | Effect                                                 | State read                   | Tech   |
-| ------------- | --------------------------------------------------------- | ------------------------------------------------------ | ---------------------------- | ------ |
-| Second Dawn   | Heal                                                      | Trigger resets Heal's cooldown                         | Second Dawn trigger          | T11    |
-| Absolution    | poison / burn / slow / weaken                             | +25% heal per bane cleared                             | `PlayerBanes` count          | —      |
-| Absolution    | Granite Sigil                                             | Clears the sigil's self-slow, keeps the defence        | player slow bane             | —      |
-| Rime Aegis    | Shatter                                                   | Slowed attackers take Shatter's bonus                  | enemy slow bane              | —      |
-| Rime Aegis    | Barrier                                                   | Remaining Barrier absorb carries over                  | `player.shield`              | —      |
-| Verdict       | Enfeeble / weaken                                         | +30% damage to a weakened target                       | enemy `Banes`                | —      |
-| Verdict       | Shatter                                                   | Stun sets up Shatter's bonus                           | `Banes.stunned`              | —      |
-| Entangle      | Eruption                                                  | Rooted enemies can't escape; +25% Eruption damage      | enemy root state             | T3     |
-| Harmony       | Immolate, Miasma                                          | DoT ticks also lifesteal                               | DoT tick source              | T1, T4 |
-| Immolate      | Fireball                                                  | Fireball consumes burn and deals the remainder at once | enemy burn bane              | T1     |
-| Immolate      | Searing Ray                                               | Ray refreshes burn duration                            | enemy burn bane              | T1     |
-| Undertow      | Eruption, Whirlwind, Rupture                              | Gathers the pack into the AoE                          | enemy positions              | T7     |
-| Undertow      | Shatter, Forked Bolt                                      | Its slow feeds both                                    | enemy slow bane              | —      |
-| Undertow      | burn (Immolate)                                           | Quenches burn into a steam burst                       | enemy burn bane              | T1     |
-| Searing Ray   | Focus, Invocation                                         | +1 s channel when either is active                     | `player.boons`               | —      |
-| Eruption      | Entangle, Snare Trap, Verdict, Rupture, Charge, Petrify   | +25% to rooted or stunned enemies                      | root state / `Banes.stunned` | T3     |
-| Sanguine Pact | Siphon Soul                                               | Double Siphon Soul healing while active                | `player.boons`               | —      |
-| Sanguine Pact | Fury                                                      | Fury's health regen counts double                      | `player.boons`               | —      |
-| Shatter       | Frostbolt, Undertow, Rime Aegis, Verdict, Rupture, Charge | Bonus vs slowed or stunned; consumes the slow          | enemy slow bane / `stunned`  | —      |
-| Shatter       | Petrify                                                   | Max bonus; ends the Petrify                            | Petrify bane                 | —      |
-| Rewind        | any player bane                                           | Removes banes applied inside the window                | `ActiveBane` times           | T6     |
-| Raise Thrall  | Shatter                                                   | Thrall hits apply slow                                 | enemy slow bane              | T10    |
-| Forked Bolt   | slowed enemies                                            | No damage falloff on hops through slowed enemies       | enemy slow bane              | —      |
-| Granite Sigil | Earth Shield                                              | +2 Earth Shield charges while active                   | `player.boons`               | —      |
-| Granite Sigil | slow-removing abilities (Absolution, future cleanses)     | Self-slow can be removed, defence stays                | player slow bane             | —      |
-| Veilstep      | Doom                                                      | Empowered strike cuts Doom's delay to 1 s              | Doom bane timer              | —      |
-| Glass Spire   | Volley                                                    | Spire fires its own volley when you cast Volley        | player cast event            | T12    |
-| Glass Spire   | Snare Trap, Entangle                                      | +20% shard damage to rooted enemies                    | enemy root state             | T3     |
-| Miasma        | Siphon Soul                                               | +30% drain from poisoned targets                       | enemy poison bane            | T1     |
-| Miasma        | Enfeeble                                                  | Enfeeble extends the poison                            | enemy poison bane            | T1     |
-| Doom          | Raise Undead                                              | Doom kills leave a raisable corpse                     | `enemy:dead` + corpse window | T10    |
+| Tag                     | Applied by (new spells)                                         | Reacted to by (new spells)                                               |
+| ----------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| slow                    | Rime Aegis, Undertow, Raise Thrall (hits), Granite Sigil (self) | Shatter (bonus, consumes), Forked Bolt (no falloff), Absolution (clears) |
+| rooted                  | Entangle                                                        | Eruption (+25%), Shatter (bonus), Glass Spire (+20%)                     |
+| stunned                 | Verdict                                                         | Eruption (+25%), Shatter (bonus)                                         |
+| frozen                  | Petrify                                                         | Shatter (max bonus, ends it), Eruption (+25%, as stunned)                |
+| weaken                  | —                                                               | Verdict (+30%)                                                           |
+| burn (DoT)              | Immolate                                                        | Undertow (quench → steam burst)                                          |
+| poison (DoT)            | Miasma                                                          | —                                                                        |
+| DoTs (any)              | Immolate, Miasma                                                | Harmony (lifesteal), Searing Ray (refresh), Miasma (+20% inside)         |
+| banes on you (any)      | Granite Sigil (self-slow)                                       | Absolution (clears, +25% heal each), Rewind (removes recent)             |
+| boons                   | Second Dawn, Harmony, Sanguine Pact, Granite Sigil, Veilstep    | Second Dawn (refresh on trigger), Searing Ray (+0.5 s channel each)      |
+| HoTs / healing          | Entangle, Absolution, Harmony (lifesteal), Second Dawn          | Second Dawn (refresh HoTs), Sanguine Pact (+50% healing)                 |
+| shields / absorbs       | Rime Aegis                                                      | Rime Aegis (carries over), Granite Sigil (+20%)                          |
+| minions                 | Raise Thrall                                                    | Forked Bolt (relay)                                                      |
+| turrets / constructs    | Glass Spire                                                     | Forked Bolt (relay)                                                      |
+| marks (delayed hits)    | Doom                                                            | Veilstep (resolves them at once)                                         |
+| on kill                 | —                                                               | Immolate (burn spreads), Doom (refund)                                   |
+| corpses                 | Doom (marked kill)                                              | any corpse-raising spell (e.g. #82)                                      |
+| displacement / grouping | Undertow                                                        | any AoE                                                                  |
 
 ## Minion system
 
-Raise Thrall and **Raise Undead** share one minion system. Raise Undead is planned as
-issue **#82 "Ability: Raise Corpse"** (open; the Occultist's corpse summon). #82 is
-blocked by **#81 "Ranger pet"**, which defines the shared `Minion` entity that #82, #83
-(Kill Command) and #138 (Command Beast) all build on. Raise Thrall becomes one more
-consumer of #81.
+Raise Thrall shares one minion system with the planned corpse summon (**Raise Undead**,
+issue **#82 "Ability: Raise Corpse"**). Both build on the shared `Minion` entity from
+issue **#81**. The full system is scoped in those issues. This section records only what
+the maintainer has set.
 
-**Summon parameters (per spell):**
+**Maintainer-set:**
 
-| Spell        | Duration | Cooldown | Cap | Source                                           | Set by     |
-| ------------ | -------- | -------- | --- | ------------------------------------------------ | ---------- |
-| Raise Undead | 20 s     | 1 s      | 5   | a fresh corpse (#82's 10 s `decompose()` window) | maintainer |
-| Raise Thrall | 120 s    | 1 s      | 1   | none: spawns at your side                        | maintainer |
+| Spell        | Duration | Cooldown | Cap | Recast at cap        |
+| ------------ | -------- | -------- | --- | -------------------- |
+| Raise Undead | 20 s     | 1 s      | 5   | (scoped in #82)      |
+| Raise Thrall | 120 s    | 1 s      | 1   | replaces the old one |
 
-**Shared behaviour:**
-
-- **Summon:** the spell spawns a `Minion` (#81) allied to the player, with the spell's
-  duration as its lifespan. Each spell keeps its own cap, counted against its own live
-  minions. Dead or expired minions free their slot, as in the enemy `summon` ability
-  (`src/entities/Enemy/abilities/summon.ts`).
-- **Cooldown:** the normal `Spell` cooldown (1 s for both). With a short cooldown, the cap
-  and the corpse requirement do the gating.
-- **Despawn on expiry:** a lifespan `scene.time` timer kills the minion (crumble
-  animation) when its duration ends. The minion also despawns on its own death, at the
-  end of the run, and on scene `SHUTDOWN`.
-- **AI (from #81):** follow and leash to the player. Attack the player's selected enemy
-  if there is one, else the nearest in `active_enemies` (reusing `targetVector`). The
-  attack loop mirrors `Enemy`'s. Minions have their own health and can be attacked by
-  enemies (#81 recommends yes, pending maintainer confirmation).
-- **Tie to existing code:**
-    - **Enemy side:** `BiomeScene.spawnMinion` / `minionHost` and the `summon`/`split`
-      abilities already spawn hostile `Enemy` minions with cap bookkeeping. The player
-      side reuses that bookkeeping pattern but spawns `Minion`, not `Enemy`, into a new
-      allied group parallel to `enemies` / `active_enemies`. Enemy AI and player AoE use
-      that group to tell friend from foe.
-    - **Raise Undead:** builds the minion from the corpse's species (stats scaled down) and
-      consumes the corpse, per #82.
-    - **Raise Thrall:** uses one fixed skeleton config with frost-tinted hits that apply
-      `slow`.
-- **Lifecycle:** each `Minion` has an idempotent `cleanup()` (lifespan timer, colliders,
-  listeners) wired to `DESTROY` and propagated from `Player.cleanup()` / the scene's
-  `shutdown()`. Each spell keeps only a `Set` of its live minions, cleared in its own
-  `cleanup()`.
+- Minions despawn when their duration expires.
+- Minions follow the player and trail behind them.
+- Minions collide with the player, each other and enemies.
+- Enemies can attack minions if they see them before the player.
 
 ## Identity check
 
 | Role               | Existing spells                                                       | New (distinct by)                                                                                                    |
 | ------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Single-target nuke | Fireball, Frostbolt, Piercing Bolt, Radiant Strike                    | Verdict (wind-up + stun), Shatter (bonus vs slowed/stunned), Doom (delayed, refund on kill)                          |
+| Single-target nuke | Fireball, Frostbolt, Piercing Bolt, Radiant Strike                    | Verdict (wind-up + stun), Shatter (bonus vs control states), Doom (delayed mark)                                     |
 | DoT / bane         | Frostbolt (slow), Enfeeble (weaken)                                   | Immolate (burn), Miasma (poison zone)                                                                                |
 | AoE                | Whirlwind, Rupture, Volley, Consecration                              | Eruption (delayed ground burst), Forked Bolt (chain), Searing Ray (line channel), Undertow (pull)                    |
-| Control            | Charge (stun), Rupture (stun), Snare Trap (root)                      | Entangle (ground multi-root + heal), Petrify (long stun, breaks on hit)                                              |
+| Control            | Charge (stun), Rupture (stun), Snare Trap (root)                      | Entangle (ground multi-root + HoT), Petrify (frozen, breaks on hit)                                                  |
 | Defence            | Barrier, Earth Shield, Retaliation                                    | Rime Aegis (shield + chill attackers), Granite Sigil (defence boon), Second Dawn (cheat death), Rewind (undo damage) |
 | Self buff          | Fury, Focus, Power Infusion, Invocation                               | Sanguine Pact (health → power), Harmony (lifesteal)                                                                  |
 | Heal / sustain     | Heal, Faith, Siphon Soul, Consecration, Blood Furnace, Radiant Strike | Absolution (cleanse)                                                                                                 |
@@ -538,56 +502,57 @@ consumer of #81.
 
 ## New tech
 
-| Tag | What                                                                                                                                                                                       | Needed by                                             | Size   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ------ |
-| T0  | Widen `SpellDef.school` from `SchoolType` to `AnySchool`. `canLearn` (`src/lib/classKits.ts`) already checks `playerSchools`. Decide the combo-scroll drop policy (`SCROLL_DROP_WEIGHTS`). | all 21                                                | small  |
-| T1  | Enemy DoT ticks: port `PlayerBanes`' tick timers to enemy `Banes`                                                                                                                          | Immolate, Miasma; burn/poison synergies               | medium |
-| T2  | Placeable `AreaEffect`: texture option, enemy-only overlap                                                                                                                                 | Miasma                                                | small  |
-| T3  | Shared enemy-root helper with queryable `rooted` state (extracted from Snare Trap)                                                                                                         | Entangle; Eruption and Glass Spire root synergies     | small  |
-| T4  | Player outgoing-damage hook (spells + weapon + DoT ticks)                                                                                                                                  | Harmony (Veilstep optional)                           | medium |
-| T5  | Lethal-damage intercept on player `Health`                                                                                                                                                 | Second Dawn                                           | medium |
-| T6  | Player state history (health/position ring buffer)                                                                                                                                         | Rewind                                                | medium |
-| T7  | Enemy displacement (pull/knockback tween vs AI + physics)                                                                                                                                  | Undertow                                              | medium |
-| T8  | Line hit-test + beam visual                                                                                                                                                                | Searing Ray                                           | large  |
-| T9  | Player-owned turret entity                                                                                                                                                                 | Glass Spire                                           | large  |
-| T10 | Shared minion system: the `Minion` entity (#81), allied group, per-spell cap, lifespan despawn ([Minion system](#minion-system))                                                           | Raise Thrall, Raise Undead (#82); Doom corpse synergy | large  |
-| T11 | Cooldown reset on a named spell (cancel `setCooldown()`'s tween and re-enable)                                                                                                             | Second Dawn synergy; Doom option                      | small  |
-| T12 | Player cast event (`CastingController` emits which spell was cast)                                                                                                                         | Glass Spire × Volley synergy                          | small  |
+| Tag | What                                                                                                                                                                                       | Needed by                            | Size   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------ |
+| T0  | Widen `SpellDef.school` from `SchoolType` to `AnySchool`. `canLearn` (`src/lib/classKits.ts`) already checks `playerSchools`. Decide the combo-scroll drop policy (`SCROLL_DROP_WEIGHTS`). | all 21                               | small  |
+| T1  | Enemy DoT ticks: port `PlayerBanes`' tick timers to enemy `Banes`, tagged with their source                                                                                                | Immolate, Miasma; every DoT reaction | medium |
+| T2  | Placeable `AreaEffect`: texture option, enemy-only overlap                                                                                                                                 | Miasma                               | small  |
+| T3  | Shared enemy-root helper with queryable `rooted` state                                                                                                                                     | Entangle; every rooted reaction      | small  |
+| T4  | Player outgoing-damage hook (spells + weapon + DoT ticks)                                                                                                                                  | Harmony (Veilstep optional)          | medium |
+| T5  | Lethal-damage intercept on player `Health`                                                                                                                                                 | Second Dawn                          | medium |
+| T6  | Player health history (ring buffer)                                                                                                                                                        | Rewind                               | medium |
+| T7  | Enemy displacement (pull tween vs AI + physics)                                                                                                                                            | Undertow                             | medium |
+| T8  | Line hit-test + beam visual                                                                                                                                                                | Searing Ray                          | large  |
+| T9  | Player-owned turret entity                                                                                                                                                                 | Glass Spire                          | large  |
+| T10 | Shared minion system and allied group (#81, #82)                                                                                                                                           | Raise Thrall; Forked Bolt relays     | large  |
+| —   | **Boss resistance:** 50% vs slows, roots, stuns (maintainer-set). Applied centrally where those states are set.                                                                            | every slow/root/stun source          | small  |
 
-Also small and per-spell: `PlayerBanes.clearAll()` (Absolution), chain hops (Forked
-Bolt), break-on-damage (Petrify), refund on target death and a base-crit roll (Doom).
+Also small and per-spell: `PlayerBanes.clearAll()` (Absolution), healing-received
+modifier (Sanguine Pact), shield-gain modifier (Granite Sigil), chain hops (Forked
+Bolt), break-on-damage + `frozen` flag (Petrify), on-death refund + base-crit roll
+(Doom).
 
 Every spell PR also adds: a `SpellType` literal, `SPELL_DEFS` (with `scaling`),
 `SPELL_ASPECTS`, `SPELL_RECIPES`, `SPELL_VALUES`, an `AssignSpell` entry, an icon frame,
 the scroll glyph, and the `cleanup()` lifecycle tests the AGENTS.md conventions require.
-A synergy whose partner spell isn't built yet lands in the later spell's PR.
+A tag reaction whose tech doesn't exist yet lands when that tech does.
 
 ## Build order
 
-One PR per spell, after a **T0** PR (the combo-school plumbing, with no spell).
-Cheapest first.
+One PR per spell, after a **T0** PR (the combo-school plumbing, with no spell). Boss
+resistance is a general rule and can land as its own PR at any point. Cheapest first.
 
-1. **Verdict**: wind-up + Charge's stun. No new tech.
-2. **Shatter**: Frostbolt projectile + a bane check. No new tech.
-3. **Granite Sigil**: a stat boon + self-slow. No new tech.
-4. **Sanguine Pact**: Blood Furnace health cost + Power Infusion boon.
+1. **Verdict**: wind-up + stun. No new tech.
+2. **Shatter**: projectile + bane checks. No new tech.
+3. **Granite Sigil**: stat boon + self-slow.
+4. **Sanguine Pact**: health cost + stat boon.
 5. **Eruption**: delayed ground burst.
-6. **Rime Aegis**: Barrier + Retaliation hook + slow.
-7. **Veilstep**: Charge targeting + teleport + empower boon.
+6. **Rime Aegis**: shield + attacker hook + slow.
+7. **Veilstep**: teleport + empower boon.
 8. **Entangle**: T3 (small).
 9. **Absolution**: `clearAll()` (small).
-10. **Forked Bolt**: hop targeting (small).
+10. **Forked Bolt**: hop targeting (small; relays wait for T10).
 11. **Petrify**: break-on-damage (small).
-12. **Doom**: on-death refund, boss check, base-crit roll (small).
-13. **Immolate**: **T1** (lands T1 for Miasma and the burn synergies).
+12. **Doom**: on-death refund + base-crit roll (small).
+13. **Immolate**: **T1** (lands T1 for every DoT reaction).
 14. **Miasma**: T1 + **T2**.
 15. **Harmony**: **T4**.
 16. **Rewind**: **T6**.
-17. **Second Dawn**: **T5** + T11.
+17. **Second Dawn**: **T5**.
 18. **Undertow**: **T7**.
 19. **Searing Ray**: **T8** (large).
-20. **Glass Spire**: **T9** + T12 (large).
-21. **Raise Thrall**: **T10**. Lands after #81 (`Minion`) and alongside or after #82
+20. **Glass Spire**: **T9** (large).
+21. **Raise Thrall**: **T10**. Lands after #81 (`Minion`) and with or after #82
     (Raise Undead), on the same system.
 
 The first three cover 10 of 15 ascended classes (all but Knight, Death Knight, Priest,
@@ -597,37 +562,20 @@ up if Knight should not wait that long.
 
 ## Open questions
 
-1. **Combo-scroll drops:** should combo scrolls drop for everyone (unreadable before
-   ascending, so sell or recipe fodder), only for ascended characters, or only from
-   minibosses and bosses?
-2. **Arcanum access:** can a non-ascended character Trade or Craft combo-spell recipes, or
-   are they hidden until the character has the school?
+"Combo spells" means the 21 new spells above, whose school is a combo school. Only
+ascended characters have those schools.
+
+1. **Drops:** can combo-spell scrolls drop for any character, or only for ascended
+   characters?
+2. **Arcanum:** can non-ascended characters trade and craft combo-spell recipes at the
+   Arcanum, even though they can't learn the spells?
 3. **Power tier:** should combo spells hit harder than base spells at the same level
    (post-L50 content), or match base spells and differ only in mechanics?
-4. **Recipes:** are monster parts and 60–90 coins the right shape? Which special should
-   each spell use?
-5. **Single-class schools** (divine, ki, death): can Second Dawn, Harmony and Doom be
-   signature-strong, since only Priest, Monk and Necromancer get them?
-6. **Big-tech spells:** keep Glass Spire and Searing Ray (T8, T9), or swap in cheaper
-   designs for obsidian and beam? (Raise Thrall is confirmed on the shared minion system.)
-7. **Rage costs:** should spells for Rage classes (which start at 0 rage) be cheaper in
-   rage, as with Fury and Retaliation?
-8. **Enemy DoT numbers:** should Immolate and Miasma reuse the `BANE_DEFS` burn and poison
+4. **Boss resistance:** does the 50% resistance halve the duration, the strength (e.g.
+   slow %), or both?
+5. **Enemy DoT numbers:** should Immolate and Miasma reuse the `BANE_DEFS` burn and poison
    values (tuned for the player) or define their own?
-9. **Control vs bosses:** are bosses and minibosses immune to, or resistant to, Petrify,
-   Entangle and Undertow? For Doom, does "boss" include minibosses, and what is the flat
-   hit's base value?
-10. **Options left in the spell sections:** does Immolate spread on kill? Does Rewind
-    restore position? Does Doom (non-boss) refund half the cost or reset its cooldown?
-11. **Minions:** does recasting Raise Thrall at cap 1 replace the thrall (fresh 120 s) or
-    refuse? Which school does Raise Undead belong to (dark, per the Occultist kit)? Can
-    enemies attack minions (#81)?
-12. **Granite Sigil:** is −15% the right "minor" self-slow? Is Granite Sigil the right
-    name, or Runic Bedrock?
-13. **Synergy values:** the +25% / +30% / +20% bonuses and the +2 charges are
-    placeholders. Should a synergy partner that isn't built yet ship in the later
-    spell's PR (as proposed)?
-14. **Icons:** reuse existing `atlas-icons` frames (several are already shared or
-    mismatched) or commission new art for the 21?
-15. **Names:** any to change before code? (All are placeholders, chosen to be
-    class-agnostic and clash-free.)
+6. **Icons:** reuse existing `atlas-icons` frames (several are already shared or
+   mismatched) or commission new art for the 21?
+7. **Names:** any to change before code? (Granite Sigil is confirmed. The rest are
+   placeholders, chosen to be class-agnostic and clash-free.)
