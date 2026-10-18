@@ -3,6 +3,7 @@ import { Events } from "phaser";
 import Enemy from "@entities/Enemy/Enemy";
 import type { DeathBlastAbilityDef } from "@/types/game";
 import { DEATH_BLAST_FUSE_MS, DEATH_BLAST_RING_KEY, attachDeathBlast } from "./deathBlast";
+import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn() }));
 
@@ -283,5 +284,50 @@ describe("deathBlast", () => {
         kill(world, b);
 
         expect(make).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("deathBlast on minions (#731)", () => {
+    it("hits minions in radius (with its bane) and announces the hit, not those outside", () => {
+        const world = makeScene();
+        const minions = [
+            { x: 40, y: 0, alive: true, hit: vi.fn(), banes: { apply: vi.fn() } },
+            { x: 400, y: 0, alive: true, hit: vi.fn(), banes: { apply: vi.fn() } },
+        ];
+        const allies = {
+            within: vi.fn((from: { x: number; y: number }, radius: number) =>
+                minions.filter((m) => Math.hypot(m.x - from.x, m.y - from.y) <= radius)
+            ),
+        };
+        Object.assign(world.scene, { allies });
+        const onMinionHit = vi.fn();
+        world.events.on(ENEMY_HIT_MINION, onMinionHit);
+        world.player.x = 1000;
+        const enemy = makeEnemy(world, 0, 0, 10);
+        attachDeathBlast(enemy, { ...def, bane: { kind: "burn" } });
+
+        kill(world, enemy);
+        world.advance(DEATH_BLAST_FUSE_MS);
+
+        expect(allies.within).toHaveBeenCalledWith({ x: 0, y: 0 }, 100);
+        expect(minions[0].hit).toHaveBeenCalledWith(20);
+        expect(minions[0].banes.apply).toHaveBeenCalledWith({ kind: "burn" });
+        expect(onMinionHit).toHaveBeenCalledWith(20, "melee", enemy, minions[0]);
+        expect(minions[1].hit).not.toHaveBeenCalled();
+        expect(world.player.banes.apply).not.toHaveBeenCalled();
+    });
+
+    it("never goes off on minions once cleaned up mid-fuse", () => {
+        const world = makeScene();
+        const minion = { x: 10, y: 0, alive: true, hit: vi.fn(), banes: { apply: vi.fn() } };
+        Object.assign(world.scene, { allies: { within: () => [minion] } });
+        const enemy = makeEnemy(world, 0, 0);
+        const handle = attachDeathBlast(enemy, def);
+
+        kill(world, enemy);
+        handle.cleanup();
+        world.advance(DEATH_BLAST_FUSE_MS);
+
+        expect(minion.hit).not.toHaveBeenCalled();
     });
 });

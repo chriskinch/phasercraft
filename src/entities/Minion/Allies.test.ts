@@ -201,6 +201,20 @@ describe("Allies", () => {
         expect(far).toBeTruthy();
     });
 
+    it("lists live minions within a radius, and allocates nothing with none", () => {
+        const { allies } = setup();
+        const empty1 = allies.within({ x: 0, y: 0 }, 100);
+        const empty2 = allies.within({ x: 0, y: 0 }, 100);
+        expect(empty1).toEqual([]);
+        expect(empty1).toBe(empty2);
+
+        const near = allies.summon(undead({ cap: 5 }), { x: 0, y: 40 });
+        allies.summon(undead({ cap: 5 }), { x: 0, y: 140 });
+        const dead = allies.summon(undead({ cap: 5 }), { x: 0, y: 10 }) as unknown as FakeMinion;
+        dead.alive = false;
+        expect(allies.within({ x: 0, y: 0 }, 100)).toEqual([near]);
+    });
+
     it("halt stops minion updates and further summons", () => {
         const { allies, group } = setup();
         allies.summon(undead(), { x: 0, y: 0 });

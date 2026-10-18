@@ -2,6 +2,8 @@ import { GameObjects, Math as PhaserMath } from "phaser";
 import type { Physics, Scene } from "phaser";
 import Minion, { type MinionDefinition } from "./Minion";
 
+const NO_MINIONS: Minion[] = [];
+
 // What a summon asks for: the minion plus its source's cap.
 export interface MinionSummon extends MinionDefinition {
     // Max live minions from this source; summoning at the cap replaces the oldest.
@@ -109,6 +111,17 @@ class Allies {
             }
         }
         return nearest ? { minion: nearest, distance: best } : null;
+    }
+
+    /**
+     * Live minions within `radius` of `from`, oldest first: what enemy area
+     * effects (aura, death blast) hit. Empty, and allocation-free, with none.
+     */
+    within(from: { x: number; y: number }, radius: number): Minion[] {
+        if (this.by_source.size === 0) return NO_MINIONS;
+        return this.query().filter(
+            (minion) => PhaserMath.Distance.BetweenPoints(from, minion) <= radius
+        );
     }
 
     /** Stops minions acting and summoning (game over). */
