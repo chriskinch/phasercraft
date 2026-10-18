@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { CLASS_KITS, canLearn } from "./classKits";
-import { SPELL_TYPES } from "@/types/game";
+import { CLASS_KITS, canLearn, hasSchool } from "./classKits";
+import { SPELL_DEFS, SPELL_TYPES, type SpellDef } from "@/types/game";
+import {
+    ASCENDED_CLASSES,
+    ASCENDED_SCHOOLS,
+    getAscendedSchools,
+    type Ascension,
+} from "@/config/classes";
 import type { PlayerName } from "@entities/Player/AssignClass";
 
 describe("canLearn", () => {
@@ -36,5 +42,50 @@ describe("canLearn", () => {
         expect(canLearn("Warrior", deathKnight, "Whirlwind")).toBe(true);
         expect(canLearn("Warrior", deathKnight, "SiphonSoul")).toBe(true);
         expect(canLearn("Warrior", deathKnight, "Heal")).toBe(false);
+    });
+});
+
+// Combo-school spells (#694): a test-only SpellDef in a combo school. No real
+// spell has one yet; the def is only read for its school.
+describe("combo-school spells", () => {
+    const FLARE_SPELL: SpellDef = { ...SPELL_DEFS.Fireball, name: "Fixture", school: "flare" };
+    const HOLY_SPELL: SpellDef = { ...SPELL_DEFS.Heal, name: "Fixture", school: "holy" };
+    // flare = fire × fire: Priest (Cleric × Cleric), Paladin (Warrior × Cleric).
+    const priest: Ascension = { class: "priest", second: "Cleric" };
+    const paladin: Ascension = { class: "paladin", second: "Cleric" };
+    // Monk (Cleric × Occultist) has fire but no fire × fire pairing.
+    const monk: Ascension = { class: "monk", second: "Occultist" };
+
+    it("is learnable by an ascended class with the school, doubled schools too", () => {
+        expect(hasSchool("Cleric", priest, FLARE_SPELL.school)).toBe(true);
+        expect(hasSchool("Warrior", paladin, FLARE_SPELL.school)).toBe(true);
+        expect(hasSchool("Warrior", paladin, HOLY_SPELL.school)).toBe(true);
+    });
+
+    it("is not learnable by a base class, even one with both base schools", () => {
+        (Object.keys(CLASS_KITS) as PlayerName[]).forEach((character) => {
+            expect(hasSchool(character, null, FLARE_SPELL.school)).toBe(false);
+            expect(hasSchool(character, null, HOLY_SPELL.school)).toBe(false);
+        });
+    });
+
+    it("is not learnable by an ascended class without the school", () => {
+        expect(hasSchool("Cleric", monk, FLARE_SPELL.school)).toBe(false);
+        expect(hasSchool("Cleric", monk, HOLY_SPELL.school)).toBe(false);
+    });
+
+    it("follows getAscendedSchools for every ascended class and combo school", () => {
+        ASCENDED_CLASSES.forEach((cls) => {
+            const ascension: Ascension = { class: cls, second: "Warrior" };
+            ASCENDED_SCHOOLS.forEach((school) =>
+                expect(hasSchool("Warrior", ascension, school)).toBe(
+                    getAscendedSchools(cls).includes(school)
+                )
+            );
+        });
+    });
+
+    it("needs a class", () => {
+        expect(hasSchool(null, priest, FLARE_SPELL.school)).toBe(false);
     });
 });

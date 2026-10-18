@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import SchoolBadge from "@components/SchoolBadge";
 import { SCHOOL_COLORS } from "@ui/themes";
-import type { SchoolType } from "@/config/classes";
+import { ASCENDED_SCHOOLS, schoolParents, type SchoolType } from "@/config/classes";
 
 const SCHOOLS: [SchoolType, string][] = [
     ["arcane", "Arcane"],
@@ -26,6 +26,17 @@ describe("SchoolBadge", () => {
         const badge = screen.getByText("Holy");
         expect(badge.style.getPropertyValue("--school-color")).toBe(SCHOOL_COLORS.light);
         expect(badge.style.getPropertyValue("--school-color-2")).toBe(SCHOOL_COLORS.fire);
+    });
+
+    // Combo-school spells (#694): every combo school renders, doubled ones on a
+    // single colour.
+    it.each(ASCENDED_SCHOOLS)("shows combo school %s on its two base colours", (school) => {
+        render(<SchoolBadge school={school} />);
+        const badge = screen.getByText(school.charAt(0).toUpperCase() + school.slice(1));
+        const [first, second] = schoolParents(school);
+        expect(badge).toHaveAttribute("data-school", school);
+        expect(badge.style.getPropertyValue("--school-color")).toBe(SCHOOL_COLORS[first]);
+        expect(badge.style.getPropertyValue("--school-color-2")).toBe(SCHOOL_COLORS[second]);
     });
 
     it("gives every school a distinct colour", () => {
