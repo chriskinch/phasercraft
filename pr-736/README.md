@@ -3,7 +3,7 @@
 Not part of the PR diff. Captured 2026-10-18.
 
 - Profile: Playwright `devices["Pixel 7 landscape"]` (viewport 863×360, DPR 2.625, isMobile, hasTouch), Chromium 1194 (`/opt/pw-browsers/chromium`).
-- Before: base `6130c41`. After: head `bf2796280e9ea2d4bd14aef589fe0d07bf5fdd44`.
+- Before: base `6130c41`. After: `before-after.png` and `minion-trailing.gif` from head `6a326c555ff49e8920144c2155957d64c14f8d56` (sprite-width spacing); `minion-death.gif` from `bf2796280e9ea2d4bd14aef589fe0d07bf5fdd44` (death path unchanged since).
 - Repro: `npx vite` dev server; settings `{ godMode: true, startLocation: "combat" }`; New Game → slot → Warrior.
   After only: a temporary, uncommitted `window.__biome = this` line in `BiomeScene.create()`, then
   `__biome.allies.summon({ source, key: "skeleton", cap, duration, sprite_scale: 2, stats: { attack_power: 30, health_max: 400, speed: 140, attack_speed: 1, range: 35 } }, at)`.
