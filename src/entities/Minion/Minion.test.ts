@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Scenes } from "phaser";
-import Minion, { MINION_DEFAULTS, MINION_TAG, formationOffset } from "./Minion";
+import Minion, { DEATH_FADE_MS, MINION_DEFAULTS, MINION_TAG, formationOffset } from "./Minion";
+import TimedBanes from "@entities/UI/TimedBanes";
 import Projectile from "@entities/Weapons/Projectile";
 import type Enemy from "@entities/Enemy/Enemy";
 
@@ -36,7 +37,11 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         player,
         selected: null as FakeEnemy | null,
         active_enemies: { children: new Set<FakeEnemy>() },
-        time: { delayedCall: vi.fn(() => timer()) },
+        time: {
+            now: 0,
+            delayedCall: vi.fn(() => timer()),
+            addEvent: vi.fn((config: { callback: () => void }) => ({ ...timer(), config })),
+        },
         tweens: { add: vi.fn(() => ({ remove: vi.fn() })) },
         physics: { moveToObject: vi.fn(), world: { disable: vi.fn() } },
         events: { emit: vi.fn(), off: vi.fn(), once: vi.fn() },
@@ -49,7 +54,7 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         y: 50,
         source: "test-source",
         tags: new Set([MINION_TAG, "test-source"]),
-        stats: { damage: 7, health_max: 30, speed: 120, attack_speed: 1.5, range: 30 },
+        stats: { attack_power: 7, health_max: 30, speed: 120, attack_speed: 1.5, range: 30 },
         combat_type: "melee",
         alive: true,
         target: null,
@@ -65,6 +70,12 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         follow_distance: MINION_DEFAULTS.follow_distance,
         leash_radius: MINION_DEFAULTS.leash_radius,
         teleport_radius: MINION_DEFAULTS.teleport_radius,
+        stuck_ms: MINION_DEFAULTS.stuck_ms,
+        stalled_ms: 0,
+        last_position: null,
+        mode: "aggressive",
+        focused: null,
+        provoker: null,
         body: { velocity: { x: 0, y: 0 }, setVelocity: vi.fn(), reset: vi.fn() },
         monster: { key: "baby-ghoul", idle: vi.fn(), walk: vi.fn(), death: vi.fn() },
         weapon: { setAngle: vi.fn(), swoosh: vi.fn() },
@@ -83,6 +94,10 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         destroy: vi.fn(),
         ...overrides,
     });
+    // Real timed banes on the fake scene clock.
+    const banes = Object.create(TimedBanes.prototype) as TimedBanes<Minion>;
+    Object.assign(banes, { scene, timers: {}, effects: new Map(), entity: minion });
+    Object.assign(minion, { banes });
     return { minion, scene, player, emitted };
 }
 
@@ -95,8 +110,8 @@ describe("Minion lifespan", () => {
         expect(minion.lifespan_timer).toBeNull();
     });
 
-    it("a timed minion expires on the scene clock and is dismissed", () => {
-        const { minion, scene } = makeMinion();
+    it("a timed minion expires on the scene clock with the death animation", () => {
+        const { minion, scene, emitted } = makeMinion();
         minion.startLifespan(20);
         expect(scene.time.delayedCall).toHaveBeenCalledWith(20000, minion.expire, [], minion);
         expect(minion.lifespan_timer).not.toBeNull();
@@ -105,7 +120,27 @@ describe("Minion lifespan", () => {
 
         expect(minion.lifespan_timer).toBeNull();
         expect(minion.alive).toBe(false);
+        expect(minion.monster.death).toHaveBeenCalledTimes(1);
+        expect(scene.physics.world.disable).toHaveBeenCalledWith(minion);
+        expect(emitted).toContainEqual(["minion:dead", minion, "expired"]);
+        // Destroyed only once the fade completes.
+        expect(minion.destroy).not.toHaveBeenCalled();
+        const fade = scene.tweens.add.mock.calls[0] as unknown as [
+            { duration: number; onComplete: () => void },
+        ];
+        expect(fade[0].duration).toBe(DEATH_FADE_MS);
+        fade[0].onComplete();
         expect(minion.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it("replaced at the cap: the same death path", () => {
+        const { minion, scene } = makeMinion();
+        minion.dismiss();
+        minion.dismiss();
+        expect(minion.alive).toBe(false);
+        expect(minion.monster.death).toHaveBeenCalledTimes(1);
+        expect(scene.events.emit).toHaveBeenCalledWith("minion:dead", minion, "replaced");
+        expect(scene.tweens.add).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -162,10 +197,106 @@ describe("Minion targeting", () => {
         expect(minion.pickTarget(scene as never)).toBe(nearer);
     });
 
+    it("ignores enemies beyond the leash of the player, however near the minion", () => {
+        const { minion, scene } = makeMinion({ y: MINION_DEFAULTS.leash_radius - 20 });
+        // 60 px from the minion, but past the leash from the player.
+        const past = makeEnemy(0, MINION_DEFAULTS.leash_radius + 40);
+        scene.active_enemies.children.add(past);
+        expect(minion.pickTarget(scene as never)).toBeNull();
+        // Its current target too, once the target strays past the leash.
+        minion.target = past as unknown as Enemy;
+        expect(minion.pickTarget(scene as never)).toBeNull();
+        const inside = makeEnemy(0, MINION_DEFAULTS.leash_radius - 60);
+        scene.active_enemies.children.add(inside);
+        expect(minion.pickTarget(scene as never)).toBe(inside);
+    });
+
     it("has no target with no enemy in sight", () => {
         const { minion, scene } = makeMinion();
         scene.active_enemies.children.add(makeEnemy(0, 1000));
         expect(minion.pickTarget(scene as never)).toBeNull();
+    });
+});
+
+describe("Minion modes and focus", () => {
+    it("defend: ignores enemies in sight and the player's selection", () => {
+        const { minion, scene } = makeMinion({ mode: "defend" });
+        scene.active_enemies.children.add(makeEnemy(0, 60));
+        scene.selected = makeEnemy(0, 80);
+        expect(minion.pickTarget(scene as never)).toBeNull();
+    });
+
+    it("defend: takes the next enemy to attack the player, and keeps it", () => {
+        const { minion, scene } = makeMinion({ mode: "defend" });
+        const first = makeEnemy(0, 150);
+        const second = makeEnemy(0, 60);
+        minion.onPlayerAttacked(30, "melee", first as unknown as Enemy);
+        minion.onPlayerAttacked(30, "melee", second as unknown as Enemy);
+        minion.update();
+        expect(minion.target).toBe(first);
+
+        // Engaged: later attackers on the player don't pull it away.
+        minion.onPlayerAttacked(30, "melee", second as unknown as Enemy);
+        minion.update();
+        expect(minion.target).toBe(first);
+        expect(minion.provoker).toBeNull();
+
+        // Its target dies: idle again, until the next attacker.
+        first.alive = false;
+        minion.update();
+        expect(minion.target).toBeNull();
+        minion.onPlayerAttacked(30, "ranged", second as unknown as Enemy);
+        minion.update();
+        expect(minion.target).toBe(second);
+        expect(scene.active_enemies.children.size).toBe(0);
+    });
+
+    it("defend: drops an attacker that strays past the leash", () => {
+        const { minion, scene } = makeMinion({ mode: "defend" });
+        const attacker = makeEnemy(0, 150);
+        minion.onPlayerAttacked(30, "melee", attacker as unknown as Enemy);
+        minion.update();
+        expect(minion.target).toBe(attacker);
+        attacker.y = MINION_DEFAULTS.leash_radius + 10;
+        expect(minion.pickTarget(scene as never)).toBeNull();
+    });
+
+    it("defend: a dead attacker or a dead minion is not remembered", () => {
+        const { minion } = makeMinion({ mode: "defend" });
+        minion.onPlayerAttacked(30, "melee", makeEnemy(0, 100, false) as unknown as Enemy);
+        expect(minion.provoker).toBeNull();
+        minion.alive = false;
+        minion.onPlayerAttacked(30, "melee", makeEnemy(0, 100) as unknown as Enemy);
+        expect(minion.provoker).toBeNull();
+    });
+
+    it("focus overrides either mode until the target dies or strays", () => {
+        for (const mode of ["aggressive", "defend"] as const) {
+            const { minion, scene } = makeMinion({ mode });
+            const near = makeEnemy(0, 60);
+            scene.active_enemies.children.add(near);
+            const forced = makeEnemy(0, 250);
+            minion.focus(forced as unknown as Enemy);
+            expect(minion.pickTarget(scene as never)).toBe(forced);
+            forced.y = MINION_DEFAULTS.leash_radius + 10;
+            minion.pickTarget(scene as never);
+            expect(minion.focused).toBeNull();
+            minion.focus(makeEnemy(0, 100, false) as unknown as Enemy);
+            minion.pickTarget(scene as never);
+            expect(minion.focused).toBeNull();
+        }
+    });
+
+    it("dying releases the defend listener and forgets targets", () => {
+        const { minion, scene } = makeMinion({ mode: "defend" });
+        minion.focus(makeEnemy(0, 100) as unknown as Enemy);
+        minion.die();
+        expect(minion.focused).toBeNull();
+        expect(scene.events.off).toHaveBeenCalledWith(
+            "enemy:attack",
+            minion.onPlayerAttacked,
+            minion
+        );
     });
 });
 
@@ -220,6 +351,42 @@ describe("Minion movement", () => {
             expect.closeTo(0, 6),
             MINION_DEFAULTS.follow_distance
         );
+    });
+
+    it("snagged with no headway for stuck_ms: reappears behind the player", () => {
+        const { minion, scene } = makeMinion({ x: 0, y: 200 });
+        // Pushing towards its trail point but never moving (a tree in the way).
+        for (let elapsed = 0; elapsed < MINION_DEFAULTS.stuck_ms; elapsed += 100) {
+            expect(minion.body.reset).not.toHaveBeenCalled();
+            minion.update(0, 100);
+        }
+        minion.update(0, 100);
+        expect(minion.body.reset).toHaveBeenCalledWith(
+            expect.closeTo(0, 6),
+            MINION_DEFAULTS.follow_distance
+        );
+        expect(minion.stalled_ms).toBe(0);
+        expect(scene.physics.moveToObject.mock.calls.length).toBeGreaterThan(0);
+    });
+
+    it("making headway never counts as stuck", () => {
+        const { minion } = makeMinion({ x: 0, y: 200 });
+        for (let frame = 0; frame < 20; frame++) {
+            minion.update(0, 100);
+            // Covers its full speed (120 px/s) towards the player each frame.
+            minion.y -= 12 * 0.5;
+        }
+        expect(minion.body.reset).not.toHaveBeenCalled();
+        expect(minion.stalled_ms).toBe(0);
+    });
+
+    it("standing still on purpose (arrived, or attacking) resets the stuck clock", () => {
+        const { minion } = makeMinion({ x: 0, y: 200 });
+        minion.update(0, 1000);
+        minion.update(0, 1000);
+        expect(minion.stalled_ms).toBe(1000);
+        minion.stop();
+        expect(minion.stalled_ms).toBe(0);
     });
 
     it("does nothing once dead", () => {
@@ -300,8 +467,8 @@ describe("Minion combat", () => {
         expect(attack.remove).toHaveBeenCalled();
         expect(minion.monster.death).toHaveBeenCalled();
         expect(scene.physics.world.disable).toHaveBeenCalledWith(minion);
-        expect(emitted).toContainEqual(["minion:dead", minion]);
-        expect(scene.events.emit).toHaveBeenCalledWith("minion:dead", minion);
+        expect(emitted).toContainEqual(["minion:dead", minion, "killed"]);
+        expect(scene.events.emit).toHaveBeenCalledWith("minion:dead", minion, "killed");
         expect(scene.tweens.add).toHaveBeenCalledTimes(1);
 
         // Already dead: further hits and deaths are no-ops.
@@ -309,6 +476,16 @@ describe("Minion combat", () => {
         minion.die();
         expect(minion.health.adjustValue).toHaveBeenCalledTimes(2);
         expect(scene.tweens.add).toHaveBeenCalledTimes(1);
+    });
+
+    it("is inert while it dies: untargetable, takes no hits, moves no more", () => {
+        const { minion, scene } = makeMinion();
+        minion.hit(30);
+        expect(minion.alive).toBe(false);
+        minion.hit(10);
+        minion.update(0, 16);
+        expect(minion.health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(scene.physics.moveToObject).not.toHaveBeenCalled();
     });
 
     it("carries its tags", () => {
@@ -319,6 +496,48 @@ describe("Minion combat", () => {
     });
 });
 
+describe("Minion banes", () => {
+    it("a slow lowers its move speed until it expires", () => {
+        const { minion, scene } = makeMinion({ x: 0, y: 200 });
+        minion.banes.apply({ kind: "slow" });
+        minion.update(0, 16);
+        const [, , speed] = scene.physics.moveToObject.mock.calls[0] as unknown[];
+        expect(speed).toBeCloseTo(120 * 0.6);
+        minion.banes.expire("slow");
+        minion.update(0, 16);
+        expect((scene.physics.moveToObject.mock.calls[1] as unknown[])[2]).toBe(120);
+    });
+
+    it("a weaken lowers the damage it deals", () => {
+        const { minion } = makeMinion();
+        minion.banes.apply({ kind: "weaken" });
+        const enemy = makeEnemy(0, 70);
+        minion.attack(enemy as unknown as Enemy);
+        expect(enemy.hit).toHaveBeenCalledWith({ power: 7 * 0.75 });
+    });
+
+    it("DoT ticks damage it (and can kill it)", () => {
+        const { minion, scene } = makeMinion();
+        minion.banes.apply({
+            kind: "poison",
+            tick: { damage: 20, intervalMs: 1000, type: "poison" },
+        });
+        const tick = scene.time.addEvent.mock.results[0].value as {
+            config: {
+                callback: (...a: unknown[]) => void;
+                callbackScope: unknown;
+                args: unknown[];
+            };
+        };
+        tick.config.callback.apply(tick.config.callbackScope, tick.config.args);
+        expect(minion.health.adjustValue).toHaveBeenCalledWith(-20, "poison");
+        tick.config.callback.apply(tick.config.callbackScope, tick.config.args);
+        expect(minion.alive).toBe(false);
+        // Dying clears its banes and their timers.
+        expect(minion.banes.effects.size).toBe(0);
+    });
+});
+
 describe("Minion.cleanup", () => {
     it("releases timers, the fade tween, its health and the SHUTDOWN listener; idempotent", () => {
         const { minion, scene } = makeMinion();
@@ -326,6 +545,10 @@ describe("Minion.cleanup", () => {
         const attack = timer();
         const fade = { remove: vi.fn() };
         Object.assign(minion, { lifespan_timer: lifespan, attack_timer: attack, fade });
+        minion.banes.apply({ kind: "poison" });
+        const baneTimers = Object.values(minion.banes.timers) as unknown as {
+            remove: Fn;
+        }[];
 
         minion.cleanup();
         minion.cleanup();
@@ -334,7 +557,15 @@ describe("Minion.cleanup", () => {
         expect(attack.remove).toHaveBeenCalledTimes(1);
         expect(fade.remove).toHaveBeenCalledTimes(1);
         expect(minion.health.cleanup).toHaveBeenCalledTimes(1);
-        expect(scene.events.off).toHaveBeenCalledTimes(1);
+        expect(baneTimers.length).toBeGreaterThan(0);
+        baneTimers.forEach((t) => expect(t.remove).toHaveBeenCalled());
+        expect(minion.banes.effects.size).toBe(0);
+        expect(scene.events.off).toHaveBeenCalledTimes(2);
+        expect(scene.events.off).toHaveBeenCalledWith(
+            "enemy:attack",
+            minion.onPlayerAttacked,
+            minion
+        );
         expect(scene.events.off).toHaveBeenCalledWith(
             Scenes.Events.SHUTDOWN,
             minion.cleanup,

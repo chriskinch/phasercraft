@@ -42,7 +42,7 @@ class Allies {
 
     /**
      * Spawns a minion of `summon.source` at `at`. At the source's cap the
-     * oldest of its minions is dismissed first. Null once halted (game over,
+     * oldest of its minions is replaced first (it perishes: death animation). Null once halted (game over,
      * scene ending) or with a cap below 1.
      */
     summon(summon: MinionSummon, at: { x: number; y: number }): Minion | null {

@@ -5,6 +5,8 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { CombatType, OnHitAbilityDef } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { AbilityHandle } from "./types";
+import type Minion from "@entities/Minion/Minion";
+import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 // Emitted on the scene by Enemy.attack() when a melee swing lands or a ranged
 // bolt impacts: (damage, combat_type, attacker).
@@ -37,9 +39,10 @@ export function onHitBaneRequest(def: OnHitAbilityDef): BaneRequest {
  * onHit (#625): each of the enemy's attacks that lands on the player (melee
  * swing, ranged bolt impact) applies `def.bane` with probability `def.chance` —
  * or, with `def.every`, only every Nth landed hit, from the first (#632).
- * Listens for the scene's "enemy:attack", filtered to this enemy; the listener
- * goes on cleanup, so a bolt still in flight when its shooter dies lands
- * without a bane.
+ * Hits on a player minion (#731) count the same and bane the minion.
+ * Listens for the scene's "enemy:attack" and ENEMY_HIT_MINION, filtered to
+ * this enemy; the listeners go on cleanup, so a bolt still in flight when its
+ * shooter dies lands without a bane.
  */
 export function attachOnHit(
     enemy: Enemy,
@@ -54,17 +57,32 @@ export function attachOnHit(
     // Landed hits so far, for `every`: the bane may land on hits 1, N+1, 2N+1…
     let hits = 0;
 
+    function land(target: { banes: { apply(request: BaneRequest): void } }): void {
+        const nth = hits++;
+        if (def.every !== undefined && nth % def.every !== 0) return;
+        if (def.chance < 1 && random() >= def.chance) return;
+        target.banes.apply(request);
+    }
+
     function onAttack(_damage: number, _type: CombatType, attacker?: Enemy): void {
         if (released || attacker !== enemy) return;
         const player = scene.player;
         if (!player?.alive) return;
-        const nth = hits++;
-        if (def.every !== undefined && nth % def.every !== 0) return;
-        if (def.chance < 1 && random() >= def.chance) return;
-        player.banes.apply(request);
+        land(player);
+    }
+
+    function onMinionHit(
+        _damage: number,
+        _type: CombatType,
+        attacker?: Enemy,
+        minion?: Minion
+    ): void {
+        if (released || attacker !== enemy || !minion?.alive) return;
+        land(minion);
     }
 
     events.on(ENEMY_ATTACK, onAttack);
+    events.on(ENEMY_HIT_MINION, onMinionHit);
 
     return {
         kind: "onHit",
@@ -72,6 +90,7 @@ export function attachOnHit(
             if (released) return;
             released = true;
             events.off(ENEMY_ATTACK, onAttack);
+            events.off(ENEMY_HIT_MINION, onMinionHit);
         },
     };
 }

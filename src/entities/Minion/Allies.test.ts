@@ -92,7 +92,7 @@ const undead = (overrides: Partial<MinionSummon> = {}): MinionSummon => ({
     key: "baby-ghoul",
     cap: 2,
     duration: 20,
-    stats: { damage: 5, health_max: 20, speed: 100, attack_speed: 1, range: 30 },
+    stats: { attack_power: 5, health_max: 20, speed: 100, attack_speed: 1, range: 30 },
     ...overrides,
 });
 

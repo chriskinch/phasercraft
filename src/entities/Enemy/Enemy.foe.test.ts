@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Enemy from "./Enemy";
 import Projectile from "@entities/Weapons/Projectile";
+import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 // Enemies attack minions they see before the player (#731). Constructor-free
 // fake on the real prototype; the allied group is stubbed at its `nearest`
@@ -176,6 +177,7 @@ describe("Enemy minion targeting", () => {
         enemy.attack();
 
         expect(minion.hit).toHaveBeenCalledWith(9);
+        expect(scene.events.emit).toHaveBeenCalledWith(ENEMY_HIT_MINION, 9, "melee", enemy, minion);
         expect(enemy.weapon.swoosh).toHaveBeenCalled();
         expect(scene.events.emit).not.toHaveBeenCalledWith(
             "enemy:attack",
@@ -200,7 +202,14 @@ describe("Enemy minion targeting", () => {
         opts.onImpact(minion);
         expect(minion.hit).toHaveBeenCalledWith(9);
         expect(burst).toHaveBeenCalledWith(minion);
-        expect(scene.events.emit).not.toHaveBeenCalled();
+        expect(scene.events.emit).toHaveBeenCalledTimes(1);
+        expect(scene.events.emit).toHaveBeenCalledWith(
+            ENEMY_HIT_MINION,
+            9,
+            "ranged",
+            enemy,
+            minion
+        );
     });
 
     it("without a foe, attacks still go to the player as enemy:attack", () => {

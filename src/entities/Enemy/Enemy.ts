@@ -42,6 +42,7 @@ import type {
 import { specialById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type Minion from "@entities/Minion/Minion";
+import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 interface EnemyStats extends EnemyAttributes {
     health_value?: number;
@@ -658,16 +659,21 @@ class Enemy extends GameObjects.Container {
     attack(): void {
         if (this.states.attack === "primed") {
             this.states.attack = "recovering";
-            // A minion foe (#731) takes the hit directly; only hits on the
-            // player go out as "enemy:attack" (its damage, banes, retaliation).
+            // A minion foe (#731) takes the hit directly, then on-hit effects
+            // follow it (ENEMY_HIT_MINION); only hits on the player go out as
+            // "enemy:attack" (its damage, banes, retaliation).
             const minion = this.foe;
             const target = minion ?? (this.scene as GameSceneLike).player;
             const damage = this.stats.damage;
             const combat_type = this.combat_type;
             const events = this.scene.events;
             const land = (): void => {
-                if (minion) minion.hit(damage);
-                else events.emit("enemy:attack", damage, combat_type, this);
+                if (!minion) {
+                    events.emit("enemy:attack", damage, combat_type, this);
+                    return;
+                }
+                minion.hit(damage);
+                events.emit(ENEMY_HIT_MINION, damage, combat_type, this, minion);
             };
             if (combat_type === "ranged") {
                 // Ranged attack: a homing bolt; the hit lands on impact.

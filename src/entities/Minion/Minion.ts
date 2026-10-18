@@ -4,6 +4,7 @@ import Health from "@entities/Resources/Health";
 import Monster from "@entities/Enemy/Monster";
 import { animationKeys } from "@entities/Enemy/animationKeys";
 import Weapon from "@entities/Weapon";
+import TimedBanes from "@entities/UI/TimedBanes";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -21,24 +22,31 @@ export const MINION_DEFAULTS = {
     // Further than this from the player, it drops its target and runs back
     // until it is within half this distance again.
     leash_radius: 300,
-    // Further than this (stuck, or left behind off screen), it reappears
-    // behind the player.
+    // Further than this (left behind off screen), it reappears behind the player.
     teleport_radius: 800,
+    // Making no headway towards where it is heading (snagged on the map or
+    // boxed in) for this long (ms), it reappears behind the player too.
+    stuck_ms: 1500,
 } as const;
 
 // Close enough to its trailing point to stand still (px), so it does not jitter.
 const ARRIVE_SLACK = 8;
-// The corpse fades out over this long, then is destroyed.
-const DEATH_FADE_MS = 1000;
+// The death animation plays while the body fades out over this long, then
+// it is destroyed. Every way a minion goes (killed, expired, replaced).
+export const DEATH_FADE_MS = 1000;
+// A frame counts as headway when the minion covers at least this share of
+// the distance its speed allows, along the line to where it is heading.
+const PROGRESS_RATIO = 0.25;
 // Formation: each further minion trails this much (radians) further round the
 // player than the last, alternating sides.
 const FORMATION_STEP = 0.5;
 
 export type MinionCombatType = "melee" | "ranged";
 
-export interface MinionStats {
-    // Damage per attack.
-    damage: number;
+// A type alias (not an interface) so banes can read it as a stat record.
+export type MinionStats = {
+    // Damage per attack (named as the player's, so weaken banes bite).
+    attack_power: number;
     health_max: number;
     // Move speed (px/s).
     speed: number;
@@ -46,7 +54,7 @@ export interface MinionStats {
     attack_speed: number;
     // Attack reach (px).
     range: number;
-}
+};
 
 export interface MinionProjectile {
     key: string;
@@ -80,7 +88,20 @@ export interface MinionDefinition {
     follow_distance?: number;
     leash_radius?: number;
     teleport_radius?: number;
+    stuck_ms?: number;
+    mode?: MinionMode;
 }
+
+export type MinionEnd = "killed" | "expired" | "replaced";
+
+/**
+ * How a minion picks its own targets (a focus() overrides either):
+ * - "aggressive" (default): the player's selected enemy, else the nearest
+ *   enemy it sees — fights mindlessly.
+ * - "defend": only the next enemy to attack the player while it has no
+ *   target, kept until it dies or strays past the leash. Never self-picks.
+ */
+export type MinionMode = "aggressive" | "defend";
 
 export interface MinionOptions extends MinionDefinition {
     scene: Scene;
@@ -102,6 +123,8 @@ class Minion extends GameObjects.Container {
     public monster: Monster;
     public health: Health;
     public weapon: Weapon;
+    // Banes enemies land on it (onHit), on the same timed path as the player's.
+    public banes: TimedBanes<Minion>;
     public body!: Physics.Arcade.Body;
     public source: string;
     public tags: ReadonlySet<string>;
@@ -123,6 +146,15 @@ class Minion extends GameObjects.Container {
     public readonly follow_distance: number;
     public readonly leash_radius: number;
     public readonly teleport_radius: number;
+    public readonly stuck_ms: number;
+    // Consecutive time (ms) without headway, and where it stood last frame.
+    public stalled_ms = 0;
+    public readonly mode: MinionMode;
+    // A forced target (focus()), held over the mode until it dies or strays.
+    public focused: Enemy | null = null;
+    // Defend mode: the next enemy that attacked the player while it was idle.
+    public provoker: Enemy | null = null;
+    private last_position: Point | null = null;
     private projectile?: MinionProjectile;
     private onHit?: (enemy: Enemy, minion: Minion) => void;
     // Captured: cleanup() can run on SHUTDOWN after `this.scene` is cleared.
@@ -144,6 +176,8 @@ class Minion extends GameObjects.Container {
         this.follow_distance = config.follow_distance ?? MINION_DEFAULTS.follow_distance;
         this.leash_radius = config.leash_radius ?? MINION_DEFAULTS.leash_radius;
         this.teleport_radius = config.teleport_radius ?? MINION_DEFAULTS.teleport_radius;
+        this.stuck_ms = config.stuck_ms ?? MINION_DEFAULTS.stuck_ms;
+        this.mode = config.mode ?? "aggressive";
         this.trail = this.trailFrom((scene as GameSceneLike).player, config);
 
         this.monster = new Monster({ scene, key: config.key, x: 0, y: 0, target: null });
@@ -175,10 +209,14 @@ class Minion extends GameObjects.Container {
 
         this.weapon = new Weapon({ scene, key: "weapon-swooch" });
         this.add(this.weapon);
+        this.banes = new TimedBanes<Minion>(scene, this);
 
         this.startLifespan(config.duration);
 
         this.scene_events = scene.events;
+        // Only defenders listen: "enemy:attack" is a hit on the player.
+        if (this.mode === "defend")
+            this.scene_events.on("enemy:attack", this.onPlayerAttacked, this);
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
         this.scene_events.once(Scenes.Events.SHUTDOWN, this.cleanup, this);
     }
@@ -196,7 +234,12 @@ class Minion extends GameObjects.Container {
         return this.tags.has(tag);
     }
 
-    update(): void {
+    /** Its stats with active banes applied (slow, weaken). */
+    get effectiveStats(): MinionStats {
+        return this.banes.modify(this.stats);
+    }
+
+    update(_time = 0, delta = 0): void {
         if (!this.alive) return;
         const scene = this.scene as GameSceneLike;
         const player = scene.player;
@@ -205,7 +248,6 @@ class Minion extends GameObjects.Container {
         const to_player = PhaserMath.Distance.BetweenPoints(this, player);
         if (to_player > this.teleport_radius) {
             this.teleportBehind(player);
-            this.returning = false;
         } else if (to_player > this.leash_radius) {
             this.returning = true;
         } else if (this.returning && to_player <= this.leash_radius / 2) {
@@ -213,28 +255,55 @@ class Minion extends GameObjects.Container {
         }
 
         this.target = this.returning ? null : this.pickTarget(scene);
-        if (this.target) this.engage(this.target);
-        else this.follow(player);
+        if (this.target) this.engage(this.target, delta);
+        else this.follow(player, delta);
         this.animate();
     }
 
     /**
-     * The player's selected enemy when there is one within `leash_radius` of
-     * the player; else the current target while it is alive and in sight;
-     * else the nearest live enemy within `aggro_radius`. Null with none.
+     * Forces `target` as this minion's target over its mode, until it dies or
+     * strays past the leash (the command seam, e.g. a pet command). Null clears it.
+     */
+    focus(target: Enemy | null): void {
+        this.focused = target;
+    }
+
+    // Defend mode: remember the next enemy to hit the player while idle.
+    onPlayerAttacked(_damage: number, _type: string, attacker?: Enemy): void {
+        if (!this.alive || this.target || this.provoker || !attacker?.alive) return;
+        this.provoker = attacker;
+    }
+
+    /**
+     * A focus() target first. Then, aggressive: the player's selected enemy;
+     * else the current target while it is alive and in sight; else the nearest
+     * live enemy within `aggro_radius`. Defend: the current target, else the
+     * enemy that last provoked it. Only enemies within `leash_radius` of the
+     * player count: chasing one further out would leash the minion back, then
+     * chase again, over and over.
      */
     pickTarget(scene: GameSceneLike): Enemy | null {
-        // Only while it is within the leash of the player: chasing one further
-        // out would leash the minion back, then chase again, over and over.
+        const player = scene.player;
+        if (!player) return null;
+        const valid = (enemy: Enemy | null | undefined): enemy is Enemy =>
+            !!enemy?.alive && PhaserMath.Distance.BetweenPoints(player, enemy) <= this.leash_radius;
+
+        if (this.focused) {
+            if (valid(this.focused)) return this.focused;
+            this.focused = null;
+        }
+
+        if (this.mode === "defend") {
+            if (valid(this.target)) return this.target;
+            const provoker = this.provoker;
+            this.provoker = null;
+            return valid(provoker) ? provoker : null;
+        }
+
         const selected = scene.selected;
-        if (
-            selected?.alive &&
-            scene.player &&
-            PhaserMath.Distance.BetweenPoints(scene.player, selected) <= this.leash_radius
-        )
-            return selected;
+        if (valid(selected)) return selected;
         const current = this.target;
-        if (current?.alive && PhaserMath.Distance.BetweenPoints(this, current) <= this.aggro_radius)
+        if (valid(current) && PhaserMath.Distance.BetweenPoints(this, current) <= this.aggro_radius)
             return current;
 
         let nearest: Enemy | null = null;
@@ -243,7 +312,7 @@ class Minion extends GameObjects.Container {
         if (!enemies) return null;
         for (const child of enemies) {
             const enemy = child as Enemy;
-            if (!enemy.alive) continue;
+            if (!valid(enemy)) continue;
             const distance = PhaserMath.Distance.BetweenPoints(this, enemy);
             if (distance <= best) {
                 best = distance;
@@ -254,19 +323,19 @@ class Minion extends GameObjects.Container {
     }
 
     // In reach: stand and attack when ready. Out of reach: close in.
-    engage(target: Enemy): void {
+    engage(target: Enemy, delta = 0): void {
         const distance = PhaserMath.Distance.BetweenPoints(this, target);
         if (distance <= this.stats.range) {
-            this.body.setVelocity(0, 0);
+            this.stop();
             if (this.attack_ready) this.attack(target);
             return;
         }
-        this.scene.physics.moveToObject(this, target, this.stats.speed);
+        this.moveToward(target, delta);
     }
 
     // Trails the player: a point `follow_distance` behind them (opposite the
     // way they are moving, kept while they stand still), fanned out by slot.
-    follow(player: GameSceneLike["player"]): void {
+    follow(player: GameSceneLike["player"], delta = 0): void {
         const velocity = player.body?.velocity;
         if (velocity && (velocity.x !== 0 || velocity.y !== 0)) {
             const length = Math.hypot(velocity.x, velocity.y);
@@ -274,10 +343,49 @@ class Minion extends GameObjects.Container {
         }
         const point = this.trailPoint(player);
         if (PhaserMath.Distance.BetweenPoints(this, point) <= ARRIVE_SLACK) {
-            this.body.setVelocity(0, 0);
+            this.stop();
             return;
         }
-        this.scene.physics.moveToObject(this, point, this.stats.speed);
+        this.moveToward(point, delta);
+    }
+
+    /**
+     * Every move the minion makes goes through here (and stop()), so a
+     * pathfinding follower can replace the straight line in one place. Also
+     * watches headway: `stuck_ms` without any, it reappears behind the player.
+     */
+    moveToward(point: Point, delta = 0): void {
+        const speed = this.effectiveStats.speed;
+        if (this.trackStuck(point, speed, delta)) return;
+        this.scene.physics.moveToObject(this, point, speed);
+    }
+
+    stop(): void {
+        this.body.setVelocity(0, 0);
+        this.stalled_ms = 0;
+        this.last_position = null;
+    }
+
+    // True when it was stuck and has just been moved behind the player.
+    private trackStuck(point: Point, speed: number, delta: number): boolean {
+        const last = this.last_position;
+        this.last_position = { x: this.x, y: this.y };
+        if (!last || delta <= 0 || speed <= 0) return false;
+        const dx = point.x - last.x;
+        const dy = point.y - last.y;
+        const length = Math.hypot(dx, dy);
+        if (length === 0) return false;
+        const headway = ((this.x - last.x) * dx + (this.y - last.y) * dy) / length;
+        if (headway >= (speed * delta * PROGRESS_RATIO) / 1000) {
+            this.stalled_ms = 0;
+            return false;
+        }
+        this.stalled_ms += delta;
+        if (this.stalled_ms < this.stuck_ms) return false;
+        const player = (this.scene as GameSceneLike).player;
+        if (!player) return false;
+        this.teleportBehind(player);
+        return true;
     }
 
     trailPoint(player: Point): Point {
@@ -292,11 +400,14 @@ class Minion extends GameObjects.Container {
         const point = this.trailPoint(player);
         this.body.reset(point.x, point.y);
         this.target = null;
+        this.returning = false;
+        this.stalled_ms = 0;
+        this.last_position = null;
     }
 
     attack(target: Enemy): void {
         this.attack_ready = false;
-        const damage = this.stats.damage;
+        const damage = this.effectiveStats.attack_power;
         if (this.combat_type === "ranged" && this.projectile) {
             new Projectile({
                 scene: this.scene,
@@ -337,8 +448,13 @@ class Minion extends GameObjects.Container {
 
     /** Damage from an enemy. Dies at 0. */
     hit(power: number): void {
+        this.takeDamage(power, "physical");
+    }
+
+    // BaneHolder: a hit or a DoT tick, shown as `type` combat text.
+    takeDamage(damage: number, type = "physical"): void {
         if (!this.alive) return;
-        this.health.adjustValue(-power, "physical");
+        this.health.adjustValue(-damage, type);
         if (this.health.getValue() <= 0) this.die();
     }
 
@@ -352,19 +468,44 @@ class Minion extends GameObjects.Container {
         this.monster.walk(x < 0 ? keys.walkLeft : keys.walkRight);
     }
 
-    /** Killed: death animation, out of the allied group, fades, then destroyed. */
+    /** Killed: health ran out. */
     die(): void {
-        if (!this.alive) return;
+        this.perish("killed");
+    }
+
+    /** Lifespan over. */
+    expire(): void {
+        this.lifespan_timer = null;
+        this.perish("expired");
+    }
+
+    /** Replaced at its source's cap. */
+    dismiss(): void {
+        this.perish("replaced");
+    }
+
+    /**
+     * Every way a minion goes: at once dead to the game (not alive, out of
+     * the allied group, no body, no timers or banes, so nothing targets or
+     * hits it), then the creature death animation plays while it fades out
+     * over DEATH_FADE_MS, and it is destroyed. Idempotent.
+     */
+    perish(end: MinionEnd): void {
+        if (!this.alive || !this.scene) return;
         this.alive = false;
         this.target = null;
+        this.focused = null;
+        this.provoker = null;
         this.releaseTimers();
+        this.banes.cleanup();
+        this.scene_events.off("enemy:attack", this.onPlayerAttacked, this);
         this.health.remove();
         this.monster.death();
         this.body.setVelocity(0, 0);
         this.scene.physics.world.disable(this);
         // Own emitter: Allies drops it from the group and the cap count.
-        this.emit("minion:dead", this);
-        this.scene_events.emit("minion:dead", this);
+        this.emit("minion:dead", this, end);
+        this.scene_events.emit("minion:dead", this, end);
         this.fade = this.scene.tweens.add({
             targets: this,
             alpha: 0,
@@ -374,19 +515,6 @@ class Minion extends GameObjects.Container {
                 this.destroy();
             },
         });
-    }
-
-    /** Lifespan over: gone at once (no corpse). */
-    expire(): void {
-        this.lifespan_timer = null;
-        this.dismiss();
-    }
-
-    /** Silent removal (lifespan, replaced at the cap). Idempotent. */
-    dismiss(): void {
-        if (!this.scene) return;
-        this.alive = false;
-        this.destroy();
     }
 
     private releaseTimers(): void {
@@ -409,7 +537,11 @@ class Minion extends GameObjects.Container {
         this.releaseTimers();
         this.fade?.remove();
         this.fade = null;
+        this.banes?.cleanup();
         this.health?.cleanup();
+        this.focused = null;
+        this.provoker = null;
+        this.scene_events.off("enemy:attack", this.onPlayerAttacked, this);
         this.scene_events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
     }
 
