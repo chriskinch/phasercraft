@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Scenes } from "phaser";
 import Minion, {
     DEATH_FADE_MS,
+    DEATH_HOLD_MS,
     MINION_DEFAULTS,
     MINION_TAG,
     formationSlot,
@@ -45,7 +46,12 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         active_enemies: { children: new Set<FakeEnemy>() },
         time: {
             now: 0,
-            delayedCall: vi.fn(() => timer()),
+            delayedCall: vi.fn(
+                (_delay: number, cb: () => void, args: unknown[] = [], scope?: unknown) => ({
+                    ...timer(),
+                    fire: () => cb.apply(scope, args as []),
+                })
+            ),
             addEvent: vi.fn((config: { callback: () => void }) => ({ ...timer(), config })),
         },
         tweens: { add: vi.fn(() => ({ remove: vi.fn() })) },
@@ -53,6 +59,7 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         events: { emit: vi.fn(), off: vi.fn(), once: vi.fn() },
     };
     const emitted: unknown[][] = [];
+    const monsterListeners: { event: string; fn: () => void; context: unknown }[] = [];
     Object.assign(minion, {
         scene,
         scene_events: scene.events,
@@ -84,7 +91,18 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         focused: null,
         provoker: null,
         body: { velocity: { x: 0, y: 0 }, setVelocity: vi.fn(), reset: vi.fn() },
-        monster: { key: "baby-ghoul", idle: vi.fn(), walk: vi.fn(), death: vi.fn() },
+        monster: {
+            key: "baby-ghoul",
+            idle: vi.fn(),
+            walk: vi.fn(),
+            death: vi.fn(),
+            // As after Monster.death(): the death animation is playing.
+            anims: { isPlaying: true, currentAnim: { key: "baby-ghoul-death" } },
+            once: vi.fn((event: string, fn: () => void, context: unknown) =>
+                monsterListeners.push({ event, fn, context })
+            ),
+            off: vi.fn(),
+        },
         weapon: { setAngle: vi.fn(), swoosh: vi.fn() },
         health: {
             value: 30,
@@ -105,7 +123,18 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
     const banes = Object.create(TimedBanes.prototype) as TimedBanes<Minion>;
     Object.assign(banes, { scene, timers: {}, effects: new Map(), entity: minion });
     Object.assign(minion, { banes });
-    return { minion, scene, player, emitted };
+    // The death animation reaching its last frame (ANIMATION_COMPLETE_KEY).
+    const completeDeath = () => {
+        const listener = monsterListeners.shift();
+        listener?.fn.call(listener.context);
+        return listener;
+    };
+    // The newest scene-clock delayed call, fired by hand.
+    const fireLastDelayed = () => {
+        const results = scene.time.delayedCall.mock.results;
+        (results[results.length - 1].value as { fire: () => void }).fire();
+    };
+    return { minion, scene, player, emitted, completeDeath, fireLastDelayed };
 }
 
 describe("Minion lifespan", () => {
@@ -118,7 +147,7 @@ describe("Minion lifespan", () => {
     });
 
     it("a timed minion expires on the scene clock with the death animation", () => {
-        const { minion, scene, emitted } = makeMinion();
+        const { minion, scene, emitted, completeDeath, fireLastDelayed } = makeMinion();
         minion.startLifespan(20);
         expect(scene.time.delayedCall).toHaveBeenCalledWith(20000, minion.expire, [], minion);
         expect(minion.lifespan_timer).not.toBeNull();
@@ -130,7 +159,18 @@ describe("Minion lifespan", () => {
         expect(minion.monster.death).toHaveBeenCalledTimes(1);
         expect(scene.physics.world.disable).toHaveBeenCalledWith(minion);
         expect(emitted).toContainEqual(["minion:dead", minion, "expired"]);
-        // Destroyed only once the fade completes.
+        // The animation plays to its end, holds, then fades; destroyed after.
+        expect(scene.tweens.add).not.toHaveBeenCalled();
+        const listener = completeDeath();
+        expect(listener?.event).toBe("animationcomplete-baby-ghoul-death");
+        expect(scene.time.delayedCall).toHaveBeenLastCalledWith(
+            DEATH_HOLD_MS,
+            minion.fadeOut,
+            [],
+            minion
+        );
+        expect(scene.tweens.add).not.toHaveBeenCalled();
+        fireLastDelayed();
         expect(minion.destroy).not.toHaveBeenCalled();
         const fade = scene.tweens.add.mock.calls[0] as unknown as [
             { duration: number; onComplete: () => void },
@@ -147,7 +187,66 @@ describe("Minion lifespan", () => {
         expect(minion.alive).toBe(false);
         expect(minion.monster.death).toHaveBeenCalledTimes(1);
         expect(scene.events.emit).toHaveBeenCalledWith("minion:dead", minion, "replaced");
-        expect(scene.tweens.add).toHaveBeenCalledTimes(1);
+        expect(minion.monster.once).toHaveBeenCalledTimes(1);
+    });
+
+    it("the fade waits for the death animation to finish plus the hold", () => {
+        const { minion, scene, completeDeath, fireLastDelayed } = makeMinion();
+        minion.die();
+        expect(scene.time.delayedCall).not.toHaveBeenCalled();
+        expect(scene.tweens.add).not.toHaveBeenCalled();
+        completeDeath();
+        expect(scene.tweens.add).not.toHaveBeenCalled();
+        expect(minion.hold_timer).not.toBeNull();
+        fireLastDelayed();
+        expect(minion.hold_timer).toBeNull();
+        expect(scene.tweens.add).toHaveBeenCalledWith(
+            expect.objectContaining({ targets: minion, alpha: 0, duration: DEATH_FADE_MS })
+        );
+    });
+
+    it("with no death animation playing, holds straight away", () => {
+        const { minion, scene } = makeMinion();
+        Object.assign(minion.monster, { anims: { isPlaying: false } });
+        minion.die();
+        expect(minion.monster.once).not.toHaveBeenCalled();
+        expect(scene.time.delayedCall).toHaveBeenCalledWith(
+            DEATH_HOLD_MS,
+            minion.fadeOut,
+            [],
+            minion
+        );
+    });
+
+    it("cleanup during the hold releases it: no fade, no throw, idempotent", () => {
+        const { minion, scene, completeDeath } = makeMinion();
+        minion.die();
+        completeDeath();
+        const hold = scene.time.delayedCall.mock.results[0].value as {
+            remove: Fn;
+            fire: () => void;
+        };
+        minion.cleanup();
+        minion.cleanup();
+        expect(hold.remove).toHaveBeenCalledTimes(1);
+        expect(minion.hold_timer).toBeNull();
+        // Even if the clock still fired it, nothing would fade.
+        expect(() => hold.fire()).not.toThrow();
+        expect(scene.tweens.add).not.toHaveBeenCalled();
+    });
+
+    it("cleanup while the animation still plays drops the completion listener", () => {
+        const { minion, scene } = makeMinion();
+        minion.die();
+        minion.cleanup();
+        expect(minion.monster.off).toHaveBeenCalledWith(
+            "animationcomplete-baby-ghoul-death",
+            minion.holdCorpse,
+            minion
+        );
+        // A late completion does nothing either.
+        minion.holdCorpse();
+        expect(scene.time.delayedCall).not.toHaveBeenCalled();
     });
 });
 
@@ -533,13 +632,13 @@ describe("Minion combat", () => {
         expect(scene.physics.world.disable).toHaveBeenCalledWith(minion);
         expect(emitted).toContainEqual(["minion:dead", minion, "killed"]);
         expect(scene.events.emit).toHaveBeenCalledWith("minion:dead", minion, "killed");
-        expect(scene.tweens.add).toHaveBeenCalledTimes(1);
+        expect(minion.monster.once).toHaveBeenCalledTimes(1);
 
         // Already dead: further hits and deaths are no-ops.
         minion.hit(5);
         minion.die();
         expect(minion.health.adjustValue).toHaveBeenCalledTimes(2);
-        expect(scene.tweens.add).toHaveBeenCalledTimes(1);
+        expect(minion.monster.once).toHaveBeenCalledTimes(1);
     });
 
     it("is inert while it dies: untargetable, takes no hits, moves no more", () => {

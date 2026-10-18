@@ -1,4 +1,11 @@
-import { Events as PhaserEvents, GameObjects, Math as PhaserMath, Physics, Scenes } from "phaser";
+import {
+    Animations,
+    Events as PhaserEvents,
+    GameObjects,
+    Math as PhaserMath,
+    Physics,
+    Scenes,
+} from "phaser";
 import type { Scene } from "phaser";
 import Health from "@entities/Resources/Health";
 import Monster from "@entities/Enemy/Monster";
@@ -31,8 +38,10 @@ export const MINION_DEFAULTS = {
 
 // Close enough to its trailing point to stand still (px), so it does not jitter.
 const ARRIVE_SLACK = 8;
-// The death animation plays while the body fades out over this long, then
-// it is destroyed. Every way a minion goes (killed, expired, replaced).
+// Every way a minion goes (killed, expired, replaced): the death animation
+// plays out, its last frame holds for DEATH_HOLD_MS, then the body fades out
+// over DEATH_FADE_MS and is destroyed.
+export const DEATH_HOLD_MS = 500;
 export const DEATH_FADE_MS = 1000;
 // A frame counts as headway when the minion covers at least this share of
 // the distance its speed allows, along the line to where it is heading.
@@ -140,6 +149,8 @@ class Minion extends GameObjects.Container {
     public lifespan_timer: Phaser.Time.TimerEvent | null = null;
     public attack_timer: Phaser.Time.TimerEvent | null = null;
     public fade: Phaser.Tweens.Tween | null = null;
+    // The pause on the death animation's last frame before the fade.
+    public hold_timer: Phaser.Time.TimerEvent | null = null;
     // Unit vector from the player towards where the minion trails.
     public trail: Point;
     public readonly aggro_radius: number;
@@ -493,8 +504,9 @@ class Minion extends GameObjects.Container {
     /**
      * Every way a minion goes: at once dead to the game (not alive, out of
      * the allied group, no body, no timers or banes, so nothing targets or
-     * hits it), then the creature death animation plays while it fades out
-     * over DEATH_FADE_MS, and it is destroyed. Idempotent.
+     * hits it). Then the creature death animation plays to its end, its last
+     * frame holds for DEATH_HOLD_MS, the body fades out over DEATH_FADE_MS,
+     * and it is destroyed. Idempotent.
      */
     perish(end: MinionEnd): void {
         if (!this.alive || !this.scene) return;
@@ -512,6 +524,25 @@ class Minion extends GameObjects.Container {
         // Own emitter: Allies drops it from the group and the cap count.
         this.emit("minion:dead", this, end);
         this.scene_events.emit("minion:dead", this, end);
+        // Hold once the death animation completes (straight away if none plays).
+        const anims = this.monster.anims;
+        const death = animationKeys(this.monster.key).death;
+        if (anims?.isPlaying && anims.currentAnim?.key === death) {
+            this.monster.once(this.deathCompleteEvent(), this.holdCorpse, this);
+        } else {
+            this.holdCorpse();
+        }
+    }
+
+    // The death animation is done: hold its last frame, then fade.
+    holdCorpse(): void {
+        if (this.cleaned || !this.scene) return;
+        this.hold_timer = this.scene.time.delayedCall(DEATH_HOLD_MS, this.fadeOut, [], this);
+    }
+
+    fadeOut(): void {
+        this.hold_timer = null;
+        if (this.cleaned || !this.scene) return;
         this.fade = this.scene.tweens.add({
             targets: this,
             alpha: 0,
@@ -521,6 +552,10 @@ class Minion extends GameObjects.Container {
                 this.destroy();
             },
         });
+    }
+
+    private deathCompleteEvent(): string {
+        return Animations.Events.ANIMATION_COMPLETE_KEY + animationKeys(this.monster.key).death;
     }
 
     private releaseTimers(): void {
@@ -541,6 +576,9 @@ class Minion extends GameObjects.Container {
         this.alive = false;
         this.target = null;
         this.releaseTimers();
+        this.monster?.off(this.deathCompleteEvent(), this.holdCorpse, this);
+        this.hold_timer?.remove(false);
+        this.hold_timer = null;
         this.fade?.remove();
         this.fade = null;
         this.banes?.cleanup();
