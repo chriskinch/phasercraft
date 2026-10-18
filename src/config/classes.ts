@@ -181,7 +181,7 @@ export interface AscendedClassDef {
 // Per-ascended-class identity (docs/specs/ascension.md → Ascended classes).
 export const ASCENDED_CLASS_DEFS: Record<AscendedClass, AscendedClassDef> = {
     knight: { resource: "Rage", texture: "knight" },
-    paladin: { resource: "Rage", texture: "paladin" },
+    paladin: { resource: "Mana", texture: "paladin" },
     "death knight": { resource: "Rage", texture: "death-knight" },
     enchanter: { resource: "Mana", texture: "enchanter" },
     warden: { resource: "Energy", texture: "warden" },

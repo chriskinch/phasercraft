@@ -78,10 +78,10 @@ describe("Player.applyAscension", () => {
         expect(player.hero.anims.play).toHaveBeenCalledWith("player-right-up");
     });
 
-    it("keeps a same-resource bar (Paladin uses Rage like Warrior)", () => {
+    it("keeps a same-resource bar (Knight uses Rage like Warrior)", () => {
         const player = makePlayer();
         const rage = player.resource;
-        player.applyAscension({ class: "paladin", second: "Cleric" });
+        player.applyAscension({ class: "knight", second: "Warrior" });
 
         expect(AssignResource).not.toHaveBeenCalled();
         expect(player.resource).toBe(rage);
@@ -93,8 +93,8 @@ describe("Player.applyAscension", () => {
         const rebind = vi.fn();
         player.slotted = [{ type: "Whirlwind", spell: { rebindResource: rebind } }, null];
 
-        // Enchanter (warrior × mage) is a Mana class.
-        player.applyAscension({ class: "enchanter", second: "Mage" });
+        // Paladin (warrior × cleric) switches from Rage to Mana.
+        player.applyAscension({ class: "paladin", second: "Cleric" });
 
         expect(AssignResource).toHaveBeenCalledWith(
             "Mana",

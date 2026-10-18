@@ -155,7 +155,7 @@ describe("ascension save migration", () => {
         const saved = gameReducer(warrior(), ascend("Cleric"));
         const loaded = gameReducer(init(), loadGame(JSON.parse(JSON.stringify(saved))));
         expect(loaded.ascension).toEqual({ class: "paladin", second: "Cleric" });
-        expect(loaded.stats.resource_type).toBe("Rage");
+        expect(loaded.stats.resource_type).toBe("Mana");
     });
 
     it("loads slotted spells of ascended schools", () => {
@@ -179,14 +179,17 @@ describe("ascension save migration", () => {
         expect(loaded.learnedSpells.Heal).toBe(1);
     });
 
-    it("re-applies the ascended resource to a save's stats", () => {
+    it.each([
+        ["warden", "Ranger", "Energy"],
+        ["paladin", "Cleric", "Mana"],
+    ] as const)("re-applies %s's resource to a save's stats", (className, second, resource) => {
         const saved = {
             ...warrior(),
-            ascension: { class: "warden" as const, second: "Ranger" as const },
+            ascension: { class: className, second },
         };
         const loaded = gameReducer(init(), loadGame(saved));
-        expect(loaded.base_stats.resource_type).toBe("Energy");
-        expect(loaded.stats.resource_type).toBe("Energy");
+        expect(loaded.base_stats.resource_type).toBe(resource);
+        expect(loaded.stats.resource_type).toBe(resource);
         // The save's own objects are not mutated.
         expect(saved.base_stats.resource_type).toBe("Rage");
     });
@@ -271,7 +274,7 @@ describe("respecAscension", () => {
     });
 
     it("re-syncs the ascended resource like ascend", () => {
-        // Paladin (Rage) -> Warden (Energy).
+        // Paladin (Mana) -> Warden (Energy).
         const state = gameReducer(paladin(), respecAscension("Ranger"));
         expect(state.base_stats.resource_type).toBe("Energy");
         expect(state.stats.resource_type).toBe("Energy");

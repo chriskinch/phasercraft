@@ -112,7 +112,7 @@ describe("ascended class table", () => {
     // docs/specs/ascension.md → Ascended classes.
     const SPEC: [AscendedClass, PlayerName, PlayerName, AscendedResource, string][] = [
         ["knight", "Warrior", "Warrior", "Rage", "knight"],
-        ["paladin", "Cleric", "Warrior", "Rage", "paladin"],
+        ["paladin", "Cleric", "Warrior", "Mana", "paladin"],
         ["death knight", "Occultist", "Warrior", "Rage", "death-knight"],
         ["enchanter", "Mage", "Warrior", "Mana", "enchanter"],
         ["warden", "Ranger", "Warrior", "Energy", "warden"],
