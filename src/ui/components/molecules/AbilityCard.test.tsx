@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders as render } from "@ui/test-utils/renderWithProviders";
 import AbilityCard, { LEVEL_COLORS } from "@components/AbilityCard";
+import { SPELL_DEFS } from "@/types/game";
 
 const card = () => screen.getByTestId("ability-card");
 
@@ -51,5 +52,33 @@ describe("AbilityCard", () => {
         render(<AbilityCard spell={null} level={1} resourceType="mana" emptyText="Nothing here" />);
         expect(card()).toHaveTextContent("Nothing here");
         expect(screen.queryByRole("heading")).toBeNull();
+    });
+
+    describe("two-state slot (#739)", () => {
+        afterEach(() => {
+            delete SPELL_DEFS.Fireball.alternate;
+        });
+
+        it("lists the alternate state's name, cost and cooldown under the primary's", () => {
+            SPELL_DEFS.Fireball.alternate = {
+                name: "Test Command",
+                icon_name: "icon_0000_test",
+                cost: { rage: 5, mana: 15, energy: 10 },
+                cooldown: 5,
+                targetKind: "enemy",
+            };
+            render(<AbilityCard spell="Fireball" level={1} resourceType="mana" />);
+
+            expect(card()).toHaveTextContent(`Cost${SPELL_DEFS.Fireball.cost.mana} mana`);
+            const alternate = screen.getByTestId("ability-card-alternate");
+            expect(alternate).toHaveTextContent("Switches to Test Command");
+            expect(alternate).toHaveTextContent("Cost15 mana");
+            expect(alternate).toHaveTextContent("Cooldown5s");
+        });
+
+        it("shows no alternate section for a single-state spell", () => {
+            render(<AbilityCard spell="Fireball" level={1} resourceType="mana" />);
+            expect(screen.queryByTestId("ability-card-alternate")).toBeNull();
+        });
     });
 });

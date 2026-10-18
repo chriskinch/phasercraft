@@ -562,6 +562,21 @@ describe("CastingController wind-up casts", () => {
 });
 
 describe("CastingController channels", () => {
+    // #739: a two-state slot can switch inside its own effect; the channel
+    // belongs to the state that was cast, read before castSpell runs.
+    it("reads the channel of the state that was cast", () => {
+        const controller = makeController();
+        const spell = makeSpell("self");
+        spell.castSpell.mockImplementation(() => {
+            spell.channelDuration = 5;
+        });
+
+        controller.request(spell);
+
+        expect(spell.castSpell).toHaveBeenCalled();
+        expect(controller.getState()).toBe("idle");
+    });
+
     it("casts immediately and holds the casting state for the channel", () => {
         const controller = makeController();
         const spell = makeSpell("enemy", { castRange: 100, channelDuration: 5 });

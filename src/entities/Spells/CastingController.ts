@@ -408,11 +408,13 @@ class CastingController {
 
     private fire(spell: CastableSpell, target: CastTarget): void {
         spell.onPrimeCleared?.();
+        // Read before the cast: a two-state slot (#739) can switch state inside
+        // its own effect, and the channel belongs to the state that was cast.
+        const channel = spell.channelDuration ?? 0;
         // Targetless (PBAoE/aura) effects read the caster themselves; passing
         // the player would hit subclass effect(target) branches meant for
         // enemies (e.g. Multishot's per-enemy damage guard).
         spell.castSpell(spell.targetKind === "none" ? undefined : (target as TargetType));
-        const channel = spell.channelDuration ?? 0;
         if (channel > 0) {
             // castSpell started the channel (cost charged up-front); hold the
             // casting state so movement/hits/new casts can break it.

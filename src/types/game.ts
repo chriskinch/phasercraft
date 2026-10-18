@@ -804,6 +804,8 @@ export interface SpellOptions {
     channelDuration?: number;
     aoeRadius?: number;
     projectile?: SpellProjectileConfig;
+    // Second state of a two-state slot (#739); absent = single-state spell.
+    alternate?: SpellAlternateState;
 }
 
 interface AdjustValue {
@@ -1361,6 +1363,29 @@ export type LevelCurve = Record<SpellLevel, number>;
 // each spell can scale are listed in SPELL_ASPECTS.
 export type SpellScaling = Partial<Record<string, LevelCurve>>;
 
+// A two-state ability slot (#739): which of the spell's states the slot is in.
+// "primary" is the SPELL_DEFS entry itself and is where every slot starts
+// (runtime only, never saved); "alternate" is its `alternate` state.
+export type SlotState = "primary" | "alternate";
+
+// The second state of a two-state ability slot (e.g. Summon ⇄ Command): its own
+// display name, icon, cost, cooldown and targeting. It lives on the spell's
+// SPELL_DEFS entry (not a SpellType of its own, so it has no level, scroll or
+// recipe); the spell class supplies its effect (Spell.alternateEffect) and
+// raises the signal that switches the slot (Spell.setSlotState).
+export interface SpellAlternateState {
+    name: string;
+    icon_name: string;
+    cost: SpellCost;
+    cooldown: number;
+    targetKind: TargetKind;
+    castRange?: number;
+    castTime?: number;
+    channelDuration?: number;
+    aoeRadius?: number;
+    projectile?: SpellProjectileConfig;
+}
+
 export interface SpellDef {
     // Display name. (The spell instance's own lowercase `name` is its animation /
     // texture key and stays in the spell class.)
@@ -1380,6 +1405,8 @@ export interface SpellDef {
     // Per-aspect level curves (#387). Required: every ability defines how it
     // scales with level (pick from its SPELL_ASPECTS); a test fails if it is empty.
     scaling: SpellScaling;
+    // Second state of a two-state slot (#739); absent for single-state spells.
+    alternate?: SpellAlternateState;
 }
 
 // Description/effect copy is PLACEHOLDER — to be replaced with final copy.
@@ -1704,8 +1731,9 @@ export const spellDefDefaults = (
 ): Pick<SpellDef, "icon_name" | "cooldown" | "cost" | "targetKind"> & {
     castRange?: number;
     spellType: SpellType;
+    alternate?: SpellAlternateState;
 } => {
-    const { icon_name, cooldown, cost, targetKind, castRange } = SPELL_DEFS[type];
+    const { icon_name, cooldown, cost, targetKind, castRange, alternate } = SPELL_DEFS[type];
     return {
         spellType: type,
         icon_name,
@@ -1713,6 +1741,7 @@ export const spellDefDefaults = (
         cost: { ...cost },
         targetKind,
         ...(castRange === undefined ? {} : { castRange }),
+        ...(alternate === undefined ? {} : { alternate }),
     };
 };
 

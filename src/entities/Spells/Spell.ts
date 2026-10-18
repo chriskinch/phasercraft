@@ -13,6 +13,8 @@ import type {
     SpellProjectileConfig,
     SpellLevel,
     SpellType,
+    SlotState,
+    SpellAlternateState,
 } from "@/types/game";
 import type Player from "@entities/Player/Player";
 
@@ -28,6 +30,36 @@ interface HasCentre {
 
 function hasCentre(target: object): target is HasCentre {
     return "centre" in target && typeof (target as HasCentre).centre === "function";
+}
+
+// The live fields a two-state slot (#739) swaps between its states. Swapped in
+// place, so the CastingController, cost checks and cooldowns read the current
+// state without knowing a slot has two.
+type SlotFields = Pick<
+    Spell,
+    | "icon_name"
+    | "cost"
+    | "cooldown"
+    | "targetKind"
+    | "castRange"
+    | "castTime"
+    | "channelDuration"
+    | "aoeRadius"
+    | "projectile"
+>;
+
+function alternateFields(state: SpellAlternateState): SlotFields {
+    return {
+        icon_name: state.icon_name,
+        cost: { ...state.cost },
+        cooldown: state.cooldown,
+        targetKind: state.targetKind,
+        castRange: state.castRange,
+        castTime: state.castTime,
+        channelDuration: state.channelDuration,
+        aoeRadius: state.aoeRadius,
+        projectile: state.projectile,
+    };
 }
 
 class Spell extends GameObjects.Sprite {
@@ -63,7 +95,20 @@ class Spell extends GameObjects.Sprite {
     public aoeRadius?: number;
     public projectile?: SpellProjectileConfig;
     public button!: SpellButton;
-    public cooldownTimer!: Phaser.Tweens.Tween;
+    // The current slot state's cooldown counter; unset = never cast (ready).
+    public cooldownTimer?: Phaser.Tweens.Tween;
+    // Two-state slot (#739): the alternate state's definition (absent for a
+    // single-state spell, which then never leaves "primary") and the state the
+    // slot is in. Every slot starts in "primary"; it is runtime only.
+    public alternate?: SpellAlternateState;
+    public slotState: SlotState = "primary";
+    // The fields of the state that is not live (unset until the first switch:
+    // the alternate's come from its definition then).
+    private parkedFields?: SlotFields;
+    // The primary state's cooldown while the alternate is live: it keeps
+    // counting down in the background. The alternate's never parks — it resets
+    // when the slot returns to primary.
+    private parkedCooldown?: Phaser.Tweens.Tween;
     public target: TargetType | undefined;
     // Holds whatever the (subclass-overridable) startAnimation() returns. The
     // base returns void and the value is never read back, so it stays untyped.
@@ -127,6 +172,8 @@ class Spell extends GameObjects.Sprite {
         this.scene.events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
         this.player.resource.off("change", this.onResourceChangeHandler, this);
         this.watchingResource = false;
+        this.parkedCooldown?.stop();
+        this.parkedCooldown = undefined;
         this.button.cleanup();
     }
 
@@ -144,7 +191,75 @@ class Spell extends GameObjects.Sprite {
     // Apply a level change in place (cooldown, button and listeners untouched).
     setLevel(level: SpellLevel): void {
         this.level = level;
+        if (this.slotState === "alternate" && this.parkedFields) {
+            // Level curves scale the primary state's fields: apply them to the
+            // parked primary, leaving the live alternate untouched.
+            const live = this.readSlotFields();
+            Object.assign(this, this.parkedFields);
+            this.applyLevel();
+            this.parkedFields = this.readSlotFields();
+            Object.assign(this, live);
+            return;
+        }
         this.applyLevel();
+    }
+
+    /**
+     * Switch a two-state slot (#739) to `state`, driven by the spell's own typed
+     * signal (e.g. "my minion is alive" → alternate, gone → primary). No-op for a
+     * single-state spell or when already there. The button pops to the new
+     * icon; cost, cooldown and targeting read the new state from here on.
+     */
+    setSlotState(state: SlotState): void {
+        if (!this.alternate || !this.scene || state === this.slotState) return;
+        // Whatever this slot had primed, walking into range or winding up is
+        // cancelled at no cost, as a move does; a committed channel runs on.
+        this.player.casting?.notifyDisabled(this);
+
+        const next = this.parkedFields ?? alternateFields(this.alternate);
+        this.parkedFields = this.readSlotFields();
+        Object.assign(this, next);
+        this.typedCost = this.cost[this.player.resource.name];
+
+        if (state === "alternate") {
+            this.parkedCooldown = this.cooldownTimer;
+            this.cooldownTimer = undefined;
+        } else {
+            this.cooldownTimer?.stop();
+            this.cooldownTimer = this.parkedCooldown;
+            this.parkedCooldown = undefined;
+        }
+        this.slotState = state;
+
+        this.button.swapIcon(this.icon_name);
+        this.showCooldownState();
+        // A killed (cooldown-delay) spell stays off until it re-monitors.
+        if (this.watchingResource) this.onResourceChangeHandler();
+    }
+
+    private readSlotFields(): SlotFields {
+        return {
+            icon_name: this.icon_name,
+            cost: this.cost,
+            cooldown: this.cooldown,
+            targetKind: this.targetKind,
+            castRange: this.castRange,
+            castTime: this.castTime,
+            channelDuration: this.channelDuration,
+            aoeRadius: this.aoeRadius,
+            projectile: this.projectile,
+        };
+    }
+
+    // Show the live state's countdown (or none) on the button after a switch.
+    private showCooldownState(): void {
+        const timer = this.cooldownTimer;
+        if (timer && !this.checkCooldown()) {
+            this.button.showCooldown();
+            this.button.setCooldownText(this.cooldown - Math.floor(timer.getValue() ?? 0));
+        } else {
+            this.button.hideCooldown();
+        }
     }
 
     // Recompute level-scaled fields from their L1 bases. Spells with scaled
@@ -206,39 +321,71 @@ class Spell extends GameObjects.Sprite {
         this.disableSpell("kill spell");
     }
 
-    setCooldown(): Phaser.Tweens.Tween {
+    // A cooldown counter for `state` (default: the live one). The button only
+    // follows it while `state` is live, so a parked primary cooldown counts down
+    // silently while the alternate shows. Single-state spells are always live.
+    setCooldown(state: SlotState = this.slotState): Phaser.Tweens.Tween {
+        const cooldown =
+            state === this.slotState ? this.cooldown : (this.parkedFields?.cooldown ?? 0);
         return this.scene.tweens.addCounter({
             from: 0,
-            to: this.cooldown,
-            duration: this.cooldown * 1000,
+            to: cooldown,
+            duration: cooldown * 1000,
             onStart: () => {
+                if (this.slotState !== state) return;
                 this.button.showCooldown();
             },
             onUpdate: (tween: Phaser.Tweens.Tween) => {
+                if (this.slotState !== state) return;
                 const time = this.cooldown - Math.floor(tween.getValue() ?? 0);
                 this.button.setCooldownText(time);
             },
             onComplete: () => {
+                if (this.slotState !== state) return;
                 this.button.hideCooldown();
                 this.onResourceChangeHandler();
             },
         });
     }
 
+    // Start the cooldown of the state that was cast — a two-state slot can flip
+    // inside its own effect (a summon turns the slot into its command state).
+    private startCooldown(state: SlotState): void {
+        if (state === this.slotState) {
+            this.cooldownTimer = this.setCooldown(state);
+        } else if (state === "primary") {
+            this.parkedCooldown?.stop();
+            this.parkedCooldown = this.setCooldown(state);
+        }
+        // Cast as the alternate but already back on primary: the alternate's
+        // cooldown was reset by that switch, so none starts.
+    }
+
+    // The effect of `state`: effect() for primary (and every single-state spell),
+    // alternateEffect() for a two-state slot's alternate.
+    private stateEffect(state: SlotState, target: TargetType | undefined): void {
+        if (state === "alternate") this.alternateEffect(target);
+        else this.effect(target);
+    }
+
     castSpell(target?: TargetType): void {
         this.target = target;
+        // Snapshot the cast state: the effect may switch a two-state slot, but
+        // the cast still pays and cools down as the state that was pressed.
+        const state = this.slotState;
+        const cost = this.typedCost;
         if (this.projectile && target && typeof target === "object" && "x" in target) {
             // Effect and impact VFX land when the projectile arrives.
-            this.launchProjectile(target as unknown as ProjectileTarget);
+            this.launchProjectile(target as unknown as ProjectileTarget, state);
         } else {
-            this.effect(target);
+            this.stateEffect(state, target);
             this.animation = this.hasAnimation ? this.startAnimation() : null;
         }
-        this.player.resource.adjustValue(-this.typedCost);
+        this.player.resource.adjustValue(-cost);
         // Check if cooldown should be trigger automatically. Other wise spell must handle this.
         if (!this.cooldownDelayAll) {
             if (!this.cooldownDelay) {
-                this.cooldownTimer = this.setCooldown();
+                this.startCooldown(state);
             } else {
                 this.killSpell();
             }
@@ -248,7 +395,7 @@ class Spell extends GameObjects.Sprite {
         this.scene.events.emit("spell:cast", this);
     }
 
-    launchProjectile(target: ProjectileTarget): void {
+    launchProjectile(target: ProjectileTarget, state: SlotState = this.slotState): void {
         if (!this.projectile) return;
         new Projectile({
             scene: this.scene,
@@ -261,7 +408,7 @@ class Spell extends GameObjects.Sprite {
             onImpact: (impacted) => {
                 // Projectile spells (Fireball, Frostbolt) land with a bang.
                 playSfx("explosion");
-                this.effect(impacted as TargetType);
+                this.stateEffect(state, impacted as TargetType);
                 this.animation = this.hasAnimation ? this.startAnimation() : null;
             },
         });
@@ -285,6 +432,10 @@ class Spell extends GameObjects.Sprite {
     effect(target: TargetType | undefined): void {
         // This method should be implemented by subclasses
     }
+
+    // The alternate state's effect (two-state slots, #739); two-state spells
+    // override it.
+    alternateEffect(target: TargetType | undefined): void {}
 
     /**
      * Where an effect following `target` should sit: the player's body centre
