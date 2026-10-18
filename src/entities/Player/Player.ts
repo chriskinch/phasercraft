@@ -94,6 +94,7 @@ class Player extends GameObjects.Container {
     public delay: number;
     public destination: Destination;
     private movement?: MovementPath;
+    private movementDelta = 1000 / 60;
     public health: AssignResourceType;
     public resource: AssignResourceType;
     public shield: AssignResourceType;
@@ -361,6 +362,7 @@ class Player extends GameObjects.Container {
         delta: number
     ): void {
         this.mouse = mouse;
+        this.movementDelta = delta;
 
         if (this.dashing) {
             this.movement?.cancel();
@@ -424,7 +426,7 @@ class Player extends GameObjects.Container {
         this.destination = { x: point.x, y: point.y };
         this.movement ??= new MovementPath(this);
         this.movement.request(point, replanDistance);
-        if (this.movement.follow(this.effectiveStats.speed ?? 60)) this.walk();
+        if (this.movement.follow(this.effectiveStats.speed ?? 60, this.movementDelta)) this.walk();
         else this.idle(true);
     }
 
@@ -433,6 +435,14 @@ class Player extends GameObjects.Container {
     refreshSpeed(): void {
         const { x, y } = this.movement?.target ?? this.destination;
         if (!this.body || this.dashing || x === null || y === null || this.body.speed === 0) return;
+        if (this.movement) {
+            if (
+                this.movement.target &&
+                !this.movement.follow(this.effectiveStats.speed ?? 60, this.movementDelta)
+            )
+                this.idle(true);
+            return;
+        }
         this.scene.physics.moveTo(this, x, y, this.effectiveStats.speed);
     }
 

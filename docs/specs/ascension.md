@@ -105,4 +105,4 @@ None open. Boss HP/damage/charge-time numbers are set in the boss PR for review.
   recipe keys unchanged): Enrage → Fury, AimedShot → Piercing Bolt, Multishot → Volley,
   Smite → Radiant Strike, BattleStomp → Rupture, ManaShield → Barrier; PowerInfusion
   unchanged.
-- Ascended-school spells, one per PR.
+- Ascended-school spells, one per PR. Design: [ascended-spells.md](ascended-spells.md).

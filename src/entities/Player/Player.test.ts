@@ -7,6 +7,96 @@ import store from "@store";
 import { addXP } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL, MAX_PLAYER_XP, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
 
+describe("Player path integration", () => {
+    function walker() {
+        const player = Object.create(Player.prototype) as Player;
+        const target = { x: 1000, y: 0 };
+        const moveTo = vi.fn();
+        const findPath = vi.fn(() => [{ x: 1, y: 0 }, target]);
+        Object.assign(player, {
+            x: 0,
+            y: 0,
+            destination: { x: null, y: null },
+            stats: { speed: 100, range: 10 },
+            banes: { modify: (stats: unknown) => stats },
+            body: {
+                x: -4,
+                y: -4,
+                width: 8,
+                height: 8,
+                speed: 100,
+                updateFromGameObject: vi.fn(),
+                setVelocity: vi.fn(),
+            },
+            hero: { walk: vi.fn(), idle: vi.fn(), root: vi.fn() },
+            casting: { update: vi.fn(), isCasting: () => false },
+            scene: {
+                selected: null,
+                navigation: { findPath },
+                physics: { moveTo, world: { fixedStep: true, fps: 60 } },
+                time: { delayedCall: vi.fn() },
+            },
+        });
+        const keys = { space: { isDown: false }, esc: { isDown: false } } as unknown as Parameters<
+            Player["update"]
+        >[1];
+        const update = () => player.update({} as Phaser.Input.Pointer, keys, 0, 1000 / 30);
+        return { player, target, moveTo, findPath, update };
+    }
+
+    it.each(["chase", "cast"])(
+        "preserves the 30fps waypoint cap during a repeated %s approach",
+        (kind) => {
+            const { player, target, moveTo, findPath, update } = walker();
+            player.moveToWorldPoint(target, 8);
+            if (kind === "chase") Object.assign(player.scene, { selected: target });
+            else
+                vi.mocked(player.casting.update).mockImplementation(() =>
+                    player.moveToWorldPoint(target, 8)
+                );
+            update();
+            expect(moveTo).toHaveBeenLastCalledWith(player, 1, 0, 30);
+            expect(findPath).toHaveBeenCalledOnce();
+            player.refreshSpeed();
+            expect(moveTo).toHaveBeenLastCalledWith(player, 1, 0, 30);
+        }
+    );
+
+    it("idles on arrival and cancels walking when rooted or dashing", () => {
+        const { player, target, update } = walker();
+        player.moveToWorldPoint(target);
+        player.x = 1;
+        update();
+        player.x = target.x;
+        update();
+        expect(player.hero.idle).toHaveBeenCalled();
+        expect(player.body.setVelocity).toHaveBeenLastCalledWith(0);
+        player.moveToWorldPoint({ x: 2000, y: 0 });
+        player.root();
+        vi.mocked(player.hero.walk).mockClear();
+        update();
+        expect(player.hero.walk).not.toHaveBeenCalled();
+        player.moveToWorldPoint({ x: 3000, y: 0 });
+        player.dashing = true;
+        update();
+        const path = (player as unknown as { movement: { points: unknown[] } }).movement;
+        expect(path.points).toEqual([]);
+    });
+
+    it("a speed refresh at the last waypoint idles instead of restarting the blocked goal", () => {
+        const { player, target, moveTo } = walker();
+        player.moveToWorldPoint(target);
+        player.x = 1;
+        player.refreshSpeed();
+        player.x = target.x;
+        player.refreshSpeed();
+        expect(player.body.setVelocity).toHaveBeenLastCalledWith(0);
+        moveTo.mockClear();
+        player.refreshSpeed();
+        expect(moveTo).not.toHaveBeenCalled();
+    });
+});
+
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 

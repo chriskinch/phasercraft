@@ -1,6 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import Crafting, { craftingTexture, MONSTER_PARTS_ATLAS } from "./Crafting";
 import { MONSTER_PART_TYPES } from "@/types/game";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
+
+vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 
 // Crafting-component lifecycle: the activate timer and the player collider
 // outlive a plain destroy, so cleanup() (wired to DESTROY) releases both.
@@ -63,5 +67,31 @@ describe("craftingTexture (#630)", () => {
         for (const type of ["scrap", "cloth", "ichor", "bone"]) {
             expect(craftingTexture(type)).toBe("crafting");
         }
+    });
+});
+
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
+describe("Crafting.collect bestiary reveal", () => {
+    const collect = (source?: { entry: string; drop: string }) => {
+        const crafting = Object.create(Crafting.prototype) as Crafting;
+        Object.assign(crafting, {
+            name: "spore-cap",
+            source,
+            y: 0,
+            scene: { tweens: { add: vi.fn() } },
+        });
+        crafting.collect();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records the drop against its entry", () => {
+        collect({ entry: "fungant", drop: "spore-cap" });
+        expect(store.getState().game.bestiary.fungant?.seenDrops).toEqual(["spore-cap"]);
+    });
+
+    it("records nothing for a drop with no source", () => {
+        collect();
+        expect(store.getState().game.bestiary).toEqual({});
     });
 });

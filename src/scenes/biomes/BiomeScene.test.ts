@@ -863,6 +863,35 @@ describe("BiomeScene.shutdown", () => {
 });
 
 describe("BiomeScene.setupMapCollisions", () => {
+    it("routes around the same fine cliff cells that physics collides with", () => {
+        const { scene } = makeScene();
+        const cliff = {
+            x: 100,
+            y: 20,
+            scaleX: 1,
+            scaleY: 1,
+            layer: { data: [[{ collides: true, pixelX: 0, pixelY: 0, width: 8, height: 8 }]] },
+        };
+        const collider = vi.fn();
+        Object.assign(scene, { cliff_edges: cliff });
+        scene.collision_layers = [];
+        scene.player = { ...scene.player, body: { velocity: { x: 0, y: 0 } } };
+        Object.assign(scene.physics.world, { bounds: { x: 0, y: 0, width: 200, height: 200 } });
+        scene.physics = { ...scene.physics, add: { collider } };
+        scene.setupMapCollisions();
+        expect(collider).toHaveBeenCalledWith(scene.player, cliff);
+        expect(collider).toHaveBeenCalledWith(scene.enemies, cliff);
+        const navigation = (
+            scene as unknown as { navigation: import("@helpers/pathfinding").default }
+        ).navigation;
+        expect(
+            navigation.firstHit(
+                { x: 80, y: 24 },
+                { x: 120, y: 24 },
+                { x: 0, y: 0, width: 0, height: 0 }
+            )
+        ).toBeLessThan(1);
+    });
     it("collides the map with the enemy group as well as the player", () => {
         // Enemies ignoring water and tree trunks was the visible bug: only the
         // player was ever given a collider. Registering the *group* covers
@@ -1289,5 +1318,38 @@ describe("BiomeScene town exit", () => {
         scene.updateExitZone();
 
         expect(confirmCalls()).toHaveLength(0);
+    });
+});
+
+describe("BiomeScene.findPoiStart (God-mode cave start)", () => {
+    interface PoiStartScene {
+        biome: (typeof BIOMES)["forest"];
+        map: { tileHeight: number; findObject: ReturnType<typeof vi.fn> };
+        isOpenAt: ReturnType<typeof vi.fn>;
+        findPoiStart(name: string | undefined): { x: number; y: number } | null;
+    }
+    const zone = { name: "dungeon-entrance", x: 64, y: 80, width: 48, height: 16 };
+    const makePoiScene = (open = true) => {
+        const scene = Object.create(BiomeScene.prototype) as PoiStartScene;
+        scene.biome = BIOMES.forest;
+        scene.map = {
+            tileHeight: 16,
+            findObject: vi.fn((layer: string, match: (o: typeof zone) => boolean) =>
+                layer === "POI" && match(zone) ? zone : null
+            ),
+        };
+        scene.isOpenAt = vi.fn(() => open);
+        return scene;
+    };
+
+    it("stands the player one tile below the zone's centre, in world px", () => {
+        // x: (64 + 24) * 2; y: (80 + 16 + 8) * 2
+        expect(makePoiScene().findPoiStart("dungeon-entrance")).toEqual({ x: 176, y: 208 });
+    });
+
+    it("falls back (null) without a name, an unknown zone or a solid spot", () => {
+        expect(makePoiScene().findPoiStart(undefined)).toBeNull();
+        expect(makePoiScene().findPoiStart("nowhere")).toBeNull();
+        expect(makePoiScene(false).findPoiStart("dungeon-entrance")).toBeNull();
     });
 });

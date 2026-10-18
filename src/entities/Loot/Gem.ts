@@ -1,11 +1,12 @@
 import { GameObjects, Scene, Physics, Display, Time } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addCoins } from "@store/gameReducer";
+import { addCoins, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import coinValue from "@helpers/coinValue";
 import random from "lodash/random";
 import type { GameSceneLike } from "@/types/scene";
+import type { LootSource } from "@/lib/bestiary";
 
 // What one gem is worth before the dropper's `coin_multiplier` is applied.
 export const GEM_BASE_VALUE = 5;
@@ -16,9 +17,12 @@ interface GemConfig {
     y: number;
     // Payout multiplier inherited from the enemy that dropped this gem.
     coin_multiplier?: number;
+    // The species and loot-table entry it dropped from (#636), if any.
+    source?: LootSource;
 }
 
 class Gem extends GameObjects.Sprite {
+    public source?: LootSource;
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
     public collider?: Physics.Arcade.Collider;
@@ -27,6 +31,7 @@ class Gem extends GameObjects.Sprite {
     constructor(config: GemConfig) {
         super(config.scene, config.x, config.y, "gem-shine");
         this.value = coinValue(GEM_BASE_VALUE, config.coin_multiplier);
+        this.source = config.source;
         config.scene.physics.world.enable(this);
         config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
 
@@ -68,6 +73,7 @@ class Gem extends GameObjects.Sprite {
 
     collect(): void {
         store.dispatch(addCoins(this.value));
+        if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");
         this.scene.tweens.add({
             targets: this,

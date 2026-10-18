@@ -42,3 +42,8 @@
 .effect {
     margin: 0.25em 0 0;
 }
+
+.source {
+    margin: 0.5em 0 0;
+    font-size: 0.9em;
+}

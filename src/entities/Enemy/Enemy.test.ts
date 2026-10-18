@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Enemy from "./Enemy";
+import Miniboss from "./Miniboss";
 import Projectile from "@entities/Weapons/Projectile";
 import type { CombatType } from "@/types/game";
 import { playSfx } from "@services/sfx";
@@ -7,6 +8,8 @@ import Special from "@entities/Loot/Special";
 import { dropSchematic } from "@entities/Loot/Schematic";
 import Scroll from "@entities/Loot/Scroll";
 import Crafting from "@entities/Loot/Crafting";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
 
 // Enemy.attack VFX: melee/healer enemies play the player's swoosh angled at the
 // player and hit immediately; ranged enemies fire a homing bolt and the hit
@@ -68,6 +71,62 @@ function makeEnemy(combat_type: CombatType): EnemyUnderTest {
 }
 
 const ProjectileMock = vi.mocked(Projectile);
+
+describe("Enemy path integration", () => {
+    it("follows and reuses a chase route, then stops and idles at its fallback", () => {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        const target = { x: 1000, y: 0 };
+        const findPath = vi.fn(() => [{ x: 20, y: 0 }]);
+        const moveTo = vi.fn();
+        const monster = { idle: vi.fn(), walk: vi.fn(), unfreeze: vi.fn() };
+        const body = {
+            x: -4,
+            y: -4,
+            width: 8,
+            height: 8,
+            speed: 0,
+            allowDrag: true,
+            maxVelocity: { x: 100 },
+            velocity: { x: 0, y: 0 },
+            updateFromGameObject: vi.fn(),
+            setAcceleration: vi.fn(),
+            setVelocity: vi.fn(),
+        };
+        Object.assign(enemy, {
+            x: 0,
+            y: 0,
+            target,
+            state: "spawned",
+            key: "imp",
+            states: { movement: "chasing", attack: "recovering" },
+            aggro_radius: 2000,
+            attack_radius: 40,
+            caution: 1,
+            stats: { speed: 100 },
+            health: { update: vi.fn(), getValue: () => 100 },
+            banes: { stunned: false },
+            monster,
+            body,
+            scene: {
+                player: target,
+                navigation: { findPath },
+                physics: { moveTo, world: { fixedStep: true, fps: 60 } },
+            },
+        });
+        enemy.update(0, 16);
+        enemy.update(16, 16);
+        expect(findPath).toHaveBeenCalledOnce();
+        expect(moveTo).toHaveBeenLastCalledWith(enemy, 20, 0, 3.2);
+        expect(body.allowDrag).toBe(false);
+        enemy.x = 20;
+        enemy.update(32, 16);
+        expect(body.setVelocity).toHaveBeenLastCalledWith(0);
+        expect(monster.idle).toHaveBeenCalled();
+        expect(enemy.states.movement).toBe("idle");
+        enemy.update(48, 16);
+        expect(findPath).toHaveBeenCalledOnce();
+    });
+});
 
 describe("Enemy.attack", () => {
     beforeEach(() => {
@@ -393,6 +452,50 @@ describe("Enemy.death", () => {
     });
 });
 
+// Bestiary (#636): a death counts a kill of the species; a minion's does not.
+describe("Enemy.death bestiary kill", () => {
+    const die = (minion: boolean, miniboss = false) => {
+        const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
+            monster: { death: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn> };
+            decompose: ReturnType<typeof vi.fn>;
+            death(): void;
+            key: string;
+            minion: boolean;
+        };
+        Object.assign(enemy.scene, {
+            events: { emit: vi.fn(), off: vi.fn() },
+            physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
+        });
+        enemy.monster = { death: vi.fn() };
+        enemy.health = { remove: vi.fn() };
+        enemy.decompose = vi.fn();
+        enemy.key = "fungant";
+        enemy.minion = minion;
+        if (miniboss) Object.setPrototypeOf(enemy, Miniboss.prototype);
+        enemy.death();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records a kill of its species", () => {
+        die(false);
+        expect(store.getState().game.bestiary.fungant).toEqual({ kills: 1, seenDrops: [] });
+    });
+
+    it("does not count a minion", () => {
+        die(true);
+        expect(store.getState().game.bestiary.fungant).toBeUndefined();
+    });
+
+    it("counts a miniboss as its own entry, not its species", () => {
+        die(false, true);
+        expect(store.getState().game.bestiary).toEqual({
+            "miniboss:fungant": { kills: 1, seenDrops: [] },
+        });
+    });
+});
+
 describe("Enemy.enemySpawned", () => {
     it("stores the player collider rather than leaking it", () => {
         const enemy = makeLifecycleEnemy();
@@ -445,12 +548,14 @@ describe("Enemy.dropLoot", () => {
             x: number;
             y: number;
             scene: object;
+            key: string;
             loot_table: Array<{ name: string; rate: number; bonus: number }>;
             dropLoot(): void;
         };
         enemy.x = 5;
         enemy.y = 6;
         enemy.scene = {};
+        enemy.key = "ghoul";
         enemy.loot_table = [{ name, rate: 100, bonus: 0 }];
         enemy.dropLoot();
         return enemy;
@@ -460,7 +565,12 @@ describe("Enemy.dropLoot", () => {
         const enemy = dropOne("special");
 
         expect(vi.mocked(Special)).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Special)).toHaveBeenCalledWith({ scene: enemy.scene, x: 5, y: 6 });
+        expect(vi.mocked(Special)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "ghoul", drop: "special" },
+        });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 
@@ -472,6 +582,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
+            source: { entry: "ghoul", drop: "soul-prism" },
             id: "soul-prism",
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
@@ -485,6 +596,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
+            source: { entry: "ghoul", drop: "lich-phylactery" },
             id: "lich-phylactery",
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
@@ -494,7 +606,12 @@ describe("Enemy.dropLoot", () => {
         const enemy = dropOne("scroll");
 
         expect(vi.mocked(Scroll)).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Scroll)).toHaveBeenCalledWith({ scene: enemy.scene, x: 5, y: 6 });
+        expect(vi.mocked(Scroll)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "ghoul", drop: "scroll" },
+        });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 
@@ -505,6 +622,7 @@ describe("Enemy.dropLoot", () => {
             x: 5,
             y: 6,
             scene: {},
+            key: "orc",
             tier: 4,
             coin_multiplier: 2,
             loot_table: [{ name: "schematic", rate: 100, bonus: 0 }],
@@ -517,6 +635,7 @@ describe("Enemy.dropLoot", () => {
             scene: enemy.scene,
             x: 5,
             y: 6,
+            source: { entry: "orc", drop: "schematic" },
             tier: 4,
             coin_multiplier: 2,
         });

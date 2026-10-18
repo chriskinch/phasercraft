@@ -1,11 +1,12 @@
 import { GameObjects, Scene, Physics, Time } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addScroll } from "@store/gameReducer";
+import { addScroll, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import { SCROLL_DROP_LEVEL, rollScrollSpell } from "@/lib/scrollDrops";
 import type { SpellLevel, SpellType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import type { LootSource } from "@/lib/bestiary";
 
 // Phaser texture key for the world-drop sprite (loaded in LoadScene).
 export const SCROLL_TEXTURE = "scroll-drop";
@@ -17,12 +18,15 @@ interface ScrollConfig {
     // Which spell's scroll dropped; defaults to a roll of the scroll loot table.
     spell?: SpellType;
     level?: SpellLevel;
+    // The species and loot-table entry it dropped from (#636), if any.
+    source?: LootSource;
 }
 
 // A spell scroll (#385) dropped in the world. Every spell shares one generic
 // sprite; the spell shows once it is in the Scrolls tab. Collected by walking
 // over it, like a special; picking it up adds one unread scroll to the save.
 class Scroll extends GameObjects.Sprite {
+    public source?: LootSource;
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
     public collider?: Physics.Arcade.Collider;
@@ -35,6 +39,7 @@ class Scroll extends GameObjects.Sprite {
         super(config.scene, config.x, config.y, SCROLL_TEXTURE);
         this.spell = spell;
         this.level = level;
+        this.source = config.source;
         config.scene.physics.world.enable(this);
         config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
 
@@ -74,6 +79,7 @@ class Scroll extends GameObjects.Sprite {
 
     collect(): void {
         store.dispatch(addScroll(this.spell, this.level));
+        if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");
         this.scene.tweens.add({
             targets: this,

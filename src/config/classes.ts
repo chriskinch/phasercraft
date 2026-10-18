@@ -103,6 +103,9 @@ const ascended_schools: Record<AscendedSchoolType, [SchoolType, SchoolType]> = {
     death: ["dark", "dark"],
 };
 
+// Every combo school, in table order.
+export const ASCENDED_SCHOOLS = Object.keys(ascended_schools) as AscendedSchoolType[];
+
 // Order-independent pair match. Sorts copies so the tables are never reordered.
 export function matchAscended(a: readonly string[], b: readonly string[]): boolean {
     return [...a].sort().join() === [...b].sort().join();

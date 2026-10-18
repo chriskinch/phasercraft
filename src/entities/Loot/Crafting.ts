@@ -1,9 +1,10 @@
 import { GameObjects, Scene, Physics, Time } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addComponent } from "@store/gameReducer";
+import { addComponent, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import type { GameSceneLike } from "@/types/scene";
+import type { LootSource } from "@/lib/bestiary";
 import { MONSTER_PART_SOURCES } from "@/types/game";
 import type { ComponentType } from "@/types/game";
 
@@ -18,9 +19,12 @@ interface CraftingConfig {
     x: number;
     y: number;
     key: string;
+    // The species and loot-table entry it dropped from (#636), if any.
+    source?: LootSource;
 }
 
 class Crafting extends GameObjects.Sprite {
+    public source?: LootSource;
     public name: string;
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
@@ -28,6 +32,7 @@ class Crafting extends GameObjects.Sprite {
 
     constructor(config: CraftingConfig) {
         super(config.scene, config.x, config.y, craftingTexture(config.key), config.key);
+        this.source = config.source;
         config.scene.physics.world.enable(this);
         config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
 
@@ -71,6 +76,7 @@ class Crafting extends GameObjects.Sprite {
 
     collect(): void {
         store.dispatch(addComponent(this.name as ComponentType));
+        if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");
 
         this.scene.tweens.add({

@@ -1,7 +1,7 @@
 import type { Scene, GameObjects, Math as PhaserMath, Types, Physics, Tilemaps } from "phaser";
 import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { SchoolType } from "@/config/classes";
+import type { AnySchool } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
 import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
 
@@ -1368,8 +1368,9 @@ export interface SpellDef {
     description: string;
     effect: string;
     // The spell's school: any character with this school can learn it
-    // (docs/specs/ascension.md).
-    school: SchoolType;
+    // (docs/specs/ascension.md). A combo school (e.g. flare = fire × fire) is
+    // only had by ascended classes whose pairing gives it (getAscendedSchools).
+    school: AnySchool;
     icon_name: string;
     cooldown: number;
     cost: SpellCost;

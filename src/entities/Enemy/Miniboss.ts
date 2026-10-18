@@ -1,6 +1,8 @@
 import { log } from "console";
 import Enemy from "./Enemy";
 import { EnemyOptions } from "@/types/game";
+import type { EnemyType } from "@/types/game";
+import { minibossId } from "@/lib/bestiary";
 
 // How much bigger than its base creature a miniboss is drawn. The spawner sizes
 // the miniboss's footprint by it too, so a miniboss never spawns half into a tree.
@@ -11,6 +13,11 @@ class Miniboss extends Enemy {
         super(config);
 
         this.setScale(MINIBOSS_SCALE);
+    }
+
+    // Its own bestiary entry, not its species' (#636).
+    bestiaryId(): string {
+        return minibossId(this.key as EnemyType);
     }
 }
 

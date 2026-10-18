@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import Scroll from "./Scroll";
+import { loadGame } from "@store/gameReducer";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import type { SpellLevel, SpellType } from "@/types/game";
@@ -88,5 +89,31 @@ describe("Scroll", () => {
 
         expect(() => scroll.cleanup()).not.toThrow();
         expect(scroll.scene.physics.world.removeCollider).not.toHaveBeenCalled();
+    });
+});
+
+// Bestiary (#636): picking a drop up reveals it under the bestiary entry it came from.
+describe("Scroll.collect bestiary reveal", () => {
+    const collect = (source?: { entry: string; drop: string }) => {
+        const loot = Object.create(Scroll.prototype) as Scroll;
+        Object.assign(loot, {
+            ...{ spell: "Fireball", level: 1 },
+            source,
+            y: 0,
+            scene: { tweens: { add: vi.fn() } },
+        });
+        loot.collect();
+    };
+
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("records the drop against its entry", () => {
+        collect({ entry: "fungant", drop: "scroll" });
+        expect(store.getState().game.bestiary["fungant"]?.seenDrops).toEqual(["scroll"]);
+    });
+
+    it("records nothing for a drop with no source", () => {
+        collect();
+        expect(store.getState().game.bestiary).toEqual({});
     });
 });
