@@ -16,6 +16,7 @@ interface FakeMinion {
     tags: Set<string>;
     alive: boolean;
     order: number;
+    slot: number;
     listeners: Map<string, ((...args: unknown[]) => void)[]>;
     once(event: string, fn: (...args: unknown[]) => void): void;
     emit(event: string, ...args: unknown[]): void;
@@ -34,6 +35,7 @@ vi.mock("./Minion", () => ({
         this.tags = new Set(["minion", this.source, ...((options.tags as string[]) ?? [])]);
         this.alive = true;
         this.order = 0;
+        this.slot = options.slot as number;
         this.listeners = new Map();
         this.once = (event, fn) => {
             this.listeners.set(event, [...(this.listeners.get(event) ?? []), fn]);
@@ -166,6 +168,15 @@ describe("Allies", () => {
         allies.summon(undead(), { x: 0, y: 0 });
         expect(b.dismiss).not.toHaveBeenCalled();
         expect(allies.live("test-undead")).toHaveLength(2);
+    });
+
+    it("a replacement takes the freed formation slot, so none double up", () => {
+        const { allies } = setup();
+        allies.summon(undead(), { x: 0, y: 0 });
+        allies.summon(undead(), { x: 0, y: 0 });
+        allies.summon(undead(), { x: 0, y: 0 });
+        const slots = allies.query().map((m) => (m as unknown as FakeMinion).slot);
+        expect(slots.sort()).toEqual([0, 1]);
     });
 
     it("queries live minions by tag, oldest first", () => {

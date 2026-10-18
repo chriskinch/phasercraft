@@ -37,9 +37,6 @@ export const DEATH_FADE_MS = 1000;
 // A frame counts as headway when the minion covers at least this share of
 // the distance its speed allows, along the line to where it is heading.
 const PROGRESS_RATIO = 0.25;
-// Formation: each further minion trails this much (radians) further round the
-// player than the last, alternating sides.
-const FORMATION_STEP = 0.5;
 
 export type MinionCombatType = "melee" | "ranged";
 
@@ -89,6 +86,9 @@ export interface MinionDefinition {
     leash_radius?: number;
     teleport_radius?: number;
     stuck_ms?: number;
+    // Gap (px) kept between trailing minions' centres; defaults to the
+    // sprite's displayed width, so they never stand on top of each other.
+    spacing?: number;
     mode?: MinionMode;
 }
 
@@ -147,6 +147,7 @@ class Minion extends GameObjects.Container {
     public readonly leash_radius: number;
     public readonly teleport_radius: number;
     public readonly stuck_ms: number;
+    public readonly spacing: number;
     // Consecutive time (ms) without headway, and where it stood last frame.
     public stalled_ms = 0;
     public readonly mode: MinionMode;
@@ -206,6 +207,9 @@ class Minion extends GameObjects.Container {
             this.monster.setScale(scale);
             this.monster.y = (this.monster.height * (1 - scale)) / 2;
         }
+
+        // After the sprite scale: its drawn width, not its (unscaled) body.
+        this.spacing = config.spacing ?? this.monster.displayWidth;
 
         this.weapon = new Weapon({ scene, key: "weapon-swooch" });
         this.add(this.weapon);
@@ -389,10 +393,11 @@ class Minion extends GameObjects.Container {
     }
 
     trailPoint(player: Point): Point {
-        const angle = Math.atan2(this.trail.y, this.trail.x) + formationOffset(this.slot);
+        const { offset, radius } = formationSlot(this.slot, this.follow_distance, this.spacing);
+        const angle = Math.atan2(this.trail.y, this.trail.x) + offset;
         return {
-            x: player.x + Math.cos(angle) * this.follow_distance,
-            y: player.y + Math.sin(angle) * this.follow_distance,
+            x: player.x + Math.cos(angle) * radius,
+            y: player.y + Math.sin(angle) * radius,
         };
     }
 
@@ -556,11 +561,33 @@ class Minion extends GameObjects.Container {
     }
 }
 
-// Slot 0 straight behind; then alternating sides, one step further each pair.
-export function formationOffset(slot: number): number {
-    if (slot <= 0) return 0;
-    const side = slot % 2 === 1 ? 1 : -1;
-    return side * Math.ceil(slot / 2) * FORMATION_STEP;
+/**
+ * Where formation `slot` trails: an angle off straight-behind and a distance
+ * from the player. Rings of minions behind the player, the first at
+ * `follow_distance`, each next one `spacing` further out; within a ring,
+ * slot 0 straight behind, then alternating sides, `spacing` apart (chord),
+ * never more than 90° round from behind. Neighbours are always at least
+ * `spacing` apart, so minions `spacing` wide do not overlap.
+ */
+export function formationSlot(
+    slot: number,
+    follow_distance: number,
+    spacing: number
+): { offset: number; radius: number } {
+    let remaining = Math.max(0, Math.floor(slot));
+    for (let ring = 0; ; ring++) {
+        const radius = follow_distance + ring * spacing;
+        const step =
+            spacing > 0 && radius > 0 ? 2 * Math.asin(Math.min(1, spacing / (2 * radius))) : 0;
+        const per_side = step > 0 ? Math.floor(Math.PI / 2 / step) : 0;
+        const capacity = 1 + 2 * per_side;
+        if (remaining < capacity) {
+            if (remaining === 0) return { offset: 0, radius };
+            const side = remaining % 2 === 1 ? 1 : -1;
+            return { offset: side * Math.ceil(remaining / 2) * step, radius };
+        }
+        remaining -= capacity;
+    }
 }
 
 export default Minion;

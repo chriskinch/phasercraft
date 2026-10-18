@@ -58,7 +58,7 @@ class Allies {
             scene: this.scene,
             x: at.x,
             y: at.y,
-            slot: this.count(),
+            slot: this.freeSlot(),
         });
         minion.order = this.spawned++;
         group.add(minion);
@@ -132,6 +132,15 @@ class Allies {
         this.by_source.forEach((list) => list.forEach((minion) => minion.cleanup()));
         this.by_source.clear();
         this.group = null;
+    }
+
+    // The lowest formation slot no live minion holds, so a replacement takes
+    // the slot of the one it replaced instead of doubling up on another.
+    private freeSlot(): number {
+        const taken = new Set(this.query().map((minion) => minion.slot));
+        let slot = 0;
+        while (taken.has(slot)) slot++;
+        return slot;
     }
 
     private track(minion: Minion): void {

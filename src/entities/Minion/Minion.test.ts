@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Scenes } from "phaser";
-import Minion, { DEATH_FADE_MS, MINION_DEFAULTS, MINION_TAG, formationOffset } from "./Minion";
+import Minion, { DEATH_FADE_MS, MINION_DEFAULTS, MINION_TAG, formationSlot } from "./Minion";
 import TimedBanes from "@entities/UI/TimedBanes";
 import Projectile from "@entities/Weapons/Projectile";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -71,6 +71,7 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         leash_radius: MINION_DEFAULTS.leash_radius,
         teleport_radius: MINION_DEFAULTS.teleport_radius,
         stuck_ms: MINION_DEFAULTS.stuck_ms,
+        spacing: 0,
         stalled_ms: 0,
         last_position: null,
         mode: "aggressive",
@@ -395,11 +396,37 @@ describe("Minion movement", () => {
         expect(scene.physics.moveToObject).not.toHaveBeenCalled();
     });
 
-    it("fans further minions out to alternating sides", () => {
-        expect(formationOffset(0)).toBe(0);
-        expect(formationOffset(1)).toBeGreaterThan(0);
-        expect(formationOffset(2)).toBe(-formationOffset(1));
-        expect(formationOffset(3)).toBeGreaterThan(formationOffset(1));
+    it("keeps trailing minions at least a sprite width apart, behind the player", () => {
+        // A 2x bestiary sprite (48 px) at the default 40 px follow distance.
+        for (const spacing of [24, 48, 72]) {
+            const points = Array.from({ length: 8 }, (_, slot) => {
+                const { offset, radius } = formationSlot(
+                    slot,
+                    MINION_DEFAULTS.follow_distance,
+                    spacing
+                );
+                // Never more than 90 degrees round from straight behind.
+                expect(Math.abs(offset)).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
+                expect(radius).toBeGreaterThanOrEqual(MINION_DEFAULTS.follow_distance);
+                return { x: Math.cos(offset) * radius, y: Math.sin(offset) * radius };
+            });
+            for (let a = 0; a < points.length; a++) {
+                for (let b = a + 1; b < points.length; b++) {
+                    const gap = Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
+                    expect(gap).toBeGreaterThanOrEqual(spacing - 1e-6);
+                }
+            }
+        }
+        expect(formationSlot(0, 40, 48)).toEqual({ offset: 0, radius: 40 });
+    });
+
+    it("trail points use its own spacing (the sprite's drawn width by default)", () => {
+        const a = makeMinion({ spacing: 48, slot: 0 }).minion;
+        const b = makeMinion({ spacing: 48, slot: 1 }).minion;
+        const player = { x: 0, y: 0 };
+        const pa = a.trailPoint(player);
+        const pb = b.trailPoint(player);
+        expect(Math.hypot(pa.x - pb.x, pa.y - pb.y)).toBeGreaterThanOrEqual(48 - 1e-6);
     });
 });
 
