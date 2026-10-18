@@ -59,7 +59,7 @@ tweak after seeing them in game.
 | Ascended     | Pair                  | Sheet        | Weapon row     | Resource |
 | ------------ | --------------------- | ------------ | -------------- | -------- |
 | Knight       | warrior × warrior     | 4 Warrior_B  | sword + shield | Rage     |
-| Paladin      | cleric × warrior      | 25 King_A    | sword + shield | Rage     |
+| Paladin      | cleric × warrior      | 25 King_A    | sword + shield | Mana     |
 | Death Knight | occultist × warrior   | 4 Warrior_D  | sword + shield | Rage     |
 | Enchanter    | mage × warrior        | 10 Wizard_B  | wand           | Mana     |
 | Warden       | ranger × warrior      | 2 Champion_D | short bow      | Energy   |
