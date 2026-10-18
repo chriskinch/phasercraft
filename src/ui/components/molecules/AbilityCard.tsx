@@ -48,6 +48,7 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
     }
 
     const def = SPELL_DEFS[spell];
+    const { alternate } = def;
 
     return (
         <section
@@ -79,6 +80,26 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
                     <dd>{formatRange(spell)}</dd>
                 </div>
             </dl>
+            {alternate && (
+                // A two-state slot (#739): the state it switches to in a run.
+                <div data-testid="ability-card-alternate">
+                    <p className={styles.alternate}>
+                        Switches to <strong>{alternate.name}</strong>
+                    </p>
+                    <dl className={styles.rows}>
+                        <div>
+                            <dt>Cost</dt>
+                            <dd>
+                                {alternate.cost[resourceType]} {resourceType}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Cooldown</dt>
+                            <dd>{alternate.cooldown}s</dd>
+                        </div>
+                    </dl>
+                </div>
+            )}
         </section>
     );
 };

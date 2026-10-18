@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { Display, type Scene } from "phaser";
-import SpellButton from "./SpellButton";
+import SpellButton, { BUTTON_SCALE, SWAP_POP_MS, SWAP_POP_SCALE } from "./SpellButton";
 import { HUD_LAYOUT } from "./HUD";
 
 // SpellButton owns the spell's HUD input bindings (pointer events on its
@@ -311,5 +311,88 @@ describe("SpellButton construction", () => {
 
         bottomLeft.mockRestore();
         center.mockRestore();
+    });
+});
+
+// Two-state slot switch (#739): the icon swaps with a 0.3 s pop — grow, swap
+// the frame at full size, settle back to the resting scale.
+describe("SpellButton.swapIcon", () => {
+    interface PopConfig {
+        targets: unknown;
+        scale: number;
+        duration: number;
+        yoyo: boolean;
+        onYoyo(): void;
+        onComplete(): void;
+    }
+
+    function makeSwappable() {
+        const button = Object.create(SpellButton.prototype) as SpellButton;
+        const sprite = { setFrame: vi.fn(), setScale: vi.fn(), off: vi.fn() };
+        const pops: { config: PopConfig; stop: ReturnType<typeof vi.fn> }[] = [];
+        const align = vi.fn();
+        Object.assign(button, {
+            sprite,
+            align,
+            hud: { off: vi.fn() },
+            hotkey: "ONE",
+            scene: {
+                input: { keyboard: { off: vi.fn() } },
+                tweens: {
+                    add: vi.fn((config: PopConfig) => {
+                        const pop = { config, stop: vi.fn() };
+                        pops.push(pop);
+                        return pop;
+                    }),
+                },
+            },
+        });
+        return { button, sprite, pops, align };
+    }
+
+    it("pops up and back in 0.3 s, swapping the frame at full size", () => {
+        const { button, sprite, pops, align } = makeSwappable();
+
+        button.swapIcon("icon-b");
+
+        expect(pops).toHaveLength(1);
+        expect(pops[0].config).toMatchObject({
+            targets: sprite,
+            scale: BUTTON_SCALE * SWAP_POP_SCALE,
+            yoyo: true,
+        });
+        // Half up, half back: 0.3 s in all.
+        expect(pops[0].config.duration * 2).toBe(SWAP_POP_MS);
+        expect(SWAP_POP_MS).toBe(300);
+        expect(sprite.setFrame).not.toHaveBeenCalled();
+
+        pops[0].config.onYoyo();
+        expect(sprite.setFrame).toHaveBeenCalledWith("icon-b");
+
+        pops[0].config.onComplete();
+        expect(sprite.setScale).toHaveBeenLastCalledWith(BUTTON_SCALE);
+        expect(align).toHaveBeenCalled();
+    });
+
+    it("settles a running pop on its icon before starting the next", () => {
+        const { button, sprite, pops } = makeSwappable();
+        button.swapIcon("icon-b");
+
+        button.swapIcon("icon-a");
+
+        expect(pops[0].stop).toHaveBeenCalled();
+        expect(sprite.setFrame).toHaveBeenCalledWith("icon-b");
+        expect(sprite.setScale).toHaveBeenLastCalledWith(BUTTON_SCALE);
+        expect(pops).toHaveLength(2);
+    });
+
+    it("stops a running pop in cleanup(), idempotently", () => {
+        const { button, pops } = makeSwappable();
+        button.swapIcon("icon-b");
+
+        button.cleanup();
+        button.cleanup();
+
+        expect(pops[0].stop).toHaveBeenCalledTimes(1);
     });
 });

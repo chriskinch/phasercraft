@@ -65,3 +65,10 @@
     color: #4d5d66;
     font-weight: bold;
 }
+
+/* Two-state slot: the second state's heading, above its own cost/cooldown. */
+.card .alternate {
+    margin-top: 0.5em;
+    padding-top: 0.5em;
+    border-top: 1px solid #d5dde2;
+}

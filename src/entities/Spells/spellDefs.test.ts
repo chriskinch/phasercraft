@@ -110,6 +110,27 @@ describe("SPELL_DEFS", () => {
         if (def.castRange === undefined) expect("castRange" in spell).toBe(false);
     });
 
+    it.each(ALL_SPELLS)("%s carries an alternate state only if its def has one", (type) => {
+        expect("alternate" in build(type)).toBe(SPELL_DEFS[type].alternate !== undefined);
+    });
+
+    // #739: a def's alternate state reaches the spell through its defaults.
+    it("passes a def's alternate state to the instance", () => {
+        const alternate = {
+            name: "Test Command",
+            icon_name: "icon_0000_test",
+            cost: { rage: 5, mana: 15, energy: 10 },
+            cooldown: 5,
+            targetKind: "enemy" as const,
+        };
+        SPELL_DEFS.Fireball.alternate = alternate;
+        try {
+            expect(build("Fireball").alternate).toBe(alternate);
+        } finally {
+            delete SPELL_DEFS.Fireball.alternate;
+        }
+    });
+
     it("gives each instance its own cost object", () => {
         const spell = build("Fireball");
         expect(spell.cost).not.toBe(SPELL_DEFS.Fireball.cost);
