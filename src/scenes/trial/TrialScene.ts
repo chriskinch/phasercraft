@@ -3,7 +3,9 @@ import { Display, GameObjects, Input, Scene, Scenes } from "phaser";
 import AssignClass, { type PlayerType, type PlayerName } from "@entities/Player/AssignClass";
 import AscensionBoss, { createBossAnimations } from "@entities/Enemy/boss/AscensionBoss";
 import type Enemy from "@entities/Enemy/Enemy";
+import type Minion from "@entities/Minion/Minion";
 import UI from "@entities/UI/HUD";
+import Allies from "@entities/Minion/Allies";
 import { addBanner } from "@scenes/pixelFonts";
 import { pixelFontSize } from "@config/fonts";
 import { ascendedClassFor, ascendedTitle } from "@/config/classes";
@@ -36,6 +38,8 @@ export default class TrialScene extends Scene {
     public enemies!: GameObjects.Group;
     public active_enemies!: GameObjects.Group;
     public boss?: AscensionBoss;
+    // The player's minions (#731); inert until one is summoned.
+    public allies?: Allies;
     public zone!: GameObjects.Zone;
     public UI!: UI;
     public selected: Enemy | null | undefined;
@@ -117,6 +121,11 @@ export default class TrialScene extends Scene {
             active_group: this.active_enemies,
         });
         this.enemies.add(this.boss);
+        this.allies = new Allies({
+            scene: this,
+            player: () => this.player.hero,
+            enemies: () => this.active_enemies,
+        });
 
         if (this.input.keyboard) {
             this.cursors = this.input.keyboard.createCursorKeys();
@@ -151,6 +160,7 @@ export default class TrialScene extends Scene {
         }
         sortCharacter(this.player);
         if (this.boss?.alive) sortCharacter(this.boss);
+        this.allies?.group?.children.forEach((minion) => sortCharacter(minion as Minion));
         if (this.cursors?.esc?.isDown) this.leave("left");
     }
 
@@ -166,6 +176,7 @@ export default class TrialScene extends Scene {
         if (this.outcome) return;
         this.physics.pause();
         this.enemies.runChildUpdate = false;
+        this.allies?.halt();
         this.finish("lost", ["DEFEATED"]);
     }
 
@@ -213,6 +224,8 @@ export default class TrialScene extends Scene {
         this.end_timer?.remove(false);
         this.end_timer = undefined;
         this.boss = undefined;
+        this.allies?.cleanup();
+        this.allies = undefined;
 
         this.travel_subscription?.();
         this.travel_subscription = undefined;

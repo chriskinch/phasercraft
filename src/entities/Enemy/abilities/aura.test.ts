@@ -200,3 +200,70 @@ describe("aura", () => {
         expect(ring.setDisplaySize).toHaveBeenCalledWith(300, 300);
     });
 });
+
+describe("aura on minions (#731)", () => {
+    function withMinions(world: ReturnType<typeof makeWorld>) {
+        const minions = [
+            { x: 50, y: 0, alive: true, takeDamage: vi.fn(), banes: { apply: vi.fn() } },
+            { x: 300, y: 0, alive: true, takeDamage: vi.fn(), banes: { apply: vi.fn() } },
+        ];
+        const allies = {
+            within: vi.fn((from: { x: number; y: number }, radius: number) =>
+                minions.filter((m) => Math.hypot(m.x - from.x, m.y - from.y) <= radius)
+            ),
+        };
+        Object.assign(world.scene, { allies });
+        return { minions, allies };
+    }
+
+    it("ticks damage and its bane on minions in the radius, not outside", () => {
+        const world = makeWorld();
+        const { minions, allies } = withMinions(world);
+        attachAura(world.enemy, { ...def, bane: { kind: "slow" } });
+        world.player.x = 500;
+
+        world.tick();
+
+        expect(allies.within).toHaveBeenCalledWith(world.enemy, 100);
+        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
+        expect(minions[0].banes.apply).toHaveBeenCalledWith({ kind: "slow" });
+        expect(minions[1].takeDamage).not.toHaveBeenCalled();
+        // The player, out of range, is untouched as before.
+        expect(world.player.takeDamage).not.toHaveBeenCalled();
+    });
+
+    it("hits the player and minions alike when both are inside", () => {
+        const world = makeWorld();
+        const { minions } = withMinions(world);
+        attachAura(world.enemy, def);
+
+        world.tick();
+
+        expect(world.player.takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
+        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
+    });
+
+    it("does not bane a minion the tick killed", () => {
+        const world = makeWorld();
+        const { minions } = withMinions(world);
+        minions[0].takeDamage.mockImplementation(() => {
+            minions[0].alive = false;
+        });
+        attachAura(world.enemy, { ...def, bane: { kind: "slow" } });
+
+        world.tick();
+
+        expect(minions[0].banes.apply).not.toHaveBeenCalled();
+    });
+
+    it("stops ticking minions once released", () => {
+        const world = makeWorld();
+        const { minions } = withMinions(world);
+        const handle = attachAura(world.enemy, def);
+
+        handle.cleanup();
+        world.tick();
+
+        expect(minions[0].takeDamage).not.toHaveBeenCalled();
+    });
+});
