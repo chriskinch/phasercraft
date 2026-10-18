@@ -119,6 +119,28 @@ describe("Minion targeting", () => {
         expect(minion.pickTarget(scene as never)).toBe(selected);
     });
 
+    it("ignores a selection beyond the leash: stays on its trail, no chase/return loop", () => {
+        const { minion, scene } = makeMinion();
+        const far = makeEnemy(0, MINION_DEFAULTS.leash_radius + 50);
+        scene.selected = far;
+        expect(minion.pickTarget(scene as never)).toBeNull();
+
+        // Frame after frame it keeps trailing; it never sets off after it.
+        for (let frame = 0; frame < 5; frame++) {
+            minion.update();
+            expect(minion.target).toBeNull();
+            expect(minion.returning).toBe(false);
+        }
+        const calls = scene.physics.moveToObject.mock.calls as unknown[][];
+        calls.forEach(([, destination]) => expect(destination).not.toBe(far));
+        expect(far.hit).not.toHaveBeenCalled();
+
+        // Falls through to the nearest enemy in sight instead.
+        const near = makeEnemy(0, 90);
+        scene.active_enemies.children.add(near);
+        expect(minion.pickTarget(scene as never)).toBe(near);
+    });
+
     it("else the nearest live enemy within its aggro radius", () => {
         const { minion, scene } = makeMinion();
         const far = makeEnemy(0, 50 + MINION_DEFAULTS.aggro_radius + 1);

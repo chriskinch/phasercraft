@@ -219,13 +219,20 @@ class Minion extends GameObjects.Container {
     }
 
     /**
-     * The player's selected enemy when there is one; else the current target
-     * while it is alive and in sight; else the nearest live enemy within
-     * `aggro_radius`. Null when there is none.
+     * The player's selected enemy when there is one within `leash_radius` of
+     * the player; else the current target while it is alive and in sight;
+     * else the nearest live enemy within `aggro_radius`. Null with none.
      */
     pickTarget(scene: GameSceneLike): Enemy | null {
+        // Only while it is within the leash of the player: chasing one further
+        // out would leash the minion back, then chase again, over and over.
         const selected = scene.selected;
-        if (selected?.alive) return selected;
+        if (
+            selected?.alive &&
+            scene.player &&
+            PhaserMath.Distance.BetweenPoints(scene.player, selected) <= this.leash_radius
+        )
+            return selected;
         const current = this.target;
         if (current?.alive && PhaserMath.Distance.BetweenPoints(this, current) <= this.aggro_radius)
             return current;
