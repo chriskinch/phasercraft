@@ -205,7 +205,7 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Fantasy:** Set one enemy ablaze and let it burn.
 - **Mechanic:** `enemy`, ranged, instant. Small hit plus a strong **burn** DoT. **On
   kill:** if the target dies while burning, the burn jumps once to the nearest enemy
-  (_proposed — confirm_).
+  (**maintainer-set**).
 - **Interactions:** applies **burn (DoT)**. Reacts to **on kill** to spread it.
 - **Resource fit:** Knight, Paladin (Rage); Enchanter, Priest, Elementalist, Wizard (Mana).
   Fireball cost tier.
@@ -303,8 +303,9 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 13. Rewind — time (frost + arcane)
 
 - **Fantasy:** Step back a few seconds, before the wounds landed.
-- **Mechanic:** `self`, instant. Sets your health back to what it was ~3 s ago. Never
-  lowers health. Health only; position is not rewound (_proposed — confirm_).
+- **Mechanic:** `self`, instant. Sets your health **and position** back to what they
+  were ~3 s ago (**maintainer-set**). Never lowers health. The position restore is a
+  short blink back to the recorded point (no dash), clamped to a walkable spot.
 - **Interactions:** also removes every **bane** applied to you inside the rewind window.
   The applied time is derived from `ActiveBane.expiresAt − durationMs`.
 - **Resource fit:** Death Knight (Rage); Enchanter, Wizard, Warlock, Conjurer (Mana);
@@ -312,9 +313,11 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Aspects:** `window` (seconds rewound). Scaling: `window: {1: 1, 2: 1.33, 3: 1.67}`
   (_proposed — maintainer balance call_).
 - **Recipe (proposed):** cloth 8, ichor 6, rune-shard 2 · 80 coins · void-pearl.
-- **Engine reuse:** player `Health.adjustValue` ("heal"), `PlayerBanes`.
-- **New tech:** T6 player health history: a pause-aware ring buffer sampled on
-  `scene.time`, cleaned up per the lifecycle rules.
+- **Engine reuse:** player `Health.adjustValue` ("heal"), `PlayerBanes`,
+  `player.setPosition`.
+- **New tech:** T6 player state history: a pause-aware ring buffer of health and position
+  sampled on `scene.time`, cleaned up per the lifecycle rules. Restoring position also
+  clears the player's current destination/path and checks the point is still walkable.
 
 ### 14. Petrify — stone (frost + earth)
 
@@ -441,7 +444,7 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
   expiry it deals a flat damage hit that scales with `magic_power` and can crit, rolled on
   the character's **base** crit chance only (`base_stats.critical_chance`, no gear or
   boon bonus). **Maintainer-set**, and the same against every target. **On kill:** if
-  the target dies while marked, you get back half the cost (_proposed — confirm_).
+  the target dies while marked, you get back half the cost (**maintainer-set**).
 - **Interactions:** applies a **mark**. Reacts to **on kill** (refund). A marked kill
   leaves a **corpse** for anything that raises corpses.
 - **Resource fit:** Necromancer only (Mana). Siphon Soul cost tier.
@@ -502,17 +505,17 @@ the maintainer has set.
 
 ## Identity check
 
-| Role               | Existing spells                                                       | New (distinct by)                                                                                                    |
-| ------------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Single-target nuke | Fireball, Frostbolt, Piercing Bolt, Radiant Strike                    | Verdict (wind-up + stun), Shatter (bonus vs control states), Doom (delayed mark)                                     |
-| DoT / bane         | Frostbolt (slow), Enfeeble (weaken)                                   | Immolate (burn), Miasma (poison zone)                                                                                |
-| AoE                | Whirlwind, Rupture, Volley, Consecration                              | Eruption (delayed ground burst), Forked Bolt (chain), Searing Ray (line channel), Undertow (pull)                    |
-| Control            | Charge (stun), Rupture (stun), Snare Trap (root)                      | Entangle (ground multi-root + HoT), Petrify (frozen, breaks on hit)                                                  |
-| Defence            | Barrier, Earth Shield, Retaliation                                    | Rime Aegis (shield + chill attackers), Granite Sigil (defence boon), Second Dawn (cheat death), Rewind (undo damage) |
-| Self buff          | Fury, Focus, Power Infusion, Invocation                               | Sanguine Pact (health → power), Harmony (lifesteal)                                                                  |
-| Heal / sustain     | Heal, Faith, Siphon Soul, Consecration, Blood Furnace, Radiant Strike | Absolution (cleanse)                                                                                                 |
-| Mobility           | Charge                                                                | Veilstep (blink + empowered strike)                                                                                  |
-| Pets / turrets     | — (Raise Undead planned, #82)                                         | Glass Spire (turret), Raise Thrall (long-lived minion)                                                               |
+| Role               | Existing spells                                                       | New (distinct by)                                                                                                               |
+| ------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Single-target nuke | Fireball, Frostbolt, Piercing Bolt, Radiant Strike                    | Verdict (wind-up + stun), Shatter (bonus vs control states), Doom (delayed mark)                                                |
+| DoT / bane         | Frostbolt (slow), Enfeeble (weaken)                                   | Immolate (burn), Miasma (poison zone)                                                                                           |
+| AoE                | Whirlwind, Rupture, Volley, Consecration                              | Eruption (delayed ground burst), Forked Bolt (chain), Searing Ray (line channel), Undertow (pull)                               |
+| Control            | Charge (stun), Rupture (stun), Snare Trap (root)                      | Entangle (ground multi-root + HoT), Petrify (frozen, breaks on hit)                                                             |
+| Defence            | Barrier, Earth Shield, Retaliation                                    | Rime Aegis (shield + chill attackers), Granite Sigil (defence boon), Second Dawn (cheat death), Rewind (undo damage + position) |
+| Self buff          | Fury, Focus, Power Infusion, Invocation                               | Sanguine Pact (health → power), Harmony (lifesteal)                                                                             |
+| Heal / sustain     | Heal, Faith, Siphon Soul, Consecration, Blood Furnace, Radiant Strike | Absolution (cleanse)                                                                                                            |
+| Mobility           | Charge                                                                | Veilstep (blink + empowered strike)                                                                                             |
+| Pets / turrets     | — (Raise Undead planned, #82)                                         | Glass Spire (turret), Raise Thrall (long-lived minion)                                                                          |
 
 ## New tech
 
@@ -524,7 +527,7 @@ the maintainer has set.
 | T3  | Shared enemy-root helper with queryable `rooted` state                                                                                                                                                                                                               | Entangle; every rooted reaction      | small  |
 | T4  | Player outgoing-damage hook (spells + weapon + DoT ticks)                                                                                                                                                                                                            | Harmony (Veilstep optional)          | medium |
 | T5  | Lethal-damage intercept on player `Health`                                                                                                                                                                                                                           | Second Dawn                          | medium |
-| T6  | Player health history (ring buffer)                                                                                                                                                                                                                                  | Rewind                               | medium |
+| T6  | Player state history: health + position ring buffer                                                                                                                                                                                                                  | Rewind                               | medium |
 | T7  | Enemy displacement (pull tween vs AI + physics)                                                                                                                                                                                                                      | Undertow                             | medium |
 | T8  | Line hit-test + beam visual                                                                                                                                                                                                                                          | Searing Ray                          | large  |
 | T9  | Player-owned turret entity                                                                                                                                                                                                                                           | Glass Spire                          | large  |
@@ -576,8 +579,4 @@ up if Knight should not wait that long.
 
 ## Open questions
 
-Proposed calls to confirm:
-
-1. Immolate's burn always spreads once on kill.
-2. Rewind restores health only, not position.
-3. Doom refunds half its cost when the marked target dies early.
+None. All questions are answered (maintainer, 2026-10-18).
