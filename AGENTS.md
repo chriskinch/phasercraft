@@ -74,6 +74,11 @@ before starting work; link PRs to the relevant phase issue.
 - Agent teams: use parallel read-only subagents for exploration, audits, and review;
   keep a single writer per branch/PR to avoid conflicting edits. Parallel writers each
   get their own worktree + branch (see below).
+- **Model routing:** issues labelled `model:opus` (shared systems, cross-cutting
+  changes) are implemented by the `systems-implementer` agent (Opus) and QA-reviewed on
+  Opus; all other issues go to `spell-implementer` (Sonnet). Agent files live in
+  `.claude/agents/`. Label new issues when they are created; when unsure, label
+  `model:opus`.
 - **Worktrees:** use an isolated Git worktree branched from `origin/main`. Keep
   temporary checkouts outside the repository or in a gitignored directory:
     - Make required local environment files available in the worktree and run
