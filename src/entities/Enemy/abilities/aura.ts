@@ -42,6 +42,8 @@ function addRing(enemy: Enemy, radius: number): GameObjects.Image {
  * alive and within `radius` of the enemy, `damage` lands on them — through
  * Player.takeDamage like a bane tick (no mitigation, retaliation or cast
  * interrupt) — and `bane`, if any, is applied (refreshing, never stacking).
+ * Player minions in the radius (#731) take the same, through their own
+ * takeDamage and banes.
  * Shows a faint ring of that radius. Stops, and the ring goes, on the enemy's
  * death (`enemy:dead`) or on cleanup (despawn/DESTROY/SHUTDOWN).
  */
@@ -56,10 +58,18 @@ export function attachAura(enemy: Enemy, def: AuraAbilityDef): AbilityHandle {
         if (released) return;
         if (!enemy.alive) return release();
         const player = scene.player;
-        if (!player?.alive) return;
-        if (PhaserMath.Distance.Between(enemy.x, enemy.y, player.x, player.y) > def.radius) return;
-        player.takeDamage(def.damage, AURA_TEXT_TYPE);
-        if (def.bane) player.banes.apply(def.bane);
+        if (
+            player?.alive &&
+            PhaserMath.Distance.Between(enemy.x, enemy.y, player.x, player.y) <= def.radius
+        ) {
+            player.takeDamage(def.damage, AURA_TEXT_TYPE);
+            if (def.bane) player.banes.apply(def.bane);
+        }
+        // Player minions (#731) in the ring take the same tick and bane.
+        scene.allies?.within(enemy, def.radius).forEach((minion) => {
+            minion.takeDamage(def.damage, AURA_TEXT_TYPE);
+            if (def.bane && minion.alive) minion.banes.apply(def.bane);
+        });
     };
 
     const timer = scene.time.addEvent({ delay: def.intervalMs, callback: tick, loop: true });

@@ -3,6 +3,7 @@ import type { PlayerType } from "@entities/Player/AssignClass";
 import type Enemy from "@entities/Enemy/Enemy";
 import type UI from "@entities/UI/HUD";
 import type NavigationMap from "@helpers/pathfinding";
+import type Allies from "@entities/Minion/Allies";
 
 // The surface of the gameplay scene (BiomeScene / TownScene) that entities,
 // spells, loot and the HUD read off `this.scene`. These members are not part of
@@ -29,4 +30,7 @@ export interface GameSceneLike extends Scene {
     zone: GameObjects.Zone;
     UI: UI;
     global_attack_delay: number;
+    // The allied minion group (#731). Absent where minions can't be summoned
+    // (the town); enemies then only ever target the player.
+    allies?: Allies;
 }

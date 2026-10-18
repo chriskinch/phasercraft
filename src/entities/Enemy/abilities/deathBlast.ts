@@ -4,6 +4,7 @@ import { playSfx } from "@services/sfx";
 import type { DeathBlastAbilityDef } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { AbilityHandle } from "./types";
+import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 // Enemy emits this on its own emitter when its health runs out (Enemy.update).
 const ENEMY_DEAD = "enemy:dead";
@@ -35,7 +36,8 @@ function ensureRingTexture(scene: Scene): void {
 /**
  * Hits everything within `def.radius` of (x, y) except the exploder: the
  * player through the normal `enemy:attack` path (defence, shield, cast
- * interrupt), plus `def.bane`; other live enemies through `hit()`. An enemy
+ * interrupt), plus `def.bane`; player minions through `hit()`, plus
+ * `def.bane`; other live enemies through `hit()`. An enemy
  * this kills dies on its own next update like any other kill (loot, XP), so a
  * chained exploder starts its own fuse a frame later — never recursively.
  */
@@ -57,6 +59,14 @@ export function detonateDeathBlast(
         scene.events.emit("enemy:attack", power, "melee", enemy);
         if (def.bane) player.banes.apply(def.bane);
     }
+
+    // Player minions (#731) in the blast: the same hit and bane, the hit
+    // announced as ENEMY_HIT_MINION as the player's is as "enemy:attack".
+    scene.allies?.within({ x, y }, def.radius).forEach((minion) => {
+        minion.hit(power);
+        scene.events.emit(ENEMY_HIT_MINION, power, "melee", enemy, minion);
+        if (def.bane && minion.alive) minion.banes.apply(def.bane);
+    });
 
     // Snapshot first: hits never remove from the group synchronously, but the
     // list must not shift under the loop if that ever changes.

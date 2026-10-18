@@ -5,6 +5,7 @@ import { BANE_DEFS, resolveBane } from "@entities/UI/baneDefs";
 import type { BaneRequest } from "@entities/UI/baneDefs";
 import type { OnHitAbilityDef } from "@/types/game";
 import { attachOnHit, onHitBaneRequest } from "./onHit";
+import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 // Constructor-free Enemy on the real prototype; its scene is a real emitter
 // (Enemy.attack() emits "enemy:attack" there) carrying a stub player.
@@ -179,5 +180,61 @@ describe("onHitBaneRequest", () => {
         expect(Object.keys(weaken.stats ?? {}).sort()).toEqual(["attack_power", "magic_power"]);
         expect(delta(weaken.stats?.attack_power, 50)).toBeCloseTo(-10);
         expect(delta(weaken.stats?.magic_power, 50)).toBeCloseTo(-10);
+    });
+});
+
+describe("onHit on minions (#731)", () => {
+    const minionHit = (
+        events: Events.EventEmitter,
+        by: Enemy,
+        minion: { alive: boolean; banes: { apply: (r: BaneRequest) => void } }
+    ) => events.emit(ENEMY_HIT_MINION, 30, "melee", by, minion);
+
+    it("applies its bane to a minion this enemy hits, not the player", () => {
+        const { events, apply, enemy, attach } = setup();
+        const minion = { alive: true, banes: { apply: vi.fn() } };
+        attach(poison);
+
+        minionHit(events, enemy, minion);
+
+        expect(minion.banes.apply).toHaveBeenCalledWith({ kind: "poison" });
+        expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("ignores other enemies' hits and dead minions", () => {
+        const { events, enemy, other, attach } = setup();
+        const minion = { alive: true, banes: { apply: vi.fn() } };
+        attach(poison);
+
+        minionHit(events, other, minion);
+        minion.alive = false;
+        minionHit(events, enemy, minion);
+
+        expect(minion.banes.apply).not.toHaveBeenCalled();
+    });
+
+    it("counts minion and player hits together for `every`", () => {
+        const { events, apply, enemy, attach, hit } = setup();
+        const minion = { alive: true, banes: { apply: vi.fn() } };
+        attach({ ...poison, every: 2 });
+
+        hit(); // 1st (player): lands
+        minionHit(events, enemy, minion); // 2nd: skipped
+        minionHit(events, enemy, minion); // 3rd (minion): lands
+
+        expect(apply).toHaveBeenCalledTimes(1);
+        expect(minion.banes.apply).toHaveBeenCalledTimes(1);
+    });
+
+    it("releases the minion listener on cleanup", () => {
+        const { events, enemy, attach } = setup();
+        const minion = { alive: true, banes: { apply: vi.fn() } };
+        const handle = attach(poison);
+
+        handle.cleanup();
+        minionHit(events, enemy, minion);
+
+        expect(minion.banes.apply).not.toHaveBeenCalled();
+        expect(events.listenerCount(ENEMY_HIT_MINION)).toBe(0);
     });
 });

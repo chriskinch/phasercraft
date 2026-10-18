@@ -5,8 +5,10 @@ import { collisionRectangles } from "@helpers/collisionGeometry";
 import AssignType from "@entities/Enemy/AssignType";
 import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
 import type Enemy from "@entities/Enemy/Enemy";
+import type Minion from "@entities/Minion/Minion";
 import type { MinionHost, MinionSpawnOptions } from "@entities/Enemy/abilities/types";
 import UI from "@entities/UI/HUD";
+import Allies from "@entities/Minion/Allies";
 import MinibossRoar from "@entities/UI/MinibossRoar";
 import enemyTypes from "@config/enemies.json";
 import type { EnemyType } from "@/types/game";
@@ -85,6 +87,9 @@ export default class BiomeScene extends Scene implements MinionHost {
     public player!: PlayerType;
     public enemies!: Phaser.GameObjects.Group;
     public active_enemies!: Phaser.GameObjects.Group;
+    // The player's minions (#731). Inert until something summons one; released
+    // in shutdown().
+    public allies?: Allies;
     private game_over: boolean = false;
     private enemy_pool!: EnemyType[];
     private biome!: BiomeDefinition;
@@ -259,6 +264,16 @@ export default class BiomeScene extends Scene implements MinionHost {
         // members added later, but only if the group is registered up front.
         this.setupMapCollisions();
         this.enemy_collider = this.physics.add.collider(this.active_enemies, this.active_enemies);
+        this.allies = new Allies({
+            scene: this,
+            player: () => this.player.hero,
+            enemies: () => this.active_enemies,
+            // The same layers that stop the player and enemies (setupMapCollisions).
+            obstacles: () =>
+                [...this.collision_layers, this.shore, this.cliff_edges].filter(
+                    (layer): layer is Phaser.Tilemaps.TilemapLayer => layer !== undefined
+                ),
+        });
         this.cameras.main.startFollow(this.player);
 
         this.setAreaClearedUI();
@@ -480,6 +495,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     private sortCharactersByFeet(): void {
         sortCharacter(this.player);
         this.enemies.children.forEach(sortEnemyOnFeet);
+        this.allies?.group?.children.forEach(sortEnemyOnFeet);
     }
 
     private updatePropOverlays(): void {
@@ -489,6 +505,13 @@ export default class BiomeScene extends Scene implements MinionHost {
         for (const child of this.enemies.children) {
             const enemy = child as Enemy;
             if (enemy.active) this.prop_depth.add(enemy.monster);
+        }
+        const minions = this.allies?.group?.children;
+        if (minions) {
+            for (const child of minions) {
+                const minion = child as Minion;
+                if (minion.active) this.prop_depth.add(minion.monster);
+            }
         }
         this.prop_depth.end();
     }
@@ -850,6 +873,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.removeSpawnTimer();
         this.physics.pause();
         this.enemies.runChildUpdate = false;
+        this.allies?.halt();
         this.time.delayedCall(
             1500,
             () => {
@@ -1132,6 +1156,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.map_colliders = [];
         if (this.enemy_collider) this.physics?.world?.removeCollider(this.enemy_collider);
         this.enemy_collider = undefined;
+        this.allies?.cleanup();
+        this.allies = undefined;
         this.collision_layers = [];
         this.shore = undefined;
         this.cliff_edges = undefined;
