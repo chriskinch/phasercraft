@@ -3,6 +3,9 @@ import AssignSpell from "./AssignSpell";
 import type Spell from "./Spell";
 import { SPELL_DEFS, SPELL_TYPES } from "@/types/game";
 import type { SpellOptions, SpellType } from "@/types/game";
+import { ASCENDED_SCHOOLS, type SchoolType } from "@/config/classes";
+
+const BASE_SCHOOLS: SchoolType[] = ["arcane", "fire", "light", "frost", "earth", "dark"];
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam, so
 // each subclass's constructor defaults land on the instance untouched.
@@ -71,7 +74,7 @@ describe("SPELL_DEFS", () => {
         expect(def.name).toBeTruthy();
         expect(def.description).toBeTruthy();
         expect(def.effect).toBeTruthy();
-        expect(["arcane", "fire", "light", "frost", "earth", "dark"]).toContain(def.school);
+        expect([...BASE_SCHOOLS, ...ASCENDED_SCHOOLS]).toContain(def.school);
     });
 
     it("uses the class-agnostic display names; ids stay unchanged", () => {
