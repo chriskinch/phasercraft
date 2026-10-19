@@ -269,6 +269,7 @@ class Minion extends GameObjects.Container {
 
         const to_player = PhaserMath.Distance.BetweenPoints(this, player);
         if (to_player > this.teleport_radius) {
+            if (this.mode === "defend") this.clearOrder();
             this.teleportBehind(player);
         } else if (
             to_player > this.leash_radius ||
@@ -446,8 +447,9 @@ class Minion extends GameObjects.Container {
     teleportBehind(player: Point): void {
         const point = this.trailPoint(player);
         this.body.reset(point.x, point.y);
-        if (this.mode === "defend") this.clearOrder();
-        this.target = null;
+        // Stuck recovery keeps a defender's living target/order. A distance
+        // emergency already cleared it in update() because it crossed the leash.
+        if (this.mode !== "defend") this.target = null;
         this.returning = false;
         this.stalled_ms = 0;
         this.last_position = null;

@@ -601,6 +601,43 @@ describe("Minion movement", () => {
         expect(scene.physics.moveToObject.mock.calls.length).toBeGreaterThan(0);
     });
 
+    it.each([false, true])(
+        "stuck defender keeps its living target and command (focused=%s)",
+        (focused) => {
+            const { minion } = makeMinion({ mode: "defend", y: 200 });
+            const target = makeEnemy(0, 260) as unknown as Enemy;
+            const other = makeEnemy(0, 100) as unknown as Enemy;
+            if (focused) minion.focus(target);
+            else minion.onPlayerAttacked(1, "melee", target);
+            minion.update(0, 100);
+            minion.update(0, MINION_DEFAULTS.stuck_ms);
+            expect(minion.body.reset).toHaveBeenCalledOnce();
+            expect(minion.target).toBe(target);
+            expect(minion.focused).toBe(focused ? target : null);
+            minion.hit(1, other);
+            minion.onPlayerAttacked(1, "melee", other);
+            minion.update();
+            expect(minion.target).toBe(target);
+            expect(minion.provoker).toBeNull();
+        }
+    );
+
+    it("distance emergency clears a defender's target, command and provoker", () => {
+        const target = makeEnemy(0, 260) as unknown as Enemy;
+        const { minion } = makeMinion({
+            mode: "defend",
+            y: MINION_DEFAULTS.teleport_radius + 1,
+            target,
+            focused: target,
+            provoker: target,
+        });
+        minion.update();
+        expect(minion.body.reset).toHaveBeenCalledOnce();
+        expect(minion.target).toBeNull();
+        expect(minion.focused).toBeNull();
+        expect(minion.provoker).toBeNull();
+    });
+
     it("making headway never counts as stuck", () => {
         const { minion } = makeMinion({ x: 0, y: 200 });
         for (let frame = 0; frame < 20; frame++) {
