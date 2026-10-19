@@ -310,7 +310,7 @@ describe("deathBlast on minions (#731)", () => {
         world.advance(DEATH_BLAST_FUSE_MS);
 
         expect(allies.within).toHaveBeenCalledWith({ x: 0, y: 0 }, 100);
-        expect(minions[0].hit).toHaveBeenCalledWith(20);
+        expect(minions[0].hit).toHaveBeenCalledWith(20, enemy);
         expect(minions[0].banes.apply).toHaveBeenCalledWith({ kind: "burn" });
         expect(onMinionHit).toHaveBeenCalledWith(20, "melee", enemy, minions[0]);
         expect(minions[1].hit).not.toHaveBeenCalled();

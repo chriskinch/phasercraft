@@ -145,6 +145,7 @@ export default class TownScene extends Scene {
             (pointer: Input.Pointer, gameObject: GameObjects.GameObject[]) => {
                 // Only trigger this if there are no other game objects in the way.
                 if (gameObject.length === 0) {
+                    if (this.player.casting.consumeTargetTap()) return;
                     this.events.emit("pointerdown:game", this, this.input.activePointer);
                 }
             }

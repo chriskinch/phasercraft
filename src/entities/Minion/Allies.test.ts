@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GameObjects } from "phaser";
-import Allies, { type MinionSummon } from "./Allies";
+import Allies, { PASS_THROUGH_COMBATANTS_TAG, type MinionSummon } from "./Allies";
 import type { GameObjects as GO, Scene } from "phaser";
+import type Enemy from "@entities/Enemy/Enemy";
 
 // Allies (#731): lazy allied group + colliders, per-source cap with
 // replace-oldest, tag queries, the enemy-side nearest lookup, and cleanup.
@@ -125,8 +126,8 @@ describe("Allies", () => {
         const pairs = scene.physics.add.collider.mock.calls as unknown[][];
         expect(pairs).toEqual([
             [group, group],
-            [group, hero],
-            [group, enemies],
+            [group, hero, undefined, expect.any(Function)],
+            [group, enemies, undefined, expect.any(Function)],
             [group, layer],
         ]);
         expect(group.add).toHaveBeenCalledWith(first);
@@ -134,6 +135,36 @@ describe("Allies", () => {
         expect(minions[1].options).toMatchObject({ slot: 1 });
         // The cap is the source's business, not the minion's.
         expect(minions[0].options).not.toHaveProperty("cap");
+    });
+
+    it("filters tagged minions only from player/enemy collisions, preserving map and minion collisions", () => {
+        const layer = {} as GO.GameObject;
+        const { allies, scene } = setup([layer]);
+        const normal = allies.summon(undead(), { x: 0, y: 0 });
+        const pet = allies.summon(undead({ source: "pet", tags: [PASS_THROUGH_COMBATANTS_TAG] }), {
+            x: 0,
+            y: 0,
+        });
+        const calls = scene.physics.add.collider.mock.calls as unknown[][];
+        for (const call of [calls[1], calls[2]]) {
+            const process = call[3] as (first: unknown, second: unknown) => boolean;
+            const combatant = {};
+            expect(process(pet, combatant)).toBe(false);
+            expect(process(combatant, pet)).toBe(false);
+            expect(process(normal, combatant)).toBe(true);
+            expect(process(combatant, normal)).toBe(true);
+            const target = { alive: true } as Enemy;
+            pet!.target = target;
+            expect(process(pet, target)).toBe(true);
+            expect(process(target, pet)).toBe(true);
+            expect(process(pet, combatant)).toBe(false);
+            target.alive = false;
+            expect(process(pet, target)).toBe(false);
+            expect(process(target, pet)).toBe(false);
+            pet!.target = null;
+        }
+        expect(calls[0]).toHaveLength(2);
+        expect(calls[3]).toHaveLength(2);
     });
 
     it("passes an unlimited duration through untouched", () => {

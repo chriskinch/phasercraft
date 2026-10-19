@@ -739,9 +739,11 @@ export interface MinionOptions {
 // - "self":   always the casting player, no target tap needed
 // - "enemy":  the selected enemy, else the closest live enemy within
 //             castRange (auto-selected), else the next tapped enemy while primed
+// - "remote-enemy": selected/tapped enemy without selecting or moving the caster;
+//                   no selection primes, floor/self taps clear the remote target
 // - "ground": a world point chosen by the next tap while primed
 // - "none":   no target at all (PBAoE / auras) — cast fires immediately
-export type TargetKind = "self" | "enemy" | "ground" | "none";
+export type TargetKind = "self" | "enemy" | "remote-enemy" | "ground" | "none";
 
 export interface SpellProjectileConfig {
     key: string;
@@ -1335,6 +1337,7 @@ export type SpellType =
     | "SiphonSoul"
     | "Smite"
     | "SnareTrap"
+    | "SummonBeast"
     | "Whirlwind";
 
 // Resource cost per resource type; the casting player pays the entry matching
@@ -1375,6 +1378,7 @@ export type SlotState = "primary" | "alternate";
 // raises the signal that switches the slot (Spell.setSlotState).
 export interface SpellAlternateState {
     name: string;
+    description?: string;
     icon_name: string;
     cost: SpellCost;
     cooldown: number;
@@ -1649,6 +1653,30 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, damage: SPELL_LEVEL_POWER },
     },
+    SummonBeast: {
+        name: "Summon Beast",
+        description: "A beast that follows and defends you.",
+        effect: "Summons a defensive pet. Command focuses your target and briefly strengthens the pet.",
+        school: "earth",
+        icon_name: "icon_0021_charm",
+        cooldown: 30,
+        cost: { rage: 30, mana: 60, energy: 40 },
+        targetKind: "none",
+        alternate: {
+            name: "Command",
+            description:
+                "Command your beast to attack your target, briefly increasing its attack power and attack speed.",
+            icon_name: "icon_0034_command-beast",
+            cooldown: 5,
+            cost: { rage: 10, mana: 15, energy: 10 },
+            targetKind: "remote-enemy",
+        },
+        scaling: {
+            duration: { 1: 1, 2: 1.25, 3: 1.5 },
+            buff: { 1: 1, 2: 1.3, 3: 1.6 },
+            stat_share: { 1: 1, 2: 1.25, 3: 1.5 },
+        },
+    },
     Retaliation: {
         name: "Retaliation",
         description: "Punish those who strike you.",
@@ -1719,6 +1747,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     SiphonSoul: ["power"],
     Smite: ["power"],
     SnareTrap: ["duration", "damage", "lifespan"],
+    SummonBeast: ["duration", "buff", "stat_share"],
     Retaliation: ["duration", "reflect"],
     Whirlwind: ["power"],
 };
@@ -1794,6 +1823,7 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     SiphonSoul: { materials: { bone: 8, ichor: 4 }, coins: 30, special: "void-pearl" },
     Smite: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "ember-core" },
     SnareTrap: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "frost-shard" },
+    SummonBeast: { materials: { scrap: 8, bone: 6 }, coins: 30, special: "troll-heart" },
     Retaliation: { materials: { scrap: 10, bone: 8 }, coins: 30, special: "ember-core" },
     Whirlwind: { materials: { scrap: 10, bone: 5 }, coins: 30, special: "frost-shard" },
 };

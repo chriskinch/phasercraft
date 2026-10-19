@@ -72,6 +72,13 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Smite: { Damage: [70, 94.5, 126], Healing: [40, 54, 72] },
     SnareTrap: { Damage: [20, 27, 36], Root: [6, 8.1, 10.8], Lasts: [20, 20, 20] },
+    SummonBeast: {
+        "Command duration": [3, 3.75, 4.5],
+        "Pet attack power": [40, 50, 60],
+        "Pet max health": [200, 200, 200],
+        "Command attack power": [15, 19.5, 24],
+        "Command attack interval": [-15, -19.5, -24],
+    },
     Whirlwind: { Damage: [80, 108, 144] },
 };
 

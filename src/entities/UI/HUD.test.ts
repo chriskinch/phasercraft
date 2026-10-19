@@ -113,10 +113,12 @@ describe("UI.saveGame", () => {
         localStorage.clear();
     });
 
-    it("writes the store state to the save slot", () => {
+    it("writes only persistent game state to the save slot", () => {
         makeHud().saveGame();
 
-        expect(localStorage.getItem("slot_a")).toBe(JSON.stringify(store.getState()));
+        expect(localStorage.getItem("slot_a")).toBe(
+            JSON.stringify({ game: store.getState().game })
+        );
     });
 
     it("does not throw when localStorage rejects the write", () => {

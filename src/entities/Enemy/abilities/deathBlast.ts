@@ -63,7 +63,7 @@ export function detonateDeathBlast(
     // Player minions (#731) in the blast: the same hit and bane, the hit
     // announced as ENEMY_HIT_MINION as the player's is as "enemy:attack".
     scene.allies?.within({ x, y }, def.radius).forEach((minion) => {
-        minion.hit(power);
+        minion.hit(power, enemy);
         scene.events.emit(ENEMY_HIT_MINION, power, "melee", enemy, minion);
         if (def.bane && minion.alive) minion.banes.apply(def.bane);
     });

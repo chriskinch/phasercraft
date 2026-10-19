@@ -176,7 +176,7 @@ describe("Enemy minion targeting", () => {
 
         enemy.attack();
 
-        expect(minion.hit).toHaveBeenCalledWith(9);
+        expect(minion.hit).toHaveBeenCalledWith(9, enemy);
         expect(scene.events.emit).toHaveBeenCalledWith(ENEMY_HIT_MINION, 9, "melee", enemy, minion);
         expect(enemy.weapon.swoosh).toHaveBeenCalled();
         expect(scene.events.emit).not.toHaveBeenCalledWith(
@@ -200,7 +200,7 @@ describe("Enemy minion targeting", () => {
         const opts = ProjectileMock.mock.calls[0][0];
         expect(opts.target).toBe(minion);
         opts.onImpact(minion);
-        expect(minion.hit).toHaveBeenCalledWith(9);
+        expect(minion.hit).toHaveBeenCalledWith(9, enemy);
         expect(burst).toHaveBeenCalledWith(minion);
         expect(scene.events.emit).toHaveBeenCalledTimes(1);
         expect(scene.events.emit).toHaveBeenCalledWith(

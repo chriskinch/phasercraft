@@ -1,5 +1,6 @@
 import { GameObjects, Scenes } from "phaser";
 import store from "@store";
+import { setAbilityState } from "@store/runtimeReducer";
 import SpellButton from "@entities/UI/SpellButton";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
@@ -162,6 +163,10 @@ class Spell extends GameObjects.Sprite {
         // second pass throws "Cannot read properties of undefined (reading
         // 'events')" out of Systems.shutdown, taking the scene transition with it.
         if (!this.scene) return;
+        if (this.slotState === "alternate" && this.spellType) {
+            store.dispatch(setAbilityState({ spell: this.spellType, state: "primary" }));
+            this.slotState = "primary";
+        }
 
         // Remove listeners registered on external emitters (the spell's own
         // listeners are removed by Phaser's destroy()). Idempotent: off() is a
@@ -230,6 +235,7 @@ class Spell extends GameObjects.Sprite {
             this.parkedCooldown = undefined;
         }
         this.slotState = state;
+        if (this.spellType) store.dispatch(setAbilityState({ spell: this.spellType, state }));
 
         this.button.swapIcon(this.icon_name);
         this.showCooldownState();

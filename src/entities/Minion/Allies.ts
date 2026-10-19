@@ -1,6 +1,21 @@
 import { GameObjects, Math as PhaserMath } from "phaser";
 import type { Physics, Scene } from "phaser";
+import type { ArcadeCollisionObject } from "@/types/game";
 import Minion, { type MinionDefinition } from "./Minion";
+
+// Keeps map/minion/current-target collisions; passes through other combatants.
+export const PASS_THROUGH_COMBATANTS_TAG = "pass-through-combatants";
+
+function collidesWithCombatants(
+    first: ArcadeCollisionObject,
+    second: ArcadeCollisionObject
+): boolean {
+    // Group-vs-sprite routing can put the combatant before the minion.
+    const minion = first instanceof Minion ? first : second instanceof Minion ? second : null;
+    if (!minion?.hasTag(PASS_THROUGH_COMBATANTS_TAG)) return true;
+    const combatant = minion === first ? second : first;
+    return !!minion.target?.alive && minion.target === combatant;
+}
 
 const NO_MINIONS: Minion[] = [];
 
@@ -182,8 +197,8 @@ class Allies {
         const physics = this.scene.physics.add;
         this.colliders = [
             physics.collider(group, group),
-            physics.collider(group, this.options.player()),
-            physics.collider(group, this.options.enemies()),
+            physics.collider(group, this.options.player(), undefined, collidesWithCombatants),
+            physics.collider(group, this.options.enemies(), undefined, collidesWithCombatants),
             ...(this.options.obstacles?.() ?? []).map((layer) => physics.collider(group, layer)),
         ];
         this.group = group;

@@ -382,6 +382,71 @@ describe("Minion targeting", () => {
 });
 
 describe("Minion modes and focus", () => {
+    it("defend: accepts distant commands, clears at its leash, and returns without reacquiring", () => {
+        const { minion, scene } = makeMinion({ mode: "defend" });
+        const target = makeEnemy(0, 1000) as unknown as Enemy;
+        minion.focus(target);
+        minion.update();
+        expect(minion.target).toBe(target);
+        expect(scene.physics.moveToObject).toHaveBeenLastCalledWith(minion, target, 120);
+        minion.y = 299;
+        minion.update();
+        expect(minion.target).toBe(target);
+        minion.y = 300;
+        minion.update();
+        expect(minion.returning).toBe(true);
+        expect(minion.target).toBeNull();
+        expect(minion.focused).toBeNull();
+        expect(minion.provoker).toBeNull();
+        minion.hit(1, target);
+        minion.onPlayerAttacked(1, "melee", target);
+        minion.y = 151;
+        minion.update();
+        expect(minion.returning).toBe(true);
+        minion.y = 150;
+        minion.update();
+        expect(minion.returning).toBe(false);
+        expect(minion.target).toBeNull();
+        minion.update();
+        expect(minion.target).toBeNull();
+    });
+
+    it("defend: responds to hits on itself but keeps a living target through self/player hits", () => {
+        const { minion } = makeMinion({ mode: "defend" });
+        const first = makeEnemy(0, 150) as unknown as Enemy;
+        const second = makeEnemy(0, 100) as unknown as Enemy;
+        minion.hit(1, first);
+        minion.hit(1, second);
+        minion.update();
+        expect(minion.target).toBe(first);
+        minion.takeDamage(1, "magic", second);
+        minion.onPlayerAttacked(1, "melee", second);
+        minion.update();
+        expect(minion.target).toBe(first);
+        first.alive = false;
+        minion.takeDamage(1, "magic", second);
+        minion.update();
+        expect(minion.target).toBe(second);
+    });
+
+    it("defend: a pending command wins over hits before the next update", () => {
+        const { minion } = makeMinion({ mode: "defend" });
+        const command = makeEnemy(0, 500) as unknown as Enemy;
+        const attacker = makeEnemy(0, 150) as unknown as Enemy;
+        minion.focus(command);
+        minion.hit(1, attacker);
+        minion.onPlayerAttacked(1, "melee", attacker);
+        expect(minion.provoker).toBeNull();
+        minion.update();
+        expect(minion.target).toBe(command);
+    });
+
+    it("aggressive minions retain their existing target selection after self hits", () => {
+        const { minion } = makeMinion();
+        minion.hit(1, makeEnemy(0, 150) as unknown as Enemy);
+        expect(minion.provoker).toBeNull();
+    });
+
     it("defend: ignores enemies in sight and the player's selection", () => {
         const { minion, scene } = makeMinion({ mode: "defend" });
         scene.active_enemies.children.add(makeEnemy(0, 60));
@@ -414,14 +479,18 @@ describe("Minion modes and focus", () => {
         expect(scene.active_enemies.children.size).toBe(0);
     });
 
-    it("defend: drops an attacker that strays past the leash", () => {
+    it("defend: keeps an attacker beyond the leash until the minion reaches it", () => {
         const { minion, scene } = makeMinion({ mode: "defend" });
         const attacker = makeEnemy(0, 150);
         minion.onPlayerAttacked(30, "melee", attacker as unknown as Enemy);
         minion.update();
         expect(minion.target).toBe(attacker);
         attacker.y = MINION_DEFAULTS.leash_radius + 10;
-        expect(minion.pickTarget(scene as never)).toBeNull();
+        expect(minion.pickTarget(scene as never)).toBe(attacker);
+        minion.y = MINION_DEFAULTS.leash_radius;
+        minion.update();
+        expect(minion.returning).toBe(true);
+        expect(minion.target).toBeNull();
     });
 
     it("defend: a dead attacker or a dead minion is not remembered", () => {
@@ -443,7 +512,7 @@ describe("Minion modes and focus", () => {
             expect(minion.pickTarget(scene as never)).toBe(forced);
             forced.y = MINION_DEFAULTS.leash_radius + 10;
             minion.pickTarget(scene as never);
-            expect(minion.focused).toBeNull();
+            expect(minion.focused).toBe(mode === "defend" ? forced : null);
             minion.focus(makeEnemy(0, 100, false) as unknown as Enemy);
             minion.pickTarget(scene as never);
             expect(minion.focused).toBeNull();
@@ -530,6 +599,43 @@ describe("Minion movement", () => {
         );
         expect(minion.stalled_ms).toBe(0);
         expect(scene.physics.moveToObject.mock.calls.length).toBeGreaterThan(0);
+    });
+
+    it.each([false, true])(
+        "stuck defender keeps its living target and command (focused=%s)",
+        (focused) => {
+            const { minion } = makeMinion({ mode: "defend", y: 200 });
+            const target = makeEnemy(0, 260) as unknown as Enemy;
+            const other = makeEnemy(0, 100) as unknown as Enemy;
+            if (focused) minion.focus(target);
+            else minion.onPlayerAttacked(1, "melee", target);
+            minion.update(0, 100);
+            minion.update(0, MINION_DEFAULTS.stuck_ms);
+            expect(minion.body.reset).toHaveBeenCalledOnce();
+            expect(minion.target).toBe(target);
+            expect(minion.focused).toBe(focused ? target : null);
+            minion.hit(1, other);
+            minion.onPlayerAttacked(1, "melee", other);
+            minion.update();
+            expect(minion.target).toBe(target);
+            expect(minion.provoker).toBeNull();
+        }
+    );
+
+    it("distance emergency clears a defender's target, command and provoker", () => {
+        const target = makeEnemy(0, 260) as unknown as Enemy;
+        const { minion } = makeMinion({
+            mode: "defend",
+            y: MINION_DEFAULTS.teleport_radius + 1,
+            target,
+            focused: target,
+            provoker: target,
+        });
+        minion.update();
+        expect(minion.body.reset).toHaveBeenCalledOnce();
+        expect(minion.target).toBeNull();
+        expect(minion.focused).toBeNull();
+        expect(minion.provoker).toBeNull();
     });
 
     it("making headway never counts as stuck", () => {
