@@ -1,0 +1,97 @@
+{
+  "activeUI": {
+    "title": "Summon Beast",
+    "label": "Slot 5: Summon Beast",
+    "text": "Summon Beast\n\nLevel 1 · Earth\n\nA beast that follows and defends you.\n\nCommand duration: 3 s\nPet attack power: 40% of your attack power\nPet max health: 200% of your max HP\nCommand attack power: +15%\nCommand attack interval: -15%\n\nPet lasts until killed or the biome ends. Command redirects it to your target.\n\nNext: L2 · Command duration: 3.75 s · Pet attack power: 50% of your attack power · Command attack power: +19.5% · Command attack interval: -19.5%\n\nCost\n40 energy\nCooldown\n30s\nRange\n—\n\nSwitches to Command\n\nCost\n10 energy\nCooldown\n5s"
+  },
+  "save": {
+    "savedKeys": [
+      "game"
+    ],
+    "savedSlot": "SummonBeast",
+    "liveState": "primary"
+  },
+  "selfHit": {
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null
+    },
+    "slot": "alternate",
+    "pet": {
+      "x": 336,
+      "y": 209.00000000000017,
+      "target": null,
+      "focused": null,
+      "returning": false,
+      "distance": 33.00000000000017
+    }
+  },
+  "enemyIds": [
+    "50f5d70b-26f2-4285-b5b9-a7640d79c8f1",
+    "08af4203-b2ce-47e4-a6ea-d8b00d410c0e"
+  ],
+  "held": {
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null
+    },
+    "slot": "alternate",
+    "pet": {
+      "x": 337.7844308407401,
+      "y": 208.57938415896857,
+      "target": "08af4203-b2ce-47e4-a6ea-d8b00d410c0e",
+      "focused": null,
+      "returning": false,
+      "distance": 32.62821578945187
+    }
+  },
+  "collisions": {
+    "targetFirst": false,
+    "minionFirst": false,
+    "other": false,
+    "player": false
+  },
+  "order": {
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null
+    },
+    "slot": "alternate",
+    "pet": {
+      "x": 345.5553513541001,
+      "y": 177.77859458359978,
+      "target": null,
+      "focused": null,
+      "returning": false,
+      "distance": 9.719472114940851
+    }
+  },
+  "leash": {
+    "maximum": 33.828902223825466,
+    "seenReturn": false,
+    "final": {
+      "player": {
+        "x": 336,
+        "y": 176,
+        "selected": null
+      },
+      "slot": "alternate",
+      "pet": {
+        "x": 337.55167572790106,
+        "y": 209.7932970883959,
+        "target": null,
+        "focused": null,
+        "returning": false,
+        "distance": 33.828902223825466
+      }
+    }
+  },
+  "deadUI": {
+    "title": "Summon Beast",
+    "text": "Summon Beast\n\nLevel 1 · Earth\n\nA beast that follows and defends you.\n\nCommand duration: 3 s\nPet attack power: 40% of your attack power\nPet max health: 200% of your max HP\nCommand attack power: +15%\nCommand attack interval: -15%\n\nPet lasts until killed or the biome ends. Command redirects it to your target.\n\nNext: L2 · Command duration: 3.75 s · Pet attack power: 50% of your attack power · Command attack power: +19.5% · Command attack interval: -19.5%\n\nCost\n40 energy\nCooldown\n30s\nRange\n—\n\nSwitches to Command\n\nCost\n10 energy\nCooldown\n5s"
+  },
+  "errors": []
+}
