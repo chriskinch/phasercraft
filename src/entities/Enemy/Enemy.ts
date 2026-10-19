@@ -411,6 +411,7 @@ class Enemy extends GameObjects.Container {
         );
 
         this.on("pointerdown", () => {
+            if ((this.scene as GameSceneLike).player.casting.consumeTargetTap(this)) return;
             this.scene.events.emit("pointerdown:enemy", this);
             this.select();
         });

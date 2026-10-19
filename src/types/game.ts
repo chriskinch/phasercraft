@@ -739,9 +739,11 @@ export interface MinionOptions {
 // - "self":   always the casting player, no target tap needed
 // - "enemy":  the selected enemy, else the closest live enemy within
 //             castRange (auto-selected), else the next tapped enemy while primed
+// - "remote-enemy": selected/tapped enemy without selecting or moving the caster;
+//                   no selection primes, floor/self taps clear the remote target
 // - "ground": a world point chosen by the next tap while primed
 // - "none":   no target at all (PBAoE / auras) — cast fires immediately
-export type TargetKind = "self" | "enemy" | "ground" | "none";
+export type TargetKind = "self" | "enemy" | "remote-enemy" | "ground" | "none";
 
 export interface SpellProjectileConfig {
     key: string;
@@ -1664,7 +1666,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
             icon_name: "icon_0034_command-beast",
             cooldown: 5,
             cost: { rage: 10, mana: 15, energy: 10 },
-            targetKind: "enemy",
+            targetKind: "remote-enemy",
         },
         scaling: {
             duration: { 1: 1, 2: 1.25, 3: 1.5 },

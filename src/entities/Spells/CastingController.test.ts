@@ -22,7 +22,7 @@ interface SceneStub {
     };
     time: { delayedCall: ReturnType<typeof vi.fn> };
     cameras: { main: { getWorldPoint: ReturnType<typeof vi.fn> } };
-    selected: { x: number; y: number; alive: boolean } | null;
+    selected: { x: number; y: number; alive: boolean; deselect?: () => void } | null;
     enemies?: { getChildren: () => EnemyStub[] };
 }
 
@@ -63,6 +63,7 @@ interface ControllerUnderTest {
     casting: { spell: CastableSpell; phase: string; timer: TimerStub } | null;
     getState(): string;
     request(spell: CastableSpell): void;
+    consumeTargetTap(enemy?: { x: number; y: number; alive: boolean }): boolean;
     onGroundTap(pointer: { x: number; y: number }): boolean;
     onPlayerTap(): void;
     onEnemyTap(enemy: { x: number; y: number; alive: boolean }): void;
@@ -880,4 +881,82 @@ describe("CastingController min cast range (Charge)", () => {
         expect(controller.getState()).toBe("idle");
         expect(spell.onPrimeCleared).toHaveBeenCalled();
     });
+});
+
+describe("CastingController remote enemy targeting", () => {
+    it("primes with nearby enemies without selecting, chasing or attacking them", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(10, 0);
+        controller.scene.enemies = { getChildren: () => [enemy] };
+        const spell = makeSpell("remote-enemy");
+        controller.request(spell);
+        expect(controller.getState()).toBe("primed");
+        expect(enemy.select).not.toHaveBeenCalled();
+        expect(controller.scene.events.emit).not.toHaveBeenCalledWith("pointerdown:enemy", enemy);
+        expect(controller.player.idle).toHaveBeenCalledOnce();
+        expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
+        expect(spell.castSpell).not.toHaveBeenCalled();
+        expect(controller.consumeTargetTap(enemy)).toBe(true);
+        expect(spell.castSpell).toHaveBeenCalledWith(enemy);
+        expect(controller.scene.selected).toBeNull();
+        expect(controller.consumeTargetTap(enemy)).toBe(false);
+    });
+
+    it("commands each selected target immediately while clearing the player chase", () => {
+        const controller = makeController();
+        const spell = makeSpell("remote-enemy", { castRange: 10 });
+        for (const x of [100, 200]) {
+            const target = {
+                ...makeEnemy(x, 0),
+                deselect: vi.fn(() => {
+                    controller.scene.selected = null;
+                }),
+            };
+            controller.scene.selected = target;
+            controller.request(spell);
+            expect(target.deselect).toHaveBeenCalledOnce();
+            expect(spell.castSpell).toHaveBeenLastCalledWith(target);
+            expect(controller.getState()).toBe("idle");
+            expect(controller.scene.selected).toBeNull();
+        }
+        expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
+        expect(controller.player.idle).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(["floor", "player"])(
+        "a primed %s tap clears only the remote target without casting",
+        (tap) => {
+            const controller = makeController();
+            const onTargetCleared = vi.fn();
+            const spell = makeSpell("remote-enemy", { onTargetCleared });
+            controller.request(spell);
+            if (tap === "floor") expect(controller.onGroundTap({ x: 100, y: 100 })).toBe(true);
+            else expect(controller.consumeTargetTap()).toBe(true);
+            expect(onTargetCleared).toHaveBeenCalledOnce();
+            expect(spell.castSpell).not.toHaveBeenCalled();
+            expect(controller.getState()).toBe("idle");
+            expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
+        }
+    );
+
+    it("button/escape cancellation does not disengage the remote actor", () => {
+        const controller = makeController();
+        const spell = makeSpell("remote-enemy", { onTargetCleared: vi.fn() });
+        controller.request(spell);
+        controller.request(spell);
+        controller.request(spell);
+        controller.cancelAll();
+        expect(spell.onTargetCleared).not.toHaveBeenCalled();
+    });
+
+    it.each(["enemy", "ground", "self", "none"] as const)(
+        "does not consume ordinary %s targeting input",
+        (kind) => {
+            const controller = makeController();
+            controller.primed = makeSpell(kind);
+            expect(controller.consumeTargetTap(makeEnemy(10, 0))).toBe(false);
+            expect(controller.consumeTargetTap()).toBe(false);
+            expect(controller.getState()).toBe("primed");
+        }
+    );
 });

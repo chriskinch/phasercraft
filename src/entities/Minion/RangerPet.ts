@@ -4,7 +4,7 @@ import { BESTIARY_SPRITE_SCALE } from "@/config/creatureSize";
 import type { PlayerStats } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Minion from "./Minion";
-import type { MinionSummon } from "./Allies";
+import { PASS_THROUGH_COMBATANTS_TAG, type MinionSummon } from "./Allies";
 
 export const RANGER_PET_TINT = 0x66ff99;
 
@@ -16,11 +16,12 @@ export function rangerPetDefinition(stats: PlayerStats, share: number): MinionSu
         cap: 1,
         duration: null,
         mode: "defend",
+        tags: [PASS_THROUGH_COMBATANTS_TAG],
         combat_type: "melee",
         sprite_scale: BESTIARY_SPRITE_SCALE,
         stats: {
             attack_power: (stats.attack_power ?? 0) * share,
-            health_max: (stats.health_max ?? 0) * share,
+            health_max: (stats.health_max ?? 0) * 2,
             attack_speed: stats.attack_speed ?? 1,
             speed: 110,
             range: 40,
@@ -60,6 +61,14 @@ class RangerPet {
         minion.stats.attack_power *= 1 + buff;
         minion.stats.attack_speed *= 1 - buff;
         this.timer = minion.scene.time.delayedCall(duration * 1000, this.clearBuff, [], this);
+    }
+
+    disengage(): void {
+        if (this.cleaned || !this.minion.alive) return;
+        this.minion.focus(null);
+        this.minion.target = null;
+        this.minion.provoker = null;
+        // The next minion update resumes its normal defensive follow path.
     }
 
     clearBuff(): void {

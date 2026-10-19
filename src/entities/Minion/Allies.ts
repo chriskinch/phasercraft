@@ -1,6 +1,14 @@
 import { GameObjects, Math as PhaserMath } from "phaser";
 import type { Physics, Scene } from "phaser";
+import type { ArcadeCollisionObject } from "@/types/game";
 import Minion, { type MinionDefinition } from "./Minion";
+
+// Keeps map/minion collisions while allowing passage through player/enemies.
+export const PASS_THROUGH_COMBATANTS_TAG = "pass-through-combatants";
+
+function collidesWithCombatants(object: ArcadeCollisionObject): boolean {
+    return !(object instanceof Minion && object.hasTag(PASS_THROUGH_COMBATANTS_TAG));
+}
 
 const NO_MINIONS: Minion[] = [];
 
@@ -182,8 +190,8 @@ class Allies {
         const physics = this.scene.physics.add;
         this.colliders = [
             physics.collider(group, group),
-            physics.collider(group, this.options.player()),
-            physics.collider(group, this.options.enemies()),
+            physics.collider(group, this.options.player(), undefined, collidesWithCombatants),
+            physics.collider(group, this.options.enemies(), undefined, collidesWithCombatants),
             ...(this.options.obstacles?.() ?? []).map((layer) => physics.collider(group, layer)),
         ];
         this.group = group;

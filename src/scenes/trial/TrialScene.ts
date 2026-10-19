@@ -88,6 +88,7 @@ export default class TrialScene extends Scene {
 
         this.input.on("pointerdown", (_pointer: Input.Pointer, over: GameObjects.GameObject[]) => {
             if (over.length === 0) {
+                if (this.player.casting.consumeTargetTap()) return;
                 this.events.emit("pointerdown:game", this, this.input.activePointer);
             }
         });

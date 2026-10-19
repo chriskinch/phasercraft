@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GameObjects } from "phaser";
-import Allies, { type MinionSummon } from "./Allies";
+import Allies, { PASS_THROUGH_COMBATANTS_TAG, type MinionSummon } from "./Allies";
 import type { GameObjects as GO, Scene } from "phaser";
 
 // Allies (#731): lazy allied group + colliders, per-source cap with
@@ -125,8 +125,8 @@ describe("Allies", () => {
         const pairs = scene.physics.add.collider.mock.calls as unknown[][];
         expect(pairs).toEqual([
             [group, group],
-            [group, hero],
-            [group, enemies],
+            [group, hero, undefined, expect.any(Function)],
+            [group, enemies, undefined, expect.any(Function)],
             [group, layer],
         ]);
         expect(group.add).toHaveBeenCalledWith(first);
@@ -134,6 +134,24 @@ describe("Allies", () => {
         expect(minions[1].options).toMatchObject({ slot: 1 });
         // The cap is the source's business, not the minion's.
         expect(minions[0].options).not.toHaveProperty("cap");
+    });
+
+    it("filters tagged minions only from player/enemy collisions, preserving map and minion collisions", () => {
+        const layer = {} as GO.GameObject;
+        const { allies, scene } = setup([layer]);
+        const normal = allies.summon(undead(), { x: 0, y: 0 });
+        const pet = allies.summon(undead({ source: "pet", tags: [PASS_THROUGH_COMBATANTS_TAG] }), {
+            x: 0,
+            y: 0,
+        });
+        const calls = scene.physics.add.collider.mock.calls as unknown[][];
+        for (const call of [calls[1], calls[2]]) {
+            const process = call[3] as (minion: unknown) => boolean;
+            expect(process(pet)).toBe(false);
+            expect(process(normal)).toBe(true);
+        }
+        expect(calls[0]).toHaveLength(2);
+        expect(calls[3]).toHaveLength(2);
     });
 
     it("passes an unlimited duration through untouched", () => {

@@ -497,6 +497,29 @@ describe("Enemy.death bestiary kill", () => {
 });
 
 describe("Enemy.enemySpawned", () => {
+    it.each([true, false])("routes a target tap before selection (consumed=%s)", (consumed) => {
+        const enemy = makeLifecycleEnemy();
+        const consumeTargetTap = vi.fn(() => consumed);
+        const emit = vi.fn();
+        const select = vi.fn();
+        Object.assign(enemy.scene.player, { casting: { consumeTargetTap } });
+        Object.assign(enemy.scene, { events: { emit } });
+        Object.assign(enemy, { select });
+        enemy.enemySpawned();
+        const handler = enemy.on.mock.calls.find(
+            ([name]) => name === "pointerdown"
+        )![1] as () => void;
+        handler();
+        expect(consumeTargetTap).toHaveBeenCalledWith(enemy);
+        if (consumed) {
+            expect(emit).not.toHaveBeenCalled();
+            expect(select).not.toHaveBeenCalled();
+        } else {
+            expect(emit).toHaveBeenCalledWith("pointerdown:enemy", enemy);
+            expect(select).toHaveBeenCalledOnce();
+        }
+    });
+
     it("stores the player collider rather than leaking it", () => {
         const enemy = makeLifecycleEnemy();
         enemy.player_collider = undefined;

@@ -213,10 +213,11 @@ export function spellPreview(
             break;
         case "SummonBeast":
             add(
-                "Pet stat share",
+                "Pet attack power",
                 scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100,
-                "% of your attack power and max HP"
+                "% of your attack power"
             );
+            add("Pet max health", 200, "% of your max HP");
             add(
                 "Command attack power",
                 scale(SPELL_VALUES.SummonBeast.buff, "buff") * 100,

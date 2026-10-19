@@ -72,7 +72,13 @@ describe("SummonBeast", () => {
                 cap: 1,
                 duration: null,
                 mode: "defend",
-                stats: { attack_power: 40, health_max: 80, attack_speed: 2, speed: 110, range: 40 },
+                stats: {
+                    attack_power: 40,
+                    health_max: 400,
+                    attack_speed: 2,
+                    speed: 110,
+                    range: 40,
+                },
             }),
             spell.player
         );
@@ -82,7 +88,7 @@ describe("SummonBeast", () => {
         );
         expect(spell.slotState).toBe("alternate");
         expect(spell.icon_name).toBe("icon_0034_command-beast");
-        expect(spell.targetKind).toBe("enemy");
+        expect(spell.targetKind).toBe("remote-enemy");
         expect(spell.castRange).toBeUndefined();
         expect(spell.checkCooldown()).toBe(true);
         expect(spell.cooldown).toBe(5);
@@ -109,13 +115,29 @@ describe("SummonBeast", () => {
         expect(spell.slotState).toBe("alternate");
     });
 
+    it("clearing a primed command disengages without charging or starting a cooldown", () => {
+        const { spell, minion, scene, resource } = make();
+        spell.castSpell();
+        resource.adjustValue.mockClear();
+        scene.tweens.addCounter.mockClear();
+        minion.target = { alive: true } as Enemy;
+        minion.provoker = minion.target;
+        spell.onTargetCleared();
+        expect(minion.focus).toHaveBeenLastCalledWith(null);
+        expect(minion.target).toBeNull();
+        expect(minion.provoker).toBeNull();
+        expect(resource.adjustValue).not.toHaveBeenCalled();
+        expect(scene.tweens.addCounter).not.toHaveBeenCalled();
+        expect(spell.slotState).toBe("alternate");
+    });
+
     it.each([1, 2, 3] as const)("L%s scales duration, buff and snapshotted stat share", (level) => {
         const { spell, scene } = make();
         spell.setLevel(level);
         spell.effect();
         const definition = scene.allies.summon.mock.calls[0][0];
         expect(definition.stats.attack_power).toBeCloseTo([40, 50, 60][level - 1]);
-        expect(definition.stats.health_max).toBeCloseTo([80, 100, 120][level - 1]);
+        expect(definition.stats.health_max).toBe(400);
         expect(spell.duration).toBe([3, 3.75, 4.5][level - 1]);
         expect(spell.buff).toBeCloseTo([0.15, 0.195, 0.24][level - 1]);
         spell.setLevel(1);
@@ -135,6 +157,7 @@ describe("SummonBeast", () => {
         expect(spell.slotState).toBe("primary");
         expect(spell.pet).toBeUndefined();
         expect(spell.cooldownTimer).toBe(summonCooldown);
+        expect(spell.targetKind).toBe("none");
         expect(spell.checkCooldown()).toBe(false);
         expect(counters[1].stop).toHaveBeenCalledOnce();
         expect(scene.tweens.addCounter).toHaveBeenCalledTimes(2);

@@ -222,6 +222,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             (pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject[]) => {
                 // Only trigger this if there are no other game objects in the way.
                 if (gameObject.length === 0) {
+                    if (this.player.casting.consumeTargetTap()) return;
                     this.events.emit("pointerdown:game", this, this.input.activePointer);
                 }
             }

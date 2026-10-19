@@ -261,7 +261,10 @@ class Player extends GameObjects.Container {
         scene.events.on("pointerup:game", this.gameUpHandler, this);
         scene.events.on("enemy:dead", this.targetDead, this);
         scene.events.on("enemy:despawned", this.targetDespawned, this);
-        this.on("pointerdown", () => scene.events.emit("pointerdown:player", this));
+        this.on("pointerdown", () => {
+            if (this.casting.consumeTargetTap()) return;
+            scene.events.emit("pointerdown:player", this);
+        });
 
         // mapStateToData("stats", s => this.stats = s);
     }

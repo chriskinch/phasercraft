@@ -43,7 +43,7 @@ describe("RangerPet", () => {
             mode: "defend",
             combat_type: "melee",
             sprite_scale: 2,
-            stats: { attack_power: 50, health_max: 100, attack_speed: 1.5, speed: 110, range: 40 },
+            stats: { attack_power: 50, health_max: 400, attack_speed: 1.5, speed: 110, range: 40 },
         });
         const { monster } = make();
         expect(monster.setTint).toHaveBeenCalledWith(RANGER_PET_TINT);
@@ -63,6 +63,20 @@ describe("RangerPet", () => {
         expect(minion.stats.attack_power).toBe(40);
         expect(minion.stats.attack_speed).toBe(2);
         expect(pet.timer).toBeUndefined();
+    });
+
+    it("releases focus, current target and provoker so defensive AI follows again", () => {
+        const { pet, minion } = make();
+        pet.command(enemy(), 0.15, 3);
+        minion.target = enemy();
+        minion.provoker = enemy();
+        pet.disengage();
+        expect(minion.focus).toHaveBeenLastCalledWith(null);
+        expect(minion.target).toBeNull();
+        expect(minion.provoker).toBeNull();
+        const scene = { player: { x: 0, y: 0 } } as Parameters<Minion["pickTarget"]>[0];
+        Object.assign(minion, { focused: null, mode: "defend", leash_radius: 500 });
+        expect(Minion.prototype.pickTarget.call(minion, scene)).toBeNull();
     });
 
     it("refreshes without stacking and ignores dead targets/pets", () => {

@@ -44,6 +44,10 @@ class SummonBeast extends Spell {
         if (target && "monster" in target) this.pet?.command(target, this.buff, this.duration);
     }
 
+    onTargetCleared(): void {
+        this.pet?.disengage();
+    }
+
     cleanup(): void {
         const pet = this.pet;
         this.pet = undefined;

@@ -21,6 +21,8 @@ export interface CastableSpell {
     // Visual hooks the owner maps to its button tints.
     onPrimed?(): void;
     onPrimeCleared?(): void;
+    // A remote target is released by a primed floor/self tap, without casting.
+    onTargetCleared?(): void;
     // A channelled spell stops its ongoing effect here when broken early.
     interruptChannel?(): void;
 }
@@ -146,6 +148,16 @@ class CastingController {
             case "self":
                 this.commit(spell, this.player);
                 break;
+            case "remote-enemy": {
+                const selected = this.scene.selected;
+                // The remote actor owns the chase. Stop an existing player
+                // selection/approach before either commanding or priming.
+                selected?.deselect();
+                this.player.idle();
+                if (selected?.alive) this.commit(spell, selected);
+                else this.prime(spell);
+                break;
+            }
             case "enemy": {
                 const selected = this.scene.selected;
                 // A spell with a min range only auto-casts at a target inside
@@ -170,10 +182,20 @@ class CastingController {
         }
     }
 
+    // Called at input sources before normal selection/movement events fire.
+    // Only remote targeting consumes these taps; other spells keep their flow.
+    consumeTargetTap(enemy?: CastTarget): boolean {
+        if (this.primed?.targetKind !== "remote-enemy") return false;
+        if (enemy) this.onEnemyTap(enemy);
+        else this.onPlayerTap();
+        return true;
+    }
+
     // World tap routing, delegated from Player.gameDownHandler so exactly one
     // listener decides whether the tap is a placement/cancel or a move.
     // Returns true when the tap was consumed and must not become a move.
     onGroundTap(pointer: { x: number; y: number }): boolean {
+        if (this.consumeTargetTap()) return true;
         if (!this.primed) return false;
         const spell = this.primed;
         if (spell.targetKind === "ground") {
@@ -193,6 +215,11 @@ class CastingController {
     onPlayerTap(): void {
         if (!this.primed) return;
         const spell = this.primed;
+        if (spell.targetKind === "remote-enemy") {
+            this.clearPrime();
+            spell.onTargetCleared?.();
+            return;
+        }
         if (spell.targetKind === "ground") {
             this.primed = null;
             const point = { x: this.player.x, y: this.player.y };
@@ -206,7 +233,7 @@ class CastingController {
     onEnemyTap(enemy: CastTarget): void {
         if (this.primed) {
             const spell = this.primed;
-            if (spell.targetKind === "enemy") {
+            if (spell.targetKind === "enemy" || spell.targetKind === "remote-enemy") {
                 // Too close: drop the prime; the tap's own selection makes the
                 // player auto-attack the enemy instead.
                 if (this.distanceTo(enemy) < (spell.minCastRange ?? 0)) {
@@ -357,7 +384,7 @@ class CastingController {
     }
 
     private commit(spell: CastableSpell, target: CastTarget): void {
-        if (spell.castRange !== undefined) {
+        if (spell.targetKind !== "remote-enemy" && spell.castRange !== undefined) {
             const distance = PhaserMath.Distance.Between(
                 this.player.x,
                 this.player.y,
