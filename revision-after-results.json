@@ -1,0 +1,217 @@
+{
+  "initial": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 60
+    },
+    "pet": {
+      "x": 287.4315928173122,
+      "y": 177.14527425384978,
+      "target": null,
+      "focused": null,
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "enemyIds": [
+    "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+    "2cb66e62-05e5-4f5a-891d-fc8b227c7218"
+  ],
+  "primed": {
+    "casting": "primed",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 60
+    },
+    "pet": {
+      "x": 288.8631856346244,
+      "y": 178.29054850769955,
+      "target": null,
+      "focused": null,
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "command": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 70
+    },
+    "pet": {
+      "x": 486.8539495940922,
+      "y": 176.37811896722792,
+      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": false,
+    "slot": "alternate"
+  },
+  "retarget": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 90
+    },
+    "pet": {
+      "x": 518.0781363101737,
+      "y": 219.4100211836499,
+      "target": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
+      "focused": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": false,
+    "slot": "alternate"
+  },
+  "floorPrime": {
+    "casting": "primed",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 100
+    },
+    "pet": {
+      "x": 518.0781363101737,
+      "y": 219.4100211836499,
+      "target": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
+      "focused": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "floor": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 100
+    },
+    "pet": {
+      "x": 384.2682678724078,
+      "y": 216.90398451609036,
+      "target": null,
+      "focused": null,
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "playerPrime": {
+    "casting": "primed",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 100
+    },
+    "pet": {
+      "x": 487.16733138419363,
+      "y": 184.5636598848104,
+      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "player": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 100
+    },
+    "pet": {
+      "x": 377.6764727075441,
+      "y": 207.3330760102789,
+      "target": null,
+      "focused": null,
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "passageStart": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 90
+    },
+    "pet": {
+      "x": 287.8333333333333,
+      "y": 176,
+      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": true,
+    "slot": "alternate"
+  },
+  "passage": {
+    "casting": "idle",
+    "player": {
+      "x": 336,
+      "y": 176,
+      "selected": null,
+      "vx": 0,
+      "vy": 0,
+      "resource": 100
+    },
+    "pet": {
+      "x": 487.6666666666646,
+      "y": 176,
+      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "hp": 2000,
+      "maxHP": 2000
+    },
+    "ready": false,
+    "slot": "alternate"
+  },
+  "errors": []
+}

@@ -1,23 +1,4 @@
 {
-  "before": {
-    "summoned": {
-      "pet": null,
-      "timer": false
-    },
-    "command": {
-      "pet": null,
-      "timer": false
-    },
-    "expired": {
-      "pet": null,
-      "timer": false
-    },
-    "death": {
-      "pet": null,
-      "timer": false
-    },
-    "errors": []
-  },
   "after": {
     "summoned": {
       "state": "alternate",
@@ -25,7 +6,7 @@
         "alive": true,
         "stats": {
           "attack_power": 16,
-          "health_max": 400,
+          "health_max": 2000,
           "attack_speed": 0.9,
           "speed": 110,
           "range": 40
@@ -40,7 +21,7 @@
         "alive": true,
         "stats": {
           "attack_power": 18.4,
-          "health_max": 400,
+          "health_max": 2000,
           "attack_speed": 0.765,
           "speed": 110,
           "range": 40
@@ -57,12 +38,13 @@
         "alive": true,
         "stats": {
           "attack_power": 16,
-          "health_max": 400,
+          "health_max": 2000,
           "attack_speed": 0.9,
           "speed": 110,
           "range": 40
         },
-        "mode": "defend"
+        "mode": "defend",
+        "target": "baby-ghoul"
       },
       "timer": false,
       "cooldownElapsed": 3.4833503417968723
