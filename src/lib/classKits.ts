@@ -11,7 +11,7 @@ export const CLASS_KITS: Record<PlayerName, readonly SpellType[]> = {
     Cleric: ["Heal", "Smite", "PowerInfusion", "Consecration", "Faith"],
     Mage: ["Fireball", "Frostbolt", "EarthShield", "ManaShield", "Invocation"],
     Occultist: ["Frostbolt", "SiphonSoul", "Enfeeble", "BloodFurnace"],
-    Ranger: ["SnareTrap", "Multishot", "AimedShot", "Focus"],
+    Ranger: ["SnareTrap", "Multishot", "AimedShot", "Focus", "SummonBeast"],
     Warrior: ["Whirlwind", "Enrage", "BattleStomp", "Retaliation", "Charge"],
 };
 
@@ -38,6 +38,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     SiphonSoul: true,
     Smite: true,
     SnareTrap: true,
+    SummonBeast: true,
     Retaliation: true,
     Whirlwind: true,
 };

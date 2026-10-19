@@ -82,6 +82,7 @@ export const SPELL_VALUES = {
     },
     Smite: { damage: magic(30), healing: magic(15) },
     SnareTrap: { damage: 20, duration: 6, lifespan: 20 },
+    SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;
 
@@ -157,13 +158,16 @@ export function spellPreview(
             "PowerInfusion",
             "Retaliation",
             "SnareTrap",
+            "SummonBeast",
         ].includes(spell);
         add(
-            spell === "SnareTrap"
-                ? "Root"
-                : spell === "Charge" || spell === "BattleStomp"
-                  ? "Stun"
-                  : "Duration",
+            spell === "SummonBeast"
+                ? "Command duration"
+                : spell === "SnareTrap"
+                  ? "Root"
+                  : spell === "Charge" || spell === "BattleStomp"
+                    ? "Stun"
+                    : "Duration",
             scaled ? scale(def.duration, "duration") : def.duration,
             "s"
         );
@@ -206,6 +210,28 @@ export function spellPreview(
             );
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
             notes.push("Ends early if the next tick would consume your remaining health.");
+            break;
+        case "SummonBeast":
+            add(
+                "Pet stat share",
+                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100,
+                "% of your attack power and max HP"
+            );
+            add(
+                "Command attack power",
+                scale(SPELL_VALUES.SummonBeast.buff, "buff") * 100,
+                "%",
+                true
+            );
+            add(
+                "Command attack interval",
+                -scale(SPELL_VALUES.SummonBeast.buff, "buff") * 100,
+                "%",
+                true
+            );
+            notes.push(
+                "Pet lasts until killed or the biome ends. Command redirects it to your target."
+            );
             break;
         case "Retaliation":
             add(

@@ -1260,7 +1260,7 @@
                 "h": 45
             }
         },
-        "Whirlwind_l1": {
+        "SummonBeast_l1": {
             "frame": {
                 "x": 987,
                 "y": 0,
@@ -1280,7 +1280,7 @@
                 "h": 45
             }
         },
-        "Whirlwind_l2": {
+        "SummonBeast_l2": {
             "frame": {
                 "x": 987,
                 "y": 47,
@@ -1300,9 +1300,69 @@
                 "h": 45
             }
         },
-        "Whirlwind_l3": {
+        "SummonBeast_l3": {
             "frame": {
                 "x": 987,
+                "y": 94,
+                "w": 45,
+                "h": 45
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 45,
+                "h": 45
+            },
+            "sourceSize": {
+                "w": 45,
+                "h": 45
+            }
+        },
+        "Whirlwind_l1": {
+            "frame": {
+                "x": 1034,
+                "y": 0,
+                "w": 45,
+                "h": 45
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 45,
+                "h": 45
+            },
+            "sourceSize": {
+                "w": 45,
+                "h": 45
+            }
+        },
+        "Whirlwind_l2": {
+            "frame": {
+                "x": 1034,
+                "y": 47,
+                "w": 45,
+                "h": 45
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 45,
+                "h": 45
+            },
+            "sourceSize": {
+                "w": 45,
+                "h": 45
+            }
+        },
+        "Whirlwind_l3": {
+            "frame": {
+                "x": 1034,
                 "y": 94,
                 "w": 45,
                 "h": 45
@@ -1326,7 +1386,7 @@
         "image": "scrolls.png",
         "format": "RGBA8888",
         "size": {
-            "w": 1032,
+            "w": 1079,
             "h": 139
         },
         "scale": "1"

@@ -1069,7 +1069,9 @@ describe("abilities", () => {
                 "Retaliation",
                 "Charge",
             ]);
-            expect(gameReducer(init(), selectCharacter("Ranger")).abilityLoadout[4]).toBeNull();
+            expect(gameReducer(init(), selectCharacter("Ranger")).abilityLoadout[4]).toBe(
+                "SummonBeast"
+            );
             expect(gameReducer(init(), selectCharacter("Occultist")).abilityLoadout[4]).toBeNull();
         });
 
@@ -1079,6 +1081,38 @@ describe("abilities", () => {
             const next = gameReducer(loaded, selectCharacter("Mage"));
             expect(next.learnedSpells).toEqual({ Fireball: 3 });
         });
+    });
+
+    it("keeps an existing Ranger's four learned spells and empty fifth slot on load", () => {
+        const ranger = gameReducer(init(), selectCharacter("Ranger"));
+        const oldKit = { SnareTrap: 1, Multishot: 1, AimedShot: 1, Focus: 1 } as const;
+        const loadout: (SpellType | null)[] = [
+            "SnareTrap",
+            "Multishot",
+            "AimedShot",
+            "Focus",
+            null,
+        ];
+        const save = { ...ranger, learnedSpells: oldKit, abilityLoadout: loadout };
+        const loaded = gameReducer(gameReducer(init(), loadGame(save)), selectCharacter("Ranger"));
+        expect(loaded.learnedSpells).toEqual(oldKit);
+        expect(loaded.abilityLoadout).toEqual(loadout);
+    });
+
+    it("round-trips learned Summon Beast, scrolls, recipe and loadout unchanged", () => {
+        const ranger = gameReducer(init(), selectCharacter("Ranger"));
+        const played = {
+            ...ranger,
+            learnedSpells: { ...ranger.learnedSpells, SummonBeast: 3 as const },
+            scrolls: { SummonBeast: { 2: 2, 3: 1 } },
+            spellRecipes: ["SummonBeast" as const],
+        };
+        const save = JSON.parse(JSON.stringify(played)) as Parameters<typeof loadGame>[0];
+        const loaded = gameReducer(init(), loadGame(save));
+        expect(loaded.learnedSpells).toEqual(played.learnedSpells);
+        expect(loaded.scrolls).toEqual(played.scrolls);
+        expect(loaded.abilityLoadout).toEqual(played.abilityLoadout);
+        expect(loaded.spellRecipes).toEqual(played.spellRecipes);
     });
 
     describe("readScroll", () => {

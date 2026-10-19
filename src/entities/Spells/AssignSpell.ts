@@ -18,6 +18,7 @@ import PowerInfusion from "./PowerInfusion";
 import SiphonSoul from "./SiphonSoul";
 import Smite from "./Smite";
 import SnareTrap from "./SnareTrap";
+import SummonBeast from "./SummonBeast";
 import Retaliation from "./Retaliation";
 import Whirlwind from "./Whirlwind";
 import type Spell from "./Spell";
@@ -48,6 +49,7 @@ const classes = {
     SiphonSoul,
     Smite,
     SnareTrap,
+    SummonBeast,
     Retaliation,
     Whirlwind,
 } satisfies Record<SpellType, new (opts: SpellOptions) => Spell>;
