@@ -21,8 +21,8 @@
     "slot": "alternate"
   },
   "enemyIds": [
-    "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
-    "2cb66e62-05e5-4f5a-891d-fc8b227c7218"
+    "86db67b9-1564-44d4-9b67-9218ad0406fe",
+    "f23a16e0-aab7-462f-a44d-3246eaa62542"
   ],
   "primed": {
     "casting": "primed",
@@ -58,8 +58,8 @@
     "pet": {
       "x": 486.8539495940922,
       "y": 176.37811896722792,
-      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
-      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "target": "86db67b9-1564-44d4-9b67-9218ad0406fe",
+      "focused": "86db67b9-1564-44d4-9b67-9218ad0406fe",
       "hp": 2000,
       "maxHP": 2000
     },
@@ -79,8 +79,8 @@
     "pet": {
       "x": 518.0781363101737,
       "y": 219.4100211836499,
-      "target": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
-      "focused": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
+      "target": "f23a16e0-aab7-462f-a44d-3246eaa62542",
+      "focused": "f23a16e0-aab7-462f-a44d-3246eaa62542",
       "hp": 2000,
       "maxHP": 2000
     },
@@ -100,8 +100,8 @@
     "pet": {
       "x": 518.0781363101737,
       "y": 219.4100211836499,
-      "target": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
-      "focused": "2cb66e62-05e5-4f5a-891d-fc8b227c7218",
+      "target": "f23a16e0-aab7-462f-a44d-3246eaa62542",
+      "focused": "f23a16e0-aab7-462f-a44d-3246eaa62542",
       "hp": 2000,
       "maxHP": 2000
     },
@@ -142,8 +142,8 @@
     "pet": {
       "x": 487.16733138419363,
       "y": 184.5636598848104,
-      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
-      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "target": "86db67b9-1564-44d4-9b67-9218ad0406fe",
+      "focused": "86db67b9-1564-44d4-9b67-9218ad0406fe",
       "hp": 2000,
       "maxHP": 2000
     },
@@ -184,8 +184,8 @@
     "pet": {
       "x": 287.8333333333333,
       "y": 176,
-      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
-      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "target": "86db67b9-1564-44d4-9b67-9218ad0406fe",
+      "focused": "86db67b9-1564-44d4-9b67-9218ad0406fe",
       "hp": 2000,
       "maxHP": 2000
     },
@@ -205,8 +205,8 @@
     "pet": {
       "x": 487.6666666666646,
       "y": 176,
-      "target": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
-      "focused": "e7dc7b25-cf3c-4115-a964-ab30c53ef7a9",
+      "target": "86db67b9-1564-44d4-9b67-9218ad0406fe",
+      "focused": "86db67b9-1564-44d4-9b67-9218ad0406fe",
       "hp": 2000,
       "maxHP": 2000
     },
