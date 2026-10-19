@@ -6,8 +6,15 @@ import Minion, { type MinionDefinition } from "./Minion";
 // Keeps map/minion collisions while allowing passage through player/enemies.
 export const PASS_THROUGH_COMBATANTS_TAG = "pass-through-combatants";
 
-function collidesWithCombatants(object: ArcadeCollisionObject): boolean {
-    return !(object instanceof Minion && object.hasTag(PASS_THROUGH_COMBATANTS_TAG));
+function collidesWithCombatants(
+    first: ArcadeCollisionObject,
+    second: ArcadeCollisionObject
+): boolean {
+    // Group-vs-sprite routing can put the combatant before the minion.
+    return (
+        !(first instanceof Minion && first.hasTag(PASS_THROUGH_COMBATANTS_TAG)) &&
+        !(second instanceof Minion && second.hasTag(PASS_THROUGH_COMBATANTS_TAG))
+    );
 }
 
 const NO_MINIONS: Minion[] = [];

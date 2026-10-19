@@ -146,9 +146,12 @@ describe("Allies", () => {
         });
         const calls = scene.physics.add.collider.mock.calls as unknown[][];
         for (const call of [calls[1], calls[2]]) {
-            const process = call[3] as (minion: unknown) => boolean;
-            expect(process(pet)).toBe(false);
-            expect(process(normal)).toBe(true);
+            const process = call[3] as (first: unknown, second: unknown) => boolean;
+            const combatant = {};
+            expect(process(pet, combatant)).toBe(false);
+            expect(process(combatant, pet)).toBe(false);
+            expect(process(normal, combatant)).toBe(true);
+            expect(process(combatant, normal)).toBe(true);
         }
         expect(calls[0]).toHaveLength(2);
         expect(calls[3]).toHaveLength(2);
