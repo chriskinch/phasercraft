@@ -111,8 +111,8 @@ export type MinionEnd = "killed" | "expired" | "replaced";
  * How a minion picks its own targets (a focus() overrides either):
  * - "aggressive" (default): the player's selected enemy, else the nearest
  *   enemy it sees — fights mindlessly.
- * - "defend": only the next enemy to attack the player while it has no
- *   target, kept until it dies or strays past the leash. Never self-picks.
+ * - "defend": only the next enemy to attack it or the player while it has no
+ *   target, kept until it dies or the minion reaches its leash. Never self-picks.
  */
 export type MinionMode = "aggressive" | "defend";
 
@@ -170,7 +170,7 @@ class Minion extends GameObjects.Container {
     public readonly mode: MinionMode;
     // A forced target (focus()), held over the mode until it dies or strays.
     public focused: Enemy | null = null;
-    // Defend mode: the next enemy that attacked the player while it was idle.
+    // Defend mode: the next enemy that attacked it or the player while idle.
     public provoker: Enemy | null = null;
     private last_position: Point | null = null;
     private projectile?: MinionProjectile;
@@ -270,8 +270,12 @@ class Minion extends GameObjects.Container {
         const to_player = PhaserMath.Distance.BetweenPoints(this, player);
         if (to_player > this.teleport_radius) {
             this.teleportBehind(player);
-        } else if (to_player > this.leash_radius) {
+        } else if (
+            to_player > this.leash_radius ||
+            (this.mode === "defend" && to_player === this.leash_radius)
+        ) {
             this.returning = true;
+            if (this.mode === "defend") this.clearOrder();
         } else if (this.returning && to_player <= this.leash_radius / 2) {
             this.returning = false;
         }
@@ -290,19 +294,38 @@ class Minion extends GameObjects.Container {
         this.focused = target;
     }
 
-    // Defend mode: remember the next enemy to hit the player while idle.
+    // Defenders retain a living target; fresh hits cannot interrupt an order or return.
     onPlayerAttacked(_damage: number, _type: string, attacker?: Enemy): void {
-        if (!this.alive || this.target || this.provoker || !attacker?.alive) return;
+        this.defendAgainst(attacker);
+    }
+
+    private defendAgainst(attacker?: Enemy): void {
+        if (
+            this.mode !== "defend" ||
+            !this.alive ||
+            this.returning ||
+            this.target?.alive ||
+            this.focused?.alive ||
+            this.provoker?.alive ||
+            !attacker?.alive
+        )
+            return;
         this.provoker = attacker;
+    }
+
+    private clearOrder(): void {
+        this.target = null;
+        this.focused = null;
+        this.provoker = null;
     }
 
     /**
      * A focus() target first. Then, aggressive: the player's selected enemy;
      * else the current target while it is alive and in sight; else the nearest
      * live enemy within `aggro_radius`. Defend: the current target, else the
-     * enemy that last provoked it. Only enemies within `leash_radius` of the
-     * player count: chasing one further out would leash the minion back, then
-     * chase again, over and over.
+     * enemy that last provoked it. Defenders can pursue any living target;
+     * their own distance from the player ends the order. Aggressive minions
+     * only acquire enemies within the player's leash radius.
      */
     pickTarget(scene: GameSceneLike): Enemy | null {
         const player = scene.player;
@@ -311,15 +334,16 @@ class Minion extends GameObjects.Container {
             !!enemy?.alive && PhaserMath.Distance.BetweenPoints(player, enemy) <= this.leash_radius;
 
         if (this.focused) {
-            if (valid(this.focused)) return this.focused;
+            if (this.mode === "defend" ? this.focused.alive : valid(this.focused))
+                return this.focused;
             this.focused = null;
         }
 
         if (this.mode === "defend") {
-            if (valid(this.target)) return this.target;
+            if (this.target?.alive) return this.target;
             const provoker = this.provoker;
             this.provoker = null;
-            return valid(provoker) ? provoker : null;
+            return provoker?.alive ? provoker : null;
         }
 
         const selected = scene.selected;
@@ -422,6 +446,7 @@ class Minion extends GameObjects.Container {
     teleportBehind(player: Point): void {
         const point = this.trailPoint(player);
         this.body.reset(point.x, point.y);
+        if (this.mode === "defend") this.clearOrder();
         this.target = null;
         this.returning = false;
         this.stalled_ms = 0;
@@ -470,13 +495,14 @@ class Minion extends GameObjects.Container {
     }
 
     /** Damage from an enemy. Dies at 0. */
-    hit(power: number): void {
-        this.takeDamage(power, "physical");
+    hit(power: number, attacker?: Enemy): void {
+        this.takeDamage(power, "physical", attacker);
     }
 
     // BaneHolder: a hit or a DoT tick, shown as `type` combat text.
-    takeDamage(damage: number, type = "physical"): void {
+    takeDamage(damage: number, type = "physical", attacker?: Enemy): void {
         if (!this.alive) return;
+        this.defendAgainst(attacker);
         this.health.adjustValue(-damage, type);
         if (this.health.getValue() <= 0) this.die();
     }

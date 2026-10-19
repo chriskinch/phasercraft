@@ -1378,6 +1378,7 @@ export type SlotState = "primary" | "alternate";
 // raises the signal that switches the slot (Spell.setSlotState).
 export interface SpellAlternateState {
     name: string;
+    description?: string;
     icon_name: string;
     cost: SpellCost;
     cooldown: number;
@@ -1663,6 +1664,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "none",
         alternate: {
             name: "Command",
+            description:
+                "Command your beast to attack your target, briefly increasing its attack power and attack speed.",
             icon_name: "icon_0034_command-beast",
             cooldown: 5,
             cost: { rage: 10, mana: 15, energy: 10 },

@@ -699,7 +699,7 @@ class Enemy extends GameObjects.Container {
                     events.emit("enemy:attack", damage, combat_type, this);
                     return;
                 }
-                minion.hit(damage);
+                minion.hit(damage, this);
                 events.emit(ENEMY_HIT_MINION, damage, combat_type, this, minion);
             };
             if (combat_type === "ranged") {

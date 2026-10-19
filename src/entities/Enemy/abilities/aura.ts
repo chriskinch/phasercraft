@@ -67,7 +67,7 @@ export function attachAura(enemy: Enemy, def: AuraAbilityDef): AbilityHandle {
         }
         // Player minions (#731) in the ring take the same tick and bane.
         scene.allies?.within(enemy, def.radius).forEach((minion) => {
-            minion.takeDamage(def.damage, AURA_TEXT_TYPE);
+            minion.takeDamage(def.damage, AURA_TEXT_TYPE, enemy);
             if (def.bane && minion.alive) minion.banes.apply(def.bane);
         });
     };

@@ -5,11 +5,11 @@ import type { RootState } from "@store";
 // the error handling (quota/privacy-mode writes, corrupt reads, SSR where
 // `localStorage` is undefined), and the on-disk shape live in one place.
 //
-// The persisted shape is the Redux *root* state (`{ game: {...} }`), which is
-// what the save paths write. Callers that need the inner slice read it off
+// The persisted shape stays `{ game: {...} }`; runtime UI state is excluded.
+// Callers that need the inner slice read it off
 // `.game` — see `loadGame`, which expects a `Partial<GameState>`.
 
-export type SaveData = RootState;
+export type SaveData = Pick<RootState, "game">;
 
 export const SAVE_SLOTS = ["slot_a", "slot_b", "slot_c"] as const;
 export type SaveSlot = (typeof SAVE_SLOTS)[number];
@@ -31,7 +31,7 @@ export function readSave(slot: string): SaveData | null {
 // failed save must not crash the caller.
 export function writeSave(slot: string, data: SaveData): boolean {
     try {
-        localStorage.setItem(slot, JSON.stringify(data));
+        localStorage.setItem(slot, JSON.stringify({ game: data.game }));
         return true;
     } catch (error) {
         console.warn("Failed to save game to slot", slot, error);

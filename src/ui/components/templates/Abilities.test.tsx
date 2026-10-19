@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Abilities from "@components/Abilities";
-import { setCurrentArea } from "@store/gameReducer";
+import { configureStore } from "@reduxjs/toolkit";
+import { gameReducer, setCurrentArea } from "@store/gameReducer";
+import { runtimeReducer, setAbilityState } from "@store/runtimeReducer";
 import type { GameState } from "@store/gameReducer";
 import type { PlayerStats } from "@/types/game";
 
@@ -19,6 +21,42 @@ const slot = (n: number) => screen.getByRole("button", { name: new RegExp(`^Slot
 const card = () => screen.getByTestId("ability-card");
 
 describe("Abilities template", () => {
+    it("shows the live state's icon and details, restoring Summon when the runtime state clears", () => {
+        const game = gameReducer(undefined, { type: "@@INIT" });
+        const store = configureStore({
+            reducer: { game: gameReducer, runtime: runtimeReducer },
+            preloadedState: {
+                game: {
+                    ...game,
+                    ...mage({
+                        learnedSpells: { SummonBeast: 2 },
+                        abilityLoadout: ["SummonBeast", null, null, null, null],
+                    }),
+                },
+            },
+        });
+        renderWithProviders(<Abilities />, { store });
+        expect(slot(1)).toHaveAccessibleName("Slot 1: Summon Beast");
+        act(() => {
+            store.dispatch(setAbilityState({ spell: "SummonBeast", state: "alternate" }));
+        });
+        expect(slot(1)).toHaveAccessibleName("Slot 1: Command");
+        expect(slot(1).querySelector('[data-icon="icon_0034_command-beast"]')).not.toBeNull();
+        expect(within(card()).getByRole("heading", { name: "Command" })).toBeInTheDocument();
+        expect(card()).toHaveTextContent("Command your beast to attack your target");
+        expect(card()).toHaveTextContent("Cost15 mana");
+        expect(card()).toHaveTextContent("Cooldown5s");
+        expect(card()).toHaveTextContent("RangeUnlimited");
+        expect(card()).not.toHaveTextContent("Switches to");
+        act(() => {
+            store.dispatch(setAbilityState({ spell: "SummonBeast", state: "primary" }));
+        });
+        expect(slot(1)).toHaveAccessibleName("Slot 1: Summon Beast");
+        expect(slot(1).querySelector('[data-icon="icon_0021_charm"]')).not.toBeNull();
+        expect(card()).toHaveTextContent("Cost60 mana");
+        expect(card()).toHaveTextContent("Cooldown30s");
+    });
+
     it("renders the loadout: 5 active slots in HUD order, icons or +", () => {
         const { container } = renderWithProviders(<Abilities />, { preloadedGame: mage() });
 

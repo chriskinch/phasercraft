@@ -3,7 +3,7 @@ import type { Physics, Scene } from "phaser";
 import type { ArcadeCollisionObject } from "@/types/game";
 import Minion, { type MinionDefinition } from "./Minion";
 
-// Keeps map/minion collisions while allowing passage through player/enemies.
+// Keeps map/minion/current-target collisions; passes through other combatants.
 export const PASS_THROUGH_COMBATANTS_TAG = "pass-through-combatants";
 
 function collidesWithCombatants(
@@ -11,10 +11,10 @@ function collidesWithCombatants(
     second: ArcadeCollisionObject
 ): boolean {
     // Group-vs-sprite routing can put the combatant before the minion.
-    return (
-        !(first instanceof Minion && first.hasTag(PASS_THROUGH_COMBATANTS_TAG)) &&
-        !(second instanceof Minion && second.hasTag(PASS_THROUGH_COMBATANTS_TAG))
-    );
+    const minion = first instanceof Minion ? first : second instanceof Minion ? second : null;
+    if (!minion?.hasTag(PASS_THROUGH_COMBATANTS_TAG)) return true;
+    const combatant = minion === first ? second : first;
+    return !!minion.target?.alive && minion.target === combatant;
 }
 
 const NO_MINIONS: Minion[] = [];

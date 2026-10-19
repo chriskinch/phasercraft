@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GameObjects } from "phaser";
 import Allies, { PASS_THROUGH_COMBATANTS_TAG, type MinionSummon } from "./Allies";
 import type { GameObjects as GO, Scene } from "phaser";
+import type Enemy from "@entities/Enemy/Enemy";
 
 // Allies (#731): lazy allied group + colliders, per-source cap with
 // replace-oldest, tag queries, the enemy-side nearest lookup, and cleanup.
@@ -152,6 +153,15 @@ describe("Allies", () => {
             expect(process(combatant, pet)).toBe(false);
             expect(process(normal, combatant)).toBe(true);
             expect(process(combatant, normal)).toBe(true);
+            const target = { alive: true } as Enemy;
+            pet!.target = target;
+            expect(process(pet, target)).toBe(true);
+            expect(process(target, pet)).toBe(true);
+            expect(process(pet, combatant)).toBe(false);
+            target.alive = false;
+            expect(process(pet, target)).toBe(false);
+            expect(process(target, pet)).toBe(false);
+            pet!.target = null;
         }
         expect(calls[0]).toHaveLength(2);
         expect(calls[3]).toHaveLength(2);

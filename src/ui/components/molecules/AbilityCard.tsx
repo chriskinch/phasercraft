@@ -2,7 +2,7 @@ import React from "react";
 import { SPELL_DEFS } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
 import SpellPreviewDetails from "./SpellPreviewDetails";
-import type { SpellCost, SpellLevel, SpellType } from "@/types/game";
+import type { SlotState, SpellCost, SpellLevel, SpellType } from "@/types/game";
 import styles from "./AbilityCard.module.css";
 
 // Card border by spell level: L1 grey, L2 green (fine), L3 blue (rare) — the
@@ -16,6 +16,7 @@ export const LEVEL_COLORS: Record<SpellLevel, string> = {
 interface AbilityCardProps {
     spell: SpellType | null;
     level: SpellLevel;
+    state?: SlotState;
     // The player's resource; the card shows the cost in it.
     resourceType: keyof SpellCost;
     // Shown when no spell is given (an empty slot).
@@ -24,10 +25,12 @@ interface AbilityCardProps {
     note?: string;
 }
 
-const formatRange = (spell: SpellType): string => {
-    const { castRange, targetKind } = SPELL_DEFS[spell];
+const formatRange = ({
+    castRange,
+    targetKind,
+}: Pick<(typeof SPELL_DEFS)[SpellType], "castRange" | "targetKind">): string => {
     if (castRange !== undefined) return `${castRange}`;
-    return targetKind === "self" ? "Self" : "—";
+    return targetKind === "self" ? "Self" : targetKind === "remote-enemy" ? "Unlimited" : "—";
 };
 
 // The ability card (spec: docs/specs/abilities-ui.md → Ability card): the
@@ -35,6 +38,7 @@ const formatRange = (spell: SpellType): string => {
 const AbilityCard: React.FC<AbilityCardProps> = ({
     spell,
     level,
+    state = "primary",
     resourceType,
     emptyText = "Tap a slot to see its ability.",
     note,
@@ -48,36 +52,37 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
     }
 
     const def = SPELL_DEFS[spell];
-    const { alternate } = def;
+    const alternate = state === "primary" ? def.alternate : undefined;
+    const current = state === "alternate" ? (def.alternate ?? def) : def;
 
     return (
         <section
             className={styles.card}
             style={{ "--level-color": LEVEL_COLORS[level] } as React.CSSProperties}
             data-testid="ability-card"
-            aria-label={`${def.name} details`}
+            aria-label={`${current.name} details`}
         >
-            <h3 className={styles.name}>{def.name}</h3>
+            <h3 className={styles.name}>{current.name}</h3>
             <p className={styles.muted}>
                 Level {level} · <SchoolBadge school={def.school} />
             </p>
             {note && <p className={styles.note}>{note}</p>}
-            <p className={styles.description}>{def.description}</p>
+            <p className={styles.description}>{current.description ?? def.description}</p>
             <SpellPreviewDetails spell={spell} level={level} resource={resourceType} showNext />
             <dl className={styles.rows}>
                 <div>
                     <dt>Cost</dt>
                     <dd>
-                        {def.cost[resourceType]} {resourceType}
+                        {current.cost[resourceType]} {resourceType}
                     </dd>
                 </div>
                 <div>
                     <dt>Cooldown</dt>
-                    <dd>{def.cooldown}s</dd>
+                    <dd>{current.cooldown}s</dd>
                 </div>
                 <div>
                     <dt>Range</dt>
-                    <dd>{formatRange(spell)}</dd>
+                    <dd>{formatRange(current)}</dd>
                 </div>
             </dl>
             {alternate && (

@@ -32,6 +32,11 @@ const pickerOrder = (spells: SpellType[], loadout: (SpellType | null)[]): SpellT
 const Abilities: React.FC = () => {
     const dispatch = useDispatch();
     const loadout = useSelector((state: RootState) => state.game.abilityLoadout);
+    const abilityStates = useSelector((state: RootState) => state.runtime?.abilityStates);
+    const liveDefinition = (s: SpellType) =>
+        abilityStates?.[s] === "alternate"
+            ? (SPELL_DEFS[s].alternate ?? SPELL_DEFS[s])
+            : SPELL_DEFS[s];
     const learned = useSelector((state: RootState) => state.game.learnedSpells);
     const character = useSelector((state: RootState) => state.game.character);
     const ascension = useSelector((state: RootState) => state.game.ascension);
@@ -96,8 +101,8 @@ const Abilities: React.FC = () => {
                                 const at = loadout.indexOf(s);
                                 const label =
                                     at !== -1
-                                        ? `${SPELL_DEFS[s].name}, in slot ${at + 1}`
-                                        : SPELL_DEFS[s].name;
+                                        ? `${liveDefinition(s).name}, in slot ${at + 1}`
+                                        : liveDefinition(s).name;
                                 return (
                                     <AbilitySlot
                                         key={s}
@@ -106,19 +111,19 @@ const Abilities: React.FC = () => {
                                         badge={at !== -1 ? `${at + 1}` : undefined}
                                         onClick={() => setPreviewed(s)}
                                     >
-                                        <SpellIcon icon={SPELL_DEFS[s].icon_name} />
+                                        <SpellIcon icon={liveDefinition(s).icon_name} />
                                     </AbilitySlot>
                                 );
                             })}
                             {dormant.map((s) => (
                                 <AbilitySlot
                                     key={s}
-                                    label={`${SPELL_DEFS[s].name}, ${dormantHint(s).toLowerCase()}`}
+                                    label={`${liveDefinition(s).name}, ${dormantHint(s).toLowerCase()}`}
                                     selected={s === previewed}
                                     dormant
                                     onClick={() => setPreviewed(s)}
                                 >
-                                    <SpellIcon icon={SPELL_DEFS[s].icon_name} />
+                                    <SpellIcon icon={liveDefinition(s).icon_name} />
                                 </AbilitySlot>
                             ))}
                         </div>
@@ -126,6 +131,7 @@ const Abilities: React.FC = () => {
                 </section>
                 <AbilityCard
                     spell={previewed}
+                    state={previewed ? abilityStates?.[previewed] : undefined}
                     level={levelOf(previewed)}
                     resourceType={resource}
                     emptyText="Tap an ability to see it."
@@ -159,7 +165,7 @@ const Abilities: React.FC = () => {
                 <div className={styles.slotRow} role="group" aria-labelledby="abilities-active">
                     {Array.from({ length: ABILITY_SLOTS }, (_, i) => {
                         const slotted = loadout[i] ?? null;
-                        const name = slotted ? SPELL_DEFS[slotted].name : "empty";
+                        const name = slotted ? liveDefinition(slotted).name : "empty";
                         return (
                             <AbilitySlot
                                 key={i}
@@ -168,7 +174,7 @@ const Abilities: React.FC = () => {
                                 onClick={() => setSelected(i)}
                             >
                                 {slotted ? (
-                                    <SpellIcon icon={SPELL_DEFS[slotted].icon_name} />
+                                    <SpellIcon icon={liveDefinition(slotted).icon_name} />
                                 ) : null}
                             </AbilitySlot>
                         );
@@ -183,7 +189,12 @@ const Abilities: React.FC = () => {
                     ))}
                 </div>
             </section>
-            <AbilityCard spell={spell} level={levelOf(spell)} resourceType={resource} />
+            <AbilityCard
+                spell={spell}
+                state={spell ? abilityStates?.[spell] : undefined}
+                level={levelOf(spell)}
+                resourceType={resource}
+            />
             <section className={styles.actionsSection}>
                 {!inTown && <p className={styles.townNote}>Change in town</p>}
                 <Button

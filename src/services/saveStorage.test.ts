@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { gameReducer } from "@store/gameReducer";
 import { readSave, writeSave, removeSave, readAllSaves, SAVE_SLOTS } from "./saveStorage";
 
 // Unit tests for the typed save/storage service (Phase 2, #307). Every save
@@ -42,6 +43,14 @@ describe("readSave", () => {
 });
 
 describe("writeSave", () => {
+    it("excludes live ability state and preserves the existing save shape", () => {
+        const game = gameReducer(undefined, { type: "@@INIT" });
+        const state = { game, runtime: { abilityStates: { SummonBeast: "alternate" } } };
+        expect(writeSave("slot_a", state)).toBe(true);
+        expect(readSave("slot_a")).toEqual({ game });
+        expect(JSON.parse(localStorage.getItem("slot_a")!)).not.toHaveProperty("runtime");
+    });
+
     it("serializes the save and reports success", () => {
         const save = { game: { coins: 99 } } as never;
 

@@ -225,7 +225,7 @@ describe("aura on minions (#731)", () => {
         world.tick();
 
         expect(allies.within).toHaveBeenCalledWith(world.enemy, 100);
-        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
+        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE, world.enemy);
         expect(minions[0].banes.apply).toHaveBeenCalledWith({ kind: "slow" });
         expect(minions[1].takeDamage).not.toHaveBeenCalled();
         // The player, out of range, is untouched as before.
@@ -240,7 +240,7 @@ describe("aura on minions (#731)", () => {
         world.tick();
 
         expect(world.player.takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
-        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
+        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE, world.enemy);
     });
 
     it("does not bane a minion the tick killed", () => {

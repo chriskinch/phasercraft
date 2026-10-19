@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Events, Scenes } from "phaser";
 import SummonBeast from "./SummonBeast";
 import Minion from "@entities/Minion/Minion";
+import store from "@store";
+import { setAbilityState } from "@store/runtimeReducer";
 import { spellDefDefaults } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 
@@ -64,6 +66,9 @@ function make() {
 }
 
 describe("SummonBeast", () => {
+    beforeEach(() => {
+        store.dispatch(setAbilityState({ spell: "SummonBeast", state: "primary" }));
+    });
     it("summons at the player with medium cost and parks its 30s cooldown behind Command", () => {
         const { spell, scene, resource } = make();
         spell.castSpell();
@@ -87,6 +92,7 @@ describe("SummonBeast", () => {
             expect.objectContaining({ duration: 30000 })
         );
         expect(spell.slotState).toBe("alternate");
+        expect(store.getState().runtime.abilityStates.SummonBeast).toBe("alternate");
         expect(spell.icon_name).toBe("icon_0034_command-beast");
         expect(spell.targetKind).toBe("remote-enemy");
         expect(spell.castRange).toBeUndefined();
@@ -155,6 +161,7 @@ describe("SummonBeast", () => {
         minion.alive = false;
         minion.emit("minion:dead");
         expect(spell.slotState).toBe("primary");
+        expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
         expect(spell.pet).toBeUndefined();
         expect(spell.cooldownTimer).toBe(summonCooldown);
         expect(spell.targetKind).toBe("none");
@@ -172,6 +179,7 @@ describe("SummonBeast", () => {
         expect(spell.slotState).toBe("alternate");
         minion.emit("minion:dead");
         expect(spell.slotState).toBe("primary");
+        expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
         expect(spell.checkCooldown()).toBe(true);
     });
 
@@ -181,6 +189,7 @@ describe("SummonBeast", () => {
         spell.effect();
         expect(spell.pet).toBeUndefined();
         expect(spell.slotState).toBe("primary");
+        expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
 
     it("cleanup removes pet listeners/buff, dismisses the living pet and stops the parked cooldown", () => {
@@ -199,5 +208,6 @@ describe("SummonBeast", () => {
         expect(counters[0].stop).toHaveBeenCalledOnce();
         expect(counters[1].stop).toHaveBeenCalledOnce();
         expect(spell.pet).toBeUndefined();
+        expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
 });
