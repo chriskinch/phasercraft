@@ -4,6 +4,7 @@ import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
+import { applyCC } from "@entities/Enemy/applyCC";
 
 class SiphonSoul extends Spell {
     public type!: string;
@@ -16,6 +17,8 @@ class SiphonSoul extends Spell {
     public particleAnimationTimer!: Phaser.Time.TimerEvent;
     public debugGraphics!: Phaser.GameObjects.Graphics;
     public deathZone: Geom.Circle;
+    private rootTimer?: Phaser.Time.TimerEvent;
+    private rootedTarget?: Enemy;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -39,10 +42,20 @@ class SiphonSoul extends Spell {
     }
 
     effect(target: Enemy): void {
+        this.clearRoot();
         // Root the target in place.
         target.body.setMaxVelocity(0, 0);
         target.monster.anims.pause();
         target.body.checkCollision.none = true;
+        this.rootedTarget = target;
+        // Only enemy CC is shortened; the channel, player lock and drain keep
+        // their full duration.
+        this.rootTimer = this.scene.time.delayedCall(
+            applyCC(target, this.duration) * 1000,
+            this.clearRoot,
+            [],
+            this
+        );
         // Also root the player until spell is over or click to move; the
         // CastingController breaks the channel on a move tap and calls
         // interruptChannel, which unroots both.
@@ -76,11 +89,15 @@ class SiphonSoul extends Spell {
                 },
             ],
         });
+        // A resisted root expires before the channel. Follow only the emission
+        // point so new particles leave the moving target without shifting any
+        // particles already travelling to the player.
+        this.emitter.startFollow(target, -this.emitter.x, -this.emitter.y);
 
         // Particles drain into the player's body centre, not the sprite origin.
         const playerCentre = this.player.centre();
-        const relativePlayerX = playerCentre.x - target.x;
-        const relativePlayerY = playerCentre.y - target.y;
+        const relativePlayerX = playerCentre.x - this.emitter.x;
+        const relativePlayerY = playerCentre.y - this.emitter.y;
         this.gravityWell = this.emitter.createGravityWell({
             x: relativePlayerX,
             y: relativePlayerY,
@@ -103,11 +120,11 @@ class SiphonSoul extends Spell {
     }
 
     updateGravityWellPosition(): void {
-        if (this.gravityWell && this.player && this.target) {
+        if (this.emitter && this.gravityWell && this.player && this.target) {
             // Update gravity well position relative to emitter
             const playerCentre = this.player.centre();
-            const newRelativeX = playerCentre.x - (this.target as Enemy).x;
-            const newRelativeY = playerCentre.y - (this.target as Enemy).y;
+            const newRelativeX = playerCentre.x - this.emitter.x;
+            const newRelativeY = playerCentre.y - this.emitter.y;
             this.gravityWell.x = newRelativeX;
             this.gravityWell.y = newRelativeY;
         }
@@ -121,16 +138,7 @@ class SiphonSoul extends Spell {
 
     clearEffect(): void {
         // Set player and target stats back to normal.
-        if (
-            this.target &&
-            typeof this.target === "object" &&
-            "body" in this.target &&
-            "monster" in this.target
-        ) {
-            (this.target as Enemy).body.setMaxVelocity(10000, 10000);
-            (this.target as Enemy).monster.anims.resume();
-            (this.target as Enemy).body.checkCollision.none = false;
-        }
+        this.clearRoot();
 
         this.player.body.setMaxVelocity(10000, 10000);
 
@@ -142,6 +150,22 @@ class SiphonSoul extends Spell {
         this.durationAnimationTimer.remove();
         this.cooldownTimer = this.setCooldown();
         this.scene.events.emit("spell:enableall", this);
+    }
+
+    private clearRoot(): void {
+        this.rootTimer?.remove();
+        this.rootTimer = undefined;
+        const target = this.rootedTarget;
+        this.rootedTarget = undefined;
+        if (!target?.body) return;
+        target.body.setMaxVelocity(10000, 10000);
+        target.monster.anims.resume();
+        target.body.checkCollision.none = false;
+    }
+
+    cleanup(): void {
+        this.clearRoot();
+        super.cleanup();
     }
 
     clearParticleEffect(): void {

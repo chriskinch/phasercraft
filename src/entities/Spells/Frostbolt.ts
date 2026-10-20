@@ -4,6 +4,7 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { applyCC } from "@entities/Enemy/applyCC";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -13,6 +14,7 @@ interface FrostboltValue {
 }
 
 class Frostbolt extends Spell {
+    public readonly cc = "slow";
     public type: string;
     public duration: number;
     public value: FrostboltValue;
@@ -42,7 +44,7 @@ class Frostbolt extends Spell {
         target.monster.setTint(0x9999ff);
 
         const timer_config = {
-            delay: this.duration * 1000 + 1, // Extra ms to ensure effect is over before clearing
+            delay: applyCC(target, this.duration) * 1000 + 1, // After the bane expires
             callback: this.clearEffect,
             callbackScope: this,
         };
