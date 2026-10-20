@@ -15,6 +15,8 @@ export interface StatusEffect extends GameObjects.GameObject {
     // Banes only: while any active bane sets this, the enemy can neither move
     // nor attack (see Banes.stunned / Enemy.update).
     stun?: boolean;
+    // Duration resistance only; frozen belongs to the stun family (#108).
+    cc?: "slow" | "root" | "stun" | "frozen";
 }
 
 // The owning entity is the Player (for Boons) or an Enemy (for Banes); it is
@@ -34,7 +36,7 @@ abstract class StatusEffects<TEntity = unknown> extends GameObjects.Group {
         if (this.timers[effect.name]) this.timers[effect.name].remove();
 
         const timer_config = {
-            delay: effect.duration * 1000,
+            delay: this.durationFor(effect) * 1000,
             callback: this.removeEffect,
             callbackScope: this,
             args: [effect],
@@ -43,6 +45,10 @@ abstract class StatusEffects<TEntity = unknown> extends GameObjects.Group {
 
         this.add(effect);
         this.calculate(this.getChildren() as StatusEffect[]);
+    }
+
+    protected durationFor(effect: StatusEffect): number {
+        return effect.duration;
     }
 
     removeEffect(effect: StatusEffect): void {

@@ -35,6 +35,10 @@ type BossOptions = Pick<EnemyOptions, "scene" | "x" | "y" | "target" | "active_g
  * No loot and no XP: the trial's reward is the ascension itself.
  */
 class AscensionBoss extends Enemy {
+    override get cc_duration_mult(): number {
+        return 0.5;
+    }
+
     public nuke: TrialNukeHandle | null = null;
 
     constructor(config: BossOptions) {

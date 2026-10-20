@@ -9,6 +9,10 @@ import { minibossId } from "@/lib/bestiary";
 export const MINIBOSS_SCALE = 3;
 
 class Miniboss extends Enemy {
+    override get cc_duration_mult(): number {
+        return 0.5;
+    }
+
     constructor(config: EnemyOptions) {
         super(config);
 

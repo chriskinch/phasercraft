@@ -5,6 +5,7 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
+import { applyCC } from "@entities/Enemy/applyCC";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
 
@@ -54,7 +55,7 @@ class SnareTrap extends Spell {
         target.health.adjustValue(-this.trapDamage, this.type, false);
 
         this.scene.time.delayedCall(
-            this.duration * 1000,
+            applyCC(target, this.duration) * 1000,
             () => {
                 // A despawned enemy is destroyed (no body) before this fires.
                 if (!target.body) return;

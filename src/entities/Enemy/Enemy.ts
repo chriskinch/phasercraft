@@ -74,6 +74,10 @@ interface HitParams {
 }
 
 class Enemy extends GameObjects.Container {
+    get cc_duration_mult(): number {
+        return 1;
+    }
+
     public uuid: string;
     public monster: Monster;
     public key: string;

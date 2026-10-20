@@ -1,5 +1,6 @@
 import StatusEffects, { EffectValue, StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
+import { applyCC } from "@entities/Enemy/applyCC";
 
 // EnemyStats has fixed keys (no index signature); banes resolve into a
 // dynamic stat map, so read/write through a string-indexable view. This is a
@@ -15,6 +16,10 @@ class Banes extends StatusEffects<Enemy> {
 
     addEffect(bane: StatusEffect): void {
         super.addEffect(bane);
+    }
+
+    protected override durationFor(bane: StatusEffect): number {
+        return bane.cc || bane.stun ? applyCC(this.entity, bane.duration) : bane.duration;
     }
 
     /** Grants (or replaces) `source`'s boon and recalculates the stats. */
