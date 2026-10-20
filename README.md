@@ -28,3 +28,8 @@ The existing perf harness freezes and advances the real Phaser game at 60Hz with
 Commands: `node capture.cjs before` / `node capture.cjs after`. Script records original workspace paths and requires Playwright/Chromium. For clips, ffmpeg framerate 20 with palettegen/paletteuse(dither=none), looping. `smoke.cjs` records the earlier real-button smoke (its initial stat update was additive; final capture uses exact setStats).
 
 Source checks: typecheck, lint, format:check, build; 211 test files, 2,828 passed, 2 skipped. Focused 268 tests pass; deterministic scroll atlas snapshot updated for the three new Verdict glyph frames and generator equivalence passes. No icon source/atlas changes in this spell PR.
+
+
+## Scroll glyph presentation
+
+`scrolls.cjs` captures the actual Equipment → Scrolls view on the same Pixel 7 landscape profile, source base/head, seed, Paladin, position and controlled MP100/crit0 stats. Both views contain one Piercing Bolt scroll at each of L1–L3. The feature additionally contains one Verdict scroll at each level; all stacks are unselected. The 45px atlas sprites render at native size in the existing 56px tiles. All six head tiles fit the viewport; baseline has the three reference tiles only. Frame keys, tile bounds and source SHA are recorded in before/after/scrolls-results.json. No page errors. Run `node scrolls.cjs` with the same two Vite servers to reproduce. This supplements the cast and Abilities evidence; no source change was needed.
