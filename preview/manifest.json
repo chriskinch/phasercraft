@@ -131,7 +131,7 @@
   },
   {
     "icon": "icon_0050_petrify",
-    "glyphWidth": 5,
+    "glyphWidth": 4,
     "glyphHeight": 5,
     "levels": [
       "icon_0050_petrify_l1.png",

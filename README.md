@@ -1,7 +1,7 @@
 # Ascended spell icons #697 / PR #749
 
 Base: `608bbaddb29174c18ee4d7dc5761b9cdf5f69ef0`  
-Head: `a6df4725b1d4132fe9f6da14107ce9fdf29c2cd0`
+Head: `abc00f31bbc712e6c296ba6270a123da5db4ff4d`
 
 Pixel 7 landscape, 863×360 CSS pixels, mobile/touch, DPR 2.625; screenshots at CSS resolution. This is a temporary asset review sheet, not a shipped game screen. Top row: seven existing reference icons. Remaining rows: all 21 new icons, in the issue table’s order. Before and After share labels, layout, profile and settings. Before has placeholders where the new frames are absent. After draws the actual committed atlas. HUD uses the game’s 1.5× scale, scroll previews 45px. All labels and footer fit without overflow or page errors.
 
@@ -9,7 +9,7 @@ Pixel 7 landscape, 863×360 CSS pixels, mobile/touch, DPR 2.625; screenshots at 
 
 Each new source/frame is 30×32 physical pixels, matching Fireball: 15×16 logical pixels enlarged 2×. The 12×12 face starts at (1,1). Every pixel outside that face is copied directly from Fireball, including the one-pixel top/left outline, two-column right shadow, clipped corners, and three-row base strip with the white line/red dash between dark lines. `verify-fireball-frame.cjs` independently checks all 21 against the existing Fireball frame in the atlas.
 
-The approved faces were fitted from 13×13 to 12×12 by removing one low-contrast lane near each rim, avoiding the central motif pixel that a simple nearest-neighbour downscale can discard. `approved-interiors/` retains the original inputs; `fireball-frames.cjs` and `fireball-frame-report.json` record the exact procedure/lanes. Artwork remains in the exact DB16 palette, with binary alpha and uniform 2×2 pixel blocks.
+The generated faces vary between 12 and 13 logical pixels in width. Locate the actual bright right rim by matching its color sequence against the left rim, then fit that face into 12×12. Only 13px-wide faces lose a low-contrast padding lane near the rim; 12px-wide faces keep every column. This excludes the source shadow before adding Fireball’s shadow. All faces lose one low-contrast padding row to fit their height. The central motif is retained. `approved-interiors/` retains the original inputs; `fireball-frames.cjs` and `fireball-frame-report.json` record the exact procedure/lanes. Artwork remains in the exact DB16 palette, with binary alpha and uniform 2×2 pixel blocks.
 
 The atlas remains 1876×32 with 59 frames. Existing 38 frame objects and the entire original 1204×32 RGBA region are unchanged. New frames occupy the existing 32px slots with 2px transparent packing gaps. Both TPS input lists include the 21 sources. Legacy source PNGs differ from the old packed art, so integration preserves old packed rows rather than repacking them.
 
@@ -26,3 +26,5 @@ Tooling scripts record integration and verification; adjust documented workspace
 The PR base advanced from 4033ae4 to 608bbad through unrelated Siphon changes. The six captured atlas/scroll/TPS paths are byte-identical across those bases, so the Before screenshots represent both exactly.
 
 Maintainer visual review remains required.
+
+Face-width correction: 13 icons had included a source shadow column inside the face. Their bright rim now reaches logical x12, directly before Fireball’s shadow. Second Dawn is byte-identical to the approved a6df472 revision. `verify-face-rims.cjs` checks all 21 have opaque rims at x1/x12 with matching color sequences (at least 8 of 10 body rows), in addition to the exact shared-frame comparison.

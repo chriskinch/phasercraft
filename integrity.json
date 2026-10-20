@@ -1,6 +1,6 @@
 {
   "baseSha": "608bbaddb29174c18ee4d7dc5761b9cdf5f69ef0",
-  "headSha": "a6df4725b1d4132fe9f6da14107ce9fdf29c2cd0",
+  "headSha": "abc00f31bbc712e6c296ba6270a123da5db4ff4d",
   "oldFrames": 38,
   "totalFrames": 59,
   "newFrames": 21,
@@ -20,5 +20,7 @@
     12,
     12
   ],
-  "all21FramePixelsMatchFireball": true
+  "all21FramePixelsMatchFireball": true,
+  "secondDawnUnchangedFrom": "a6df472",
+  "faceRimsChecked": 21
 }
