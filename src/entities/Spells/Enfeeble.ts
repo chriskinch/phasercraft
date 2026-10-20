@@ -16,6 +16,7 @@ interface EnfeebleValue {
 export const ENFEEBLE_TINT = 0xaa66cc;
 
 class Enfeeble extends Spell {
+    public kind = "weaken" as const;
     public type: string;
     public duration: number;
     public value: EnfeebleValue;

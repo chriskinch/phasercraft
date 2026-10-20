@@ -1,5 +1,6 @@
 import StatusEffects, { EffectValue, StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
+import type { BaneKind } from "./baneDefs";
 import { applyCC } from "@entities/Enemy/applyCC";
 
 // EnemyStats has fixed keys (no index signature); banes resolve into a
@@ -16,6 +17,10 @@ class Banes extends StatusEffects<Enemy> {
 
     addEffect(bane: StatusEffect): void {
         super.addEffect(bane);
+    }
+
+    hasKind(kind: BaneKind): boolean {
+        return (this.getChildren() as StatusEffect[]).some((bane) => bane.kind === kind);
     }
 
     protected override durationFor(bane: StatusEffect): number {

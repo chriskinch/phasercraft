@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SPELL_TYPES, SPELL_DEFS } from "@/types/game";
 import type { SpellType } from "@/types/game";
-import type { Ascension, AnySchool } from "@/config/classes";
+import { ASCENDED_SCHOOLS, type Ascension, type AnySchool } from "@/config/classes";
 import type { PlayerName } from "@entities/Player/AssignClass";
+import { hasSchool } from "./classKits";
 import { SCROLL_DROP_RATE, SCROLL_DROP_WEIGHTS, rollScrollSpell } from "./scrollDrops";
 
 // The scroll loot table must keep up with the spell roster: a spell missing from
@@ -28,8 +29,17 @@ const registeredSpells = (): string[] => {
 };
 
 // Each spell's share of the [0, 1) roll range, in pool order.
-const bands = () => {
-    const entries = Object.entries(SCROLL_DROP_WEIGHTS) as [SpellType, number][];
+const entriesFor = (character: PlayerName | null, ascension: Ascension | null) =>
+    (Object.entries(SCROLL_DROP_WEIGHTS) as [SpellType, number][]).filter(([spell]) => {
+        const school = SPELL_DEFS[spell].school;
+        return (
+            !(ASCENDED_SCHOOLS as readonly string[]).includes(school) ||
+            (ascension !== null && hasSchool(character, ascension, school))
+        );
+    });
+
+const bands = (character: PlayerName | null = null, ascension: Ascension | null = null) => {
+    const entries = entriesFor(character, ascension);
     const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
     let from = 0;
     return entries.map(([spell, weight]) => {
@@ -56,9 +66,11 @@ describe("scroll loot table", () => {
     });
 
     it.each(SPELL_TYPES)("can roll %s", (spell) => {
-        const { from, to } = bands().find((band) => band.spell === spell)!;
+        const character = "Cleric";
+        const ascension = { class: "elementalist", second: "Mage" } as const;
+        const { from, to } = bands(character, ascension).find((band) => band.spell === spell)!;
         expect(to).toBeGreaterThan(from);
-        expect(rollScrollSpell(null, null, (from + to) / 2)).toBe(spell);
+        expect(rollScrollSpell(character, ascension, (from + to) / 2)).toBe(spell);
     });
 });
 
@@ -85,7 +97,7 @@ describe("rollScrollSpell", () => {
             ["Cleric", { class: "monk", second: "Occultist" }],
         ];
         for (const [character, ascension] of characters) {
-            for (const { spell, from, to } of bands()) {
+            for (const { spell, from, to } of bands(character, ascension)) {
                 expect(rollScrollSpell(character, ascension, from + 1e-9)).toBe(spell);
                 expect(rollScrollSpell(character, ascension, to - 1e-9)).toBe(spell);
             }
@@ -109,8 +121,7 @@ describe("combo-school scroll eligibility", () => {
     const originalSchool = SPELL_DEFS.Fireball.school;
 
     beforeEach(() => {
-        // No combo spells are shipped yet. Supply a future combo-school entry
-        // without changing the production roster or its weights.
+        // Exercise another combo school without changing the production weights.
         SPELL_DEFS.Fireball.school = "flare";
     });
 
@@ -191,9 +202,8 @@ describe("combo-school scroll eligibility", () => {
         },
     ])("filters only the combo entry for $name", ({ school, character, ascension, eligible }) => {
         SPELL_DEFS.Fireball.school = school;
-        const entries = (Object.entries(SCROLL_DROP_WEIGHTS) as [SpellType, number][]).filter(
-            ([spell]) => eligible || spell !== "Fireball"
-        );
+        const entries = entriesFor(character, ascension);
+        expect(entries.some(([spell]) => spell === "Fireball")).toBe(eligible);
         const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
         let from = 0;
         for (const [spell, weight] of entries) {
@@ -206,7 +216,9 @@ describe("combo-school scroll eligibility", () => {
     });
 
     it("uses current ascension after ascending or respeccing", () => {
-        const { from, to } = bands().find((band) => band.spell === "Fireball")!;
+        const { from, to } = bands("Warrior", { class: "knight", second: "Warrior" }).find(
+            (band) => band.spell === "Fireball"
+        )!;
         const roll = (from + to) / 2;
         expect(rollScrollSpell("Warrior", null, roll)).not.toBe("Fireball");
         expect(rollScrollSpell("Warrior", { class: "knight", second: "Warrior" }, roll)).toBe(
@@ -218,7 +230,9 @@ describe("combo-school scroll eligibility", () => {
     });
 
     it("filters the pool without drawing extra random numbers", () => {
-        const { from, to } = bands().find((band) => band.spell === "Fireball")!;
+        const { from, to } = bands("Warrior", { class: "knight", second: "Warrior" }).find(
+            (band) => band.spell === "Fireball"
+        )!;
         vi.spyOn(Math, "random").mockReturnValue((from + to) / 2);
 
         expect(rollScrollSpell("Warrior", null)).not.toBe("Fireball");

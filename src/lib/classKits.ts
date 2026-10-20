@@ -40,6 +40,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     SnareTrap: true,
     SummonBeast: true,
     Retaliation: true,
+    Verdict: true,
     Whirlwind: true,
 };
 

@@ -79,6 +79,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Command attack power": [15, 19.5, 24],
         "Command attack interval": [-15, -19.5, -24],
     },
+    Verdict: { Damage: [250, 337.5, 450], Stun: [1, 1.25, 1.5] },
     Whirlwind: { Damage: [80, 108, 144] },
 };
 
@@ -131,6 +132,9 @@ describe("spell previews", () => {
         }
     });
     it("labels periodic and target-dependent effects without promising totals", () => {
+        expect(spellPreview("Verdict", 1, stats).notes).toContain(
+            "Deals 30% more damage against weakened targets."
+        );
         expect(spellPreview("Consecration", 1, stats).rows[0].unit).toBe("per target / tick");
         expect(
             spellPreview("SiphonSoul", 1, stats).rows.find((r) => r.label === "Healing")?.unit

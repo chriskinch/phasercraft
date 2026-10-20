@@ -7,7 +7,7 @@ import {
     SPECIAL_RECIPES,
     specialById,
 } from "@/types/game";
-import type { SpellType } from "@/types/game";
+import type { ComponentType, SpellType } from "@/types/game";
 import {
     craftStatus,
     dispelStatus,
@@ -174,5 +174,30 @@ describe("dispelStatus", () => {
             "Learn its recipe first (Trade)."
         );
         expect(dispelStatus(held({ coins: 0 }), "Fireball", 1).enabled).toBe(false);
+    });
+});
+
+describe("Verdict recipe access", () => {
+    const ready = (ascended: boolean) => {
+        const recipe = SPELL_RECIPES.Verdict;
+        return ctx({
+            ascension: ascended ? { class: "necromancer", second: "Occultist" } : null,
+            scrolls: { Verdict: { 1: 1 } },
+            components: Object.entries(recipe.materials).map(([type, quantity]) => ({
+                id: type,
+                type: type as ComponentType,
+                quantity,
+            })),
+            coins: recipe.coins,
+            specials: { [recipe.special]: 1 },
+        });
+    };
+    it("gates trade and craft on ascension, including an unrelated school pairing", () => {
+        for (const ascended of [false, true]) {
+            const context = ready(ascended);
+            expect(tradeStatus(context, "Verdict", 1).enabled).toBe(ascended);
+            context.spellRecipes = ["Verdict"];
+            expect(craftStatus(context, "Verdict").enabled).toBe(ascended);
+        }
     });
 });

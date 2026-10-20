@@ -50,6 +50,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     SnareTrap: "icon_0020_shackle",
     SummonBeast: "icon_0021_charm",
     Retaliation: "icon_0032_retaliation",
+    Verdict: "icon_0040_verdict",
     Whirlwind: "icon_0005_coil",
 };
 
