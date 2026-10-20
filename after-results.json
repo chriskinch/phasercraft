@@ -1,0 +1,5892 @@
+{
+  "slow": {
+    "initial": {
+      "seconds": 0,
+      "normal": {
+        "x": 186,
+        "y": 176,
+        "speed": 25,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 10066431,
+        "health": 19952
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 15,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 10066431,
+        "health": 19928
+      },
+      "playerRooted": false
+    },
+    "checkpoint": {
+      "seconds": 3.6,
+      "normal": {
+        "x": 260.47222222222024,
+        "y": 176,
+        "speed": 25,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 10066431,
+        "health": 19952
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19928
+      },
+      "playerRooted": false
+    },
+    "final": {
+      "seconds": 7.5,
+      "normal": {
+        "x": 296.5276896158839,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19912
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19928
+      },
+      "playerRooted": false
+    },
+    "samples": [
+      {
+        "seconds": 0,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.1,
+        "normal": {
+          "x": 187.16666666666666,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.2,
+        "normal": {
+          "x": 189.63888888888883,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.3,
+        "normal": {
+          "x": 192.13888888888877,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.4,
+        "normal": {
+          "x": 194.63888888888872,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.5,
+        "normal": {
+          "x": 197.13888888888866,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.6,
+        "normal": {
+          "x": 199.6388888888886,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.7,
+        "normal": {
+          "x": 202.13888888888854,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.8,
+        "normal": {
+          "x": 204.6388888888885,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 0.9,
+        "normal": {
+          "x": 207.13888888888843,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1,
+        "normal": {
+          "x": 209.63888888888837,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.1,
+        "normal": {
+          "x": 212.13888888888832,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.2,
+        "normal": {
+          "x": 214.63888888888826,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.3,
+        "normal": {
+          "x": 217.1388888888882,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.4,
+        "normal": {
+          "x": 219.63888888888815,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.5,
+        "normal": {
+          "x": 222.1388888888881,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.6,
+        "normal": {
+          "x": 224.63888888888803,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.7,
+        "normal": {
+          "x": 227.13888888888798,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.8,
+        "normal": {
+          "x": 229.63888888888792,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 1.9,
+        "normal": {
+          "x": 232.13888888888786,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2,
+        "normal": {
+          "x": 234.6388888888878,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.1,
+        "normal": {
+          "x": 237.13888888888775,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.2,
+        "normal": {
+          "x": 239.6388888888877,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.3,
+        "normal": {
+          "x": 242.13888888888764,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.4,
+        "normal": {
+          "x": 244.63888888888758,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.5,
+        "normal": {
+          "x": 247.13888888888752,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.6,
+        "normal": {
+          "x": 249.63888888888746,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.7,
+        "normal": {
+          "x": 252.1388888888874,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.8,
+        "normal": {
+          "x": 254.63888888888735,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 2.9,
+        "normal": {
+          "x": 257.1388888888872,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3,
+        "normal": {
+          "x": 259.638888888887,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.1,
+        "normal": {
+          "x": 262.13888888888675,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.2,
+        "normal": {
+          "x": 264.6388888888865,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.3,
+        "normal": {
+          "x": 267.1388888888863,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.4,
+        "normal": {
+          "x": 265.4722222222198,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.5,
+        "normal": {
+          "x": 262.97222222222,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 15,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.6,
+        "normal": {
+          "x": 260.47222222222024,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.7,
+        "normal": {
+          "x": 257.97222222222047,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.8,
+        "normal": {
+          "x": 255.47222222222064,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 3.9,
+        "normal": {
+          "x": 252.9722222222207,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4,
+        "normal": {
+          "x": 251.30555555555406,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.1,
+        "normal": {
+          "x": 253.805555555554,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.2,
+        "normal": {
+          "x": 256.30555555555395,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.3,
+        "normal": {
+          "x": 258.8055555555537,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.4,
+        "normal": {
+          "x": 261.3055555555535,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.5,
+        "normal": {
+          "x": 263.80555555555327,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.6,
+        "normal": {
+          "x": 266.30555555555304,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.7,
+        "normal": {
+          "x": 268.8055555555529,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.8,
+        "normal": {
+          "x": 271.30555555555304,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 4.9,
+        "normal": {
+          "x": 273.80555555555316,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5,
+        "normal": {
+          "x": 276.30555555555327,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.1,
+        "normal": {
+          "x": 278.8055555555534,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.2,
+        "normal": {
+          "x": 281.3055555555535,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.3,
+        "normal": {
+          "x": 283.8055555555536,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.4,
+        "normal": {
+          "x": 282.13888888888687,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.5,
+        "normal": {
+          "x": 279.63888888888675,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.6,
+        "normal": {
+          "x": 277.13888888888664,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.7,
+        "normal": {
+          "x": 274.6388888888865,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.8,
+        "normal": {
+          "x": 272.1388888888864,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 5.9,
+        "normal": {
+          "x": 269.6388888888863,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6,
+        "normal": {
+          "x": 267.97222222221956,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.1,
+        "normal": {
+          "x": 270.47222222221967,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.2,
+        "normal": {
+          "x": 272.9722222222198,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.3,
+        "normal": {
+          "x": 275.4722222222199,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.4,
+        "normal": {
+          "x": 277.97222222222,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.5,
+        "normal": {
+          "x": 280.4722222222201,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.6,
+        "normal": {
+          "x": 282.97222222222024,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.7,
+        "normal": {
+          "x": 285.47222222222035,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.8,
+        "normal": {
+          "x": 287.97222222222047,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 6.9,
+        "normal": {
+          "x": 290.4722222222206,
+          "y": 176,
+          "speed": 25,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 7,
+        "normal": {
+          "x": 292.9722222222207,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 10066431,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 7.1,
+        "normal": {
+          "x": 295.97774037000715,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 7.2,
+        "normal": {
+          "x": 299.6331933322467,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19952
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 7.3,
+        "normal": {
+          "x": 303.6385796440957,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19912
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 7.4,
+        "normal": {
+          "x": 300.8886901855454,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19912
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      },
+      {
+        "seconds": 7.5,
+        "normal": {
+          "x": 296.5276896158839,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19912
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19928
+        },
+        "playerRooted": false
+      }
+    ]
+  },
+  "stun": {
+    "initial": {
+      "seconds": 0,
+      "normal": {
+        "x": 186,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": true,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": true,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "playerRooted": false,
+      "sharedDuration": 1.5
+    },
+    "checkpoint": {
+      "seconds": 1,
+      "normal": {
+        "x": 186,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": true,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "playerRooted": false,
+      "sharedDuration": 1.5
+    },
+    "final": {
+      "seconds": 2,
+      "normal": {
+        "x": 205.1666666666668,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "playerRooted": false,
+      "sharedDuration": 1.5
+    },
+    "samples": [
+      {
+        "seconds": 0,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 0.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": true,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.6,
+        "normal": {
+          "x": 187.16666666666666,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.7,
+        "normal": {
+          "x": 190.33333333333331,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.8,
+        "normal": {
+          "x": 195.16666666666669,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 1.9,
+        "normal": {
+          "x": 200.16666666666674,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      },
+      {
+        "seconds": 2,
+        "normal": {
+          "x": 205.1666666666668,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": false,
+        "sharedDuration": 1.5
+      }
+    ]
+  },
+  "root": {
+    "initial": {
+      "seconds": 0,
+      "normal": {
+        "x": 186,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": true,
+        "tint": 16777215,
+        "health": 19980
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": true,
+        "tint": 16777215,
+        "health": 19980
+      },
+      "playerRooted": false,
+      "sharedDuration": 6
+    },
+    "checkpoint": {
+      "seconds": 3.2,
+      "normal": {
+        "x": 186,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": true,
+        "tint": 16777215,
+        "health": 19980
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19980
+      },
+      "playerRooted": false,
+      "sharedDuration": 6
+    },
+    "final": {
+      "seconds": 6.5,
+      "normal": {
+        "x": 205.1666666666668,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19980
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19980
+      },
+      "playerRooted": false,
+      "sharedDuration": 6
+    },
+    "samples": [
+      {
+        "seconds": 0,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 0.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 1.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 2.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 3.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 4.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.1,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.2,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.3,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.4,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.5,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.7,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.8,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 5.9,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 6,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 6.1,
+        "normal": {
+          "x": 187.16666666666666,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 6.2,
+        "normal": {
+          "x": 190.33333333333331,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 6.3,
+        "normal": {
+          "x": 195.16666666666669,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 6.4,
+        "normal": {
+          "x": 200.16666666666674,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      },
+      {
+        "seconds": 6.5,
+        "normal": {
+          "x": 205.1666666666668,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": false,
+        "sharedDuration": 6
+      }
+    ]
+  },
+  "siphon": {
+    "initial": {
+      "seconds": 0,
+      "normal": {
+        "x": 186,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": true,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "playerRooted": true,
+      "channel": 5,
+      "channelTimer": 5000,
+      "emitting": true,
+      "sharedDuration": 5
+    },
+    "checkpoint": {
+      "seconds": 2.7,
+      "normal": {
+        "x": 261.8333333333343,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 20000
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19983
+      },
+      "playerRooted": true,
+      "channel": 5,
+      "channelTimer": 5000,
+      "emitting": true,
+      "sharedDuration": 5
+    },
+    "final": {
+      "seconds": 5.5,
+      "normal": {
+        "x": 312,
+        "y": 176,
+        "speed": 50,
+        "baseSpeed": 50,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19920
+      },
+      "boss": {
+        "x": 526,
+        "y": 176,
+        "speed": 30,
+        "baseSpeed": 30,
+        "stunned": false,
+        "rooted": false,
+        "tint": 16777215,
+        "health": 19967
+      },
+      "playerRooted": false,
+      "channel": 5,
+      "channelTimer": 5000,
+      "emitting": false,
+      "sharedDuration": 5
+    },
+    "samples": [
+      {
+        "seconds": 0,
+        "normal": {
+          "x": 186,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.1,
+        "normal": {
+          "x": 187.16666666666666,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.2,
+        "normal": {
+          "x": 190.33333333333331,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19999
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.3,
+        "normal": {
+          "x": 195.16666666666669,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19999
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.4,
+        "normal": {
+          "x": 200.16666666666674,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19998
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.5,
+        "normal": {
+          "x": 205.1666666666668,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19997
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.6,
+        "normal": {
+          "x": 210.16666666666686,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19997
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.7,
+        "normal": {
+          "x": 215.1666666666669,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19996
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.8,
+        "normal": {
+          "x": 220.16666666666697,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19995
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 0.9,
+        "normal": {
+          "x": 225.16666666666703,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19995
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1,
+        "normal": {
+          "x": 230.16666666666708,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19994
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.1,
+        "normal": {
+          "x": 235.16666666666714,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19993
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.2,
+        "normal": {
+          "x": 240.1666666666672,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19993
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.3,
+        "normal": {
+          "x": 245.16666666666725,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19992
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.4,
+        "normal": {
+          "x": 250.1666666666673,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19991
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.5,
+        "normal": {
+          "x": 255.16666666666737,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19991
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.6,
+        "normal": {
+          "x": 260.16666666666754,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19990
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.7,
+        "normal": {
+          "x": 265.16666666666777,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19989
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.8,
+        "normal": {
+          "x": 270.1666666666678,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19989
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 1.9,
+        "normal": {
+          "x": 275.1666666666677,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19988
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2,
+        "normal": {
+          "x": 280.1666666666676,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19987
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.1,
+        "normal": {
+          "x": 285.1666666666675,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19987
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.2,
+        "normal": {
+          "x": 286.8333333333341,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19986
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.3,
+        "normal": {
+          "x": 281.8333333333342,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19985
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.4,
+        "normal": {
+          "x": 276.83333333333434,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19985
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.5,
+        "normal": {
+          "x": 271.83333333333445,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": true,
+          "tint": 16777215,
+          "health": 19984
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.6,
+        "normal": {
+          "x": 266.8333333333345,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19983
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.7,
+        "normal": {
+          "x": 261.8333333333343,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19983
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.8,
+        "normal": {
+          "x": 256.83333333333405,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19982
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 2.9,
+        "normal": {
+          "x": 258.5000000000008,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19981
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3,
+        "normal": {
+          "x": 263.500000000001,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19981
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.1,
+        "normal": {
+          "x": 268.5000000000012,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19980
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.2,
+        "normal": {
+          "x": 273.5000000000011,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19979
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.3,
+        "normal": {
+          "x": 278.50000000000097,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19979
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.4,
+        "normal": {
+          "x": 283.50000000000085,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19978
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.5,
+        "normal": {
+          "x": 288.50000000000074,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19977
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.6,
+        "normal": {
+          "x": 293.5000000000006,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19977
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.7,
+        "normal": {
+          "x": 298.5000000000005,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 20000
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19976
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.8,
+        "normal": {
+          "x": 303.5000000000004,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19975
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 3.9,
+        "normal": {
+          "x": 308.5000000000003,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19975
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4,
+        "normal": {
+          "x": 312,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19974
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.1,
+        "normal": {
+          "x": 312,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19973
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.2,
+        "normal": {
+          "x": 310.33333333333337,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19973
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.3,
+        "normal": {
+          "x": 305.3333333333335,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19972
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.4,
+        "normal": {
+          "x": 300.3333333333336,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19971
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.5,
+        "normal": {
+          "x": 295.3333333333337,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19971
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.6,
+        "normal": {
+          "x": 290.3333333333338,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19960
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19970
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.7,
+        "normal": {
+          "x": 285.33333333333394,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19969
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.8,
+        "normal": {
+          "x": 280.33333333333405,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19969
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 4.9,
+        "normal": {
+          "x": 282.0000000000007,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19968
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 5,
+        "normal": {
+          "x": 287.00000000000057,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 5.1,
+        "normal": {
+          "x": 292.00000000000045,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 5.2,
+        "normal": {
+          "x": 297.00000000000034,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 5.3,
+        "normal": {
+          "x": 302.0000000000002,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 5.4,
+        "normal": {
+          "x": 307.0000000000001,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5
+      },
+      {
+        "seconds": 5.5,
+        "normal": {
+          "x": 312,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19920
+        },
+        "boss": {
+          "x": 526,
+          "y": 176,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5
+      }
+    ]
+  },
+  "errors": []
+}
