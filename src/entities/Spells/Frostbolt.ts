@@ -13,12 +13,15 @@ interface FrostboltValue {
     speed: (baseSpeed: number) => number;
 }
 
+export const FROSTBOLT_TINT = 0x9999ff;
+
 class Frostbolt extends Spell {
     public readonly cc = "slow";
     public type: string;
     public duration: number;
     public value: FrostboltValue;
     public timer!: Phaser.Time.TimerEvent;
+    private slowTintTimers = new Map<Enemy, Set<Phaser.Time.TimerEvent>>();
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -41,14 +44,43 @@ class Frostbolt extends Spell {
         target.health.adjustValue(-value.amount, this.type, value.crit);
 
         target.banes.addEffect(this);
-        target.monster.setTint(0x9999ff);
+        target.monster.setTint(FROSTBOLT_TINT);
 
-        const timer_config = {
+        const timers = this.slowTintTimers.get(target) ?? new Set<Phaser.Time.TimerEvent>();
+        const timer = this.scene.time.addEvent({
             delay: applyCC(target, this.duration) * 1000 + 1, // After the bane expires
-            callback: this.clearEffect,
-            callbackScope: this,
-        };
-        this.timer = this.scene.time.addEvent(timer_config);
+            callback: () => {
+                timers.delete(timer);
+                if (!timers.size) this.slowTintTimers.delete(target);
+                this.clearEffect();
+            },
+        });
+        timers.add(timer);
+        this.slowTintTimers.set(target, timers);
+        this.timer = timer;
+    }
+
+    onSlowConsumed(target: Enemy): void {
+        const timers = this.slowTintTimers.get(target);
+        if (!timers) return;
+        timers.forEach((timer) => timer.remove());
+        this.slowTintTimers.delete(target);
+        if (!target.alive) return;
+        const sprite = target.monster;
+        // Another effect may have replaced the tint since this slow landed.
+        if (
+            sprite.tintTopLeft === FROSTBOLT_TINT &&
+            sprite.tintTopRight === FROSTBOLT_TINT &&
+            sprite.tintBottomLeft === FROSTBOLT_TINT &&
+            sprite.tintBottomRight === FROSTBOLT_TINT
+        )
+            sprite.clearTint();
+    }
+
+    cleanup(): void {
+        this.slowTintTimers.forEach((timers) => timers.forEach((timer) => timer.remove()));
+        this.slowTintTimers.clear();
+        super.cleanup();
     }
 
     clearEffect(): void {

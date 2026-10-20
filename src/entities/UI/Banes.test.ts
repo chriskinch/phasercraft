@@ -36,3 +36,42 @@ describe("Banes.calculate stun", () => {
         expect(banes.stunned).toBe(false);
     });
 });
+
+describe("Banes slow consumption", () => {
+    it("consumes all semantic slow sources and expiry timers, preserves stun and untagged stats", () => {
+        const banes = makeBanes();
+        const removed: string[] = [];
+        const cleaned: Enemy[] = [];
+        const slow = bane({
+            name: "arbitrary-a",
+            cc: "slow",
+            onSlowConsumed: (enemy) => cleaned.push(enemy),
+        });
+        const tagged = bane({ name: "arbitrary-b", kind: "slow" });
+        const stun = bane({ name: "stun", stun: true });
+        const untagged = bane({ name: "frostbolt", value: { speed: -20 } });
+        const children = new Set([slow, tagged, stun, untagged]);
+        banes.getChildren = () => [...children];
+        banes.remove = ((effect: StatusEffect) => {
+            children.delete(effect);
+            return banes;
+        }) as typeof banes.remove;
+        banes.timers = Object.fromEntries(
+            [...children].map((effect) => [
+                effect.name,
+                { remove: () => removed.push(effect.name) },
+            ])
+        ) as unknown as typeof banes.timers;
+        banes.calculate([...children]);
+        expect(banes.hasSlow()).toBe(true);
+        banes.consumeSlows();
+        banes.consumeSlows();
+        expect([...children]).toEqual([stun, untagged]);
+        expect(removed).toEqual([slow.name, tagged.name]);
+        expect(cleaned).toEqual([banes.entity]);
+        expect(Object.keys(banes.timers)).toEqual([stun.name, untagged.name]);
+        expect(banes.stunned).toBe(true);
+        expect(banes.entity.stats.speed).toBe(80);
+        expect(banes.hasSlow()).toBe(false);
+    });
+});
