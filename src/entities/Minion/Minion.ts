@@ -58,6 +58,8 @@ export type MinionStats = {
     // Damage per attack (named as the player's, so weaken banes bite).
     attack_power: number;
     health_max: number;
+    health_regen_rate?: number;
+    health_regen_value?: number;
     // Move speed (px/s).
     speed: number;
     // Seconds between attacks.
@@ -213,8 +215,8 @@ class Minion extends GameObjects.Container {
             y: -30,
             health_max: this.stats.health_max,
             health_value: this.stats.health_max,
-            health_regen_rate: 0,
-            health_regen_value: 0,
+            health_regen_rate: this.stats.health_regen_rate ?? 0,
+            health_regen_value: this.stats.health_regen_value ?? 0,
         });
         this.add(this.health);
 

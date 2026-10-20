@@ -3,7 +3,7 @@ import RangerPet, { rangerPetDefinition } from "@entities/Minion/RangerPet";
 import { levelFactor } from "@/lib/levelScaling";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
-import type { SpellOptions, TargetType } from "@/types/game";
+import type { SlotState, SpellOptions, TargetType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 
 class SummonBeast extends Spell {
@@ -35,8 +35,22 @@ class SummonBeast extends Spell {
         this.pet = new RangerPet(minion, () => {
             this.pet = undefined;
             this.setSlotState("primary");
+            this.cooldownTimer = this.setCooldown();
+            this.onResourceChangeHandler();
         });
         this.setSlotState("alternate");
+    }
+
+    protected startCooldown(state: SlotState): void {
+        // Summon recovers only after the beast dies; Command recovers on cast.
+        if (state === "alternate") super.startCooldown(state);
+    }
+
+    checkCooldown(): boolean {
+        // A newly started death cooldown is already blocking at counter zero.
+        if (this.slotState === "primary" && this.cooldownTimer)
+            return this.cooldownTimer.getValue() === this.cooldown;
+        return super.checkCooldown();
     }
 
     alternateEffect(target: TargetType | undefined): void {

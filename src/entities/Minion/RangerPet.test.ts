@@ -49,6 +49,14 @@ describe("RangerPet", () => {
         expect(monster.setTint).toHaveBeenCalledWith(RANGER_PET_TINT);
     });
 
+    it("regenerates twice the ranger's health at the same interval, snapshotted on summon", () => {
+        const stats = { health_regen_value: 17, health_regen_rate: 0.75 };
+        const definition = rangerPetDefinition(stats, 0.4);
+        stats.health_regen_value = 50;
+        expect(definition.stats.health_regen_value).toBe(34);
+        expect(definition.stats.health_regen_rate).toBe(0.75);
+    });
+
     it("redirects the pet and boosts AP / attack interval until scene-clock expiry", () => {
         const { pet, minion, delayedCall } = make();
         const target = enemy();
