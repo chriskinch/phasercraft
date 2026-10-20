@@ -1,0 +1,120 @@
+{
+  "trade": {
+    "enabled": false,
+    "hint": "Trade: Ascend to trade combo-school recipes.\nDispel: Learn its recipe first (Trade)."
+  },
+  "picker": "Fireball\nAscend to craft combo-school recipes.",
+  "craft": {
+    "enabled": false,
+    "hint": "Ascend to craft combo-school recipes."
+  },
+  "ascendedTrade": {
+    "enabled": true,
+    "before": {
+      "coins": 1000,
+      "components": [
+        {
+          "id": "capture-cloth",
+          "type": "cloth",
+          "quantity": 18
+        },
+        {
+          "id": "capture-ichor",
+          "type": "ichor",
+          "quantity": 9
+        }
+      ],
+      "specials": {
+        "ember-core": 3
+      },
+      "scrolls": {
+        "Fireball": {
+          "1": 4
+        }
+      },
+      "recipes": []
+    },
+    "after": {
+      "coins": 1000,
+      "components": [
+        {
+          "id": "capture-cloth",
+          "type": "cloth",
+          "quantity": 18
+        },
+        {
+          "id": "capture-ichor",
+          "type": "ichor",
+          "quantity": 9
+        }
+      ],
+      "specials": {
+        "ember-core": 3
+      },
+      "scrolls": {
+        "Fireball": {
+          "1": 3
+        }
+      },
+      "recipes": [
+        "Fireball"
+      ]
+    }
+  },
+  "ascendedCraft": {
+    "enabled": true,
+    "before": {
+      "coins": 1000,
+      "components": [
+        {
+          "id": "capture-cloth",
+          "type": "cloth",
+          "quantity": 18
+        },
+        {
+          "id": "capture-ichor",
+          "type": "ichor",
+          "quantity": 9
+        }
+      ],
+      "specials": {
+        "ember-core": 3
+      },
+      "scrolls": {
+        "Fireball": {
+          "1": 3
+        }
+      },
+      "recipes": [
+        "Fireball"
+      ]
+    },
+    "after": {
+      "coins": 975,
+      "components": [
+        {
+          "id": "capture-cloth",
+          "type": "cloth",
+          "quantity": 12
+        },
+        {
+          "id": "capture-ichor",
+          "type": "ichor",
+          "quantity": 6
+        }
+      ],
+      "specials": {
+        "ember-core": 2
+      },
+      "scrolls": {
+        "Fireball": {
+          "1": 4
+        }
+      },
+      "recipes": [
+        "Fireball"
+      ]
+    }
+  },
+  "errors": []
+}
