@@ -28,3 +28,10 @@ The PR base advanced from 4033ae4 to 608bbad through unrelated Siphon changes. T
 Maintainer visual review remains required.
 
 Face-width correction: 13 icons had included a source shadow column inside the face. Their bright rim now reaches logical x12, directly before Fireball’s shadow. Second Dawn is byte-identical to the approved a6df472 revision. `verify-face-rims.cjs` checks all 21 have opaque rims at x1/x12 with matching color sequences (at least 8 of 10 body rows), in addition to the exact shared-frame comparison.
+
+
+## Dimension grid proof
+
+`all-icons-grid.png` displays all 21 current atlas frames with cyan full-bounds boxes and one grid cell per logical pixel. Each frame occupies exactly 15 columns ×16 rows (30×32 physical pixels, including black outlines, shadow and base strip). `fireball-grid-comparison.png` shows Fireball and three new icons at a larger identical scale with the same grid. Both are Pixel 7 landscape 863×360 captures, with no smoothing or overflow.
+
+`tooling/verify-dimensions.cjs` measures every nontransparent pixel in the committed atlas: all 21 visible bounding boxes are x0/y0/width30/height32. Their entire alpha masks match Fireball, including every row/column extent and clipped corner. `dimensions.json` records the result for each icon at head abc00f3. `capture-grid.cjs` and the standalone HTML sheets reproduce the exact overlays. Source artwork is unchanged by these diagnostic overlays.
