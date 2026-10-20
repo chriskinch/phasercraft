@@ -12,6 +12,7 @@ import Charge from "./Charge";
 import SnareTrap from "./SnareTrap";
 import SiphonSoul from "./SiphonSoul";
 import Enfeeble from "./Enfeeble";
+import Verdict from "./Verdict";
 
 // Keep real spell constructors/metadata and Banes application; replace only
 // the Sprite/scene UI seam. The clock executes expiry at exact game times.
@@ -117,7 +118,7 @@ const entities = [
 ] as const;
 
 describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
-    it.each([BattleStomp, Charge])(
+    it.each([BattleStomp, Charge, Verdict])(
         "expires real stun metadata at the resisted duration",
         (SpellClass) => {
             const { banes, gameClock, config } = fixture(Entity);
@@ -182,10 +183,12 @@ describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
         const spell = new Enfeeble(config("Enfeeble"));
         banes.addEffect(spell);
         expect(enemy.stats.damage).toBe(10);
+        expect(banes.hasKind("weaken")).toBe(true);
         gameClock.advance(spell.duration * 1000 - 1);
         expect(enemy.stats.damage).toBe(10);
         gameClock.advance(1);
         expect(enemy.stats.damage).toBe(100);
+        expect(banes.hasKind("weaken")).toBe(false);
     });
 });
 

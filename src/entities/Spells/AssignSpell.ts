@@ -20,6 +20,7 @@ import Smite from "./Smite";
 import SnareTrap from "./SnareTrap";
 import SummonBeast from "./SummonBeast";
 import Retaliation from "./Retaliation";
+import Verdict from "./Verdict";
 import Whirlwind from "./Whirlwind";
 import type Spell from "./Spell";
 import type { SpellOptions, SpellType } from "@/types/game";
@@ -51,6 +52,7 @@ const classes = {
     SnareTrap,
     SummonBeast,
     Retaliation,
+    Verdict,
     Whirlwind,
 } satisfies Record<SpellType, new (opts: SpellOptions) => Spell>;
 

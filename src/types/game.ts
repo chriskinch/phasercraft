@@ -1338,6 +1338,7 @@ export type SpellType =
     | "Smite"
     | "SnareTrap"
     | "SummonBeast"
+    | "Verdict"
     | "Whirlwind";
 
 // Resource cost per resource type; the casting player pays the entry matching
@@ -1691,6 +1692,21 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
             reflect: { 1: 1, 2: 1.3, 3: 1.6 },
         },
     },
+    Verdict: {
+        name: "Verdict",
+        description: "A hammer of judgement falls on one foe.",
+        effect: "Wind-up, then heavy damage and a brief stun. Deals 30% more to weakened enemies.",
+        school: "smite",
+        icon_name: "icon_0040_verdict",
+        cooldown: 6,
+        cost: { rage: 40, mana: 60, energy: 50 },
+        castRange: 300,
+        targetKind: "enemy",
+        scaling: {
+            power: SPELL_LEVEL_POWER,
+            duration: { 1: 1, 2: 1.25, 3: 1.5 },
+        },
+    },
     Whirlwind: {
         name: "Whirlwind",
         description: "Spin into the fray.",
@@ -1749,6 +1765,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     SnareTrap: ["duration", "damage", "lifespan"],
     SummonBeast: ["duration", "buff", "stat_share"],
     Retaliation: ["duration", "reflect"],
+    Verdict: ["power", "duration"],
     Whirlwind: ["power"],
 };
 
@@ -1825,6 +1842,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     SnareTrap: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "frost-shard" },
     SummonBeast: { materials: { scrap: 8, bone: 6 }, coins: 30, special: "troll-heart" },
     Retaliation: { materials: { scrap: 10, bone: 8 }, coins: 30, special: "ember-core" },
+    Verdict: {
+        materials: { scrap: 10, cloth: 4, "rune-shard": 2 },
+        coins: 60,
+        special: "void-pearl",
+    },
     Whirlwind: { materials: { scrap: 10, bone: 5 }, coins: 30, special: "frost-shard" },
 };
 

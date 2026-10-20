@@ -1,4 +1,5 @@
 import { GameObjects, Scene, Time } from "phaser";
+import type { BaneKind } from "./baneDefs";
 
 // A stat modifier is either a flat value or a function of the matching base
 // stat (e.g. `(bs) => bs * 0.2`). resolveStats() collapses these against a
@@ -15,6 +16,8 @@ export interface StatusEffect extends GameObjects.GameObject {
     // Banes only: while any active bane sets this, the enemy can neither move
     // nor attack (see Banes.stunned / Enemy.update).
     stun?: boolean;
+    // Semantic interaction tag, independent of the source spell name.
+    kind?: BaneKind;
     // Duration resistance only; frozen belongs to the stun family (#108).
     cc?: "slow" | "root" | "stun" | "frozen";
 }

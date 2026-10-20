@@ -45,8 +45,7 @@ describe("canLearn", () => {
     });
 });
 
-// Combo-school spells (#694): a test-only SpellDef in a combo school. No real
-// spell has one yet; the def is only read for its school.
+// Combo-school fixtures exercise additional schools beyond the shipped roster.
 describe("combo-school spells", () => {
     const FLARE_SPELL: SpellDef = { ...SPELL_DEFS.Fireball, name: "Fixture", school: "flare" };
     const HOLY_SPELL: SpellDef = { ...SPELL_DEFS.Heal, name: "Fixture", school: "holy" };
@@ -87,5 +86,21 @@ describe("combo-school spells", () => {
 
     it("needs a class", () => {
         expect(hasSchool(null, priest, FLARE_SPELL.school)).toBe(false);
+    });
+});
+
+describe("Verdict school access", () => {
+    it.each([
+        ["Warrior", { class: "paladin", second: "Cleric" }],
+        ["Mage", { class: "elementalist", second: "Cleric" }],
+        ["Ranger", { class: "druid", second: "Cleric" }],
+    ] as const)("is learnable by the smite pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Verdict")).toBe(true);
+    });
+    it("is unavailable to base classes and unrelated ascensions", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Verdict")).toBe(false);
+        }
+        expect(canLearn("Cleric", { class: "priest", second: "Cleric" }, "Verdict")).toBe(false);
     });
 });

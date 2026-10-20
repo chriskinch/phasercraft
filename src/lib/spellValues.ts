@@ -83,6 +83,7 @@ export const SPELL_VALUES = {
     Smite: { damage: magic(30), healing: magic(15) },
     SnareTrap: { damage: 20, duration: 6, lifespan: 20 },
     SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
+    Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;
 
@@ -159,13 +160,14 @@ export function spellPreview(
             "Retaliation",
             "SnareTrap",
             "SummonBeast",
+            "Verdict",
         ].includes(spell);
         add(
             spell === "SummonBeast"
                 ? "Command duration"
                 : spell === "SnareTrap"
                   ? "Root"
-                  : spell === "Charge" || spell === "BattleStomp"
+                  : spell === "Charge" || spell === "BattleStomp" || spell === "Verdict"
                     ? "Stun"
                     : "Duration",
             scaled ? scale(def.duration, "duration") : def.duration,
@@ -175,6 +177,9 @@ export function spellPreview(
     if (def.lifespan !== undefined)
         add("Lasts", spell === "SnareTrap" ? scale(def.lifespan, "lifespan") : def.lifespan, "s");
     switch (spell) {
+        case "Verdict":
+            notes.push("Deals 30% more damage against weakened targets.");
+            break;
         case "Whirlwind":
         case "BattleStomp":
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
