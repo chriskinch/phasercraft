@@ -2,6 +2,7 @@ const {chromium,devices}=require('/workspace/phasercraft-81/node_modules/playwri
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const label=process.argv[2]||'before', after=label==='after';
+const phaseFilter=process.argv[3];
 const dir=`/workspace/cc108-evidence/${label}`;
 (async()=>{
   const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
@@ -68,17 +69,30 @@ const dir=`/workspace/cc108-evidence/${label}`;
       const state={seconds,normal,boss,playerRooted:sc.player.body.maxVelocity.x===0,
         channel:s?.channelDuration,channelTimer:s?.durationAnimationTimer?.delay,emitting:s?.emitter?.emitting,
         sharedDuration:s?.duration};
+      if(s?.emitter&&s.gravityWell){
+        const em=s.emitter,well=s.gravityWell,centre=sc.player.centre();
+        state.particles={followsBoss:em.follow===window.ccTargets.boss,
+          sourceX:em.x+(em.follow?em.follow.x+em.followOffset.x:0),
+          sourceY:em.y+(em.follow?em.follow.y+em.followOffset.y:0),
+          destinationX:em.x+well.x,destinationY:em.y+well.y,
+          playerX:centre.x,playerY:centre.y};
+      }
       const describe=e=>window.ccKind==='slow'?`${Math.round(e.speed/e.baseSpeed*100)}% speed`:(window.ccKind==='stun'?(e.stunned?'stunned':'free'):(e.rooted?'rooted':'free'));
       caption.textContent=`Test overlay: ${window.ccKind} · ${seconds.toFixed(1)}s | enemy ${describe(normal)} | miniboss ${describe(boss)}`;
       return state;
     };
   });
-  const results={};
+  const results=phaseFilter&&fs.existsSync(`${dir}/results.json`)?JSON.parse(fs.readFileSync(`${dir}/results.json`)):{};
   for(const [kind,steps,checkpoint] of [['slow',75,36],['stun',20,10],['root',65,32],['siphon',55,27]]){
+    if(phaseFilter&&kind!==phaseFilter)continue;
     await page.evaluate(kind=>window.setupCC(kind),kind);
     const samples=[];
     for(let i=0;i<=steps;i++){
       if(i)await page.evaluate(()=>window.__perf.advance(6));
+      if(kind==='siphon'&&i===26)await page.evaluate(()=>{
+        const boss=window.ccTargets.boss;
+        if(boss.body.maxVelocity.x!==0)boss.body.reset(boss.x-40,boss.y+15);
+      });
       const state=await page.evaluate(t=>window.readCC(t),i/10);samples.push(state);
       await page.screenshot({path:`${dir}/${kind}-frame-${String(i).padStart(3,'0')}.png`,scale:'css'});
       if(i===checkpoint)await page.screenshot({path:`${dir}/${kind}.png`,scale:'css'});
@@ -98,6 +112,14 @@ const dir=`/workspace/cc108-evidence/${label}`;
   assert.equal(siphon.checkpoint.boss.rooted,!after);assert.equal(siphon.checkpoint.playerRooted,true);
   assert.equal(siphon.checkpoint.channel,5);assert.equal(siphon.checkpoint.channelTimer,5000);
   assert.equal(siphon.checkpoint.emitting,true);
+  if(after){
+    const q=siphon.checkpoint.particles;
+    assert.equal(q.followsBoss,true);
+    assert.ok(Math.abs(q.sourceX-siphon.checkpoint.boss.x)<.01);
+    assert.ok(Math.abs(q.sourceY-siphon.checkpoint.boss.y)<.01);
+    assert.ok(Math.abs(q.destinationX-q.playerX)<.01);
+    assert.ok(Math.abs(q.destinationY-q.playerY)<.01);
+  }
   assert.ok(siphon.final.boss.health<siphon.checkpoint.boss.health);
   assert.equal(siphon.final.playerRooted,false);assert.equal(siphon.final.boss.rooted,false);
   assert.equal(errors.length,0);

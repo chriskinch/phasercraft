@@ -4259,23 +4259,32 @@
       "channel": 5,
       "channelTimer": 5000,
       "emitting": true,
-      "sharedDuration": 5
+      "sharedDuration": 5,
+      "particles": {
+        "followsBoss": true,
+        "sourceX": 526,
+        "sourceY": 176,
+        "destinationX": 336,
+        "destinationY": 192,
+        "playerX": 336,
+        "playerY": 192
+      }
     },
     "checkpoint": {
       "seconds": 2.7,
       "normal": {
-        "x": 261.8333333333343,
+        "x": 306.83333333333366,
         "y": 176,
         "speed": 50,
         "baseSpeed": 50,
         "stunned": false,
         "rooted": false,
         "tint": 16777215,
-        "health": 20000
+        "health": 19960
       },
       "boss": {
-        "x": 526,
-        "y": 176,
+        "x": 484.8353609451274,
+        "y": 205.00746231752396,
         "speed": 30,
         "baseSpeed": 30,
         "stunned": false,
@@ -4287,23 +4296,32 @@
       "channel": 5,
       "channelTimer": 5000,
       "emitting": true,
-      "sharedDuration": 5
+      "sharedDuration": 5,
+      "particles": {
+        "followsBoss": true,
+        "sourceX": 484.8353609451274,
+        "sourceY": 205.00746231752396,
+        "destinationX": 336,
+        "destinationY": 192,
+        "playerX": 336,
+        "playerY": 192
+      }
     },
     "final": {
       "seconds": 5.5,
       "normal": {
-        "x": 312,
+        "x": 308.616317437066,
         "y": 176,
         "speed": 50,
         "baseSpeed": 50,
         "stunned": false,
         "rooted": false,
         "tint": 16777215,
-        "health": 19920
+        "health": 19820
       },
       "boss": {
-        "x": 526,
-        "y": 176,
+        "x": 401.7236581133618,
+        "y": 201.67883115751403,
         "speed": 30,
         "baseSpeed": 30,
         "stunned": false,
@@ -4315,7 +4333,16 @@
       "channel": 5,
       "channelTimer": 5000,
       "emitting": false,
-      "sharedDuration": 5
+      "sharedDuration": 5,
+      "particles": {
+        "followsBoss": true,
+        "sourceX": 401.7236581133618,
+        "sourceY": 201.67883115751403,
+        "destinationX": 336,
+        "destinationY": 192,
+        "playerX": 336,
+        "playerY": 192
+      }
     },
     "samples": [
       {
@@ -4344,7 +4371,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.1,
@@ -4372,7 +4408,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.2,
@@ -4400,7 +4445,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.3,
@@ -4428,7 +4482,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.4,
@@ -4456,7 +4519,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.5,
@@ -4484,7 +4556,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.6,
@@ -4512,7 +4593,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.7,
@@ -4540,7 +4630,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.8,
@@ -4568,7 +4667,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 0.9,
@@ -4596,7 +4704,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1,
@@ -4624,7 +4741,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.1,
@@ -4652,7 +4778,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.2,
@@ -4680,7 +4815,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.3,
@@ -4708,7 +4852,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.4,
@@ -4736,7 +4889,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.5,
@@ -4764,7 +4926,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.6,
@@ -4792,7 +4963,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.7,
@@ -4820,7 +5000,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.8,
@@ -4848,7 +5037,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 1.9,
@@ -4876,7 +5074,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2,
@@ -4904,7 +5111,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.1,
@@ -4932,12 +5148,21 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.2,
         "normal": {
-          "x": 286.8333333333341,
+          "x": 290.16666666666737,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
@@ -4960,12 +5185,21 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.3,
         "normal": {
-          "x": 281.8333333333342,
+          "x": 295.16666666666725,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
@@ -4988,12 +5222,21 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.4,
         "normal": {
-          "x": 276.83333333333434,
+          "x": 300.16666666666714,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
@@ -5016,19 +5259,28 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.5,
         "normal": {
-          "x": 271.83333333333445,
+          "x": 305.166666666667,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
           "x": 526,
@@ -5044,23 +5296,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 526,
+          "sourceY": 176,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.6,
         "normal": {
-          "x": 266.8333333333345,
+          "x": 310.1666666666669,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 486,
+          "y": 191,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5072,23 +5333,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 486,
+          "sourceY": 191,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.7,
         "normal": {
-          "x": 261.8333333333343,
+          "x": 306.83333333333366,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 484.8353609451274,
+          "y": 205.00746231752396,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5100,23 +5370,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 484.8353609451274,
+          "sourceY": 205.00746231752396,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.8,
         "normal": {
-          "x": 256.83333333333405,
+          "x": 301.83333333333377,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 482.00209151240944,
+          "y": 205.0264912272101,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5128,23 +5407,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 482.00209151240944,
+          "sourceY": 205.0264912272101,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 2.9,
         "normal": {
-          "x": 258.5000000000008,
+          "x": 296.8333333333339,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 479.00215917188456,
+          "y": 205.04663948452477,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5156,23 +5444,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 479.00215917188456,
+          "sourceY": 205.04663948452477,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3,
         "normal": {
-          "x": 263.500000000001,
+          "x": 291.833333333334,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 476.0022268313597,
+          "y": 205.06678774183945,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5184,23 +5481,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 476.0022268313597,
+          "sourceY": 205.06678774183945,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.1,
         "normal": {
-          "x": 268.5000000000012,
+          "x": 286.8333333333341,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 473.0022944908348,
+          "y": 205.08693599915415,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5212,23 +5518,32 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 473.0022944908348,
+          "sourceY": 205.08693599915415,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.2,
         "normal": {
-          "x": 273.5000000000011,
+          "x": 281.8333333333342,
           "y": 176,
           "speed": 50,
           "baseSpeed": 50,
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 470.0023621503099,
+          "y": 205.10708425646882,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5240,7 +5555,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 470.0023621503099,
+          "sourceY": 205.10708425646882,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.3,
@@ -5252,11 +5576,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19960
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 467.00242980978504,
+          "y": 205.12723251378347,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5268,7 +5592,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 467.00242980978504,
+          "sourceY": 205.12723251378347,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.4,
@@ -5280,11 +5613,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 464.00249746926016,
+          "y": 205.14738077109814,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5296,7 +5629,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 464.00249746926016,
+          "sourceY": 205.14738077109814,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.5,
@@ -5308,11 +5650,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 461.0025651287353,
+          "y": 205.16752902841284,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5324,7 +5666,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 461.0025651287353,
+          "sourceY": 205.16752902841284,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.6,
@@ -5336,11 +5687,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 458.0026327882104,
+          "y": 205.18767728572752,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5352,7 +5703,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 458.0026327882104,
+          "sourceY": 205.18767728572752,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.7,
@@ -5364,11 +5724,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 20000
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 455.0027004476855,
+          "y": 205.20782554304216,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5380,7 +5740,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 455.0027004476855,
+          "sourceY": 205.20782554304216,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.8,
@@ -5392,11 +5761,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 19960
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 452.00276810716065,
+          "y": 205.22797380035684,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5408,7 +5777,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 452.00276810716065,
+          "sourceY": 205.22797380035684,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 3.9,
@@ -5420,11 +5798,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 19960
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 449.00283576663577,
+          "y": 205.24812205767154,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5436,7 +5814,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 449.00283576663577,
+          "sourceY": 205.24812205767154,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 4,
@@ -5448,11 +5835,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 19960
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 446.0029034261109,
+          "y": 205.2682703149862,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5464,7 +5851,16 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 446.0029034261109,
+          "sourceY": 205.2682703149862,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 4.1,
@@ -5476,11 +5872,11 @@
           "stunned": false,
           "rooted": false,
           "tint": 16777215,
-          "health": 19960
+          "health": 19920
         },
         "boss": {
-          "x": 526,
-          "y": 176,
+          "x": 443.002971085586,
+          "y": 205.28841857230086,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5492,374 +5888,19 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": true,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 443.002971085586,
+          "sourceY": 205.28841857230086,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       },
       {
         "seconds": 4.2,
-        "normal": {
-          "x": 310.33333333333337,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19960
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19973
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.3,
-        "normal": {
-          "x": 305.3333333333335,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19960
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19972
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.4,
-        "normal": {
-          "x": 300.3333333333336,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19960
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19971
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.5,
-        "normal": {
-          "x": 295.3333333333337,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19960
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19971
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.6,
-        "normal": {
-          "x": 290.3333333333338,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19960
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19970
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.7,
-        "normal": {
-          "x": 285.33333333333394,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19969
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.8,
-        "normal": {
-          "x": 280.33333333333405,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19969
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 4.9,
-        "normal": {
-          "x": 282.0000000000007,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19968
-        },
-        "playerRooted": true,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": true,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 5,
-        "normal": {
-          "x": 287.00000000000057,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19967
-        },
-        "playerRooted": false,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": false,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 5.1,
-        "normal": {
-          "x": 292.00000000000045,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19967
-        },
-        "playerRooted": false,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": false,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 5.2,
-        "normal": {
-          "x": 297.00000000000034,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19967
-        },
-        "playerRooted": false,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": false,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 5.3,
-        "normal": {
-          "x": 302.0000000000002,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19967
-        },
-        "playerRooted": false,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": false,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 5.4,
-        "normal": {
-          "x": 307.0000000000001,
-          "y": 176,
-          "speed": 50,
-          "baseSpeed": 50,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19920
-        },
-        "boss": {
-          "x": 526,
-          "y": 176,
-          "speed": 30,
-          "baseSpeed": 30,
-          "stunned": false,
-          "rooted": false,
-          "tint": 16777215,
-          "health": 19967
-        },
-        "playerRooted": false,
-        "channel": 5,
-        "channelTimer": 5000,
-        "emitting": false,
-        "sharedDuration": 5
-      },
-      {
-        "seconds": 5.5,
         "normal": {
           "x": 312,
           "y": 176,
@@ -5871,8 +5912,304 @@
           "health": 19920
         },
         "boss": {
-          "x": 526,
+          "x": 440.00303874506113,
+          "y": 205.30856682961553,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19973
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 440.00303874506113,
+          "sourceY": 205.30856682961553,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.3,
+        "normal": {
+          "x": 312,
           "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 437.00310640453625,
+          "y": 205.32871508693023,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19972
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 437.00310640453625,
+          "sourceY": 205.32871508693023,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.4,
+        "normal": {
+          "x": 312,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 434.0031740640114,
+          "y": 205.3488633442449,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19971
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 434.0031740640114,
+          "sourceY": 205.3488633442449,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.5,
+        "normal": {
+          "x": 312,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 431.0032417234865,
+          "y": 205.36901160155955,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19971
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 431.0032417234865,
+          "sourceY": 205.36901160155955,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.6,
+        "normal": {
+          "x": 312,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 428.0033093829616,
+          "y": 205.38915985887422,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19970
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 428.0033093829616,
+          "sourceY": 205.38915985887422,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.7,
+        "normal": {
+          "x": 311.9722058105468,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 425.00337704243674,
+          "y": 205.4093081161889,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19969
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 425.00337704243674,
+          "sourceY": 205.4093081161889,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.8,
+        "normal": {
+          "x": 311.69437133789063,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 422.00344470191186,
+          "y": 205.4294563735036,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19969
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 422.00344470191186,
+          "sourceY": 205.4294563735036,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 4.9,
+        "normal": {
+          "x": 310.8664951171875,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 419.003512361387,
+          "y": 205.44960463081824,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19968
+        },
+        "playerRooted": true,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": true,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 419.003512361387,
+          "sourceY": 205.44960463081824,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 5,
+        "normal": {
+          "x": 309.1996978352865,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 416.0035800208621,
+          "y": 205.46975288813292,
           "speed": 30,
           "baseSpeed": 30,
           "stunned": false,
@@ -5884,7 +6221,201 @@
         "channel": 5,
         "channelTimer": 5000,
         "emitting": false,
-        "sharedDuration": 5
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 416.0035800208621,
+          "sourceY": 205.46975288813292,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 5.1,
+        "normal": {
+          "x": 306.6940454101563,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19860
+        },
+        "boss": {
+          "x": 413.0036476803372,
+          "y": 205.4899011454476,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 413.0036476803372,
+          "sourceY": 205.4899011454476,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 5.2,
+        "normal": {
+          "x": 303.6384391276042,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19820
+        },
+        "boss": {
+          "x": 410.10653531054436,
+          "y": 204.95409754316336,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 410.10653531054436,
+          "sourceY": 204.95409754316336,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 5.3,
+        "normal": {
+          "x": 301.4439885796441,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19820
+        },
+        "boss": {
+          "x": 407.3122429114835,
+          "y": 203.86234208128025,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 407.3122429114835,
+          "sourceY": 203.86234208128025,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 5.4,
+        "normal": {
+          "x": 304.85512773980037,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19820
+        },
+        "boss": {
+          "x": 404.51795051242266,
+          "y": 202.77058661939714,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 404.51795051242266,
+          "sourceY": 202.77058661939714,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
+      },
+      {
+        "seconds": 5.5,
+        "normal": {
+          "x": 308.616317437066,
+          "y": 176,
+          "speed": 50,
+          "baseSpeed": 50,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19820
+        },
+        "boss": {
+          "x": 401.7236581133618,
+          "y": 201.67883115751403,
+          "speed": 30,
+          "baseSpeed": 30,
+          "stunned": false,
+          "rooted": false,
+          "tint": 16777215,
+          "health": 19967
+        },
+        "playerRooted": false,
+        "channel": 5,
+        "channelTimer": 5000,
+        "emitting": false,
+        "sharedDuration": 5,
+        "particles": {
+          "followsBoss": true,
+          "sourceX": 401.7236581133618,
+          "sourceY": 201.67883115751403,
+          "destinationX": 336,
+          "destinationY": 192,
+          "playerX": 336,
+          "playerY": 192
+        }
       }
     ]
   },
