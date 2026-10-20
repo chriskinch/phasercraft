@@ -34,7 +34,8 @@ class Scroll extends GameObjects.Sprite {
     public level: SpellLevel;
 
     constructor(config: ScrollConfig) {
-        const spell = config.spell ?? rollScrollSpell();
+        const { character, ascension } = store.getState().game;
+        const spell = config.spell ?? rollScrollSpell(character, ascension);
         const level = config.level ?? SCROLL_DROP_LEVEL;
         super(config.scene, config.x, config.y, SCROLL_TEXTURE);
         this.spell = spell;
