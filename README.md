@@ -1,6 +1,6 @@
 # Ascended spell icon batch #697
 
-Base: `4033ae4b847c050777ebb86294d929f1e756f4ce`
+Base: `608bbaddb29174c18ee4d7dc5761b9cdf5f69ef0`
 Head: `1e7b35f0e31411bc556876d34cad525e2b2664a4`
 Profile: Playwright Pixel 7 landscape, 863×360 CSS pixels, mobile/touch, device scale factor 2.625. Screenshots exported at CSS resolution.
 
@@ -21,3 +21,5 @@ Run `python3 -m http.server 8117 --bind 127.0.0.1` from this directory. For scri
 Border correction requested by maintainer: “Icons look great. Some issues with the edges. Need to be clearly defined like the original batch with the black outline and missing pixels at the corners.”
 
 All 21 icons now use the alpha silhouette of the existing `icon_0036_blood-furnace` frame. The outermost exposed logical pixels are the existing near-black `#140c1c`; transparent corner cut-outs match that reference exactly. Central artwork (logical x=2..13, y=2..12) is byte-identical to the approved batch at `340a050`. The 63 scroll glyph previews are also byte-identical to that batch. The source/atlas integrity and mobile capture checks were rerun for the new head. `approved-interiors/` and `tooling/fix-borders.cjs` record the exact normalization input and procedure (workspace paths documented in script).
+
+The PR base advanced to 608bbad via unrelated Siphon changes. All icon/scroll atlas PNGs and metadata, scroll-drop PNG, and TPS files are byte-identical to the original capture base, 4033ae4; the Before captures therefore also exactly represent 608bbad. Verified with git diff of those six paths.
