@@ -356,7 +356,7 @@ class Spell extends GameObjects.Sprite {
 
     // Start the cooldown of the state that was cast — a two-state slot can flip
     // inside its own effect (a summon turns the slot into its command state).
-    private startCooldown(state: SlotState): void {
+    protected startCooldown(state: SlotState): void {
         if (state === this.slotState) {
             this.cooldownTimer = this.setCooldown(state);
         } else if (state === "primary") {

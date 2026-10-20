@@ -16,7 +16,7 @@ function make() {
         tweens: {
             addCounter: vi.fn(() => {
                 const counter = {
-                    value: 0.01,
+                    value: 0,
                     getValue() {
                         return this.value;
                     },
@@ -46,14 +46,24 @@ function make() {
         player: {
             x: 20,
             y: 30,
-            stats: { attack_power: 100, health_max: 200, attack_speed: 2 },
+            stats: {
+                attack_power: 100,
+                health_max: 200,
+                health_regen_value: 10,
+                health_regen_rate: 1,
+                attack_speed: 2,
+            },
             resource,
         },
         slotState: "primary",
         level: 1,
         typedCost: 40,
         hasAnimation: false,
+        enabled: true,
         button: {
+            setEnabled: vi.fn(),
+            setEvents: vi.fn(),
+            out: vi.fn(),
             swapIcon: vi.fn(),
             hideCooldown: vi.fn(),
             showCooldown: vi.fn(),
@@ -69,7 +79,7 @@ describe("SummonBeast", () => {
     beforeEach(() => {
         store.dispatch(setAbilityState({ spell: "SummonBeast", state: "primary" }));
     });
-    it("summons at the player with medium cost and parks its 30s cooldown behind Command", () => {
+    it("summons at the player without starting its cooldown behind Command", () => {
         const { spell, scene, resource } = make();
         spell.castSpell();
         expect(scene.allies.summon).toHaveBeenCalledWith(
@@ -80,6 +90,8 @@ describe("SummonBeast", () => {
                 stats: {
                     attack_power: 40,
                     health_max: 400,
+                    health_regen_rate: 1,
+                    health_regen_value: 20,
                     attack_speed: 2,
                     speed: 110,
                     range: 40,
@@ -88,9 +100,7 @@ describe("SummonBeast", () => {
             spell.player
         );
         expect(resource.adjustValue).toHaveBeenCalledWith(-40);
-        expect(scene.tweens.addCounter).toHaveBeenCalledWith(
-            expect.objectContaining({ duration: 30000 })
-        );
+        expect(scene.tweens.addCounter).not.toHaveBeenCalled();
         expect(spell.slotState).toBe("alternate");
         expect(store.getState().runtime.abilityStates.SummonBeast).toBe("alternate");
         expect(spell.icon_name).toBe("icon_0034_command-beast");
@@ -153,34 +163,44 @@ describe("SummonBeast", () => {
         expect(definition.stats.attack_power).toBeCloseTo([40, 50, 60][level - 1]);
     });
 
-    it("death restores Summon with the original cooldown, without starting another", () => {
+    it("death starts a full summon cooldown and cancels the Command cooldown", () => {
         const { spell, minion, counters, scene } = make();
         spell.castSpell();
-        const summonCooldown = counters[0];
         spell.castSpell({ alive: true, monster: {} } as Enemy);
+        const commandCooldown = counters[0];
         minion.alive = false;
         minion.emit("minion:dead");
         expect(spell.slotState).toBe("primary");
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
         expect(spell.pet).toBeUndefined();
-        expect(spell.cooldownTimer).toBe(summonCooldown);
+        expect(spell.cooldownTimer).toBe(counters[1]);
         expect(spell.targetKind).toBe("none");
         expect(spell.checkCooldown()).toBe(false);
-        expect(counters[1].stop).toHaveBeenCalledOnce();
+        expect(spell.checkReady()).toBe(false);
+        expect(spell.enabled).toBe(false);
+        expect(spell.button.setEnabled).toHaveBeenLastCalledWith(false);
+        expect(commandCooldown.stop).toHaveBeenCalledOnce();
+        expect(scene.tweens.addCounter).toHaveBeenLastCalledWith(
+            expect.objectContaining({ duration: 30000 })
+        );
+        // The subsequent destroy event must not restart the cooldown.
+        minion.emit("destroy");
         expect(scene.tweens.addCounter).toHaveBeenCalledTimes(2);
-        summonCooldown.value = 30;
+        counters[1].value = 30;
         expect(spell.checkCooldown()).toBe(true);
     });
 
-    it("a summon cooldown finishing keeps Command until the pet is gone", () => {
-        const { spell, minion, counters } = make();
+    it("starts cooldown on death even when the beast was never commanded", () => {
+        const { spell, minion, counters, scene } = make();
         spell.castSpell();
-        counters[0].value = 30;
-        expect(spell.slotState).toBe("alternate");
+        expect(counters).toHaveLength(0);
         minion.emit("minion:dead");
         expect(spell.slotState).toBe("primary");
-        expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
-        expect(spell.checkCooldown()).toBe(true);
+        expect(spell.checkCooldown()).toBe(false);
+        expect(scene.tweens.addCounter).toHaveBeenCalledOnce();
+        expect(scene.tweens.addCounter).toHaveBeenCalledWith(
+            expect.objectContaining({ duration: 30000 })
+        );
     });
 
     it("does not switch when the allied group refuses a summon", () => {
@@ -192,7 +212,7 @@ describe("SummonBeast", () => {
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
 
-    it("cleanup removes pet listeners/buff, dismisses the living pet and stops the parked cooldown", () => {
+    it("cleanup removes pet listeners/buff, dismisses the living pet and stops Command without starting a summon cooldown", () => {
         const { spell, minion, scene, counters } = make();
         spell.castSpell();
         spell.castSpell({ alive: true, monster: {} } as Enemy);
@@ -206,7 +226,7 @@ describe("SummonBeast", () => {
         expect(minion.dismiss).toHaveBeenCalledOnce();
         expect(minion.listenerCount("minion:dead")).toBe(0);
         expect(counters[0].stop).toHaveBeenCalledOnce();
-        expect(counters[1].stop).toHaveBeenCalledOnce();
+        expect(counters).toHaveLength(1);
         expect(spell.pet).toBeUndefined();
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
