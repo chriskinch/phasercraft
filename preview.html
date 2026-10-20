@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ascended spell icon review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:6px 8px;background:#e6f4f8;color:#26353c;font:12px system-ui,sans-serif}header{height:30px;display:flex;align-items:center;justify-content:space-between}h1{font-size:15px;margin:0}nav{display:flex;gap:4px}button{border:1px solid #8298a1;background:#fff;color:#26353c;padding:5px 9px;font:12px system-ui}button[aria-pressed=true]{background:#26353c;color:white}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(4,74px);gap:1px 4px}.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}.tile.reference{border-bottom:1px solid #9bb4be;color:#536a74}.image{width:48px;height:48px;display:flex;align-items:center;justify-content:center}canvas{image-rendering:pixelated}small{font-size:10px}.missing{color:#a5b9c1;font-size:24px}footer{font-size:10px;text-align:center;color:#536a74;height:12px}
+</style>
+<header><h1>Ascended spell icons</h1><nav><button data-kind="hud">HUD · 48px</button><button data-kind="l1">Scroll L1</button><button data-kind="l2">Scroll L2</button><button data-kind="l3">Scroll L3</button></nav></header>
+<main class="grid"></main><footer>Top row: existing references · remaining rows: new batch · <span id="mode"></span></footer>
+<script type="module">
+const query=new URLSearchParams(location.search),mode=query.get('mode')||'after',kind=query.get('kind')||'hud',draft=query.has('draft');
+document.querySelector('#mode').textContent=mode==='before'?'Before':'After';
+document.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.kind===kind));b.onclick=()=>{query.set('kind',b.dataset.kind);location.search=query.toString()}});
+const load=src=>new Promise((resolve,reject)=>{const im=new Image;im.onload=()=>resolve(im);im.onerror=reject;im.src=src});
+const names=['Second Dawn','Absolution','Rime Aegis','Verdict','Entangle','Harmony','Immolate','Undertow','Searing Ray','Eruption','Sanguine Pact','Shatter','Rewind','Petrify','Raise Thrall','Forked Bolt','Granite Sigil','Veilstep','Glass Spire','Miasma','Doom'];
+const manifest=await fetch('/manifest.json').then(r=>r.json());
+const reference=[['Fireball','icon_0017_fire-ball'],['Frostbolt','icon_0012_beam'],['Smite','icon_0007_bolt'],['SnareTrap','icon_0020_shackle'],['Faith','icon_0026_regen'],['Charge','icon_0031_charge'],['BloodFurnace','icon_0036_blood-furnace']];
+const prefix=mode==='before'||draft?'base':'head';
+const atlas=await load(`/${prefix}-atlas.png`),json=await fetch(`/${prefix}-atlas.json`).then(r=>r.json());
+const scrolls=await load('/base-scrolls.png'),scrollJson=await fetch('/base-scrolls.json').then(r=>r.json());
+const grid=document.querySelector('main');
+for(let i=0;i<28;i++){
+ const ref=i<7,index=i-7;
+ const tile=document.createElement('section');tile.className=`tile${ref?' reference':''}`;
+ const image=document.createElement('div');image.className='image';
+ const label=document.createElement('div');label.textContent=ref?reference[i][0].replace('SnareTrap','Snare Trap').replace('BloodFurnace','Blood Furnace'):names[index];
+ const canvas=document.createElement('canvas');canvas.width=kind==='hud'?48:45;canvas.height=canvas.width;
+ const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+ let source,rect;
+ if(ref){source=kind==='hud'?atlas:scrolls;const entry=kind==='hud'?json.frames.find(f=>f.filename===reference[i][1]):scrollJson.frames[`${reference[i][0]}_${kind}`];rect=entry.frame;}
+ else if(mode==='after'){
+  if(kind==='hud'&&!draft){source=atlas;rect=json.frames.find(f=>f.filename===manifest[index].frame).frame;}
+  else{source=await load(kind==='hud'?`/icons/${manifest[index].frame}.png`:`/preview/${manifest[index].frame}_${kind}.png`);rect={x:0,y:0,w:source.width,h:source.height};}
+ }
+ if(source){const w=kind==='hud'?rect.w*1.5:canvas.width,h=kind==='hud'?rect.h*1.5:canvas.height;ctx.drawImage(source,rect.x,rect.y,rect.w,rect.h,(canvas.width-w)/2,(canvas.height-h)/2,w,h);image.append(canvas)}else{image.classList.add('missing');image.textContent='—'}
+ tile.append(image,label);grid.append(tile);
+}
+window.sheetReady=true;
+</script>

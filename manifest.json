@@ -1,0 +1,86 @@
+[
+  {
+    "name": "second-dawn",
+    "frame": "icon_0037_second-dawn"
+  },
+  {
+    "name": "absolution",
+    "frame": "icon_0038_absolution"
+  },
+  {
+    "name": "rime-aegis",
+    "frame": "icon_0039_rime-aegis"
+  },
+  {
+    "name": "verdict",
+    "frame": "icon_0040_verdict"
+  },
+  {
+    "name": "entangle",
+    "frame": "icon_0041_entangle"
+  },
+  {
+    "name": "harmony",
+    "frame": "icon_0042_harmony"
+  },
+  {
+    "name": "immolate",
+    "frame": "icon_0043_immolate"
+  },
+  {
+    "name": "undertow",
+    "frame": "icon_0044_undertow"
+  },
+  {
+    "name": "searing-ray",
+    "frame": "icon_0045_searing-ray"
+  },
+  {
+    "name": "eruption",
+    "frame": "icon_0046_eruption"
+  },
+  {
+    "name": "sanguine-pact",
+    "frame": "icon_0047_sanguine-pact"
+  },
+  {
+    "name": "shatter",
+    "frame": "icon_0048_shatter"
+  },
+  {
+    "name": "rewind",
+    "frame": "icon_0049_rewind"
+  },
+  {
+    "name": "petrify",
+    "frame": "icon_0050_petrify"
+  },
+  {
+    "name": "raise-thrall",
+    "frame": "icon_0051_raise-thrall"
+  },
+  {
+    "name": "forked-bolt",
+    "frame": "icon_0052_forked-bolt"
+  },
+  {
+    "name": "granite-sigil",
+    "frame": "icon_0053_granite-sigil"
+  },
+  {
+    "name": "veilstep",
+    "frame": "icon_0054_veilstep"
+  },
+  {
+    "name": "glass-spire",
+    "frame": "icon_0055_glass-spire"
+  },
+  {
+    "name": "miasma",
+    "frame": "icon_0056_miasma"
+  },
+  {
+    "name": "doom",
+    "frame": "icon_0057_doom"
+  }
+]

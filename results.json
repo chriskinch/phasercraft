@@ -1,0 +1,900 @@
+{
+  "before": {
+    "views": {
+      "hud": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 7,
+        "missing": 21,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "footerBottom": 347
+      },
+      "l1": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 7,
+        "missing": 21,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          }
+        ],
+        "footerBottom": 347
+      },
+      "l2": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 7,
+        "missing": 21,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          }
+        ],
+        "footerBottom": 347
+      },
+      "l3": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 7,
+        "missing": 21,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          }
+        ],
+        "footerBottom": 347
+      }
+    },
+    "errors": []
+  },
+  "after": {
+    "views": {
+      "hud": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 28,
+        "missing": 0,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          },
+          {
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "footerBottom": 347
+      },
+      "l1": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 28,
+        "missing": 0,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          }
+        ],
+        "footerBottom": 347
+      },
+      "l2": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 28,
+        "missing": 0,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          }
+        ],
+        "footerBottom": 347
+      },
+      "l3": {
+        "width": 863,
+        "height": 360,
+        "documentWidth": 863,
+        "documentHeight": 360,
+        "canvases": 28,
+        "missing": 0,
+        "tileLabels": [
+          "Fireball",
+          "Frostbolt",
+          "Smite",
+          "Snare Trap",
+          "Faith",
+          "Charge",
+          "Blood Furnace",
+          "Second Dawn",
+          "Absolution",
+          "Rime Aegis",
+          "Verdict",
+          "Entangle",
+          "Harmony",
+          "Immolate",
+          "Undertow",
+          "Searing Ray",
+          "Eruption",
+          "Sanguine Pact",
+          "Shatter",
+          "Rewind",
+          "Petrify",
+          "Raise Thrall",
+          "Forked Bolt",
+          "Granite Sigil",
+          "Veilstep",
+          "Glass Spire",
+          "Miasma",
+          "Doom"
+        ],
+        "canvasSizes": [
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          },
+          {
+            "width": 45,
+            "height": 45
+          }
+        ],
+        "footerBottom": 347
+      }
+    },
+    "errors": []
+  }
+}

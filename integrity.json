@@ -1,0 +1,12 @@
+{
+  "baseSha": "4033ae4b847c050777ebb86294d929f1e756f4ce",
+  "headSha": "340a050e768f8eded084b15df8865311796c7155",
+  "oldFrames": 38,
+  "totalFrames": 59,
+  "newFrames": 21,
+  "oldMetadataIdentical": true,
+  "legacyRGBAHashBefore": "e2726d105c638f5630f5c3ac93ce11ae77f87eeba1a6b2e9d15d3742d41dd24f",
+  "legacyRGBAHashAfter": "e2726d105c638f5630f5c3ac93ce11ae77f87eeba1a6b2e9d15d3742d41dd24f",
+  "scrollPngIdentical": true,
+  "scrollJsonIdentical": true
+}

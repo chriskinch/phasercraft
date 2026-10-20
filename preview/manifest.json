@@ -1,0 +1,212 @@
+[
+  {
+    "icon": "icon_0037_second-dawn",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0037_second-dawn_l1.png",
+      "icon_0037_second-dawn_l2.png",
+      "icon_0037_second-dawn_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0038_absolution",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0038_absolution_l1.png",
+      "icon_0038_absolution_l2.png",
+      "icon_0038_absolution_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0039_rime-aegis",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0039_rime-aegis_l1.png",
+      "icon_0039_rime-aegis_l2.png",
+      "icon_0039_rime-aegis_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0040_verdict",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0040_verdict_l1.png",
+      "icon_0040_verdict_l2.png",
+      "icon_0040_verdict_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0041_entangle",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0041_entangle_l1.png",
+      "icon_0041_entangle_l2.png",
+      "icon_0041_entangle_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0042_harmony",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0042_harmony_l1.png",
+      "icon_0042_harmony_l2.png",
+      "icon_0042_harmony_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0043_immolate",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0043_immolate_l1.png",
+      "icon_0043_immolate_l2.png",
+      "icon_0043_immolate_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0044_undertow",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0044_undertow_l1.png",
+      "icon_0044_undertow_l2.png",
+      "icon_0044_undertow_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0045_searing-ray",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0045_searing-ray_l1.png",
+      "icon_0045_searing-ray_l2.png",
+      "icon_0045_searing-ray_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0046_eruption",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0046_eruption_l1.png",
+      "icon_0046_eruption_l2.png",
+      "icon_0046_eruption_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0047_sanguine-pact",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0047_sanguine-pact_l1.png",
+      "icon_0047_sanguine-pact_l2.png",
+      "icon_0047_sanguine-pact_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0048_shatter",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0048_shatter_l1.png",
+      "icon_0048_shatter_l2.png",
+      "icon_0048_shatter_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0049_rewind",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0049_rewind_l1.png",
+      "icon_0049_rewind_l2.png",
+      "icon_0049_rewind_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0050_petrify",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0050_petrify_l1.png",
+      "icon_0050_petrify_l2.png",
+      "icon_0050_petrify_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0051_raise-thrall",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0051_raise-thrall_l1.png",
+      "icon_0051_raise-thrall_l2.png",
+      "icon_0051_raise-thrall_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0052_forked-bolt",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0052_forked-bolt_l1.png",
+      "icon_0052_forked-bolt_l2.png",
+      "icon_0052_forked-bolt_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0053_granite-sigil",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0053_granite-sigil_l1.png",
+      "icon_0053_granite-sigil_l2.png",
+      "icon_0053_granite-sigil_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0054_veilstep",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0054_veilstep_l1.png",
+      "icon_0054_veilstep_l2.png",
+      "icon_0054_veilstep_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0055_glass-spire",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0055_glass-spire_l1.png",
+      "icon_0055_glass-spire_l2.png",
+      "icon_0055_glass-spire_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0056_miasma",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0056_miasma_l1.png",
+      "icon_0056_miasma_l2.png",
+      "icon_0056_miasma_l3.png"
+    ]
+  },
+  {
+    "icon": "icon_0057_doom",
+    "glyphWidth": 5,
+    "glyphHeight": 5,
+    "levels": [
+      "icon_0057_doom_l1.png",
+      "icon_0057_doom_l2.png",
+      "icon_0057_doom_l3.png"
+    ]
+  }
+]
