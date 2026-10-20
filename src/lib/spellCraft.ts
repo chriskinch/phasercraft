@@ -9,6 +9,8 @@ import {
 } from "@/types/game";
 import type { ComponentStack, ComponentType, SpecialCraftId, SpellLevel } from "@/types/game";
 import type { SpellType } from "@entities/Spells/AssignSpell";
+import { ASCENDED_SCHOOLS } from "@/config/classes";
+import type { Ascension } from "@/config/classes";
 import { missingMaterials } from "./materials";
 
 // Phaser-free rules for Arcanum spell crafting (#580): Trade (learn a recipe),
@@ -16,6 +18,7 @@ import { missingMaterials } from "./materials";
 // the Arcanum's enabled buttons and hints can never disagree with the store.
 
 export interface CraftContext {
+    ascension: Ascension | null;
     spellRecipes: readonly SpellType[];
     scrolls: Partial<Record<SpellType, Partial<Record<SpellLevel, number>>>>;
     components: ComponentStack[];
@@ -30,6 +33,11 @@ export interface ActionStatus {
 
 const held = (ctx: CraftContext, spell: SpellType, level: SpellLevel) =>
     ctx.scrolls[spell]?.[level] ?? 0;
+
+// Recipe access depends only on ascension, not the character's school pairing.
+export const recipeNeedsAscension = (ctx: CraftContext, spell: SpellType): boolean =>
+    ctx.ascension === null &&
+    ASCENDED_SCHOOLS.some((school) => school === SPELL_DEFS[spell].school);
 
 const specialName = (id: string) => specialById(id)?.name ?? id;
 
@@ -66,6 +74,9 @@ export const tradeStatus = (
     level: SpellLevel
 ): ActionStatus => {
     const name = SPELL_DEFS[spell].name;
+    if (recipeNeedsAscension(ctx, spell)) {
+        return { enabled: false, hint: "Ascend to trade combo-school recipes." };
+    }
     if (held(ctx, spell, level) < 1) return { enabled: false, hint: "No scroll to trade." };
     if (ctx.spellRecipes.includes(spell)) {
         return { enabled: false, hint: `${name} recipe already known.` };
@@ -75,6 +86,9 @@ export const tradeStatus = (
 
 export const craftStatus = (ctx: CraftContext, spell: SpellType): ActionStatus => {
     const name = SPELL_DEFS[spell].name;
+    if (recipeNeedsAscension(ctx, spell)) {
+        return { enabled: false, hint: "Ascend to craft combo-school recipes." };
+    }
     if (!ctx.spellRecipes.includes(spell)) {
         return { enabled: false, hint: `Trade a ${name} scroll to learn its recipe.` };
     }

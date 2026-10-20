@@ -19,7 +19,7 @@ import {
 } from "@/types/game";
 import type { ComponentType, SpecialCraftId, SpellType } from "@/types/game";
 import { componentTotal } from "@/lib/materials";
-import { craftStatus, specialCraftStatus } from "@/lib/spellCraft";
+import { craftStatus, recipeNeedsAscension, specialCraftStatus } from "@/lib/spellCraft";
 import { pixelEmbossVars, STAT_POSITIVE, STAT_NEGATIVE } from "@ui/themes";
 import type { RootState } from "@store";
 // Same forge-line layout as the Blacksmith (docs/specs/blacksmith-crafting-ui.md).
@@ -132,7 +132,8 @@ const ArcanumCraft: React.FC = () => {
                         </p>
                     )}
                     {known.map((s) => {
-                        const ready = craftStatus(game, s).enabled;
+                        const status = craftStatus(game, s);
+                        const ready = status.enabled;
                         return (
                             <button
                                 key={s}
@@ -148,7 +149,11 @@ const ArcanumCraft: React.FC = () => {
                                 <span className={styles.pickerText}>
                                     <span className={styles.pickerName}>{SPELL_DEFS[s].name}</span>
                                     <span className={ready ? styles.ready : styles.short}>
-                                        {ready ? "Ready" : "Missing parts"}
+                                        {ready
+                                            ? "Ready"
+                                            : recipeNeedsAscension(game, s)
+                                              ? status.hint
+                                              : "Missing parts"}
                                     </span>
                                 </span>
                             </button>

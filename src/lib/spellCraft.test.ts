@@ -19,6 +19,7 @@ import {
 import type { CraftContext } from "./spellCraft";
 
 const ctx = (overrides: Partial<CraftContext> = {}): CraftContext => ({
+    ascension: null,
     spellRecipes: [],
     scrolls: {},
     components: [],

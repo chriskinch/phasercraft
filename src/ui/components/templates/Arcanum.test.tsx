@@ -5,7 +5,7 @@ import store from "@store";
 import { loadGame, setArcanumTab } from "@store/gameReducer";
 import Arcanum from "@components/Arcanum";
 import type { GameState } from "@store/gameReducer";
-import { SCROLL_DISPEL_COST, SPELL_RECIPES } from "@/types/game";
+import { SCROLL_DISPEL_COST, SPELL_DEFS, SPELL_RECIPES } from "@/types/game";
 
 // Seeds the singleton store (as Equipment.test) so the grid and the Merge
 // button read the same state; restored after each test.
@@ -18,7 +18,10 @@ function open(partial: Partial<GameState>) {
     renderWithProviders(<Arcanum />, { store });
 }
 
+const originalSchool = SPELL_DEFS.Fireball.school;
+
 afterEach(() => {
+    SPELL_DEFS.Fireball.school = originalSchool;
     store.dispatch(loadGame(initialGame));
 });
 
@@ -74,6 +77,27 @@ describe("Arcanum", () => {
         expect(store.getState().game.spellRecipes).toEqual(["Whirlwind"]);
         expect(store.getState().game.scrolls).toEqual({});
         expect(screen.getByText("Learnt the Whirlwind recipe")).toBeInTheDocument();
+    });
+
+    it("keeps combo scrolls visible and explains the disabled Trade until ascension", () => {
+        SPELL_DEFS.Fireball.school = "flare";
+        open({ ascension: null, scrolls: { Fireball: { 1: 1 } }, spellRecipes: [] });
+        fireEvent.click(screen.getByRole("button", { name: "Fireball Scroll L1 ×1" }));
+        expect(screen.getByTestId("arcanum-hints")).toHaveTextContent(
+            "Trade: Ascend to trade combo-school recipes."
+        );
+        expect(screen.getByRole("button", { name: "Trade" })).toBeDisabled();
+        const before = store.getState().game;
+        fireEvent.click(screen.getByRole("button", { name: "Trade" }));
+        expect(store.getState().game).toEqual(before);
+        act(() => {
+            store.dispatch(
+                loadGame({ ...before, ascension: { class: "warlock", second: "Occultist" } })
+            );
+        });
+        expect(screen.getByRole("button", { name: "Trade" })).toBeEnabled();
+        fireEvent.click(screen.getByRole("button", { name: "Trade" }));
+        expect(store.getState().game.spellRecipes).toEqual(["Fireball"]);
     });
 
     it("disables Trade once the recipe is known and Dispel pays the fee", () => {
