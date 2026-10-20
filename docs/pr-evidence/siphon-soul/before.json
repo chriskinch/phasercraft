@@ -1,0 +1,11 @@
+{
+    "manaBefore": 500,
+    "cost": 100,
+    "castbarStopped": false,
+    "manaAfterCast": 400,
+    "progressAtDeath": 0.4053213333333332,
+    "done": true,
+    "manaAfterDeath": 400,
+    "casting": true,
+    "targetAlive": false
+}

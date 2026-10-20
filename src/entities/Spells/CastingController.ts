@@ -300,6 +300,10 @@ class CastingController {
 
     // Drives the approach; called from Player.update every frame.
     update(): void {
+        // Channels must release their effects and cast bar when the target dies.
+        if (this.casting?.phase === "channel" && this.casting.target.alive === false) {
+            this.interruptCast();
+        }
         if (!this.pending) return;
         const { spell, target } = this.pending;
         if (target.alive === false) {

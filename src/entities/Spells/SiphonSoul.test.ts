@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { Geom } from "phaser";
 import SiphonSoul from "./SiphonSoul";
 import type { SpellOptions } from "@/types/game";
+import type Enemy from "@entities/Enemy/Enemy";
 
 // Regression: the Occultist crashed on entering a biome. Biomes build the
 // player's abilities (the town passes `abilities: []`), and SiphonSoul's
@@ -112,4 +113,96 @@ it("keeps Siphon emission on a moving boss and attraction at the player after ro
     // Existing particles keep their world positions when the boss moves.
     expect([emitter.x, emitter.y]).toEqual([300, 400]);
     expect(player.body.setMaxVelocity).toHaveBeenCalledExactlyOnceWith(0, 0);
+});
+
+function makeChannel(progress = 0.5) {
+    const player = {
+        centre: () => ({ x: 0, y: 0 }),
+        stats: { magic_power: 0 },
+        body: { setMaxVelocity: vi.fn() },
+        idle: vi.fn(),
+        resource: { adjustValue: vi.fn() },
+    };
+    const target = {
+        alive: true,
+        body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
+        monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
+    };
+    const spell = new SiphonSoul({ player } as unknown as SpellOptions);
+    spell.typedCost = 30;
+    spell.durationAnimationTimer = {
+        getProgress: () => progress,
+        remove: vi.fn(),
+    } as unknown as Phaser.Time.TimerEvent;
+    spell.scene = {
+        events: { emit: vi.fn() },
+        time: { delayedCall: vi.fn(() => ({ remove: vi.fn() })) },
+    } as unknown as typeof spell.scene;
+    spell.setCooldown = vi.fn();
+    spell.emitter = { stop: vi.fn() } as unknown as typeof spell.emitter;
+    spell.effect(target as unknown as Enemy);
+    player.body.setMaxVelocity.mockClear();
+    return { spell, player, target };
+}
+
+describe("SiphonSoul channel cancellation", () => {
+    it.each([
+        [0, 30],
+        [0.2, 24],
+        [0.5, 15],
+        [1, 0],
+    ])("refunds unused mana on death at %s progress", (progress, refund) => {
+        const { spell, player, target } = makeChannel(progress);
+        target.alive = false;
+        spell.interruptChannel();
+
+        if (refund > 0) expect(player.resource.adjustValue).toHaveBeenCalledWith(refund);
+        else expect(player.resource.adjustValue).not.toHaveBeenCalled();
+        expect(spell.emitter!.stop).toHaveBeenCalledOnce();
+        expect(spell.durationAnimationTimer.remove).toHaveBeenCalledOnce();
+        expect(spell.setCooldown).toHaveBeenCalledOnce();
+        expect(player.body.setMaxVelocity).toHaveBeenCalledWith(10000, 10000);
+        expect(target.monster.anims.resume).not.toHaveBeenCalled();
+        expect(target.body.checkCollision.none).toBe(true);
+    });
+
+    it("does not refund twice or restart the cooldown on repeated cancellation", () => {
+        const { spell, player, target } = makeChannel();
+        target.alive = false;
+        spell.interruptChannel();
+        spell.interruptChannel();
+        spell.clearEffect();
+
+        expect(player.resource.adjustValue).toHaveBeenCalledExactlyOnceWith(15);
+        expect(spell.setCooldown).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the original cost when the live cost changes during the channel", () => {
+        const { spell, player, target } = makeChannel();
+        spell.typedCost = 100;
+        target.alive = false;
+        spell.interruptChannel();
+
+        expect(player.resource.adjustValue).toHaveBeenCalledExactlyOnceWith(15);
+    });
+
+    it("unroots a living target without refunding a normal interruption", () => {
+        const { spell, player, target } = makeChannel();
+        spell.interruptChannel();
+
+        expect(player.resource.adjustValue).not.toHaveBeenCalled();
+        expect(target.body.setMaxVelocity).toHaveBeenLastCalledWith(10000, 10000);
+        expect(target.monster.anims.resume).toHaveBeenCalledOnce();
+        expect(target.body.checkCollision.none).toBe(false);
+    });
+
+    it("does not refund after the full channel has ended", () => {
+        const { spell, player, target } = makeChannel(1);
+        spell.clearEffect();
+        target.alive = false;
+        spell.interruptChannel();
+
+        expect(player.resource.adjustValue).not.toHaveBeenCalled();
+        expect(spell.setCooldown).toHaveBeenCalledOnce();
+    });
 });

@@ -76,7 +76,7 @@ export const SPELL_VALUES = {
     },
     Retaliation: { duration: 5, reflect: 0.5 },
     SiphonSoul: {
-        damage: { ...magic(10), reducer: (value: number) => value / 10 },
+        damage: { ...magic(20), reducer: (value: number) => value / 10 },
         duration: 5,
         interval: 0.15,
     },
