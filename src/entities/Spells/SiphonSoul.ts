@@ -89,11 +89,15 @@ class SiphonSoul extends Spell {
                 },
             ],
         });
+        // A resisted root expires before the channel. Follow only the emission
+        // point so new particles leave the moving target without shifting any
+        // particles already travelling to the player.
+        this.emitter.startFollow(target, -this.emitter.x, -this.emitter.y);
 
         // Particles drain into the player's body centre, not the sprite origin.
         const playerCentre = this.player.centre();
-        const relativePlayerX = playerCentre.x - target.x;
-        const relativePlayerY = playerCentre.y - target.y;
+        const relativePlayerX = playerCentre.x - this.emitter.x;
+        const relativePlayerY = playerCentre.y - this.emitter.y;
         this.gravityWell = this.emitter.createGravityWell({
             x: relativePlayerX,
             y: relativePlayerY,
@@ -116,11 +120,11 @@ class SiphonSoul extends Spell {
     }
 
     updateGravityWellPosition(): void {
-        if (this.gravityWell && this.player && this.target) {
+        if (this.emitter && this.gravityWell && this.player && this.target) {
             // Update gravity well position relative to emitter
             const playerCentre = this.player.centre();
-            const newRelativeX = playerCentre.x - (this.target as Enemy).x;
-            const newRelativeY = playerCentre.y - (this.target as Enemy).y;
+            const newRelativeX = playerCentre.x - this.emitter.x;
+            const newRelativeY = playerCentre.y - this.emitter.y;
             this.gravityWell.x = newRelativeX;
             this.gravityWell.y = newRelativeY;
         }
