@@ -1,11 +1,11 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import store from "@store";
 import { loadGame } from "@store/gameReducer";
 import ArcanumCraft from "@components/ArcanumCraft";
 import type { GameState } from "@store/gameReducer";
-import { SPECIAL_RECIPES, SPELL_RECIPES, specialById } from "@/types/game";
+import { SPECIAL_RECIPES, SPELL_DEFS, SPELL_RECIPES, specialById } from "@/types/game";
 
 // Seeds the singleton store (as Arcanum.test); restored after each test.
 const initialGame: GameState = JSON.parse(JSON.stringify(store.getState().game));
@@ -31,7 +31,10 @@ function slotFireball() {
     fireEvent.click(screen.getByRole("button", { name: "Use recipe" }));
 }
 
+const originalSchool = SPELL_DEFS.Fireball.school;
+
 afterEach(() => {
+    SPELL_DEFS.Fireball.school = originalSchool;
     store.dispatch(loadGame(initialGame));
 });
 
@@ -90,6 +93,40 @@ describe("ArcanumCraft", () => {
         expect(game.coins).toBe(0);
         expect(screen.getByText("Crafted 1 Fireball L1")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Can't craft/ })).toBeDisabled();
+    });
+
+    it("keeps a combo recipe and badge visible, explaining the gate in picker and forge", () => {
+        SPELL_DEFS.Fireball.school = "flare";
+        open({
+            ascension: null,
+            spellRecipes: ["Fireball"],
+            components: stocked(),
+            specials: { [fireball.special]: 1 },
+            coins: fireball.coins,
+            scrolls: {},
+        });
+        fireEvent.click(screen.getByTestId("spell-recipe-card"));
+        const option = screen.getByRole("option", { name: /Fireball/ });
+        expect(option).toHaveTextContent("Ascend to craft combo-school recipes.");
+        fireEvent.click(option);
+        expect(screen.getByTestId("spell-picker-detail")).toHaveTextContent("Flare");
+        fireEvent.click(screen.getByRole("button", { name: "Use recipe" }));
+        expect(screen.getByTestId("spell-shortfall")).toHaveTextContent(
+            "Ascend to craft combo-school recipes."
+        );
+        const button = screen.getByRole("button", { name: /Can't craft/ });
+        expect(button).toBeDisabled();
+        const before = store.getState().game;
+        fireEvent.click(button);
+        expect(store.getState().game).toEqual(before);
+        act(() => {
+            store.dispatch(
+                loadGame({ ...before, ascension: { class: "warlock", second: "Occultist" } })
+            );
+        });
+        fireEvent.click(screen.getByRole("button", { name: `Craft · ${fireball.coins} coins` }));
+        expect(store.getState().game.scrolls).toEqual({ Fireball: { 1: 1 } });
+        expect(store.getState().game.coins).toBe(0);
     });
 
     it("shows the craft toast in the result card, clear of the recipe card's controls", () => {

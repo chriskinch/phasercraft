@@ -66,6 +66,7 @@ import {
     schematicPrice,
     schematicStock,
     specialById,
+    SPELL_DEFS,
     SPELL_RECIPES,
     SCROLL_DISPEL_COST,
     SPECIAL_RECIPES,
@@ -1307,6 +1308,42 @@ describe("abilities", () => {
             type: type as "cloth",
             quantity: n * times,
         }));
+
+    describe("combo-school recipes", () => {
+        it.each(["flare", "holy"] as const)(
+            "gates %s trade and craft until ascension, irrespective of school pairing",
+            (school) => {
+                // Temporary metadata stands in for future combo spells; no roster addition.
+                const original = SPELL_DEFS.Fireball.school;
+                SPELL_DEFS.Fireball.school = school;
+                try {
+                    const trade = mage({ scrolls: { Fireball: { 2: 2 } } });
+                    const craft = mage({
+                        spellRecipes: ["Fireball"],
+                        scrolls: { Fireball: { 1: 1 } },
+                        components: stockedFor(1),
+                        specials: { [fireball.special]: 1 },
+                        coins: fireball.coins + 5,
+                    });
+                    expect(gameReducer(trade, tradeScroll("Fireball", 2))).toEqual(trade);
+                    expect(gameReducer(craft, craftSpell("Fireball"))).toEqual(craft);
+
+                    // Warlock has neither flare nor holy: recipe access is ascension-only.
+                    const ascension = { class: "warlock", second: "Occultist" } as const;
+                    const traded = gameReducer({ ...trade, ascension }, tradeScroll("Fireball", 2));
+                    expect(traded.scrolls).toEqual({ Fireball: { 2: 1 } });
+                    expect(traded.spellRecipes).toEqual(["Fireball"]);
+                    const crafted = gameReducer({ ...craft, ascension }, craftSpell("Fireball"));
+                    expect(crafted.scrolls).toEqual({ Fireball: { 1: 2 } });
+                    expect(crafted.components).toEqual([]);
+                    expect(crafted.specials).toEqual({});
+                    expect(crafted.coins).toBe(5);
+                } finally {
+                    SPELL_DEFS.Fireball.school = original;
+                }
+            }
+        );
+    });
 
     describe("setArcanumTab", () => {
         it("switches tabs, ignores unknown ones and resets to merge on load", () => {
