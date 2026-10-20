@@ -65,8 +65,8 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Retaliation: { Duration: [5, 6.25, 7.5], "Reflect / reduce": [50, 65, 80] },
     SiphonSoul: {
-        Damage: [3, 4.05, 5.4],
-        Healing: [3, 4.05, 5.4],
+        Damage: [5, 6.75, 9],
+        Healing: [5, 6.75, 9],
         Duration: [5, 5, 5],
         "Particle interval": [0.15, 0.15, 0.15],
     },

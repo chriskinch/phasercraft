@@ -19,6 +19,8 @@ class SiphonSoul extends Spell {
     public deathZone: Geom.Circle;
     private rootTimer?: Phaser.Time.TimerEvent;
     private rootedTarget?: Enemy;
+    private channelActive = false;
+    private channelCost = 0;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -43,6 +45,8 @@ class SiphonSoul extends Spell {
 
     effect(target: Enemy): void {
         this.clearRoot();
+        this.channelActive = true;
+        this.channelCost = this.typedCost;
         // Root the target in place.
         target.body.setMaxVelocity(0, 0);
         target.monster.anims.pause();
@@ -67,7 +71,13 @@ class SiphonSoul extends Spell {
 
     // Channel broken early (move command, taking a hit, or another cast).
     interruptChannel(): void {
+        if (!this.channelActive) return;
+        const refund =
+            (this.target as Enemy).alive === false
+                ? this.channelCost * (1 - this.durationAnimationTimer.getProgress())
+                : 0;
         this.clearEffect();
+        if (refund > 0) this.player.resource.adjustValue(refund);
     }
 
     setParticles(): void {
@@ -137,6 +147,8 @@ class SiphonSoul extends Spell {
     }
 
     clearEffect(): void {
+        if (!this.channelActive) return;
+        this.channelActive = false;
         // Set player and target stats back to normal.
         this.clearRoot();
 
@@ -157,7 +169,7 @@ class SiphonSoul extends Spell {
         this.rootTimer = undefined;
         const target = this.rootedTarget;
         this.rootedTarget = undefined;
-        if (!target?.body) return;
+        if (!target?.body || target.alive === false) return;
         target.body.setMaxVelocity(10000, 10000);
         target.monster.anims.resume();
         target.body.checkCollision.none = false;

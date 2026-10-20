@@ -563,6 +563,39 @@ describe("CastingController wind-up casts", () => {
 });
 
 describe("CastingController channels", () => {
+    it("cancels a channel and its cast bar once when its target dies", () => {
+        const controller = makeController();
+        const spell = makeSpell("enemy", { castRange: 100, channelDuration: 5 });
+        const enemy = { x: 10, y: 0, alive: true };
+        controller.scene.selected = enemy;
+        controller.request(spell);
+        const timer = controller.casting!.timer;
+
+        enemy.alive = false;
+        controller.update();
+        controller.update();
+
+        expect(controller.getState()).toBe("idle");
+        expect(timer.remove).toHaveBeenCalledWith(false);
+        expect(spell.interruptChannel).toHaveBeenCalledTimes(1);
+        expect(controller.scene.events.emit).toHaveBeenCalledWith("spell:castbar:stop", {
+            spell,
+            completed: false,
+        });
+    });
+
+    it("keeps channeling while the target is alive", () => {
+        const controller = makeController();
+        const spell = makeSpell("enemy", { castRange: 100, channelDuration: 5 });
+        controller.scene.selected = { x: 10, y: 0, alive: true };
+        controller.request(spell);
+
+        controller.update();
+
+        expect(controller.getState()).toBe("casting");
+        expect(spell.interruptChannel).not.toHaveBeenCalled();
+    });
+
     // #739: a two-state slot can switch inside its own effect; the channel
     // belongs to the state that was cast, read before castSpell runs.
     it("reads the channel of the state that was cast", () => {
