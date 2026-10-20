@@ -1,0 +1,1011 @@
+{
+  "initial": {
+    "ascension": {
+      "class": "paladin",
+      "second": "Cleric"
+    },
+    "stats": {
+      "attack_power": 50,
+      "attack_speed": 1,
+      "magic_power": 100,
+      "critical_chance": 0,
+      "speed": 100,
+      "range": 40,
+      "knockback": 100,
+      "defence": 60,
+      "health_max": 1300,
+      "health_value": 1300,
+      "health_regen_value": 15,
+      "health_regen_rate": 0.75,
+      "resource_type": "Mana",
+      "resource_max": 500,
+      "resource_value": 500,
+      "resource_regen_value": 2,
+      "resource_regen_rate": 0.2
+    },
+    "hasVerdict": true,
+    "dimensions": {
+      "width": 863,
+      "height": 360
+    },
+    "resourceType": "mana",
+    "resourceMax": 500
+  },
+  "cast": [
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 500,
+      "resourceType": "mana",
+      "casting": true,
+      "primed": false,
+      "hits": [],
+      "health": 10000,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": true,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": true,
+      "tween": true
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": true,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    },
+    {
+      "resource": 440,
+      "resourceType": "mana",
+      "casting": false,
+      "primed": false,
+      "hits": [
+        {
+          "power": 250,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9750,
+      "stunned": false,
+      "weak": false,
+      "duration": 1,
+      "level": 1,
+      "cooldown": 6,
+      "ready": false,
+      "graphic": false,
+      "tween": false
+    }
+  ],
+  "bossImpact": {
+    "resource": 440,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [
+      {
+        "power": 250,
+        "type": "magic",
+        "crit": false
+      }
+    ],
+    "health": 9750,
+    "stunned": true,
+    "weak": false,
+    "duration": 1,
+    "level": 1,
+    "cooldown": 6,
+    "ready": false,
+    "graphic": true,
+    "tween": true
+  },
+  "bossAfterHalf": {
+    "resource": 440,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [
+      {
+        "power": 250,
+        "type": "magic",
+        "crit": false
+      }
+    ],
+    "health": 9750,
+    "stunned": true,
+    "weak": false,
+    "duration": 1,
+    "level": 1,
+    "cooldown": 6,
+    "ready": false,
+    "graphic": false,
+    "tween": false
+  },
+  "bossExpired": {
+    "resource": 440,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [
+      {
+        "power": 250,
+        "type": "magic",
+        "crit": false
+      }
+    ],
+    "health": 9750,
+    "stunned": false,
+    "weak": false,
+    "duration": 1,
+    "level": 1,
+    "cooldown": 6,
+    "ready": false,
+    "graphic": false,
+    "tween": false
+  },
+  "weaken": {
+    "resource": 440,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [
+      {
+        "power": 325,
+        "type": "magic",
+        "crit": false
+      }
+    ],
+    "health": 9675,
+    "stunned": true,
+    "weak": true,
+    "duration": 1,
+    "level": 1,
+    "cooldown": 6,
+    "ready": false,
+    "graphic": true,
+    "tween": true
+  },
+  "level3": {
+    "resource": 440,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [
+      {
+        "power": 450,
+        "type": "magic",
+        "crit": false
+      }
+    ],
+    "health": 9550,
+    "stunned": true,
+    "weak": false,
+    "duration": 1.5,
+    "level": 3,
+    "cooldown": 6,
+    "ready": false,
+    "graphic": true,
+    "tween": true
+  },
+  "interrupt": {
+    "resource": 500,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [],
+    "health": 10000,
+    "stunned": false,
+    "weak": false,
+    "duration": 1.5,
+    "level": 3,
+    "cooldown": 6,
+    "ready": true,
+    "graphic": false,
+    "tween": false
+  },
+  "primed": {
+    "resource": 500,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": true,
+    "hits": [],
+    "duration": 1.5,
+    "level": 3,
+    "cooldown": 6,
+    "ready": true,
+    "graphic": false,
+    "tween": false
+  },
+  "targetTap": {
+    "resource": 440,
+    "resourceType": "mana",
+    "casting": false,
+    "primed": false,
+    "hits": [
+      {
+        "power": 450,
+        "type": "magic",
+        "crit": false
+      }
+    ],
+    "health": 9550,
+    "stunned": true,
+    "weak": false,
+    "duration": 1.5,
+    "level": 3,
+    "cooldown": 6,
+    "ready": false,
+    "graphic": true,
+    "tween": true
+  },
+  "abilityCard": "Verdict\n\nLevel 3 · Smite\n\nA hammer of judgement falls on one foe.\n\nDamage: 450 per hit\nStun: 1.5 s\n\nDeals 30% more damage against weakened targets.\n\nCost\n60 mana\nCooldown\n6s\nRange\n300",
+  "errors": []
+}
