@@ -17,14 +17,14 @@ const frames=[];
 for(const [i,name]of names.entries()){
  const file=source+'/'+name+'.png';
  const icon=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true});
- if(icon.info.width!==32||icon.info.height!==32)throw Error(name+' must be32x32');
+ if(icon.info.width!==30||icon.info.height!==32)throw Error(name+' must be30x32');
  const x=old.info.width+i*32;
- for(let y=0;y<32;y++)icon.data.copy(data,(y*width+x)*4,y*32*4,(y+1)*32*4);
- const frame={filename:name,frame:{x,y:0,w:32,h:32},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w:32,h:32},sourceSize:{w:32,h:32},pivot:{x:0.5,y:0.5}};
+ for(let y=0;y<32;y++)icon.data.copy(data,(y*width+x)*4,y*30*4,(y+1)*30*4);
+ const frame={filename:name,frame:{x,y:0,w:30,h:32},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w:30,h:32},sourceSize:{w:30,h:32},pivot:{x:0.5,y:0.5}};
  frames.push(frame);
  copyFileSync(file,root+'/assets/atlas/icons/'+name+'.png');
 }
-const blocks=frames.map(f=>`{\n\t"filename": "${f.filename}",\n\t"frame": {"x":${f.frame.x},"y":0,"w":32,"h":32},\n\t"rotated": false,\n\t"trimmed": false,\n\t"spriteSourceSize": {"x":0,"y":0,"w":32,"h":32},\n\t"sourceSize": {"w":32,"h":32},\n\t"pivot": {"x":0.5,"y":0.5}\n}`).join(',\n');
+const blocks=frames.map(f=>`{\n\t"filename": "${f.filename}",\n\t"frame": {"x":${f.frame.x},"y":0,"w":30,"h":32},\n\t"rotated": false,\n\t"trimmed": false,\n\t"spriteSourceSize": {"x":0,"y":0,"w":30,"h":32},\n\t"sourceSize": {"w":30,"h":32},\n\t"pivot": {"x":0.5,"y":0.5}\n}`).join(',\n');
 jsonText=jsonText.replace('}],\n"meta"','},\n'+blocks+'],\n"meta"').replace('"size": {"w":1204,"h":32}',`"size": {"w":${width},"h":32}`);
 if(JSON.parse(jsonText).frames.length!==59)throw Error('frame count');
 writeFileSync(dir+'atlas-icons.json',jsonText);

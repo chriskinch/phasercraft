@@ -1,6 +1,6 @@
 {
   "baseSha": "608bbaddb29174c18ee4d7dc5761b9cdf5f69ef0",
-  "headSha": "1e7b35f0e31411bc556876d34cad525e2b2664a4",
+  "headSha": "a6df4725b1d4132fe9f6da14107ce9fdf29c2cd0",
   "oldFrames": 38,
   "totalFrames": 59,
   "newFrames": 21,
@@ -8,5 +8,17 @@
   "legacyRGBAHashBefore": "e2726d105c638f5630f5c3ac93ce11ae77f87eeba1a6b2e9d15d3742d41dd24f",
   "legacyRGBAHashAfter": "e2726d105c638f5630f5c3ac93ce11ae77f87eeba1a6b2e9d15d3742d41dd24f",
   "scrollPngIdentical": true,
-  "scrollJsonIdentical": true
+  "scrollJsonIdentical": true,
+  "newIconSize": [
+    30,
+    32
+  ],
+  "referenceFrame": "icon_0017_fire-ball",
+  "faceLogicalRect": [
+    1,
+    1,
+    12,
+    12
+  ],
+  "all21FramePixelsMatchFireball": true
 }
