@@ -1,4 +1,7 @@
-import type { SpellLevel, SpellType } from "@/types/game";
+import { SPELL_DEFS, type SpellLevel, type SpellType } from "@/types/game";
+import { ASCENDED_SCHOOLS, type AnySchool, type Ascension } from "@/config/classes";
+import type { PlayerName } from "@entities/Player/AssignClass";
+import { hasSchool } from "./classKits";
 
 // Scroll drops (#385). A `scroll` loot-table entry drops one scroll, of a spell
 // rolled from SCROLL_DROP_WEIGHTS, into the unread `scrolls` save slice.
@@ -11,8 +14,9 @@ export const SCROLL_DROP_RATE = { mob: 5, miniboss: 100 } as const;
 export const SCROLL_DROP_LEVEL: SpellLevel = 1;
 
 // The scroll loot table: each spell's relative chance of being the scroll that
-// drops. Every spell drops, off-class ones too (universal drop, #384), and all
-// weigh the same for now. Keyed by SpellType, so a new spell is a type error
+// drops. Base-school spells drop off-class too (universal drop, #384); combo
+// schools require an ascended character with that school (#695). All weigh
+// the same for now. Keyed by SpellType, so a new spell is a type error
 // until it is added here; scrollDrops.test.ts fails on it too.
 export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     AimedShot: 1,
@@ -44,16 +48,28 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
 const POOL = (Object.entries(SCROLL_DROP_WEIGHTS) as [SpellType, number][]).filter(
     ([, weight]) => weight > 0
 );
-const TOTAL_WEIGHT = POOL.reduce((total, [, weight]) => total + weight, 0);
+const COMBO_SCHOOLS = new Set<AnySchool>(ASCENDED_SCHOOLS);
 
 // The spell a dropped scroll is for: `roll` in [0, 1) walks the pool, each spell
 // taking a share of the range in proportion to its weight.
-export const rollScrollSpell = (roll: number = Math.random()): SpellType => {
-    let left = roll * TOTAL_WEIGHT;
-    for (const [spell, weight] of POOL) {
+export const rollScrollSpell = (
+    character: PlayerName | null,
+    ascension: Ascension | null,
+    roll: number = Math.random()
+): SpellType => {
+    const pool = POOL.filter(([spell]) => {
+        const school = SPELL_DEFS[spell].school;
+        return (
+            !COMBO_SCHOOLS.has(school) ||
+            (ascension !== null && hasSchool(character, ascension, school))
+        );
+    });
+    const total = pool.reduce((sum, [, weight]) => sum + weight, 0);
+    let left = roll * total;
+    for (const [spell, weight] of pool) {
         if (left < weight) return spell;
         left -= weight;
     }
     // Only float rounding at the very top of the range gets here.
-    return POOL[POOL.length - 1][0];
+    return pool[pool.length - 1][0];
 };
