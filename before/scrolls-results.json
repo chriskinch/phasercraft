@@ -1,0 +1,43 @@
+{
+  "profile": "Pixel7landscape863x360",
+  "head": "3f120d2c16fd92a2161c4f59ec35db10f09fb27d",
+  "state": {
+    "width": 863,
+    "height": 360,
+    "documentWidth": 863,
+    "frames": [
+      {
+        "key": "AimedShot_l1",
+        "bounds": {
+          "x": 299,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "AimedShot_l2",
+        "bounds": {
+          "x": 361,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "AimedShot_l3",
+        "bounds": {
+          "x": 423,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      }
+    ]
+  },
+  "atlas": {
+    "w": 1126,
+    "h": 139
+  },
+  "errors": []
+}

@@ -1,173 +1,31 @@
-# Phasercraft
+# Shatter #711 mobile verification
 
-**A browser-based action RPG built with Phaser 3 and Next.js**
+Base: `3f120d2c16fd92a2161c4f59ec35db10f09fb27d`
+Head: `fa25899d3f385a397926d8524c5de7ae13808732`
 
-Phasercraft is an isometric action RPG featuring deep character customization, strategic spell-based combat, and a comprehensive loot system. Choose your class, master magical abilities, and survive increasingly challenging waves of enemies in this modern take on classic dungeon crawlers.
+Profile: Playwright Pixel 7 landscape, 863×360 CSS pixels, DPR 2.625, mobile/touch Chromium. CSS-resolution screenshots, same seed 711, Wizard, MP100/crit0, settings and positions on both revisions. Captions are diagnostic test overlays.
 
-## 🎮 Game Features
+## Reproduce
 
-### Five Unique Character Classes
+Run base Vite on 8112 and feature on 8113. Execute `node capture.cjs before`, `node capture.cjs after`, `node runtime-extra.cjs after`, and `node scrolls.cjs`. The supplemental long expiry check advances in ten-frame batches, yielding to the browser between batches so render work can drain. Scripts use workspace Playwright/Chromium paths; adjust these for another machine. New Mage, god-mode combat start, existing godModeAscend('Mage') -> Wizard. Read/equip and level changes use Redux actions. Existing perf harness advances the real Phaser scene deterministically at 60Hz. Enemy AI and player auto-attack/approach are disabled to isolate the spell; player(336,176), target(521,176), enemy health10000. Regeneration paused. Damage observed through health.adjustValue, the spell's actual inherited Frostbolt-style damage path.
 
-Each class offers distinct playstyles, resource management, and combat approaches:
+## Views
 
-- **⚔️ Warrior** - Melee tank with Rage resource. High health and defense, specializes in area damage (Whirlwind) and self-buffs (Fury)
-- **✨ Cleric** - Holy support with Mana resource. Balanced stats with powerful healing (Heal, Faith) and divine damage (Radiant Strike, Consecration)
-- **🔥 Mage** - Elemental caster with Mana resource. Glass cannon with devastating spells (Fireball, Frostbolt) and magical shields
-- **🌙 Occultist** - Dark magic user with Mana resource. Life-draining abilities (Siphon Soul) and frost magic
-- **🏹 Ranger** - Ranged fighter with Energy resource. High critical chance, trap setting (Snare Trap), and multi-target attacks (Volley)
+`cast.gif`: 31 frames at30fps, from actual HUD touch through homing flight, impact and effect. `flight.png`: frame7 (.233s), no damage yet; `impact.png`: frame16 (.533s),135 magic damage and all slows consumed. Baseline equivalent has same slowed target and empty slot, no Shatter. `abilities.png` shows same Abilities tab, with L3 Shatter on head (162 base damage,70% control bonus,45 Mana,1s cooldown,250px range).
 
-### Advanced Magic System
+`scrolls.png`: actual Equipment -> Scrolls, unselected stacks. Both sides contain reference Piercing Bolt L1-L3; head adds Shatter L1-L3. Native45px glyph in56px tiles; all visible within mobile viewport. See scrolls-results.json for frame keys and bounds.
 
-- **6 Magic Schools**: Light, Fire, Frost, Arcane, Earth, Dark
-- **15 Ascended Classes**: Combine base classes to unlock advanced specializations (Knight, Paladin, Wizard, Necromancer, etc.)
-- **Dynamic Spell Combinations**: Access to 20+ unique spells with varied targeting, cooldowns, and effects
-- **Resource Management**: Balance Rage/Mana/Energy consumption with spell power and timing
+## Runtime assertions
 
-### Strategic Combat
+- Real HUD touch immediately launches a400px/s homing projectile and spends45Mana; no damage before impact.
+- At100MP, L1 plain90 and controlled135; L2 controlled194.4; L3 controlled275.4. Cost and cooldown fixed.
+- Slow, stun or both give one bonus. All tagged slow sources removed; stun preserved. Root tag preserved, interactions deferred to#698.
+- Slow expiring before arrival yields plain damage; a slow added during flight grants bonus at impact.
+- Real Frostbolt applied twice: Shatter clears both the speed reduction and blue tint; pending old callbacks cannot wipe a later replacement tint.
+- Moving target still hit; dead target receives no damage and projectile despawns.
+- No-target HUD tap primes; real enemy tap commits.
+- Scene shutdown leaves no projectile. No browser page errors.
 
-- **Real-time Action**: Click-to-move controls with precise spell targeting
-- **Wave-Based Progression**: Survive 9 increasingly difficult enemy waves
-- **Diverse Enemy Types**: Face Melee bruisers, Ranged attackers, and Support healers
-- **Critical Hit System**: Land devastating 1.5x damage criticals based on class stats
-- **Status Effects**: Apply and manage buffs, debuffs, and damage-over-time effects
+Per-frame/scenario results: before/after/results.json and after/runtime-extra.json. Scripts and selected raw screenshots retained. Clips made with ffmpeg palettegen/paletteuse, no smoothing.
 
-### Deep Loot & Progression
-
-- **5-Tier Rarity System**: Common → Fine → Rare → Epic → Legendary equipment
-- **Dynamic Item Stats**: 9 different stats with randomized allocation per item
-- **Comprehensive Equipment**: 24+ weapons, 50+ helmets, armor sets, and accessories
-- **Crafting Materials**: Collect Coins, Gems, Scrap, Cloth, and rare Ichor for upgrades
-- **Equipment Management**: Drag-and-drop inventory with multiple save slots
-
-### Rich UI & Quality of Life
-
-- **Multiple Game Screens**: Character selection, inventory management, armory storage
-- **Save System**: Three save slots (A/B/C) with quick-save hotkeys
-- **Combat Feedback**: Floating damage numbers, status indicators, and spell cooldown timers
-- **Interactive Interface**: Tooltip-rich equipment comparison and stats tracking
-
-## 🎯 Gameplay Guide
-
-### Getting Started
-
-1. **Choose Your Class**: Select from 5 base classes, each with unique abilities and playstyles
-2. **Learn Your Spells**: Master your class's spell rotation and resource management
-3. **Survive the Waves**: Face 9 progressively challenging enemy encounters
-4. **Collect Loot**: Gather coins, materials, and equipment to strengthen your character
-5. **Manage Inventory**: Equip better gear and store valuable items in your armory
-
-### Combat Tips
-
-- **Target Priority**: Focus fire on Healers (Egbert) first, then Ranged (Imp), then Melee
-- **Resource Management**: Don't waste Mana/Energy on weak enemies - save for tough fights
-- **Positioning**: Use click-to-move to maintain optimal range and avoid enemy attacks
-- **Spell Timing**: Learn cooldowns to chain abilities effectively
-- **Critical Builds**: Rangers excel with high critical chance - build around crit stats
-
-### Progression Strategy
-
-- **Equipment Focus**: Prioritize items that boost your class's primary stats
-- **Spell School Synergy**: Understand your class's magic schools for optimal spell selection
-- **Save Management**: Use multiple save slots to experiment with different builds
-- **Material Hoarding**: Collect crafting materials early - high-tier items require rare components
-
-## 🎮 Controls
-
-- **Mouse**: Click to move, target spells, interact with UI
-- **Number Keys (1-5)**: Cast spells in your spell bar
-- **Spacebar**: Self-cast (target yourself with spells)
-- **Escape**: Clear spell targeting/open menu
-- **S/L/D**: Quick-save to slots A/B/C
-
-## 🛠️ Development
-
-This project uses the Phaser-Next.js template with a React-Phaser bridge for seamless integration between the game engine and React components. The EventBus system enables communication between React UI and Phaser game logic.
-
-## 🚀 Quick Start
-
-### Development Setup
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server (includes logging)
-npm run dev
-
-# Start without anonymous usage data
-npm run dev-nolog
-```
-
-Game runs at `http://localhost:8080`
-
-### Production Build
-
-```bash
-# Build for production
-npm run build
-```
-
-## 🔧 Technical Stack
-
-- **Frontend**: Next.js 15 with React 19 and TypeScript
-- **Game Engine**: Phaser 3.90.0 with physics and animations
-- **State Management**: Redux Toolkit with RxJS for reactive updates
-- **Architecture**: React-Phaser bridge with EventBus communication
-- **Build System**: Next.js with hot-reloading for rapid development
-
-## 📁 Project Structure
-
-```
-src/
-├── entities/          # Game objects (Player, Enemy, Spells, Loot, UI)
-├── scenes/           # Phaser scenes (Game, Load, Select, GameOver)
-├── config/           # Game data (classes, enemies, waves, bosses)
-├── helpers/          # Utility functions
-├── store/            # Redux state management
-├── app/              # Next.js app router components
-└── ui/               # React UI components
-```
-
-### Available Commands
-
-- `npm run dev` - Development server with logging
-- `npm run build` - Production build
-- `npm run lint` - Code linting (ESLint via Next.js)
-- `npm run typecheck` - TypeScript type checking (`tsc --noEmit`)
-- `npm test` - Run the test suite once (Vitest)
-- `npm run test:watch` - Run tests in watch mode
-- `npm run test:ui` - Run tests with the Vitest UI
-- `npm run format` - Format the codebase with Prettier
-- `npm run format:check` - Check formatting without writing changes
-- `npm run armory:smoke` - Run the local armory API CRUD smoke check
-
-### Code Quality
-
-- **Prettier** handles formatting (configured in `.prettierrc.json`).
-- **ESLint** extends `next` + `prettier` (so the two never conflict).
-- A **pre-commit hook** (via `simple-git-hooks` + `lint-staged`) automatically
-  runs Prettier and ESLint `--fix` on staged files. The hook is installed
-  automatically after `npm install` via the `prepare` script.
-
-## 🎨 Credits
-
-Pixel art asset packs in `assets/source/` (the `fantasy_` series, `dungeon_`,
-`*Sprites_`, `fourSeasonsPlatformer_`, the pico-platformer tilesets in
-`picoPlatformer_/` and more) are by **Kevin's Mom's House** — get them at
-[kevins-moms-house.itch.io](https://kevins-moms-house.itch.io/). Thank you!
-
-The player classes and some creatures come from the **50 Characters** packs
-(`50_Characters_KingBell/`) by **KingBell** — [kingbell.itch.io](https://kingbell.itch.io/).
-
-The crafting and monster-part icons come from the **Raven Fantasy — Pixel Art RPG Icons**
-pack (`assets/atlas/Raven Fantasy - …/`) by **Clockwork Raven Studios** —
-[patreon.com/clockworkravenstudios](https://www.patreon.com/clockworkravenstudios).
-
-## 📜 License
-
-MIT License - see [LICENSE](LICENSE) file for details. Third-party art assets
-remain under their creators' terms (see Credits).
-
----
-
-**Phasercraft** - Combining the depth of classic RPGs with modern web technology. Master your class, collect legendary loot, and prove your worth against the endless waves!
+Known preexisting Frostbolt normal expiry uses mutable this.target; preserved outside early consumption. Root/frozen reactions remain deferred to#698. No original icon art changes.
