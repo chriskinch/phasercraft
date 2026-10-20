@@ -215,6 +215,27 @@
             <key type="filename">icons/icon_0034_command-beast.png</key>
             <key type="filename">icons/icon_0035_raise-corpse.png</key>
             <key type="filename">icons/icon_0036_blood-furnace.png</key>
+            <key type="filename">icons/icon_0037_second-dawn.png</key>
+            <key type="filename">icons/icon_0038_absolution.png</key>
+            <key type="filename">icons/icon_0039_rime-aegis.png</key>
+            <key type="filename">icons/icon_0040_verdict.png</key>
+            <key type="filename">icons/icon_0041_entangle.png</key>
+            <key type="filename">icons/icon_0042_harmony.png</key>
+            <key type="filename">icons/icon_0043_immolate.png</key>
+            <key type="filename">icons/icon_0044_undertow.png</key>
+            <key type="filename">icons/icon_0045_searing-ray.png</key>
+            <key type="filename">icons/icon_0046_eruption.png</key>
+            <key type="filename">icons/icon_0047_sanguine-pact.png</key>
+            <key type="filename">icons/icon_0048_shatter.png</key>
+            <key type="filename">icons/icon_0049_rewind.png</key>
+            <key type="filename">icons/icon_0050_petrify.png</key>
+            <key type="filename">icons/icon_0051_raise-thrall.png</key>
+            <key type="filename">icons/icon_0052_forked-bolt.png</key>
+            <key type="filename">icons/icon_0053_granite-sigil.png</key>
+            <key type="filename">icons/icon_0054_veilstep.png</key>
+            <key type="filename">icons/icon_0055_glass-spire.png</key>
+            <key type="filename">icons/icon_0056_miasma.png</key>
+            <key type="filename">icons/icon_0057_doom.png</key>
             <struct type="IndividualSpriteSettings">
                 <key>pivotPoint</key>
                 <point_f>0.5,0.5</point_f>
@@ -310,6 +331,27 @@
             <filename>icons/icon_0034_command-beast.png</filename>
             <filename>icons/icon_0035_raise-corpse.png</filename>
             <filename>icons/icon_0036_blood-furnace.png</filename>
+            <filename>icons/icon_0037_second-dawn.png</filename>
+            <filename>icons/icon_0038_absolution.png</filename>
+            <filename>icons/icon_0039_rime-aegis.png</filename>
+            <filename>icons/icon_0040_verdict.png</filename>
+            <filename>icons/icon_0041_entangle.png</filename>
+            <filename>icons/icon_0042_harmony.png</filename>
+            <filename>icons/icon_0043_immolate.png</filename>
+            <filename>icons/icon_0044_undertow.png</filename>
+            <filename>icons/icon_0045_searing-ray.png</filename>
+            <filename>icons/icon_0046_eruption.png</filename>
+            <filename>icons/icon_0047_sanguine-pact.png</filename>
+            <filename>icons/icon_0048_shatter.png</filename>
+            <filename>icons/icon_0049_rewind.png</filename>
+            <filename>icons/icon_0050_petrify.png</filename>
+            <filename>icons/icon_0051_raise-thrall.png</filename>
+            <filename>icons/icon_0052_forked-bolt.png</filename>
+            <filename>icons/icon_0053_granite-sigil.png</filename>
+            <filename>icons/icon_0054_veilstep.png</filename>
+            <filename>icons/icon_0055_glass-spire.png</filename>
+            <filename>icons/icon_0056_miasma.png</filename>
+            <filename>icons/icon_0057_doom.png</filename>
         </array>
         <key>ignoreFileList</key>
         <array/>
