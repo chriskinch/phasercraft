@@ -68,6 +68,29 @@ describe("Save template (save slots)", () => {
         expect(state.menu).toBe("select");
     });
 
+    it.each([false, true])("shows each saved character's portrait (load=%s)", (load) => {
+        writeSave(
+            SAVE_SLOTS[0],
+            makeSave({ ascension: { class: "death knight", second: "Occultist" } })
+        );
+        writeSave(
+            SAVE_SLOTS[1],
+            makeSave({ character: "Mage", ascension: null, saveSlot: SAVE_SLOTS[1] })
+        );
+        writeSave(SAVE_SLOTS[2], makeSave({ character: "Ranger", saveSlot: SAVE_SLOTS[2] }));
+
+        renderWithProviders(<Save load={load} />, {
+            preloadedGame: {
+                character: "Cleric",
+                ascension: { class: "priest", second: "Cleric" },
+            },
+        });
+
+        expect(
+            screen.getAllByAltText("Load this save game.").map((img) => img.getAttribute("src"))
+        ).toEqual(["UI/player/death-knight.gif", "UI/player/mage.gif", "UI/player/ranger.gif"]);
+    });
+
     it("dispatches loadGame and selectCharacter when loading a populated slot", () => {
         writeSave(SAVE_SLOTS[0], makeSave({ character: "Ranger", coins: 99, xp: 3 }));
 
