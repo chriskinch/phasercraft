@@ -1,3 +1,4 @@
+import { DEPTH_GROUP } from "@config/depth";
 import { sortCharacter } from "@helpers/worldDepth";
 import NavigationMap from "@helpers/pathfinding";
 import { Display, GameObjects, Input, Scene, Scenes } from "phaser";
@@ -46,7 +47,7 @@ export default class TrialScene extends Scene {
     public UI!: UI;
     public selected: Enemy | null | undefined;
     public global_attack_delay = 250;
-    public depth_group: Record<string, number> = { BASE: 10, UI: 10000, TOP: 99999 };
+    public depth_group: Record<string, number> = { ...DEPTH_GROUP };
     private config!: GameSceneConfig;
     private second!: PlayerName;
     // Set once the trial is decided, so a second outcome cannot fire.

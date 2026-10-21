@@ -67,7 +67,7 @@ class Schematic extends GameObjects.Sprite {
         this.coin_multiplier = config.coin_multiplier;
         this.source = config.source;
         config.scene.physics.world.enable(this);
-        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
+        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.LOOT);
 
         // The loot sprites are 32px; half size matches the other world drops.
         this.setScale(0.5);

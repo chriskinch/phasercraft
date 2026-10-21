@@ -1,3 +1,4 @@
+import { DEPTH_GROUP } from "@config/depth";
 import { Scene, GameObjects, Geom, Input, Tilemaps, Types, Scenes } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -62,11 +63,7 @@ export default class TownScene extends Scene {
     private altarBob?: Phaser.Tweens.Tween;
     // Store subscription bridging the altar's path picker to this scene.
     private trialSubscription?: () => void;
-    public depth_group: Record<string, number> = {
-        BASE: 10,
-        UI: 10000,
-        TOP: 99999,
-    };
+    public depth_group: Record<string, number> = { ...DEPTH_GROUP };
     private propDepth?: WorldPropDepth;
     private depthObjects: GameObjects.Sprite[] = [];
 

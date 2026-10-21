@@ -34,7 +34,7 @@ class Crafting extends GameObjects.Sprite {
         super(config.scene, config.x, config.y, craftingTexture(config.key), config.key);
         this.source = config.source;
         config.scene.physics.world.enable(this);
-        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
+        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.LOOT);
 
         this.name = config.key;
 

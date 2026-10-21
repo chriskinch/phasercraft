@@ -42,7 +42,7 @@ class Scroll extends GameObjects.Sprite {
         this.level = level;
         this.source = config.source;
         config.scene.physics.world.enable(this);
-        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
+        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.LOOT);
 
         this.body.setVelocity(getRandomVelocity(25, 50), getRandomVelocity(25, 50)).setDrag(100);
         this.body.immovable = true;

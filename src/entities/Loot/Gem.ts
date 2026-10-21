@@ -33,7 +33,7 @@ class Gem extends GameObjects.Sprite {
         this.value = coinValue(GEM_BASE_VALUE, config.coin_multiplier);
         this.source = config.source;
         config.scene.physics.world.enable(this);
-        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
+        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.LOOT);
 
         this.anims.playAfterDelay("gem", random(1000, 2000));
         this.body.setVelocity(getRandomVelocity(35, 70), getRandomVelocity(35, 70)).setDrag(100);

@@ -32,7 +32,7 @@ class Coin extends GameObjects.Sprite {
         this.value = coinValue(COIN_BASE_VALUE, config.coin_multiplier);
         this.source = config.source;
         config.scene.physics.world.enable(this);
-        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.UI);
+        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.LOOT);
 
         this.anims.play("coin");
         this.body.setVelocity(getRandomVelocity(25, 50), getRandomVelocity(25, 50)).setDrag(100);
