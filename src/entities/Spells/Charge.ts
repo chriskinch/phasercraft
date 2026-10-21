@@ -5,6 +5,8 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import type { GameSceneLike } from "@/types/scene";
+import type { Rect } from "@helpers/walkability";
 
 // Dash speed in px/s (player walk speed is ~100).
 export const CHARGE_SPEED = 600;
@@ -51,6 +53,22 @@ class Charge extends Spell {
         return PhaserMath.Distance.Between(this.player.x, this.player.y, target.x, target.y);
     }
 
+    private terrainBody(): Rect {
+        const body = this.player.body;
+        body.updateFromGameObject();
+        return {
+            x: body.x - this.player.x,
+            y: body.y - this.player.y,
+            width: body.width,
+            height: body.height,
+        };
+    }
+
+    canAutoSelect(target: { x: number; y: number }): boolean {
+        const navigation = (this.scene as GameSceneLike).navigation;
+        return !navigation || navigation.firstHit(this.player, target, this.terrainBody()) === 1;
+    }
+
     effect(target: TargetType | undefined): void {
         const enemy = target as Enemy;
         this.stopDash();
@@ -58,6 +76,8 @@ class Charge extends Spell {
         const startX = this.player.x;
         const startY = this.player.y;
         const duration = (this.distanceTo(enemy) / CHARGE_SPEED) * 1000;
+        const navigation = (this.scene as GameSceneLike).navigation;
+        const body = navigation ? this.terrainBody() : undefined;
 
         this.player.dashing = true;
         this.player.body.setVelocity(0);
@@ -69,6 +89,7 @@ class Charge extends Spell {
             to: 1,
             duration,
             onUpdate: (tween: Phaser.Tweens.Tween) => {
+                if (this.dashTween !== tween) return;
                 if (!enemy.alive) {
                     this.stopDash();
                     return;
@@ -79,9 +100,26 @@ class Charge extends Spell {
                 const dy = enemy.y - startY;
                 const len = Math.hypot(dx, dy) || 1;
                 const reach = Math.max(0, len - CHARGE_STOP_DISTANCE) / len;
-                this.player.setPosition(startX + dx * reach * t, startY + dy * reach * t);
+                const next = { x: startX + dx * reach * t, y: startY + dy * reach * t };
+                const from = { x: this.player.x, y: this.player.y };
+                const hit = navigation && body ? navigation.firstHit(from, next, body) : 1;
+                // Sweep every step so even a long frame cannot tunnel through terrain.
+                const distance = Math.hypot(next.x - from.x, next.y - from.y) || 1;
+                const fraction = hit < 1 ? Math.max(0, hit - 0.001 / distance) : 1;
+                this.player.setPosition(
+                    from.x + (next.x - from.x) * fraction,
+                    from.y + (next.y - from.y) * fraction
+                );
+                if (hit < 1) {
+                    // The chase may reuse a MovementPath with a cached body offset.
+                    this.player.body.updateFromGameObject();
+                    this.stopDash();
+                    this.player.goToRange();
+                }
             },
-            onComplete: () => this.impact(enemy),
+            onComplete: (tween: Phaser.Tweens.Tween) => {
+                if (this.dashTween === tween) this.impact(enemy);
+            },
         });
     }
 

@@ -18,6 +18,8 @@ export interface CastableSpell {
     aoeRadius?: number;
     checkReady(): boolean;
     castSpell(target?: TargetType): void;
+    // Ability-specific eligibility for targets picked automatically.
+    canAutoSelect?(target: { x: number; y: number }): boolean;
     // Visual hooks the owner maps to its button tints.
     onPrimed?(): void;
     onPrimeCleared?(): void;
@@ -168,7 +170,7 @@ class CastingController {
                         ? !banded || this.inBand(spell, selected)
                             ? selected
                             : null
-                        : this.selectClosestEnemy(spell.castRange, spell.minCastRange);
+                        : this.selectClosestEnemy(spell);
                 if (target) {
                     this.commit(spell, target);
                 } else {
@@ -340,7 +342,9 @@ class CastingController {
         return distance >= (spell.minCastRange ?? 0) && distance <= (spell.castRange ?? Infinity);
     }
 
-    private selectClosestEnemy(range: number = Infinity, minRange: number = 0): Enemy | null {
+    private selectClosestEnemy(spell: CastableSpell): Enemy | null {
+        const range = spell.castRange ?? Infinity;
+        const minRange = spell.minCastRange ?? 0;
         const enemies = (this.scene.enemies?.getChildren() ?? []) as Enemy[];
         let closest: Enemy | null = null;
         let best = Infinity;
@@ -352,7 +356,12 @@ class CastingController {
                 enemy.x,
                 enemy.y
             );
-            if (distance >= minRange && distance <= range && distance < best) {
+            if (
+                distance >= minRange &&
+                distance <= range &&
+                distance < best &&
+                (spell.canAutoSelect?.(enemy) ?? true)
+            ) {
                 best = distance;
                 closest = enemy;
             }
