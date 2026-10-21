@@ -1,0 +1,90 @@
+{
+  "initial": {
+    "character": "Mage",
+    "profile": {
+      "width": 863,
+      "height": 360
+    },
+    "state": {
+      "speed": 60,
+      "previewSpeed": 60,
+      "defence": 120,
+      "rawSpeed": 100,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 3000,
+          "expiresAt": 13116.966666666647,
+          "remaining": 2983.333333333334
+        }
+      ],
+      "velocity": 0,
+      "position": [
+        336,
+        176
+      ],
+      "hasSlow": true
+    },
+    "ownsAPI": false
+  },
+  "legacy": {
+    "speed": 60,
+    "previewSpeed": 60,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 3000,
+        "expiresAt": 13116.966666666647,
+        "remaining": 2950.000000000002
+      }
+    ],
+    "velocity": 60,
+    "position": [
+      336,
+      178
+    ],
+    "hasSlow": true
+  },
+  "fallback": {
+    "speed": 100,
+    "previewSpeed": 100,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [],
+    "velocity": 0,
+    "position": [
+      336,
+      178
+    ],
+    "hasSlow": false
+  },
+  "fallbackMovement": {
+    "speed": 100,
+    "previewSpeed": 100,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [],
+    "velocity": 100,
+    "position": [
+      335.83442159167953,
+      179.32477861674494
+    ],
+    "hasSlow": false
+  },
+  "cleanse": {
+    "speed": 100,
+    "previewSpeed": 100,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [],
+    "velocity": 0,
+    "position": [
+      335.83442159167953,
+      179.32477861674494
+    ],
+    "hasSlow": false
+  },
+  "errors": []
+}

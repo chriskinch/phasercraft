@@ -1,0 +1,203 @@
+{
+  "initial": {
+    "character": "Mage",
+    "profile": {
+      "width": 863,
+      "height": 360
+    },
+    "state": {
+      "speed": 60,
+      "previewSpeed": 60,
+      "defence": 120,
+      "rawSpeed": 100,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 3000,
+          "expiresAt": 11544.166666666657,
+          "remaining": 2983.333333333334
+        }
+      ],
+      "velocity": 0,
+      "position": [
+        336,
+        176
+      ],
+      "hasSlow": true
+    },
+    "ownsAPI": true
+  },
+  "legacy": {
+    "speed": 60,
+    "previewSpeed": 60,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 3000,
+        "expiresAt": 11544.166666666657,
+        "remaining": 2950.000000000002
+      }
+    ],
+    "velocity": 60,
+    "position": [
+      336,
+      178
+    ],
+    "hasSlow": true
+  },
+  "fallback": {
+    "speed": 85,
+    "previewSpeed": 85,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 16544.166666666657,
+        "remaining": 4700.00000000012
+      }
+    ],
+    "velocity": 0,
+    "position": [
+      336,
+      178
+    ],
+    "hasSlow": true
+  },
+  "fallbackMovement": {
+    "speed": 85,
+    "previewSpeed": 85,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 16544.166666666657,
+        "remaining": 4666.666666666788
+      }
+    ],
+    "velocity": 85,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": true
+  },
+  "cleanse": {
+    "speed": 100,
+    "previewSpeed": 100,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [],
+    "velocity": 0,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": false
+  },
+  "refresh": {
+    "speed": 75,
+    "previewSpeed": 75,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 4000,
+        "expiresAt": 15877.499999999869,
+        "remaining": 2666.666666666715
+      }
+    ],
+    "velocity": 0,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": true
+  },
+  "removeOwner": {
+    "speed": 85,
+    "previewSpeed": 85,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 5000,
+        "expiresAt": 16877.49999999987,
+        "remaining": 3666.666666666715
+      }
+    ],
+    "velocity": 0,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": true
+  },
+  "reverse": {
+    "speed": 60,
+    "previewSpeed": 60,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 1000,
+        "expiresAt": 14210.833333333154,
+        "remaining": 1000
+      }
+    ],
+    "velocity": 0,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": true
+  },
+  "reverseExpiry": {
+    "speed": 85,
+    "previewSpeed": 85,
+    "defence": 120,
+    "rawSpeed": 100,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 5000,
+        "expiresAt": 16877.49999999987,
+        "remaining": 2500.000000000091
+      }
+    ],
+    "velocity": 0,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": true
+  },
+  "noResurrection": {
+    "speed": 100,
+    "previewSpeed": 100,
+    "defence": 20,
+    "rawSpeed": 100,
+    "hud": [],
+    "velocity": 0,
+    "position": [
+      335.85886441018994,
+      178.82606248882283
+    ],
+    "hasSlow": false
+  },
+  "shutdown": {
+    "active": false,
+    "hasSlow": false,
+    "hud": [],
+    "modifiers": []
+  },
+  "errors": []
+}
