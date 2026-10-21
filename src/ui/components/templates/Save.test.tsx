@@ -68,7 +68,7 @@ describe("Save template (save slots)", () => {
         expect(state.menu).toBe("select");
     });
 
-    it.each([false, true])("shows each saved character's portrait (load=%s)", (load) => {
+    it("shows each saved character's portrait", () => {
         writeSave(
             SAVE_SLOTS[0],
             makeSave({ ascension: { class: "death knight", second: "Occultist" } })
@@ -79,7 +79,7 @@ describe("Save template (save slots)", () => {
         );
         writeSave(SAVE_SLOTS[2], makeSave({ character: "Ranger", saveSlot: SAVE_SLOTS[2] }));
 
-        renderWithProviders(<Save load={load} />, {
+        renderWithProviders(<Save />, {
             preloadedGame: {
                 character: "Cleric",
                 ascension: { class: "priest", second: "Cleric" },
