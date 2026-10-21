@@ -393,6 +393,26 @@ export default class TownScene extends Scene {
     }
 
     private createObjectLayers(footprints: Parameters<typeof foregroundDepth>[1]): void {
+        // A stall is assembled across buildings, props and flairs. Resolve
+        // its ground anchor once, then share it with every object authored on
+        // the same baseline inside its width (cloth, signs and merchandise).
+        const shopAnchors = (this.townMap.getObjectLayer("buildings")?.objects ?? [])
+            .filter((object) => ["armory", "alchemist", "arcanum"].includes(object.name))
+            .map((object) => {
+                const left = object.x ?? 0;
+                const right = left + (object.width ?? 0);
+                const bottom = object.y ?? 0;
+                const centre = (left + right) / 2;
+                return {
+                    left,
+                    right,
+                    bottom,
+                    depth: foregroundDepth(
+                        { left: centre, right: centre, top: bottom - 16, bottom },
+                        footprints
+                    ),
+                };
+            });
         const layerNames = [
             "buildings",
             "props",
@@ -414,22 +434,15 @@ export default class TownScene extends Scene {
                     sprite.setX(sprite.x * 2);
                     sprite.setY(sprite.y * 2);
                     sortAtFeet(sprite, sprite);
-                    if (["armory", "alchemist", "arcanum"].includes(sprite.name)) {
-                        // Sort stalls at the counter collision edge, excluding the
-                        // image padding below their posts. Probe the centre column
-                        // so nearby signs/crates cannot become the ground anchor.
-                        const bottom = sprite.depth / 2;
-                        const depth = foregroundDepth(
-                            {
-                                left: sprite.x / 2,
-                                right: sprite.x / 2,
-                                top: bottom - 16,
-                                bottom,
-                            },
-                            footprints
-                        );
-                        if (depth !== undefined) sprite.setDepth(depth * 2);
-                    }
+                    const bottom = sprite.depth / 2;
+                    const left = (sprite.x - sprite.displayWidth / 2) / 2;
+                    const right = left + sprite.displayWidth / 2;
+                    const shop = shopAnchors.find(
+                        (anchor) =>
+                            bottom === anchor.bottom && left >= anchor.left && right <= anchor.right
+                    );
+                    // Equal depths preserve the authored object/layer order.
+                    if (shop?.depth !== undefined) sprite.setDepth(shop.depth * 2);
                     this.depthObjects.push(sprite);
                     this.addAnimationsToSprite(sprite);
                 }

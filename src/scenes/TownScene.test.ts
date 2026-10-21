@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { GameObjects, Geom, Tilemaps } from "phaser";
 import type { DepthLayer } from "./WorldPropDepth";
 import TownScene from "./TownScene";
+import townMapData from "../../public/graphics/tilesets/town-tiled-project.tmj?raw";
 import { BIOMES } from "./biomes/biomes";
 import store from "@store";
 
@@ -545,31 +546,34 @@ describe("TownScene authored tile layers", () => {
 });
 
 describe("town shop depth", () => {
+    const map = JSON.parse(townMapData) as {
+        layers: {
+            name: string;
+            objects?: {
+                id: number;
+                name: string;
+                x: number;
+                y: number;
+                width: number;
+                height: number;
+            }[];
+        }[];
+    };
+    const footprints = map.layers
+        .find((layer) => layer.name === "collision map")!
+        .objects!.map((object) => ({
+            left: object.x,
+            top: object.y,
+            right: object.x + object.width,
+            bottom: object.y + object.height,
+        }));
+
     it.each([
-        ["armory", 232, 224, 197, 162.5, 70, 55],
-        ["alchemist", 352, 256, 326.5, 194, 50, 56],
-        ["arcanum", 432, 256, 406, 193, 52, 57.5],
-    ] as const)("sorts %s at its collision edge", (name, x, bottom, left, top, width, height) => {
-        const sprite = Object.create(GameObjects.Sprite.prototype);
-        Object.assign(sprite, {
-            name,
-            x: Number(x),
-            y: bottom - 40,
-            depth: 0,
-            setScale: vi.fn(),
-            setX(value: number) {
-                this.x = value;
-            },
-            setY(value: number) {
-                this.y = value;
-            },
-            getBottomCenter(point: { y: number }) {
-                point.y = bottom * 2;
-            },
-            setDepth(value: number) {
-                this.depth = value;
-            },
-        });
+        ["armory", 435, [136, 237, 150, 238, 239]],
+        ["alchemist", 500, [138, 148, 240, 241]],
+        ["arcanum", 501, [139, 149, 244, 245]],
+    ] as const)("sorts all pieces of %s together", (_name, depth, ids) => {
+        const sprites = new Map<number, GameObjects.Sprite>();
         const scene = Object.create(TownScene.prototype) as {
             createObjectLayers(
                 footprints: { left: number; top: number; right: number; bottom: number }[]
@@ -577,13 +581,49 @@ describe("town shop depth", () => {
         };
         Object.assign(scene, {
             townMap: {
-                createFromObjects: (layer: string) => (layer === "buildings" ? [sprite] : []),
+                getObjectLayer: (name: string) => map.layers.find((layer) => layer.name === name),
+                createFromObjects: (name: string) =>
+                    (map.layers.find((layer) => layer.name === name)?.objects ?? []).map(
+                        (object) => {
+                            const sprite = Object.create(
+                                GameObjects.Sprite.prototype
+                            ) as GameObjects.Sprite;
+                            Object.defineProperty(sprite, "displayWidth", {
+                                value: object.width * 2,
+                            });
+                            Object.assign(sprite, {
+                                name: object.name,
+                                x: object.x + object.width / 2,
+                                y: object.y - object.height / 2,
+                                depth: 0,
+                                setScale: vi.fn(),
+                                setX(this: GameObjects.Sprite, value: number) {
+                                    this.x = value;
+                                },
+                                setY(this: GameObjects.Sprite, value: number) {
+                                    this.y = value;
+                                },
+                                getBottomCenter(point: { y: number }) {
+                                    point.y = object.y * 2;
+                                },
+                                setDepth(this: GameObjects.Sprite, value: number) {
+                                    this.depth = value;
+                                },
+                            });
+                            sprites.set(object.id, sprite);
+                            return sprite;
+                        }
+                    ),
             },
             depthObjects: [],
             addAnimationsToSprite: vi.fn(),
         });
-        scene.createObjectLayers([{ left, top, right: left + width, bottom: top + height }]);
-        expect(sprite.depth).toBe((top + height) * 2);
-        expect(sprite.depth).toBeLessThan(bottom * 2);
+        scene.createObjectLayers(footprints);
+        for (const id of ids) {
+            expect(sprites.get(id)?.depth, `map object ${id}`).toBe(depth);
+        }
+        // Nearby unattached crates keep their own ground contact.
+        expect(sprites.get(155)?.depth).toBe(448);
+        expect(sprites.get(212)?.depth).toBe(416);
     });
 });
