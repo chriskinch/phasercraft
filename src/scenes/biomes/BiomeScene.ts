@@ -1,3 +1,4 @@
+import { DEPTH_GROUP } from "@config/depth";
 import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -104,11 +105,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     private spawn_overlay?: SpawnDebugOverlay<Enemy>;
     // Debug-only miniboss odds readout; same lifecycle as the spawn overlay.
     private miniboss_readout?: MinibossChanceReadout;
-    public depth_group: Record<string, number> = {
-        BASE: 10,
-        UI: 10000,
-        TOP: 99999,
-    };
+    public depth_group: Record<string, number> = { ...DEPTH_GROUP };
     private area_cleared_ui!: Phaser.GameObjects.Container;
     private config!: GameSceneConfig;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys & { esc?: Phaser.Input.Keyboard.Key };
