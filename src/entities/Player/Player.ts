@@ -213,6 +213,7 @@ class Player extends GameObjects.Container {
             mapStateToData("stats", (stats: unknown) => {
                 // Store stats might have different properties, so we handle the conversion
                 this.stats = stats as PlayerStats;
+                this.banes.refreshStats();
             })
         );
         this.subscriptions.push(

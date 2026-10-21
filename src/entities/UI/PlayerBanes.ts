@@ -14,7 +14,8 @@ class PlayerBanes extends TimedBanes<Player> {
     // Recompute step: bane stat deltas are resolved on read, so all that is
     // left to refresh is the Redux mirror.
     calculate(): void {
-        const banes: ActiveBane[] = [...this.effects.values()].map(({ def, expiresAt }) => ({
+        const speed = this.hasOwnedSlows() ? (this.entity.stats.speed ?? 0) : 0;
+        const banes: ActiveBane[] = this.mirroredEffects(speed).map(({ def, expiresAt }) => ({
             kind: def.kind,
             durationMs: def.durationMs,
             expiresAt,
@@ -30,10 +31,18 @@ class PlayerBanes extends TimedBanes<Player> {
         store.dispatch(setPlayerBanes([]));
     }
 
+    /** Raw speed changes can swap the strongest flat/percentage owned slow. */
+    refreshStats(): void {
+        if (!this.hasOwnedSlows()) return;
+        this.calculate();
+        this.entity.refreshSpeed();
+    }
+
     protected changed(def: BaneDef): void {
         this.calculate();
         // Velocity is set when a move starts; re-issue it at the new speed.
-        if (def.stats && "speed" in def.stats) this.entity.refreshSpeed();
+        if ((def.stats && "speed" in def.stats) || (def.kind === "slow" && this.hasOwnedSlows()))
+            this.entity.refreshSpeed();
     }
 }
 
