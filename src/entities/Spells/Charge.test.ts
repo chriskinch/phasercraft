@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import Charge, { CHARGE_MIN_RANGE } from "./Charge";
 import Spell from "./Spell";
+import NavigationMap from "@helpers/pathfinding";
+import MovementPath from "@entities/MovementPath";
+import type { Rect } from "@helpers/walkability";
+import type { GameSceneLike } from "@/types/scene";
 
 vi.mock("@store", () => ({
     default: { getState: () => ({ game: { stats: { attack_power: 0 } } }) },
@@ -9,12 +13,13 @@ vi.mock("@store", () => ({
 interface TweenConfig {
     duration: number;
     onUpdate: (tween: { getValue(): number }) => void;
-    onComplete: () => void;
+    onComplete: (tween: { getValue(): number }) => void;
 }
 
-function setup(enemyX = 200) {
+function setup(enemyX = 200, obstacles?: Rect[]) {
     let config: TweenConfig | undefined;
-    const tween = { remove: vi.fn() };
+    let progress = 0;
+    const tween = { remove: vi.fn(), getValue: () => progress };
     const enemy = {
         alive: true,
         x: enemyX,
@@ -27,7 +32,16 @@ function setup(enemyX = 200) {
         y: 0,
         dashing: false,
         destination: { x: null, y: null },
-        body: { setVelocity: vi.fn() },
+        body: {
+            x: -5,
+            y: -10,
+            width: 10,
+            height: 10,
+            setVelocity: vi.fn(),
+            updateFromGameObject: vi.fn(),
+        },
+        goToRange: vi.fn(),
+        resource: { adjustValue: vi.fn() },
         walk: vi.fn(),
         idle: vi.fn(),
         setPosition: vi.fn(function (this: { x: number; y: number }, x: number, y: number) {
@@ -42,6 +56,11 @@ function setup(enemyX = 200) {
         stun: true,
         player,
         scene: {
+            selected: enemy,
+            navigation: obstacles
+                ? new NavigationMap({ x: -100, y: -100, width: 1000, height: 1000 }, obstacles)
+                : undefined,
+            events: { emit: vi.fn() },
             tweens: {
                 addCounter: vi.fn((cfg: TweenConfig) => {
                     config = cfg;
@@ -56,13 +75,113 @@ function setup(enemyX = 200) {
         enemy,
         player,
         tween,
-        step: (t: number) => config!.onUpdate({ getValue: () => t }),
-        complete: () => config!.onComplete(),
+        step: (t: number) => {
+            progress = t;
+            config!.onUpdate(tween);
+        },
+        complete: () => config!.onComplete(tween),
         duration: () => config!.duration,
     };
 }
 
 describe("Charge", () => {
+    it("only auto-selects targets with a clear swept terrain path", () => {
+        const { spell, enemy } = setup(200, [{ x: 90, y: -20, width: 1, height: 40 }]);
+        expect(spell.canAutoSelect(enemy)).toBe(false);
+        expect(spell.canAutoSelect({ x: 0, y: 200 })).toBe(true);
+    });
+
+    it("checks the full offset body, not just the line between origins", () => {
+        const { spell, enemy } = setup(200, [{ x: 90, y: -8, width: 1, height: 2 }]);
+        expect(spell.canAutoSelect(enemy)).toBe(false);
+    });
+
+    it("clips a long dash step before thin terrain and resumes chasing the selected enemy", () => {
+        const { spell, enemy, player, step, complete } = setup(200, [
+            { x: 90, y: -20, width: 1, height: 40 },
+        ]);
+        spell.effect(enemy as never);
+        step(1);
+        expect(player.x).toBeCloseTo(84.499, 3);
+        expect(player.dashing).toBe(false);
+        expect((spell.scene as GameSceneLike).selected).toBe(enemy);
+        expect(player.goToRange).toHaveBeenCalledOnce();
+        const stoppedX = player.x;
+        step(1);
+        complete();
+        expect(player.x).toBe(stoppedX);
+        expect(enemy.hit).not.toHaveBeenCalled();
+        expect(enemy.banes.addEffect).not.toHaveBeenCalled();
+    });
+
+    it("stops if a moving target redirects the dash through terrain", () => {
+        const { spell, enemy, player, step } = setup(200, [
+            { x: 90, y: 30, width: 10, height: 60 },
+        ]);
+        expect(spell.canAutoSelect(enemy)).toBe(true);
+        spell.effect(enemy as never);
+        step(0.2);
+        enemy.y = 150;
+        step(1);
+        expect(player.dashing).toBe(false);
+        expect(player.goToRange).toHaveBeenCalledOnce();
+        expect(enemy.hit).not.toHaveBeenCalled();
+    });
+
+    it("replans a cached movement path from the clipped physics position", () => {
+        const { spell, enemy, player, step } = setup(200, [
+            { x: 90, y: -20, width: 1, height: 40 },
+        ]);
+        Object.assign(player, { scene: spell.scene });
+        Object.defineProperty(player.body, "position", {
+            get: () => ({ x: player.body.x, y: player.body.y }),
+        });
+        player.body.updateFromGameObject.mockImplementation(() => {
+            player.body.x = player.x - 5;
+            player.body.y = player.y - 10;
+        });
+        const movement = new MovementPath(player as never);
+        movement.request({ x: 0, y: 20 });
+        movement.cancel();
+        const navigation = (spell.scene as GameSceneLike).navigation!;
+        const findPath = vi.spyOn(navigation, "findPath");
+        player.goToRange.mockImplementation(() => movement.request(enemy));
+        spell.effect(enemy as never);
+        step(1);
+        expect(findPath).toHaveBeenCalledWith({ x: player.x, y: player.y }, enemy, {
+            x: -5,
+            y: -10,
+            width: 10,
+            height: 10,
+        });
+        expect(movement.points.length).toBeGreaterThan(1);
+        expect(movement.points.at(-1)).toMatchObject({ x: enemy.x, y: enemy.y });
+    });
+
+    it("charges resource once and never refunds a terrain-interrupted cast", () => {
+        const { spell, enemy, player, step, complete } = setup(200, [
+            { x: 90, y: -20, width: 1, height: 40 },
+        ]);
+        Object.defineProperty(spell, "typedCost", { value: 10 });
+        Object.assign(spell, { startCooldown: vi.fn() });
+        spell.castSpell(enemy as never);
+        step(1);
+        complete();
+        expect(player.resource.adjustValue).toHaveBeenCalledExactlyOnceWith(-10);
+    });
+
+    it("keeps the existing dash and impact behavior with enemies along a clear route", () => {
+        const { spell, enemy, player, step, complete } = setup(200, []);
+        Object.assign(spell.scene, { enemies: { getChildren: () => [{ x: 90, y: 0 }, enemy] } });
+        expect(spell.canAutoSelect(enemy)).toBe(true);
+        spell.effect(enemy as never);
+        step(1);
+        expect(player.x).toBe(170);
+        complete();
+        expect(enemy.hit).toHaveBeenCalledOnce();
+        expect(player.goToRange).not.toHaveBeenCalled();
+    });
+
     it("dashes toward the target and stops short of it", () => {
         const { spell, enemy, player, step, duration } = setup(300);
         spell.effect(enemy as never);

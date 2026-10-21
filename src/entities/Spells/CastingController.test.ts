@@ -891,6 +891,46 @@ describe("CastingController min cast range (Charge)", () => {
         expect(spell.castSpell).toHaveBeenCalledWith(banded);
     });
 
+    it("skips a blocked nearer enemy for an eligible farther enemy", () => {
+        const controller = makeController();
+        const blocked = makeEnemy(100, 0);
+        const clear = makeEnemy(0, 150);
+        const spell = charge();
+        spell.canAutoSelect = (target) => target !== blocked;
+        controller.scene.enemies = { getChildren: () => [blocked, clear] };
+        controller.request(spell);
+        expect(blocked.select).not.toHaveBeenCalled();
+        expect(clear.select).toHaveBeenCalledOnce();
+        expect(spell.castSpell).toHaveBeenCalledWith(clear);
+    });
+
+    it("primes without selecting or casting when all candidates are blocked", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(100, 0);
+        const spell = charge();
+        spell.canAutoSelect = () => false;
+        controller.scene.enemies = { getChildren: () => [enemy] };
+        controller.request(spell);
+        expect(enemy.select).not.toHaveBeenCalled();
+        expect(spell.castSpell).not.toHaveBeenCalled();
+        expect(controller.getState()).toBe("primed");
+    });
+
+    it("keeps manually selected and tapped targets eligible even through terrain", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(150, 0);
+        const spell = charge();
+        spell.canAutoSelect = () => false;
+        controller.scene.selected = enemy;
+        controller.request(spell);
+        expect(spell.castSpell).toHaveBeenCalledWith(enemy);
+        spell.castSpell.mockClear();
+        controller.scene.selected = null;
+        controller.request(spell);
+        controller.onEnemyTap(enemy);
+        expect(spell.castSpell).toHaveBeenCalledWith(enemy);
+    });
+
     it("primed tap beyond max range walks into range then casts", () => {
         const controller = makeController();
         const spell = charge();
