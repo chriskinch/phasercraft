@@ -553,8 +553,9 @@ describe("town shop depth", () => {
         const sprite = Object.create(GameObjects.Sprite.prototype);
         Object.assign(sprite, {
             name,
-            x,
+            x: Number(x),
             y: bottom - 40,
+            depth: 0,
             setScale: vi.fn(),
             setX(value: number) {
                 this.x = value;
@@ -570,10 +571,14 @@ describe("town shop depth", () => {
             },
         });
         const scene = Object.create(TownScene.prototype) as {
-            createObjectLayers(footprints: { left: number; top: number; right: number; bottom: number }[]): void;
+            createObjectLayers(
+                footprints: { left: number; top: number; right: number; bottom: number }[]
+            ): void;
         };
         Object.assign(scene, {
-            townMap: { createFromObjects: (layer: string) => layer === "buildings" ? [sprite] : [] },
+            townMap: {
+                createFromObjects: (layer: string) => (layer === "buildings" ? [sprite] : []),
+            },
             depthObjects: [],
             addAnimationsToSprite: vi.fn(),
         });
