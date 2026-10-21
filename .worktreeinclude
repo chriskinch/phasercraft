@@ -1,5 +1,0 @@
-# Gitignored files Claude Code copies into each new worktree (.gitignore syntax).
-# node_modules is symlinked instead (worktree.symlinkDirectories in .claude/settings.json).
-.env
-.env*.local
-graphify-out/
