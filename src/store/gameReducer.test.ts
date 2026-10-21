@@ -1003,12 +1003,24 @@ describe("starterScrolls", () => {
             Fireball: { 1: 3, 2: 1 },
             Frostbolt: { 3: 1 },
             BloodFurnace: { 1: 2 },
+            Verdict: { 1: 1 },
         });
     });
 
     it("grants none without a class", () => {
         expect(starterScrolls(null)).toEqual({});
     });
+
+    it.each(Object.keys(CLASS_KITS) as PlayerName[])(
+        "grants one L1 Verdict scroll to %s without requiring ascension",
+        (character) => {
+            const state = gameReducer(
+                gameReducer(undefined, { type: "@@INIT" }),
+                selectCharacter(character)
+            );
+            expect(gameReducer(state, grantStarterItems()).scrolls.Verdict).toEqual({ 1: 1 });
+        }
+    );
 
     it("grantStarterItems gives the current class's starter scrolls", () => {
         const mage = gameReducer(

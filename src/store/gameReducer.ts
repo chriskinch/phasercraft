@@ -39,11 +39,13 @@ import {
     SCROLL_DISPEL_COST,
     SPELL_LEVELS,
     SPELL_RECIPES,
+    SPELL_DEFS,
     SPELL_TYPES,
 } from "@/types/game";
 import { CLASS_KITS, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
 import {
     ASCENDED_CLASS_DEFS,
+    ASCENDED_SCHOOLS,
     ASCENSION_LEVEL,
     ascendedClassFor,
     isAscendedClass,
@@ -212,6 +214,7 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
 // God-mode starter scrolls for the current class, one of each reading state:
 // 3× kit[0] L1 (already known → merge hint), kit[0] L2 (upgrade), kit[1] L3
 // (upgrade to max) and 2× the first off-class spell (off-class hint).
+// Also one L1 scroll per implemented ascended-school spell, for every class.
 export const starterScrolls = (character: PlayerName | null): GameState["scrolls"] => {
     if (!isKnownClass(character)) return {};
     const [first, second] = CLASS_KITS[character];
@@ -221,6 +224,11 @@ export const starterScrolls = (character: PlayerName | null): GameState["scrolls
     if (first) scrolls[first] = { 1: 3, 2: 1 };
     if (second) scrolls[second] = { 3: 1 };
     if (offClass) scrolls[offClass] = { 1: 2 };
+    for (const spell of SPELL_TYPES) {
+        if (ASCENDED_SCHOOLS.some((school) => school === SPELL_DEFS[spell].school)) {
+            scrolls[spell] = { 1: 1 };
+        }
+    }
     return scrolls;
 };
 
