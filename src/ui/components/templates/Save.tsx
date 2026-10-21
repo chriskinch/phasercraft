@@ -5,19 +5,15 @@ import Button from "@components/Button";
 import Dialog from "@components/Dialog";
 import { readAllSaves, removeSave, SAVE_SLOTS } from "@services/saveStorage";
 import type { RootState } from "@store";
+import { ASCENDED_CLASS_DEFS } from "@/config/classes";
 import styles from "./Save.module.css";
 
-interface SaveProps {
-    load?: boolean;
-}
-
-const Save: React.FC<SaveProps> = ({ load = false }) => {
+const Save: React.FC = () => {
     const dispatch = useDispatch();
     const slots = [...SAVE_SLOTS];
     const [saveGames, setSaveGames] = useState<(RootState | null)[]>(() => readAllSaves(slots));
     const [showDialog, setShowDialog] = useState(false);
     const [currentSaveSlot, setCurrentSaveSlot] = useState<string | false>(false);
-    const otherGames = load ? saveGames.filter((save) => save !== null) : saveGames;
 
     const delete_dialog = showDialog ? (
         <Dialog>
@@ -41,18 +37,22 @@ const Save: React.FC<SaveProps> = ({ load = false }) => {
     return (
         <>
             <ol className={styles.slots}>
-                {otherGames.map((save, i) => {
+                {saveGames.map((save, i) => {
                     // The slot summary used to show the wave counter as its
                     // progress readout. Waves are gone, so it shows the
                     // character level — the persisted progression value.
-                    const { game: { saveSlot, character, coins, level } = {} } = save || {};
+                    const { game: { saveSlot, character, ascension, coins, level } = {} } =
+                        save || {};
+                    const portrait = ascension
+                        ? ASCENDED_CLASS_DEFS[ascension.class].texture
+                        : character?.toLowerCase();
                     return (
                         <li key={i}>
                             <h2>{"Slot " + Number(i + 1)}</h2>
                             {save && character && (
                                 <>
                                     <img
-                                        src={`UI/player/${character.toLowerCase()}.gif`}
+                                        src={`UI/player/${portrait}.gif`}
                                         alt={`Load this save game.`}
                                     />
                                     <p>Level: {level?.currentLevel ?? 1}</p>

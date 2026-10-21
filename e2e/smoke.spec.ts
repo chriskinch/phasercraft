@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { CHARACTERS, makeSave, seedSave, expectGameCanvas } from "./helpers";
+import { CHARACTERS, SAVE_SLOTS, makeSave, seedSave, expectGameCanvas } from "./helpers";
 
 // Smoke pack for Phasercraft (Phase 4, #309) — runs on every PR.
 //
@@ -12,10 +12,10 @@ import { CHARACTERS, makeSave, seedSave, expectGameCanvas } from "./helpers";
 //
 // Boot sequence the specs rely on (see src/scenes/LoadScene.ts and #377):
 //   LoadScene.create() dispatches toggleUi("menu") and starts SelectScene, so
-//   the Main Menu overlay is the first interactive UI. From there "New Game"
+//   the Main Menu overlay is the first interactive UI. From there "Start"
 //   opens the "Pick a Game Save" picker (empty slots offer "Select" ->
-//   setSaveSlot + switchUi("select") -> "Character Select"), and "Load" (shown
-//   only when a save exists) opens the picker in load mode. Picking a character
+//   setSaveSlot + switchUi("select") -> "Character Select"). Populated slots
+//   offer "Load" in the same picker. Picking a character
 //   or loading a save dispatches selectCharacter, which sets showUi:false (the
 //   overlay closes and the run begins). SelectScene is the passive listener that
 //   starts the entry scene once a character is set.
@@ -34,10 +34,10 @@ test.describe("Phasercraft smoke", () => {
 
         // LoadScene.create() opens the Main Menu overlay once the scene boots and
         // preload completes. Key off the menu shell ([data-testid="menu-container"],
-        // rendered only while a menu is open), the title, and the New Game action.
+        // rendered only while a menu is open), the title, and the Start action.
         await expect(page.locator('[data-testid="menu-container"]')).toBeVisible();
         await expect(page.getByRole("heading", { name: "Phasercraft" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "New Game" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
     });
 
     // ── Flow 2: new game -> character select ─────────────────────────────────
@@ -45,9 +45,9 @@ test.describe("Phasercraft smoke", () => {
         await page.goto("/");
         await expectGameCanvas(page);
 
-        // From the main menu, "New Game" opens the save picker.
+        // From the main menu, "Start" opens the save picker.
         await expect(page.locator('[data-testid="menu-container"]')).toBeVisible();
-        await page.getByRole("button", { name: "New Game" }).click();
+        await page.getByRole("button", { name: "Start" }).click();
 
         // An empty slot's "Select" button opens character select. (The save menu's
         // derived id contains a space — UI.tsx builds it via title.replace(" ", "-"),
@@ -71,7 +71,7 @@ test.describe("Phasercraft smoke", () => {
     });
 
     // ── Flow 3: save/load roundtrip ──────────────────────────────────────────
-    test("save/load roundtrip: a seeded save is restored from localStorage", async ({ page }) => {
+    test("save/load roundtrip: Start loads a save when all slots are full", async ({ page }) => {
         const slot = "slot_a";
         const LEVEL = 7;
         const COINS = 1234;
@@ -79,23 +79,26 @@ test.describe("Phasercraft smoke", () => {
         // Seed a save before the app loads. The Save menu's readAllSaves() reads
         // this slot from localStorage on first render — this is exactly the shape
         // writeSave() persists (Redux root state under `.game`).
-        await seedSave(page, slot, makeSave(slot, "Mage", LEVEL, COINS));
+        for (const saveSlot of SAVE_SLOTS) {
+            await seedSave(page, saveSlot, makeSave(saveSlot, "Mage", LEVEL, COINS));
+        }
 
         await page.goto("/");
         await expectGameCanvas(page);
 
-        // With a save present, the main menu offers "Load", which opens the picker
-        // in load mode (populated slots only).
+        // Start opens the shared picker, including the populated slot.
         await expect(page.locator('[data-testid="menu-container"]')).toBeVisible();
-        await page.getByRole("button", { name: "Load", exact: true }).click();
+        await page.getByRole("button", { name: "Start", exact: true }).click();
 
         // The seeded slot surfaces the persisted level/coins straight from the
         // save service — proof the localStorage roundtrip survived a fresh load.
-        await expect(page.getByText(`Level: ${LEVEL}`)).toBeVisible();
-        await expect(page.getByText(`Gold: ${COINS}`)).toBeVisible();
+        await expect(page.getByText(`Level: ${LEVEL}`)).toHaveCount(SAVE_SLOTS.length);
+        await expect(page.getByText(`Gold: ${COINS}`)).toHaveCount(SAVE_SLOTS.length);
 
         // Loading the save dispatches loadGame + selectCharacter, which closes the
         // overlay (showUi:false) and drops us into the restored run.
+        const dismissInstall = page.getByRole("button", { name: "Dismiss install banner" });
+        if (await dismissInstall.isVisible()) await dismissInstall.click();
         await page.getByRole("button", { name: "Load", exact: true }).first().click();
         // The overlay tears down (showUi:false) — no menu shell remains.
         await expect(page.locator('[data-testid="menu-container"]')).toHaveCount(0);
@@ -125,9 +128,11 @@ test.describe("Phasercraft smoke", () => {
         await expectGameCanvas(page);
 
         await expect(page.locator('[data-testid="menu-container"]')).toBeVisible();
-        await page.getByRole("button", { name: "Load", exact: true }).click();
+        await page.getByRole("button", { name: "Start", exact: true }).click();
 
         // Loading a components-carrying save must not error; the overlay closes.
+        const dismissInstall = page.getByRole("button", { name: "Dismiss install banner" });
+        if (await dismissInstall.isVisible()) await dismissInstall.click();
         await page.getByRole("button", { name: "Load", exact: true }).first().click();
         await expect(page.locator('[data-testid="menu-container"]')).toHaveCount(0);
 

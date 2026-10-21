@@ -50,7 +50,6 @@ export const UI_MENUS = {
     ARMORY: "armory",
     CHARACTER: "character",
     EQUIPMENT: "equipment",
-    LOAD: "load",
     SAVE: "save",
     SELECT: "select",
     SYSTEM: "system",
@@ -1334,6 +1333,7 @@ export type SpellType =
     | "Multishot"
     | "PowerInfusion"
     | "Retaliation"
+    | "Shatter"
     | "SiphonSoul"
     | "Smite"
     | "SnareTrap"
@@ -1618,6 +1618,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
             resource_regen_value: SPELL_LEVEL_POWER,
         },
     },
+    Shatter: {
+        name: "Shatter",
+        description: "Strike a chilled foe and it splinters.",
+        effect: "Bonus damage against slowed or stunned enemies. Consumes all slows.",
+        school: "ice",
+        icon_name: "icon_0048_shatter",
+        cooldown: 1,
+        cost: { rage: 25, mana: 45, energy: 35 },
+        castRange: 250,
+        targetKind: "enemy",
+        scaling: { power: SPELL_LEVEL_POWER, shatter_bonus: { 1: 1, 2: 1.2, 3: 1.4 } },
+    },
     SiphonSoul: {
         name: "Siphon Soul",
         description: "Drain the life from a foe.",
@@ -1760,6 +1772,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
         "resource_regen_value",
         "resource_regen_rate",
     ],
+    Shatter: ["power", "shatter_bonus"],
     SiphonSoul: ["power"],
     Smite: ["power"],
     SnareTrap: ["duration", "damage", "lifespan"],
@@ -1837,6 +1850,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     ManaShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "frost-shard" },
     Multishot: { materials: { cloth: 8, bone: 6 }, coins: 30, special: "ember-core" },
     PowerInfusion: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "void-pearl" },
+    Shatter: {
+        materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },
+        coins: 60,
+        special: "frost-shard",
+    },
     SiphonSoul: { materials: { bone: 8, ichor: 4 }, coins: 30, special: "void-pearl" },
     Smite: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "ember-core" },
     SnareTrap: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "frost-shard" },

@@ -24,7 +24,7 @@ export interface SavedComponentStack {
 }
 
 // Minimal save payload matching what the Save menu reads back. We only populate
-// the fields the Load screen renders (character, level, coins, saveSlot); the
+// the fields the save picker renders (character, level, coins, saveSlot); the
 // rest of GameState is irrelevant to the roundtrip assertion and Redux/Phaser
 // tolerate a partial load for the purposes of the DOM check. `components` is
 // optional so a save can carry the overhaul's stack slice for the persistence

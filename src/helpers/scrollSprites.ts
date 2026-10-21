@@ -45,6 +45,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     ManaShield: "icon_0011_freeze",
     Multishot: "icon_0004_corpse-explode",
     PowerInfusion: "icon_0009_blind",
+    Shatter: "icon_0048_shatter",
     SiphonSoul: "icon_0000_death",
     Smite: "icon_0007_bolt",
     SnareTrap: "icon_0020_shackle",

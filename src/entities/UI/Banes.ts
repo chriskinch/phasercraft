@@ -23,6 +23,27 @@ class Banes extends StatusEffects<Enemy> {
         return (this.getChildren() as StatusEffect[]).some((bane) => bane.kind === kind);
     }
 
+    hasSlow(): boolean {
+        return (this.getChildren() as StatusEffect[]).some(
+            (bane) => bane.cc === "slow" || bane.kind === "slow"
+        );
+    }
+
+    /** Consume every explicitly tagged slow, keeping stuns and other modifiers. */
+    consumeSlows(): void {
+        const slows = (this.getChildren() as StatusEffect[]).filter(
+            (bane) => bane.cc === "slow" || bane.kind === "slow"
+        );
+        for (const bane of slows) {
+            this.timers[bane.name]?.remove();
+            delete this.timers[bane.name];
+            this.remove(bane);
+        }
+        if (!slows.length) return;
+        this.calculate(this.getChildren() as StatusEffect[]);
+        for (const bane of slows) bane.onSlowConsumed?.(this.entity);
+    }
+
     protected override durationFor(bane: StatusEffect): number {
         return bane.cc || bane.stun ? applyCC(this.entity, bane.duration) : bane.duration;
     }

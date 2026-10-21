@@ -1,4 +1,5 @@
 import { GameObjects, Scene, Time } from "phaser";
+import type Enemy from "@entities/Enemy/Enemy";
 import type { BaneKind } from "./baneDefs";
 
 // A stat modifier is either a flat value or a function of the matching base
@@ -20,6 +21,8 @@ export interface StatusEffect extends GameObjects.GameObject {
     kind?: BaneKind;
     // Duration resistance only; frozen belongs to the stun family (#108).
     cc?: "slow" | "root" | "stun" | "frozen";
+    // Optional source-owned visual cleanup when an enemy slow is consumed early.
+    onSlowConsumed?(enemy: Enemy): void;
 }
 
 // The owning entity is the Player (for Boons) or an Enemy (for Banes); it is
