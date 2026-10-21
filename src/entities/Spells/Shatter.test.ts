@@ -53,7 +53,7 @@ function setup() {
     return { spell, enemy, banes, effects, add };
 }
 
-describe("Shatter impact", () => {
+describe("Shatter effect", () => {
     it.each([
         [false, false, 40],
         [true, false, 60],
@@ -91,16 +91,16 @@ describe("Shatter impact", () => {
         expect(effects.size).toBe(1);
     });
 
-    it("reads current control when a projectile arrives, including expiry before impact", () => {
+    it("reads current control when cast, including expiry before casting", () => {
         const { spell, enemy, banes, effects, add } = setup();
         const slow = add({ cc: "slow" });
-        const impact = () => spell.effect(enemy);
+        const castEffect = () => spell.effect(enemy);
         effects.delete(slow);
         banes.calculate([...effects]);
-        impact();
+        castEffect();
         expect(enemy.health.adjustValue).toHaveBeenCalledWith(-40, "magic", true);
         add({ stun: true });
-        impact();
+        castEffect();
         expect(enemy.health.adjustValue).toHaveBeenLastCalledWith(-60, "magic", true);
     });
 
@@ -135,7 +135,7 @@ describe("Shatter impact", () => {
             expect(spell.cost).toEqual({ rage: 25, mana: 45, energy: 35 });
             expect(spell.cooldown).toBe(1);
         }
-        expect(spell.projectile).toEqual({ key: "frostbolt-effect", frame: 0, speed: 400 });
+        expect(spell.projectile).toBeUndefined();
         expect(spell.castRange).toBe(250);
         expect(spell.castTime).toBeUndefined();
     });

@@ -1,4 +1,5 @@
 import Spell from "./Spell";
+import { playSfx } from "@services/sfx";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
@@ -13,7 +14,6 @@ class Shatter extends Spell {
         super({
             name: "shatter",
             ...spellDefDefaults("Shatter"),
-            projectile: { key: "frostbolt-effect", frame: 0, speed: 400 },
             ...config,
         });
         this.applyLevel();
@@ -28,7 +28,7 @@ class Shatter extends Spell {
         const enemy = target as Enemy | undefined;
         if (!enemy?.alive) return;
         this.target = enemy;
-        // Read control at impact. Multiple control sources earn the bonus once.
+        // Read control when cast. Multiple control sources earn the bonus once.
         const controlled = enemy.banes.hasSlow() || enemy.banes.stunned;
         const value = this.setValue(SPELL_VALUES.Shatter.damage);
         const amount = value.amount * (controlled ? 1 + this.shatterBonus : 1);
@@ -51,6 +51,12 @@ class Shatter extends Spell {
             hideOnComplete: true,
         });
         this.on("animationupdate", this.animationUpdate);
+    }
+
+    startAnimation(): void {
+        this.animationUpdate();
+        playSfx("explosion");
+        super.startAnimation();
     }
 
     animationUpdate(): void {
