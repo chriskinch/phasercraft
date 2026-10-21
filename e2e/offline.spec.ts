@@ -19,12 +19,12 @@ test("all biomes are available offline without a prior visit", async ({ page, co
         await navigator.serviceWorker.ready;
     });
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-    await expect(page.getByRole("button", { name: "New Game", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
 
     // Stay at the main menu until offline, so no biome has been entered.
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole("button", { name: "New Game", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
 
     const maps = await page.evaluate(async () => {
         const result = [];
@@ -45,7 +45,7 @@ test("all biomes are available offline without a prior visit", async ({ page, co
         }))
     );
 
-    await page.getByRole("button", { name: "New Game", exact: true }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.getByRole("button", { name: "Select", exact: true }).first().click();
     await page.getByRole("button", { name: "Warrior", exact: true }).click();
     await expect(page.locator("#character-select")).toBeHidden();

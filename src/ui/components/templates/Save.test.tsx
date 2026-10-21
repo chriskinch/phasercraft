@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe("Save template (save slots)", () => {
-    it("renders one slot per SAVE_SLOTS entry in the default (save) mode", () => {
+    it("renders one slot per SAVE_SLOTS entry in the shared picker", () => {
         const { container } = renderWithProviders(<Save />);
         expect(container.querySelectorAll("ol > li")).toHaveLength(SAVE_SLOTS.length);
     });
@@ -71,7 +71,7 @@ describe("Save template (save slots)", () => {
     it("dispatches loadGame and selectCharacter when loading a populated slot", () => {
         writeSave(SAVE_SLOTS[0], makeSave({ character: "Ranger", coins: 99, xp: 3 }));
 
-        const { store } = renderWithProviders(<Save load />);
+        const { store } = renderWithProviders(<Save />);
 
         fireEvent.click(screen.getByRole("button", { name: "Load" }));
 
@@ -81,14 +81,21 @@ describe("Save template (save slots)", () => {
         expect(state.character).toBe("Ranger");
     });
 
-    it("in load mode only renders populated slots", () => {
-        writeSave(SAVE_SLOTS[1], makeSave({ character: "Cleric", coins: 10 }));
+    it("keeps populated and empty slots in their original positions", () => {
+        writeSave(
+            SAVE_SLOTS[1],
+            makeSave({ character: "Cleric", coins: 10, saveSlot: SAVE_SLOTS[1] })
+        );
 
-        const { container } = renderWithProviders(<Save load />);
+        renderWithProviders(<Save />);
 
-        // Two of three slots are empty, so load mode shows a single slot.
-        expect(container.querySelectorAll("ol > li")).toHaveLength(1);
-        expect(screen.getByText("Gold: 10")).toBeInTheDocument();
+        const slots = screen.getAllByRole("listitem");
+        expect(slots).toHaveLength(SAVE_SLOTS.length);
+        expect(within(slots[0]).getByRole("button", { name: "Select" })).toBeEnabled();
+        expect(within(slots[1]).getByRole("heading", { name: "Slot 2" })).toBeInTheDocument();
+        expect(within(slots[1]).getByText("Gold: 10")).toBeInTheDocument();
+        expect(within(slots[1]).getByRole("button", { name: "Load" })).toBeEnabled();
+        expect(within(slots[2]).getByRole("button", { name: "Select" })).toBeEnabled();
     });
 
     it("disables Delete on empty slots and confirms removal via the dialog", () => {

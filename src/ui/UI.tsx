@@ -149,12 +149,6 @@ const UI: React.FC = () => {
             navigation: true,
             scroll: true,
         },
-        load: {
-            component: asMenuComponent(Save),
-            title: "Load Game",
-            props: { load: true },
-            close: true,
-        },
         menu: {
             component: asMenuComponent(MainMenu),
             title: "Main Menu",

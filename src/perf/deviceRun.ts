@@ -120,7 +120,7 @@ export function startDeviceRun(game: Game, api: PerfApi, options: PerfScenarioOp
 
     const ui = overlay();
     const label = `${options.scenario} × ${options.enemies}`;
-    ui.text(`Perf ${label}\nNew Game → any slot → Warrior.`);
+    ui.text(`Perf ${label}\nStart → any slot → Warrior.`);
 
     const offerStart = (message: string) => {
         ui.text(message);
