@@ -104,3 +104,22 @@ describe("Verdict school access", () => {
         expect(canLearn("Cleric", { class: "priest", second: "Cleric" }, "Verdict")).toBe(false);
     });
 });
+
+describe("Shatter school access", () => {
+    it.each([
+        ["Mage", { class: "wizard", second: "Mage" }],
+        ["Mage", { class: "warlock", second: "Occultist" }],
+        ["Occultist", { class: "warlock", second: "Mage" }],
+        ["Occultist", { class: "necromancer", second: "Occultist" }],
+    ] as const)("is learnable by the ice pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Shatter")).toBe(true);
+    });
+    it("is unavailable to base classes and unrelated ascensions", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Shatter")).toBe(false);
+        }
+        expect(canLearn("Mage", { class: "elementalist", second: "Cleric" }, "Shatter")).toBe(
+            false
+        );
+    });
+});

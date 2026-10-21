@@ -15,6 +15,7 @@ import Invocation from "./Invocation";
 import ManaShield from "./ManaShield";
 import Multishot from "./Multishot";
 import PowerInfusion from "./PowerInfusion";
+import Shatter from "./Shatter";
 import SiphonSoul from "./SiphonSoul";
 import Smite from "./Smite";
 import SnareTrap from "./SnareTrap";
@@ -47,6 +48,7 @@ const classes = {
     ManaShield,
     Multishot,
     PowerInfusion,
+    Shatter,
     SiphonSoul,
     Smite,
     SnareTrap,

@@ -75,6 +75,7 @@ export const SPELL_VALUES = {
         },
     },
     Retaliation: { duration: 5, reflect: 0.5 },
+    Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
         damage: { ...magic(20), reducer: (value: number) => value / 10 },
         duration: 5,
@@ -177,6 +178,16 @@ export function spellPreview(
     if (def.lifespan !== undefined)
         add("Lasts", spell === "SnareTrap" ? scale(def.lifespan, "lifespan") : def.lifespan, "s");
     switch (spell) {
+        case "Shatter":
+            add(
+                "Control bonus",
+                scale(SPELL_VALUES.Shatter.bonus, "shatter_bonus") * 100,
+                "% damage"
+            );
+            notes.push(
+                "Bonus applies once against slowed or stunned targets. Consumes all slows; stuns remain."
+            );
+            break;
         case "Verdict":
             notes.push("Deals 30% more damage against weakened targets.");
             break;

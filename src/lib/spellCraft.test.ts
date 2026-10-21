@@ -201,3 +201,28 @@ describe("Verdict recipe access", () => {
         }
     });
 });
+
+describe("Shatter recipe access", () => {
+    const ready = (ascended: boolean) => {
+        const recipe = SPELL_RECIPES.Shatter;
+        return ctx({
+            ascension: ascended ? { class: "priest", second: "Cleric" } : null,
+            scrolls: { Shatter: { 1: 1 } },
+            components: Object.entries(recipe.materials).map(([type, quantity]) => ({
+                id: type,
+                type: type as ComponentType,
+                quantity,
+            })),
+            coins: recipe.coins,
+            specials: { [recipe.special]: 1 },
+        });
+    };
+    it("gates trade and craft on ascension, including an unrelated school pairing", () => {
+        for (const ascended of [false, true]) {
+            const context = ready(ascended);
+            expect(tradeStatus(context, "Shatter", 1).enabled).toBe(ascended);
+            context.spellRecipes = ["Shatter"];
+            expect(craftStatus(context, "Shatter").enabled).toBe(ascended);
+        }
+    });
+});
