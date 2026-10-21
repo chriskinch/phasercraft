@@ -34,7 +34,7 @@ const label=process.argv[2]||'after',after=label==='after',dir='/workspace/shatt
  const tapSpell=async()=>{if(after){const p=await page.evaluate(()=>screenPoint(v.button.sprite.x,v.button.sprite.y));await page.touchscreen.tap(p.x,p.y);}await page.evaluate(()=>__perf.advance(1));};
  const advance=async frames=>{for(let i=0;i<frames;i+=10)await page.evaluate(n=>__perf.advance(n),Math.min(10,frames-i));};
  const capture=async(name,text)=>{await page.evaluate(t=>caption(t),text);await page.screenshot({path:dir+'/'+name+'.png',scale:'css'});};
- const results={initial,cast:[]};await tapSpell();
+ assert.equal(initial.ascension?.class,'wizard');assert.equal(initial.hasShatter,after);const results={initial,cast:[]};await tapSpell();
  for(let i=0;i<=30;i++){
   if(i)await advance(2);const state=await page.evaluate(()=>readState());results.cast.push(state);await capture('cast-frame-'+String(i).padStart(3,'0'),after?`Shatter L1 · ${(i/30).toFixed(2)}s · ${state.hits.length?'135 damage / slow consumed':'ready'}`:`Shatter · ${(i/30).toFixed(2)}s · unavailable on base`);
   if(i===0)await capture('instant',after?'Shatter L1 · immediate 135 damage · no projectile':'Shatter unavailable · same Wizard fixture');
@@ -49,7 +49,7 @@ const label=process.argv[2]||'after',after=label==='after',dir='/workspace/shatt
   await advance(100);await page.evaluate(()=>{store.dispatch(actions.addScroll('Shatter',3));store.dispatch(actions.readScroll('Shatter',3));});await scenario('level3',{slow:true},275.4);assert.equal(results.scenarios.level3.cooldown,1);
   await advance(100);await page.evaluate(()=>setup({empty:true}));await tapSpell();results.primed=await page.evaluate(()=>readState());assert.equal(results.primed.primed,true);await page.evaluate(()=>setup({preservePrime:true}));const point=await page.evaluate(()=>screenPoint(target.x,target.y-10,true));await page.touchscreen.tap(point.x,point.y);results.targetTap=await page.evaluate(()=>({...readState(),effectPosition:[v.x,v.y],targetPosition:[target.x,target.y]}));assert.equal(results.targetTap.hits.length,1);assert.deepEqual(results.targetTap.effectPosition,results.targetTap.targetPosition);assert.equal(results.targetTap.projectiles,0);
  }
- await page.evaluate(()=>{sc.player.casting.cancelAll();store.dispatch(actions.toggleUi('abilities'));document.getElementById('test-caption').style.display='none';});await page.getByTestId('ability-card').waitFor();
+ await page.evaluate(()=>{sc.player.casting.cancelAll();store.dispatch(actions.toggleUi('abilities'));document.getElementById('test-caption').style.display='none';});if(after)await page.getByTestId('ability-card').waitFor();else await page.getByRole('button',{name:'Abilities',exact:true}).waitFor();
  if(after){const card=page.getByTestId('ability-card');await card.getByRole('heading',{name:'Shatter',exact:true}).waitFor();results.abilityCard=await card.innerText();assert.ok(results.abilityCard.includes('45'));assert.ok(results.abilityCard.includes('250'));}
  await page.screenshot({path:dir+'/abilities.png',scale:'css'});results.errors=errors;assert.deepEqual(errors,[]);fs.writeFileSync(dir+'/results.json',JSON.stringify(results,null,2));await browser.close();console.log('PASS',label,JSON.stringify({hasShatter:initial.hasShatter,resource:initial.resourceType,castFrames:results.cast.length,abilityCard:results.abilityCard,errors}));
 })().catch(e=>{console.error(e);process.exit(1)});

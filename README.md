@@ -1,7 +1,7 @@
 # Shatter #711 — instant cast mobile verification
 
-Base: `3f120d2c16fd92a2161c4f59ec35db10f09fb27d`
-Head: `3779653521d5f8b320ab53275481d102398a804b`
+Base: `704a7da3d64267b5d21e6066ae824a8e136e5606`
+Head: `73a023daa82269252bbb56286abc701527b471b4`
 
 Profile: Playwright Pixel 7 landscape, 863×360 CSS pixels, DPR2.625, mobile/touch Chromium. Same seed711, Wizard, MP100/crit0, settings and positions on both revisions. Diagnostic captions are test overlays.
 
@@ -23,6 +23,6 @@ Run base Vite on8112 and feature on8113. Run `node capture.cjs before`, `node ca
 - No-target HUD tap primes; real enemy touch immediately hits and places the ice VFX at the enemy coordinates, with no projectile.
 - Actual Abilities and Scrolls views fit mobile landscape. No page errors.
 
-Results in before/after/results.json and scrolls-results.json. Source checks: typecheck,lint,format:check,build,214 test files, 2,861 passed and 2 skipped.
+Results in before/after/results.json and scrolls-results.json. Source checks: typecheck,lint,format:check,build,215 test files, 2,870 passed and 2 skipped.
 
 Known preexisting Frostbolt ordinary expiry uses mutable this.target; behavior preserved. Source tests retain slow-consumption timer cleanup coverage. No new spell timers, listeners or colliders added for instant casting; existing lifecycle cleanup retained.
