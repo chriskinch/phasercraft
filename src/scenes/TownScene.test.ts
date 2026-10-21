@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Geom, Tilemaps } from "phaser";
+import { GameObjects, Geom, Tilemaps } from "phaser";
 import type { DepthLayer } from "./WorldPropDepth";
 import TownScene from "./TownScene";
 import { BIOMES } from "./biomes/biomes";
@@ -541,5 +541,44 @@ describe("TownScene authored tile layers", () => {
             } as Tilemaps.Tile)
         ).toBe(855);
         scene.shutdown();
+    });
+});
+
+describe("town shop depth", () => {
+    it.each([
+        ["armory", 232, 224, 197, 162.5, 70, 55],
+        ["alchemist", 352, 256, 326.5, 194, 50, 56],
+        ["arcanum", 432, 256, 406, 193, 52, 57.5],
+    ] as const)("sorts %s at its collision edge", (name, x, bottom, left, top, width, height) => {
+        const sprite = Object.create(GameObjects.Sprite.prototype);
+        Object.assign(sprite, {
+            name,
+            x,
+            y: bottom - 40,
+            setScale: vi.fn(),
+            setX(value: number) {
+                this.x = value;
+            },
+            setY(value: number) {
+                this.y = value;
+            },
+            getBottomCenter(point: { y: number }) {
+                point.y = bottom * 2;
+            },
+            setDepth(value: number) {
+                this.depth = value;
+            },
+        });
+        const scene = Object.create(TownScene.prototype) as {
+            createObjectLayers(footprints: { left: number; top: number; right: number; bottom: number }[]): void;
+        };
+        Object.assign(scene, {
+            townMap: { createFromObjects: (layer: string) => layer === "buildings" ? [sprite] : [] },
+            depthObjects: [],
+            addAnimationsToSprite: vi.fn(),
+        });
+        scene.createObjectLayers([{ left, top, right: left + width, bottom: top + height }]);
+        expect(sprite.depth).toBe((top + height) * 2);
+        expect(sprite.depth).toBeLessThan(bottom * 2);
     });
 });
