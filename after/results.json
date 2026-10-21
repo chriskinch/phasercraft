@@ -37,15 +37,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": true,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -53,15 +59,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -69,15 +81,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -85,15 +103,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -101,15 +125,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -117,15 +147,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -133,15 +169,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -149,15 +191,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -165,15 +213,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -181,15 +235,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -197,15 +257,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -213,15 +279,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -229,15 +301,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -245,15 +323,21 @@
       "resourceType": "mana",
       "casting": false,
       "primed": false,
-      "hits": [],
-      "health": 10000,
+      "hits": [
+        {
+          "power": 135,
+          "type": "magic",
+          "crit": false
+        }
+      ],
+      "health": 9865,
       "stunned": false,
-      "slow": true,
-      "speed": 50,
+      "slow": false,
+      "speed": 100,
       "level": 1,
       "cooldown": 1,
       "ready": false,
-      "projectiles": 1,
+      "projectiles": 0,
       "tint": 16777215
     },
     {
@@ -698,7 +782,7 @@
       "projectiles": 0,
       "tint": 16777215
     },
-    "expiredBeforeImpact": {
+    "expiredBeforeCast": {
       "resource": 455,
       "resourceType": "mana",
       "casting": false,
@@ -716,7 +800,7 @@
       "speed": 100,
       "level": 1,
       "cooldown": 1,
-      "ready": false,
+      "ready": true,
       "projectiles": 0,
       "tint": 16777215
     },
@@ -788,22 +872,6 @@
       "ready": false,
       "projectiles": 0,
       "tint": 16777215
-    },
-    "dead": {
-      "resource": 455,
-      "resourceType": "mana",
-      "casting": false,
-      "primed": false,
-      "hits": [],
-      "health": 10000,
-      "stunned": false,
-      "slow": false,
-      "speed": 100,
-      "level": 3,
-      "cooldown": 1,
-      "ready": false,
-      "projectiles": 0,
-      "tint": 16777215
     }
   },
   "primed": {
@@ -835,9 +903,17 @@
     "speed": 100,
     "level": 3,
     "cooldown": 1,
-    "ready": false,
+    "ready": true,
     "projectiles": 0,
-    "tint": 16777215
+    "tint": 16777215,
+    "effectPosition": [
+      521,
+      176
+    ],
+    "targetPosition": [
+      521,
+      176
+    ]
   },
   "abilityCard": "Shatter\n\nLevel 3 · Ice\n\nStrike a chilled foe and it splinters.\n\nDamage: 162 per hit\nControl bonus: 70% damage\n\nBonus applies once against slowed or stunned targets. Consumes all slows; stuns remain.\n\nCost\n45 mana\nCooldown\n1s\nRange\n250",
   "errors": []
