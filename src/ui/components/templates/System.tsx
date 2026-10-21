@@ -40,10 +40,6 @@ const System: React.FC = () => {
     return (
         <>
             <Button text="Save" onClick={() => setShowDialog(true)} />
-            {/* <Button text="Load" onClick={e => {
-          console.log("LOAD")
-          dispatch(switchUi("load"));
-      }} /> */}
             <Button text="Settings" onClick={() => dispatch(switchUi("settings"))} />
             <Button
                 text="Quit"

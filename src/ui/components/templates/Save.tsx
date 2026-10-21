@@ -8,17 +8,12 @@ import type { RootState } from "@store";
 import { ASCENDED_CLASS_DEFS } from "@/config/classes";
 import styles from "./Save.module.css";
 
-interface SaveProps {
-    load?: boolean;
-}
-
-const Save: React.FC<SaveProps> = ({ load = false }) => {
+const Save: React.FC = () => {
     const dispatch = useDispatch();
     const slots = [...SAVE_SLOTS];
     const [saveGames, setSaveGames] = useState<(RootState | null)[]>(() => readAllSaves(slots));
     const [showDialog, setShowDialog] = useState(false);
     const [currentSaveSlot, setCurrentSaveSlot] = useState<string | false>(false);
-    const otherGames = load ? saveGames.filter((save) => save !== null) : saveGames;
 
     const delete_dialog = showDialog ? (
         <Dialog>
@@ -42,7 +37,7 @@ const Save: React.FC<SaveProps> = ({ load = false }) => {
     return (
         <>
             <ol className={styles.slots}>
-                {otherGames.map((save, i) => {
+                {saveGames.map((save, i) => {
                     // The slot summary used to show the wave counter as its
                     // progress readout. Waves are gone, so it shows the
                     // character level — the persisted progression value.

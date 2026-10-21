@@ -25,7 +25,7 @@ describe("Character XP from a loaded save", () => {
         }).getState();
         expect(writeSave("slot_a", saved)).toBe(true);
 
-        const { store, rerender, container } = renderWithProviders(<Save load />);
+        const { store, rerender, container } = renderWithProviders(<Save />);
         fireEvent.click(screen.getByRole("button", { name: "Load" }));
         rerender(<Character />);
 

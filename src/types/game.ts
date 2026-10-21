@@ -50,7 +50,6 @@ export const UI_MENUS = {
     ARMORY: "armory",
     CHARACTER: "character",
     EQUIPMENT: "equipment",
-    LOAD: "load",
     SAVE: "save",
     SELECT: "select",
     SYSTEM: "system",

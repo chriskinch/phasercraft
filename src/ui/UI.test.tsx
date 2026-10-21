@@ -41,7 +41,7 @@ describe("UI overlay close/back navigation", () => {
         expect(state.showUi).toBe(true);
     });
 
-    it("closing the New Game (save) page returns to the main menu", () => {
+    it("closing the Start (save) page returns to the main menu", () => {
         const { store } = renderWithProviders(<UI />, {
             preloadedGame: { showUi: true, menu: "save", previousMenu: "menu" },
         });
@@ -55,7 +55,7 @@ describe("UI overlay close/back navigation", () => {
 
     it("closing a non-back screen still closes the whole overlay", () => {
         const { store } = renderWithProviders(<UI />, {
-            preloadedGame: { showUi: true, menu: "load", previousMenu: "menu" },
+            preloadedGame: { showUi: true, menu: "system", previousMenu: "menu" },
         });
 
         fireEvent.click(screen.getByRole("button", { name: "X" }));
