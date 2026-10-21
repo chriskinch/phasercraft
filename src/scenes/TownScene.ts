@@ -380,7 +380,7 @@ export default class TownScene extends Scene {
         });
 
         this.propDepth = new WorldPropDepth(this, depthLayers);
-        this.createObjectLayers();
+        this.createObjectLayers(footprints);
 
         const originalMapWidth = this.townMap.widthInPixels;
         const originalMapHeight = this.townMap.heightInPixels;
@@ -392,7 +392,7 @@ export default class TownScene extends Scene {
         this.cameras.main.setBounds(0, 0, mapWidth, mapHeight);
     }
 
-    private createObjectLayers(): void {
+    private createObjectLayers(footprints: Parameters<typeof foregroundDepth>[1]): void {
         const layerNames = [
             "buildings",
             "props",
@@ -414,6 +414,22 @@ export default class TownScene extends Scene {
                     sprite.setX(sprite.x * 2);
                     sprite.setY(sprite.y * 2);
                     sortAtFeet(sprite, sprite);
+                    if (["armory", "alchemist", "arcanum"].includes(sprite.name)) {
+                        // Sort stalls at the counter collision edge, excluding the
+                        // image padding below their posts. Probe the centre column
+                        // so nearby signs/crates cannot become the ground anchor.
+                        const bottom = sprite.depth / 2;
+                        const depth = foregroundDepth(
+                            {
+                                left: sprite.x / 2,
+                                right: sprite.x / 2,
+                                top: bottom - 16,
+                                bottom,
+                            },
+                            footprints
+                        );
+                        if (depth !== undefined) sprite.setDepth(depth * 2);
+                    }
                     this.depthObjects.push(sprite);
                     this.addAnimationsToSprite(sprite);
                 }
