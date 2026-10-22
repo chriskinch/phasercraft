@@ -8,3 +8,5 @@ Reproduction: run capture.cjs before / after / energy and scrolls.cjs. Start→S
 Stone rune fades/scales over450ms; no player tint. Captions are diagnostic overlays, not product text. Before shows same scene with no Granite; motion GIFs are20fps nearest-pixel captures.
 
 Checks: 218 files, 2,935 tests passed, 2 skipped; typecheck/lint/format/build and476focused tests pass. Final mobile outcomes: Mana and Energy class checks passed, including real touch casting/movement, level scaling, independent slow overlap, cleanse, natural expiry, unrelated-effect preservation and shutdown; no page errors.
+
+Arcanum: run arcanum.cjs against the same baseline/head. Fixture currentArea is town, with 100 coins and exactly 10 scrap / 6 bone / 2 troll hide / 1 troll heart. Open the real Arcanum overlay; on head, tap the Granite L1 scroll then Trade, Craft, select Granite in the recipe picker and Use recipe. Capture paired Trade/picker/forge views. Tap Craft and verify 60 coins spent, special removed, and one L1 scroll returned. Base shows the same Wizard inventory without Granite. All checks passed; no page errors.
