@@ -69,8 +69,7 @@ class GraniteSigil extends Boon {
 
     private showRune(): void {
         this.clearRune();
-        const { x, y } = this.player.centre();
-        const rune = this.scene.add.graphics({ x, y }).setDepth(1001);
+        const rune = this.scene.add.graphics().setDepth(1001);
         rune.lineStyle(2, 0xc5baa2, 1);
         rune.strokeCircle(0, 0, 16);
         rune.lineBetween(0, -12, 10, 0);
@@ -78,6 +77,7 @@ class GraniteSigil extends Boon {
         rune.lineBetween(0, 12, -10, 0);
         rune.lineBetween(-10, 0, 0, -12);
         rune.lineBetween(-5, 0, 5, 0);
+        this.player.add(rune);
         this.rune = rune;
     }
 
