@@ -1,0 +1,71 @@
+{
+  "profile": "Pixel7landscape863x360",
+  "head": "166a8e8dc0e49db3e2b75fe0285e4bf2b16f2623",
+  "state": {
+    "width": 863,
+    "height": 360,
+    "documentWidth": 863,
+    "frames": [
+      {
+        "key": "GraniteSigil_l1",
+        "bounds": {
+          "x": 299,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "GraniteSigil_l2",
+        "bounds": {
+          "x": 361,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "GraniteSigil_l3",
+        "bounds": {
+          "x": 423,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "AimedShot_l1",
+        "bounds": {
+          "x": 485,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "AimedShot_l2",
+        "bounds": {
+          "x": 547,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      },
+      {
+        "key": "AimedShot_l3",
+        "bounds": {
+          "x": 609,
+          "y": 106.5,
+          "width": 56,
+          "height": 56
+        }
+      }
+    ]
+  },
+  "atlas": {
+    "w": 1220,
+    "h": 139
+  },
+  "errors": [],
+  "sourceSha": "166a8e8dc0e49db3e2b75fe0285e4bf2b16f2623"
+}

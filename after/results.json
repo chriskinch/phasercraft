@@ -1,0 +1,1150 @@
+{
+  "initial": {
+    "character": "Mage",
+    "ascension": {
+      "class": "wizard",
+      "second": "Mage"
+    },
+    "hasSigil": true,
+    "resourceType": "mana",
+    "maxResource": 500,
+    "profile": {
+      "width": 863,
+      "height": 360
+    },
+    "button": {
+      "x": 582,
+      "y": 320,
+      "enabled": true,
+      "visible": true,
+      "active": true,
+      "slot": 0,
+      "point": {
+        "x": 582,
+        "y": 320
+      }
+    }
+  },
+  "cast": [
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": true,
+      "tween": true,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    },
+    {
+      "resource": 420,
+      "resourceType": "mana",
+      "defence": 120,
+      "speed": 85,
+      "previewSpeed": 85,
+      "velocity": 0,
+      "slow": true,
+      "boon": true,
+      "duration": 8,
+      "value": {
+        "defence": 100
+      },
+      "level": 1,
+      "cooldown": 20,
+      "primed": false,
+      "casting": false,
+      "rune": false,
+      "tween": false,
+      "active": true,
+      "hud": [
+        {
+          "kind": "slow",
+          "durationMs": 8000,
+          "expiresAt": 38428.133333333375
+        }
+      ]
+    }
+  ],
+  "initialCast": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 120,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 38428.133333333375
+      }
+    ]
+  },
+  "movement": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 120,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 85,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 38428.133333333375
+      }
+    ]
+  },
+  "cleanse": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 120,
+    "speed": 100,
+    "previewSpeed": 100,
+    "velocity": 85,
+    "slow": false,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": true,
+    "hud": []
+  },
+  "expired": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 20,
+    "speed": 100,
+    "previewSpeed": 100,
+    "velocity": 0,
+    "slow": false,
+    "boon": false,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": false,
+    "hud": []
+  },
+  "hostile": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 120,
+    "speed": 60,
+    "previewSpeed": 60,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 1000,
+        "expiresAt": 41311.46666666578
+      }
+    ]
+  },
+  "hostileExpired": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 120,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 48344.79999999911
+      }
+    ]
+  },
+  "removed": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 70,
+    "speed": 75,
+    "previewSpeed": 75,
+    "velocity": 0,
+    "slow": true,
+    "boon": false,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": false,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 5000,
+        "expiresAt": 46528.13333333227
+      }
+    ],
+    "otherBoon": true
+  },
+  "level2": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 155,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 10,
+    "value": {
+      "defence": 135
+    },
+    "level": 2,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 10000,
+        "expiresAt": 51561.4666666656
+      }
+    ]
+  },
+  "level3": {
+    "resource": 420,
+    "resourceType": "mana",
+    "defence": 200,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 12,
+    "value": {
+      "defence": 180
+    },
+    "level": 3,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 12000,
+        "expiresAt": 53611.46666666559
+      }
+    ]
+  },
+  "abilityCard": "Granite Sigil\n\nLevel 3 \u00b7 Fortify\n\nA glowing rune turns your skin to living rock.\n\nDuration: 12 s\nSelf speed: -15% for duration\nDefence: +180\n\nCleansing the slow keeps the defence boon.\n\nCost\n80 mana\nCooldown\n20s\nRange\nSelf",
+  "shutdown": {
+    "active": false,
+    "slow": false,
+    "rune": false,
+    "tween": false,
+    "expiry": false,
+    "hud": []
+  },
+  "errors": [],
+  "sourceSha": "166a8e8dc0e49db3e2b75fe0285e4bf2b16f2623"
+}

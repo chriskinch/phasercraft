@@ -1,0 +1,281 @@
+{
+  "initial": {
+    "character": "Ranger",
+    "ascension": {
+      "class": "hunter",
+      "second": "Ranger"
+    },
+    "hasSigil": true,
+    "resourceType": "energy",
+    "maxResource": 100,
+    "profile": {
+      "width": 863,
+      "height": 360
+    },
+    "button": {
+      "x": 582,
+      "y": 320,
+      "enabled": true,
+      "visible": true,
+      "active": true,
+      "slot": 0,
+      "point": {
+        "x": 582,
+        "y": 320
+      }
+    }
+  },
+  "cast": [],
+  "initialCast": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 120,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 23190.53333333331
+      }
+    ]
+  },
+  "movement": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 120,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 85,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 23190.53333333331
+      }
+    ]
+  },
+  "cleanse": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 120,
+    "speed": 100,
+    "previewSpeed": 100,
+    "velocity": 85,
+    "slow": false,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": []
+  },
+  "expired": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 20,
+    "speed": 100,
+    "previewSpeed": 100,
+    "velocity": 0,
+    "slow": false,
+    "boon": false,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": false,
+    "hud": []
+  },
+  "hostile": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 120,
+    "speed": 60,
+    "previewSpeed": 60,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 1000,
+        "expiresAt": 24573.866666667127
+      }
+    ]
+  },
+  "hostileExpired": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 120,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 8000,
+        "expiresAt": 31607.200000000463
+      }
+    ]
+  },
+  "removed": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 70,
+    "speed": 75,
+    "previewSpeed": 75,
+    "velocity": 0,
+    "slow": true,
+    "boon": false,
+    "duration": 8,
+    "value": {
+      "defence": 100
+    },
+    "level": 1,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": false,
+    "tween": false,
+    "active": false,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 5000,
+        "expiresAt": 29790.533333333882
+      }
+    ],
+    "otherBoon": true
+  },
+  "level2": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 155,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 10,
+    "value": {
+      "defence": 135
+    },
+    "level": 2,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 10000,
+        "expiresAt": 34823.86666666722
+      }
+    ]
+  },
+  "level3": {
+    "resource": 75,
+    "resourceType": "energy",
+    "defence": 200,
+    "speed": 85,
+    "previewSpeed": 85,
+    "velocity": 0,
+    "slow": true,
+    "boon": true,
+    "duration": 12,
+    "value": {
+      "defence": 180
+    },
+    "level": 3,
+    "cooldown": 20,
+    "primed": false,
+    "casting": false,
+    "rune": true,
+    "tween": true,
+    "active": true,
+    "hud": [
+      {
+        "kind": "slow",
+        "durationMs": 12000,
+        "expiresAt": 36873.86666666722
+      }
+    ]
+  },
+  "abilityCard": "Granite Sigil\n\nLevel 3 \u00b7 Fortify\n\nA glowing rune turns your skin to living rock.\n\nDuration: 12 s\nSelf speed: -15% for duration\nDefence: +180\n\nCleansing the slow keeps the defence boon.\n\nCost\n25 energy\nCooldown\n20s\nRange\nSelf",
+  "shutdown": {
+    "active": false,
+    "slow": false,
+    "rune": false,
+    "tween": false,
+    "expiry": false,
+    "hud": []
+  },
+  "errors": [],
+  "sourceSha": "166a8e8dc0e49db3e2b75fe0285e4bf2b16f2623"
+}
