@@ -41,7 +41,6 @@ function makeSigil(level: SpellLevel = 1) {
         time,
         events: new Events.EventEmitter(),
         add: { graphics: vi.fn(graphics) },
-        tweens: { add: vi.fn((_config: Record<string, unknown>) => ({ stop: vi.fn() })) },
     };
     const children = new Set<StatusEffect>();
     const boons = Object.create(Boons.prototype) as Boons;
@@ -101,7 +100,6 @@ describe("Granite Sigil", () => {
         const { spell, scene, timers, children, banes } = makeSigil();
         spell.effect();
         const firstRune = scene.add.graphics.mock.results[0].value;
-        const firstTween = scene.tweens.add.mock.results[0].value;
         const previous = [...timers];
         spell.effect();
         expect(children.size).toBe(1);
@@ -109,19 +107,14 @@ describe("Granite Sigil", () => {
         expect(speed(banes)).toBe(85);
         previous.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
         expect(firstRune.destroy).toHaveBeenCalledOnce();
-        expect(firstTween.stop).toHaveBeenCalledOnce();
         expect(scene.events.listenerCount("player:dead")).toBe(1);
         // A retired cast's callback must not end its replacement.
         previous[2].fire();
         expect(children.has(spell)).toBe(true);
         expect(speed(banes)).toBe(85);
-        const oldBurst = scene.tweens.add.mock.calls[0][0] as { onComplete(): void };
-        oldBurst.onComplete();
         const newRune = scene.add.graphics.mock.results[1].value;
-        const newTween = scene.tweens.add.mock.results[1].value;
         spell.endSigil();
         expect(newRune.destroy).toHaveBeenCalledOnce();
-        expect(newTween.stop).toHaveBeenCalledOnce();
     });
 
     it("cleanses the slow while defence persists, without re-applying it before expiry", () => {
@@ -190,31 +183,28 @@ describe("Granite Sigil", () => {
         expect(scene.events.listenerCount("player:dead")).toBe(0);
     });
 
-    it("cleanup releases its timers, graphics, tween and listener exactly once, even after scene destruction", () => {
+    it("cleanup releases its timers, graphics and listener exactly once, even after scene destruction", () => {
         vi.spyOn(Boon.prototype, "cleanup").mockImplementation(() => {});
         const { spell, scene, timers, banes, boons } = makeSigil();
         spell.effect();
         const rune = scene.add.graphics.mock.results[0].value;
-        const tween = scene.tweens.add.mock.results[0].value;
         spell.cleanup();
         Object.assign(spell, { scene: undefined });
         spell.cleanup();
         timers.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
         expect(rune.destroy).toHaveBeenCalledOnce();
-        expect(tween.stop).toHaveBeenCalledOnce();
         expect(scene.events.listenerCount("player:dead")).toBe(0);
         expect(banes.has("slow")).toBe(false);
         expect(boons.contains(spell)).toBe(false);
     });
 
-    it("destroys the burst on completion and does not destroy it twice on cleanup", () => {
-        const { spell, scene } = makeSigil();
+    it("keeps the rune visible for the full duration and destroys it on expiry", () => {
+        const { spell, scene, timers } = makeSigil();
         spell.effect();
         const rune = scene.add.graphics.mock.results[0].value;
         expect(scene.add.graphics).toHaveBeenCalledWith({ x: 20, y: 40 });
-        const config = scene.tweens.add.mock.calls[0][0] as unknown as { onComplete(): void };
-        config.onComplete();
-        spell.endSigil();
+        expect(rune.destroy).not.toHaveBeenCalled();
+        timers[2].fire();
         expect(rune.destroy).toHaveBeenCalledOnce();
     });
 });

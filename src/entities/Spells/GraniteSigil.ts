@@ -12,7 +12,6 @@ class GraniteSigil extends Boon {
     private cast?: object;
     private expiry?: Phaser.Time.TimerEvent;
     private rune?: Phaser.GameObjects.Graphics;
-    private runeTween?: Phaser.Tweens.Tween;
     private activeSigil = false;
 
     constructor(config: SpellOptions) {
@@ -64,23 +63,9 @@ class GraniteSigil extends Boon {
         rune.lineBetween(-10, 0, 0, -12);
         rune.lineBetween(-5, 0, 5, 0);
         this.rune = rune;
-        this.runeTween = this.scene.tweens.add({
-            targets: rune,
-            scale: 1.5,
-            alpha: 0,
-            duration: 450,
-            onComplete: () => {
-                if (this.rune !== rune) return;
-                this.runeTween = undefined;
-                this.rune = undefined;
-                rune.destroy();
-            },
-        });
     }
 
     private clearRune(): void {
-        this.runeTween?.stop();
-        this.runeTween = undefined;
         this.rune?.destroy();
         this.rune = undefined;
     }
