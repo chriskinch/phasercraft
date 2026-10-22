@@ -56,6 +56,7 @@ export const SPELL_VALUES = {
         modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
     },
     Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
+    GraniteSigil: { duration: 8, modifiers: { defence: 500 }, slow: 0.15 },
     Heal: { healing: magic(150) },
     Invocation: {
         duration: 5,
@@ -156,6 +157,7 @@ export function spellPreview(
             "Enrage",
             "Enfeeble",
             "Focus",
+            "GraniteSigil",
             "Invocation",
             "PowerInfusion",
             "Retaliation",
@@ -267,6 +269,11 @@ export function spellPreview(
                 "% for duration"
             );
             break;
+        case "GraniteSigil":
+            add("Self speed", -SPELL_VALUES.GraniteSigil.slow * 100, "% for duration");
+            notes.push("Gains 1% of its starting defence bonus every time you are hit.");
+            notes.push("Cleansing the slow keeps the defence boon.");
+        // Falls through to the stat-boon preview.
         case "Enrage":
         case "Focus":
         case "Invocation":
@@ -280,6 +287,7 @@ export function spellPreview(
                         : modifier;
                 const label =
                     {
+                        defence: "Defence",
                         critical_chance: "Crit chance",
                         attack_power: "Attack power",
                         magic_power: "Magic power",

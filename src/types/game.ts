@@ -1327,6 +1327,7 @@ export type SpellType =
     | "Fireball"
     | "Focus"
     | "Frostbolt"
+    | "GraniteSigil"
     | "Heal"
     | "Invocation"
     | "ManaShield"
@@ -1557,6 +1558,17 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
     },
+    GraniteSigil: {
+        name: "Granite Sigil",
+        description: "A glowing rune turns your skin to living rock.",
+        effect: "Raises defence, gaining 1% of its starting bonus each time you are hit, and slows you by 15%. Cleansing the slow keeps the defence.",
+        school: "fortify",
+        icon_name: "icon_0053_granite-sigil",
+        cooldown: 20,
+        cost: { rage: 15, mana: 80, energy: 25 },
+        targetKind: "self",
+        scaling: { defence: SPELL_LEVEL_POWER, duration: { 1: 1, 2: 1.25, 3: 1.5 } },
+    },
     Heal: {
         name: "Heal",
         description: "Mend your wounds.",
@@ -1759,6 +1771,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],
     Frostbolt: ["power"],
+    GraniteSigil: ["duration", "defence"],
     Heal: ["power"],
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
     ManaShield: ["power"],
@@ -1843,6 +1856,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     Enfeeble: { materials: { bone: 8, ichor: 3 }, coins: 25, special: "frost-shard" },
     Faith: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
     Fireball: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "ember-core" },
+    GraniteSigil: {
+        materials: { scrap: 10, bone: 6, "troll-hide": 2 },
+        coins: 60,
+        special: "troll-heart",
+    },
     Focus: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "void-pearl" },
     Frostbolt: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "frost-shard" },
     Heal: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
