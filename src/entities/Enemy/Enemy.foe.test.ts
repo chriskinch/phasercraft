@@ -224,7 +224,7 @@ describe("Enemy minion targeting", () => {
         minions.push(makeMinion(0, 30));
         sense();
         Object.assign(enemy, {
-            banes: { timers: {} },
+            banes: { timers: {}, clearDots: () => {} },
             abilities: [],
             scene_events: { off: vi.fn() },
         });
