@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => ({
         // Installable PWA: vite-plugin-pwa (Workbox) generates the manifest and a
         // service worker that precaches the app shell + every game asset for full
         // offline play. The plugin reads Vite `base`, so the SW scope and manifest
-        // href resolve correctly under both "/" (Vercel) and "/phasercraft/" (Pages).
+        // href resolve correctly.
         VitePWA({
             // A new build waits instead of taking over: UpdateBanner surfaces it
             // and the player chooses when to reload, so an update can't swap
@@ -111,13 +111,10 @@ export default defineConfig(({ mode }) => ({
             devOptions: { enabled: false },
         }),
     ],
-    // GitHub Pages serves the app under /phasercraft/ during the Vercel
-    // transition (set via VITE_BASE_URL in the Pages workflow); Vercel and local
-    // dev serve from the root.
-    base: process.env.VITE_BASE_URL || "/",
+    base: "/",
     publicDir: "public",
     build: {
-        // Keep the historical output directory so the Pages/Playwright tooling
+        // Keep the historical output directory so the Playwright tooling
         // that serves `dist/` is unchanged.
         outDir: "dist",
         emptyOutDir: true,
