@@ -1,0 +1,163 @@
+import { describe, it, expect, vi } from "vitest";
+import EarthShield from "./EarthShield";
+import { SPELL_VALUES } from "@/lib/spellValues";
+
+// Constructor-free fake on the real prototype; only the seams the methods
+// under test touch are stubbed.
+interface Fake {
+    type: string;
+    ready: boolean;
+    charges: number;
+    capacity: number;
+    rate: number;
+    radius: number;
+    lifespan: number;
+    lifespanTimer: { remove: ReturnType<typeof vi.fn> } | null;
+    motion: { remove: ReturnType<typeof vi.fn>; restart: ReturnType<typeof vi.fn> } | null;
+    throttleDelay: { remove: ReturnType<typeof vi.fn> };
+    anims: { currentAnim: { resume: ReturnType<typeof vi.fn> } | null };
+    body: { setEnable: ReturnType<typeof vi.fn> };
+    scene: { time: { addEvent: ReturnType<typeof vi.fn> } };
+    setValue: ReturnType<typeof vi.fn>;
+    setScale: ReturnType<typeof vi.fn>;
+    setVisible: ReturnType<typeof vi.fn>;
+    setPosition: ReturnType<typeof vi.fn>;
+    setCooldown: ReturnType<typeof vi.fn>;
+    monitorSpell: ReturnType<typeof vi.fn>;
+    targetCentre: ReturnType<typeof vi.fn>;
+    cooldownTimer?: unknown;
+    touch(enemy: unknown): void;
+    end(): void;
+    throttle(): unknown;
+    animationStart(): void;
+}
+
+function makeShield(overrides: Partial<Fake> = {}): Fake {
+    const shield = Object.create(EarthShield.prototype) as Fake;
+    Object.assign(shield, {
+        type: "magic",
+        ready: true,
+        charges: 8,
+        capacity: 8,
+        rate: 250,
+        radius: 40,
+        lifespan: 20,
+        lifespanTimer: { remove: vi.fn() },
+        motion: { remove: vi.fn(), restart: vi.fn() },
+        throttleDelay: { remove: vi.fn() },
+        anims: { currentAnim: { resume: vi.fn() } },
+        body: { setEnable: vi.fn() },
+        scene: { time: { addEvent: vi.fn(() => ({ id: "timer" })) } },
+        setValue: vi.fn(() => ({ amount: 12, crit: true })),
+        setScale: vi.fn(),
+        setVisible: vi.fn(),
+        setPosition: vi.fn(),
+        setCooldown: vi.fn(() => "cooldown"),
+        monitorSpell: vi.fn(),
+        targetCentre: vi.fn(() => ({ x: 100, y: 50 })),
+        ...overrides,
+    });
+    return shield;
+}
+
+const makeEnemy = () => ({ health: { adjustValue: vi.fn() } });
+
+describe("EarthShield.touch", () => {
+    it("damages the enemy, spends a charge, shrinks and starts the throttle", () => {
+        const shield = makeShield();
+        const enemy = makeEnemy();
+
+        shield.touch(enemy);
+
+        expect(shield.setValue).toHaveBeenCalledWith(SPELL_VALUES.EarthShield.damage);
+        expect(enemy.health.adjustValue).toHaveBeenCalledWith(-12, "magic", true);
+        expect(shield.charges).toBe(7);
+        expect(shield.setScale).toHaveBeenCalledWith(7 / 8);
+        expect(shield.ready).toBe(false);
+        expect(shield.scene.time.addEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores contacts while throttled", () => {
+        const shield = makeShield({ ready: false });
+        const enemy = makeEnemy();
+
+        shield.touch(enemy);
+
+        expect(enemy.health.adjustValue).not.toHaveBeenCalled();
+        expect(shield.charges).toBe(8);
+    });
+
+    it("ends the shield when the last charge is spent", () => {
+        const shield = makeShield({ charges: 1 });
+
+        shield.touch(makeEnemy());
+
+        expect(shield.setVisible).toHaveBeenCalledWith(false);
+        expect(shield.body.setEnable).toHaveBeenCalledWith(false);
+        expect(shield.charges).toBe(shield.capacity);
+    });
+});
+
+describe("EarthShield.end", () => {
+    it("tears down timers and motion, restores charges and hides the shield", () => {
+        const shield = makeShield({ charges: 2 });
+        const { lifespanTimer, motion } = shield;
+        const resume = shield.anims.currentAnim!.resume;
+
+        shield.end();
+
+        expect(shield.cooldownTimer).toBe("cooldown");
+        expect(shield.monitorSpell).toHaveBeenCalled();
+        expect(motion!.remove).toHaveBeenCalled();
+        expect(lifespanTimer!.remove).toHaveBeenCalled();
+        expect(shield.motion).toBeNull();
+        expect(shield.lifespanTimer).toBeNull();
+        expect(resume).toHaveBeenCalled();
+        expect(shield.charges).toBe(8);
+        expect(shield.body.setEnable).toHaveBeenCalledWith(false);
+        expect(shield.setVisible).toHaveBeenCalledWith(false);
+        expect(shield.setScale).toHaveBeenCalledWith(1);
+    });
+
+    it("does not throw when there is no motion, timer or animation", () => {
+        const shield = makeShield({ motion: null, lifespanTimer: null });
+        shield.anims.currentAnim = null;
+
+        expect(() => shield.end()).not.toThrow();
+    });
+});
+
+describe("EarthShield.throttle", () => {
+    it("re-arms the shield and removes its delay timer when the delay fires", () => {
+        const shield = makeShield({ ready: false });
+        shield.throttle();
+
+        const config = shield.scene.time.addEvent.mock.calls[0][0] as {
+            delay: number;
+            callback: () => void;
+        };
+        expect(config.delay).toBe(250);
+        config.callback.call(shield);
+
+        expect(shield.ready).toBe(true);
+        expect(shield.throttleDelay.remove).toHaveBeenCalledWith(false);
+    });
+});
+
+describe("EarthShield.animationStart", () => {
+    it("positions the shield one radius to the right of the target centre", () => {
+        const shield = makeShield();
+
+        shield.animationStart();
+
+        expect(shield.setPosition).toHaveBeenCalledWith(140, 50);
+    });
+
+    it("leaves position alone when there is no target", () => {
+        const shield = makeShield({ targetCentre: vi.fn(() => undefined) });
+
+        shield.animationStart();
+
+        expect(shield.setPosition).not.toHaveBeenCalled();
+    });
+});
