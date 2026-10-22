@@ -123,3 +123,22 @@ describe("Shatter school access", () => {
         );
     });
 });
+
+describe("Granite Sigil school access", () => {
+    it.each([
+        ["Warrior", { class: "enchanter", second: "Mage" }],
+        ["Ranger", { class: "warden", second: "Warrior" }],
+        ["Mage", { class: "wizard", second: "Mage" }],
+        ["Mage", { class: "conjurer", second: "Ranger" }],
+        ["Ranger", { class: "hunter", second: "Ranger" }],
+    ] as const)("is learnable by the fortify pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "GraniteSigil")).toBe(true);
+    });
+    it("rejects base classes and an unrelated ascension", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[])
+            expect(canLearn(character, null, "GraniteSigil")).toBe(false);
+        expect(canLearn("Cleric", { class: "priest", second: "Cleric" }, "GraniteSigil")).toBe(
+            false
+        );
+    });
+});

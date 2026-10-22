@@ -226,3 +226,29 @@ describe("Shatter recipe access", () => {
         }
     });
 });
+
+describe("Granite Sigil Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.GraniteSigil).toEqual({
+            materials: { scrap: 10, bone: 6, "troll-hide": 2 },
+            coins: 60,
+            special: "troll-heart",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "scrap", type: "scrap", quantity: 10 },
+                { id: "bone", type: "bone", quantity: 6 },
+                { id: "hide", type: "troll-hide", quantity: 2 },
+            ],
+            specials: { "troll-heart": 1 },
+            scrolls: { GraniteSigil: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "priest", second: "Cleric" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "GraniteSigil", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["GraniteSigil"];
+            expect(craftStatus(context, "GraniteSigil").enabled).toBe(ascension !== null);
+        }
+    });
+});

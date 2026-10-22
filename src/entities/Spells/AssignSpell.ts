@@ -10,6 +10,7 @@ import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
 import Frostbolt from "./Frostbolt";
+import GraniteSigil from "./GraniteSigil";
 import Heal from "./Heal";
 import Invocation from "./Invocation";
 import ManaShield from "./ManaShield";
@@ -43,6 +44,7 @@ const classes = {
     Fireball,
     Focus,
     Frostbolt,
+    GraniteSigil,
     Heal,
     Invocation,
     ManaShield,

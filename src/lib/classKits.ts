@@ -30,6 +30,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     Fireball: true,
     Focus: true,
     Frostbolt: true,
+    GraniteSigil: true,
     Heal: true,
     Invocation: true,
     ManaShield: true,

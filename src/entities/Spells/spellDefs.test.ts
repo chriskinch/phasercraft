@@ -50,6 +50,7 @@ const ALL_SPELLS: SpellType[] = [
     "Fireball",
     "Focus",
     "Frostbolt",
+    "GraniteSigil",
     "Heal",
     "Invocation",
     "ManaShield",
