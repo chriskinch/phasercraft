@@ -12,7 +12,8 @@
     },
     "enabledPlugins": {
         "concise-replies@chriskinch": true,
-        "event-driven-prs@chriskinch": true
+        "event-driven-prs@chriskinch": true,
+        "epic-planning@chriskinch": true
     },
     "hooks": {
         "UserPromptSubmit": [
