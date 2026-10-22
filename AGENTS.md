@@ -1,8 +1,7 @@
 # AGENTS.md — Shared working agreement and project conventions
 
 Phasercraft is a browser action RPG: Phaser 4 game canvas + React/Redux UI overlay,
-built with Vite (static export to Vercel, with GitHub Pages in parallel during the
-transition). The armory item service runs as Vercel Functions (`api/armory/`) backed
+built with Vite (static export to Vercel). The armory item service runs as Vercel Functions (`api/armory/`) backed
 by Vercel KV (Redis); the frontend talks to it directly over a typed `fetch` REST
 client.
 

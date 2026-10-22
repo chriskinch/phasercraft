@@ -1,8 +1,7 @@
 # Vercel deployment (Phase 6)
 
 Phasercraft's frontend is a Vite **static build** (`npm run build` → `dist/`) deployed to
-Vercel's free hobby tier. This replaces GitHub Pages; Pages stays running in parallel until
-the Vercel production URL is confirmed stable, then it's retired (see `ROADMAP.md`).
+Vercel's free hobby tier. It replaced GitHub Pages, retired in #767.
 
 ## What's config-as-code (already in the repo)
 
@@ -27,9 +26,6 @@ These need the Vercel account and can't be done from the repo:
 
 ## Notes
 
-- **Base path:** the Vercel build leaves `VITE_BASE_URL` unset, so Vite's `base` is `/`
-  (served from the domain root). The GitHub Pages workflow keeps setting
-  `VITE_BASE_URL=/phasercraft/` for its sub-path build — the two coexist during the
-  transition.
+- **Base path:** Vite's `base` is `/` (served from the domain root).
 - **No SPA rewrites** are needed: the app is a single `index.html` with no client-side
   routing.

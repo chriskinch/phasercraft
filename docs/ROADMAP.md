@@ -17,7 +17,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Phaser        | Stabilize and test on 3.90 first. Migrate to Phaser 4 as the final phase, validated by the test suite and the official v3→v4 migration guide/skill.                                                                                                                                                                                                           |
 | Build tooling | Replace Next.js with Vite (Phase 5). Next.js is unused as a framework — static export only, no SSR/API routes/image optimisation. Vite removes the framework layer entirely.                                                                                                                                                                                  |
-| Hosting       | All-in on Vercel — frontend and backend on one platform. Frontend (Phase 6): free hobby tier, Vite static build, no adapter needed; production on merge to `main`; previews gated by Ignored Build Step script checking GitHub API for `deploy-preview` label. GitHub Pages stays in parallel, retired once Vercel is confirmed.                              |
+| Hosting       | All-in on Vercel — frontend and backend on one platform. Frontend (Phase 6): free hobby tier, Vite static build, no adapter needed; production on merge to `main`; previews gated by Ignored Build Step script checking GitHub API for `deploy-preview` label. GitHub Pages retired (#767).                                                                   |
 | Backend       | Armory moves to Vercel (Phase 7): Lambda + DynamoDB → Vercel Functions + Vercel KV (Redis hash, `id` as field, JSON values). `generateItem` logic ports unchanged. Functions live in `/api/` in the monorepo. Gateway points at the new Vercel endpoint during transition. AWS infrastructure (Lambda, DynamoDB, IAM, Serverless Framework) retired entirely. |
 | GraphQL       | Remove it (Phase 8). Apollo Client + `server/` gateway over-complicate the stack for a single data source. Phase 8 replaces them with `fetch()` calls to the Vercel Functions REST API and deletes the gateway. Apollo Client 4 upgrade (Phase 9) is eliminated as a result.                                                                                  |
 | Prod shop     | While GraphQL is still in place (Phases 1–7), show a graceful "merchant unavailable" state when `VITE_GRAPHQL_URL` is unset.                                                                                                                                                                                                                                  |
@@ -135,7 +135,7 @@ maintainer can do (account access).
 - [x] **(maintainer)** Connect the GitHub repo to Vercel. Framework (`vite`), build command (`npm run build`) and output dir (`dist`) are pinned in `vercel.json`, so no dashboard overrides are needed.
 - [x] **(maintainer)** Add `VITE_GRAPHQL_URL` env var in the Vercel dashboard — may be left **unset in Production** until Phase 7 (no public gateway yet → graceful "merchant unavailable"); set it once a reachable gateway exists.
 - [x] **(maintainer)** Confirm production URL (`phasercraft.vercel.app`) is live and the game plays correctly
-- [ ] GitHub Pages workflow and `VITE_BASE_URL` transition shim stay in place during this phase; retire in the next PR once Vercel production is confirmed stable
+- [x] GitHub Pages workflow and `VITE_BASE_URL` transition shim stay in place during this phase; retired in #767
 
 ## Phase 7 — Armory migration to Vercel (non-destructive; issue TBD)
 
@@ -582,7 +582,6 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 
 ## Deferred / backlog
 
-- **Retire GitHub Pages**: remove the `gh-pages` deploy workflow and `VITE_BASE_URL` transition shim once Vercel production is confirmed stable (follow-up to Phase 6).
 - Coverage ratchet toward 80%+ on non-Phaser code
 - Enable `noUncheckedIndexedAccess` (deferred from Phase 3; 29 sites needing deliberate guard/fallback decisions) (#333)
 - `Healer.healTarget` 3s heal timer is not stored or removed: it still heals its target after the healer dies (found in #531)
