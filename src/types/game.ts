@@ -1561,7 +1561,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     GraniteSigil: {
         name: "Granite Sigil",
         description: "A glowing rune turns your skin to living rock.",
-        effect: "Raises defence and slows you by 15%. Cleansing the slow keeps the defence.",
+        effect: "Raises defence, gaining 1% of its starting bonus each time you are hit, and slows you by 15%. Cleansing the slow keeps the defence.",
         school: "fortify",
         icon_name: "icon_0053_granite-sigil",
         cooldown: 20,

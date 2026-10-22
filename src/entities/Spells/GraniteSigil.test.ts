@@ -77,9 +77,9 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("Granite Sigil", () => {
     it.each([
-        [1, 100, 8],
-        [2, 135, 10],
-        [3, 180, 12],
+        [1, 500, 8],
+        [2, 675, 10],
+        [3, 900, 12],
     ] as const)(
         "scales L%s defence and duration, keeping the slow at 15%%",
         (level, defence, duration) => {
@@ -103,11 +103,12 @@ describe("Granite Sigil", () => {
         const previous = [...timers];
         spell.effect();
         expect(children.size).toBe(1);
-        expect(store.getState().game.stats.defence).toBe(120);
+        expect(store.getState().game.stats.defence).toBe(520);
         expect(speed(banes)).toBe(85);
         previous.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
         expect(firstRune.destroy).toHaveBeenCalledOnce();
         expect(scene.events.listenerCount("player:dead")).toBe(1);
+        expect(scene.events.listenerCount("player:damaged")).toBe(1);
         // A retired cast's callback must not end its replacement.
         previous[2].fire();
         expect(children.has(spell)).toBe(true);
@@ -115,19 +116,23 @@ describe("Granite Sigil", () => {
         const newRune = scene.add.graphics.mock.results[1].value;
         spell.endSigil();
         expect(newRune.destroy).toHaveBeenCalledOnce();
+        expect(scene.events.listenerCount("player:damaged")).toBe(0);
     });
 
     it("cleanses the slow while defence persists, without re-applying it before expiry", () => {
-        const { spell, banes, boons, timers } = makeSigil();
+        const { spell, banes, boons, timers, scene } = makeSigil();
         spell.effect();
         banes.expire("slow");
         expect(banes.has("slow")).toBe(false);
         expect(speed(banes)).toBe(100);
         expect(boons.contains(spell)).toBe(true);
-        expect(store.getState().game.stats.defence).toBe(120);
+        expect(store.getState().game.stats.defence).toBe(520);
+        scene.events.emit("player:damaged", { damage: 1 });
+        expect(store.getState().game.stats.defence).toBe(525);
         // A live level change changes the spell's values, without adding a bane.
         spell.level = 3;
         spell.applyLevel();
+        expect(spell.value.defence).toBe(905);
         expect(banes.has("slow")).toBe(false);
         timers[2].fire();
         expect(boons.contains(spell)).toBe(false);
@@ -181,6 +186,7 @@ describe("Granite Sigil", () => {
         expect(store.getState().game.stats.defence).toBe(27);
         expect(banes.has("slow")).toBe(false);
         expect(scene.events.listenerCount("player:dead")).toBe(0);
+        expect(scene.events.listenerCount("player:damaged")).toBe(0);
     });
 
     it("cleanup releases its timers, graphics and listener exactly once, even after scene destruction", () => {
@@ -194,6 +200,7 @@ describe("Granite Sigil", () => {
         timers.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
         expect(rune.destroy).toHaveBeenCalledOnce();
         expect(scene.events.listenerCount("player:dead")).toBe(0);
+        expect(scene.events.listenerCount("player:damaged")).toBe(0);
         expect(banes.has("slow")).toBe(false);
         expect(boons.contains(spell)).toBe(false);
     });
@@ -206,5 +213,21 @@ describe("Granite Sigil", () => {
         expect(rune.destroy).not.toHaveBeenCalled();
         timers[2].fire();
         expect(rune.destroy).toHaveBeenCalledOnce();
+    });
+
+    it("adds one percent of the cast's starting defence bonus per hit until expiry", () => {
+        const { spell, scene, timers } = makeSigil(2);
+        spell.effect();
+        expect(store.getState().game.stats.defence).toBe(695);
+
+        scene.events.emit("player:damaged", { damage: 1 });
+        scene.events.emit("player:damaged", { damage: 1 });
+        expect(spell.value.defence).toBe(688.5);
+        expect(store.getState().game.stats.defence).toBe(708.5);
+
+        timers[2].fire();
+        expect(scene.events.listenerCount("player:damaged")).toBe(0);
+        scene.events.emit("player:damaged", { damage: 1 });
+        expect(store.getState().game.stats.defence).toBe(20);
     });
 });

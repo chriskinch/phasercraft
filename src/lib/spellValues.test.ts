@@ -48,7 +48,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
     GraniteSigil: {
         Duration: [8, 10, 12],
-        Defence: [100, 135, 180],
+        Defence: [500, 675, 900],
         "Self speed": [-15, -15, -15],
     },
     Heal: { Healing: [310, 418.5, 558] },
