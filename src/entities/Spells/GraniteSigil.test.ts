@@ -65,7 +65,14 @@ function makeSigil(level: SpellLevel = 1) {
         spellType: "GraniteSigil",
         level,
         scene,
-        player: { boons, banes, centre: () => ({ x: 20, y: 40 }), add: vi.fn() },
+        player: {
+            boons,
+            banes,
+            x: 20,
+            y: 20,
+            centre: () => ({ x: 20, y: 40 }),
+            add: vi.fn(),
+        },
     });
     spell.applyLevel();
     store.dispatch(setBaseStats({ defence: 20, speed: 100 }));
@@ -209,7 +216,7 @@ describe("Granite Sigil", () => {
         const { spell, scene, timers } = makeSigil();
         spell.effect();
         const rune = scene.add.graphics.mock.results[0].value;
-        expect(scene.add.graphics).toHaveBeenCalledWith();
+        expect(scene.add.graphics).toHaveBeenCalledWith({ x: 0, y: 20 });
         expect(spell.player.add).toHaveBeenCalledWith(rune);
         expect(rune.destroy).not.toHaveBeenCalled();
         timers[2].fire();
