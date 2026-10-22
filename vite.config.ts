@@ -114,7 +114,7 @@ export default defineConfig(({ mode }) => ({
     base: "/",
     publicDir: "public",
     build: {
-        // Keep the historical output directory so the Pages/Playwright tooling
+        // Keep the historical output directory so the Playwright tooling
         // that serves `dist/` is unchanged.
         outDir: "dist",
         emptyOutDir: true,
