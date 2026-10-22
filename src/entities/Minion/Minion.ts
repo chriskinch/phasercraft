@@ -178,6 +178,7 @@ class Minion extends GameObjects.Container {
     private last_position: Point | null = null;
     // Routes around collision geometry in scenes with navigation (#741).
     private path?: MovementPath;
+    private body_offset?: Point;
     private projectile?: MinionProjectile;
     private onHit?: (enemy: Enemy, minion: Minion) => void;
     // Captured: cleanup() can run on SHUTDOWN after `this.scene` is cleared.
@@ -393,7 +394,7 @@ class Minion extends GameObjects.Container {
             const length = Math.hypot(velocity.x, velocity.y);
             this.trail = { x: -velocity.x / length, y: -velocity.y / length };
         }
-        const point = this.trailPoint(player);
+        const point = this.safeTrailPoint(player);
         if (PhaserMath.Distance.BetweenPoints(this, point) <= ARRIVE_SLACK) {
             this.stop();
             return;
@@ -478,8 +479,37 @@ class Minion extends GameObjects.Container {
         };
     }
 
-    teleportBehind(player: Point): void {
+    /**
+     * Its trail point, pulled in towards the player to where its body first
+     * meets collision geometry or the world edge on the way out (scenes with
+     * navigation), so it never trails, or reappears, inside an obstacle. With
+     * the player's own spot blocked for its body, the player's position.
+     */
+    safeTrailPoint(player: Point): Point {
         const point = this.trailPoint(player);
+        const navigation = (this.scene as GameSceneLike).navigation;
+        if (!navigation) return point;
+        const from = { x: player.x, y: player.y };
+        const hit = navigation.firstHit(from, point, this.bodyRect());
+        if (hit >= 1) return point;
+        const distance = Math.hypot(point.x - from.x, point.y - from.y) || 1;
+        // Just short of the contact (as Charge), so it is not touching it.
+        const t = Math.max(0, hit - 0.001 / distance);
+        return { x: from.x + (point.x - from.x) * t, y: from.y + (point.y - from.y) * t };
+    }
+
+    // Its body relative to its position, as navigation sweeps it (cached:
+    // the body's offset from the container does not change).
+    private bodyRect(): { x: number; y: number; width: number; height: number } {
+        if (!this.body_offset) {
+            this.body.updateFromGameObject();
+            this.body_offset = { x: this.body.x - this.x, y: this.body.y - this.y };
+        }
+        return { ...this.body_offset, width: this.body.width, height: this.body.height };
+    }
+
+    teleportBehind(player: Point): void {
+        const point = this.safeTrailPoint(player);
         this.path?.cancel();
         this.body.reset(point.x, point.y);
         // Stuck recovery keeps a defender's living target/order. A distance

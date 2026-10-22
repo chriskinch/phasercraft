@@ -759,8 +759,18 @@ describe("Minion pathfinding (scene navigation)", () => {
 
     function navigating(overrides: Partial<Record<string, unknown>> = {}) {
         const made = makeMinion({ x: 0, y: 200, ...overrides });
-        Object.assign(made.scene, { navigation: {} });
-        return made;
+        // Clear lines by default (firstHit 1); tests block them per case.
+        const navigation = { firstHit: vi.fn(() => 1) };
+        Object.assign(made.scene, { navigation });
+        // A 10x8 body at the feet: offset (-5, 0) from the container.
+        Object.assign(made.minion.body, {
+            x: made.minion.x - 5,
+            y: made.minion.y,
+            width: 10,
+            height: 8,
+            updateFromGameObject: vi.fn(),
+        });
+        return { ...made, navigation };
     }
 
     it("without navigation: straight line, no route", () => {
@@ -843,6 +853,46 @@ describe("Minion pathfinding (scene navigation)", () => {
         expect(paths[0].cancel).toHaveBeenCalledTimes(1);
         minion.teleportBehind(player);
         expect(paths[0].cancel).toHaveBeenCalledTimes(2);
+    });
+
+    it("a trail point inside an obstacle is pulled in to just short of it", () => {
+        const { minion, navigation } = navigating();
+        // Its body meets a tree halfway out to the trail point (0, 40).
+        navigation.firstHit.mockReturnValue(0.5);
+        const point = minion.safeTrailPoint({ x: 0, y: 0 });
+        expect(navigation.firstHit).toHaveBeenCalledWith(
+            { x: 0, y: 0 },
+            { x: expect.closeTo(0, 6), y: MINION_DEFAULTS.follow_distance },
+            { x: -5, y: 0, width: 10, height: 8 }
+        );
+        expect(point.x).toBeCloseTo(0, 6);
+        expect(point.y).toBeLessThan(MINION_DEFAULTS.follow_distance / 2);
+        expect(point.y).toBeGreaterThan(MINION_DEFAULTS.follow_distance / 2 - 0.01);
+        minion.update(0, 16);
+        expect(paths[0].request).toHaveBeenLastCalledWith(point, 8);
+    });
+
+    it("reappears just short of an obstacle, not inside it", () => {
+        const { minion, navigation, player } = navigating();
+        navigation.firstHit.mockReturnValue(0.25);
+        minion.teleportBehind(player);
+        const [x, y] = (minion.body.reset as Fn).mock.calls[0] as number[];
+        expect(x).toBeCloseTo(0, 6);
+        expect(y).toBeLessThan(MINION_DEFAULTS.follow_distance / 4);
+        expect(y).toBeGreaterThan(MINION_DEFAULTS.follow_distance / 4 - 0.01);
+    });
+
+    it("the player's own spot blocked for its body: the player's position", () => {
+        const { minion, navigation } = navigating();
+        navigation.firstHit.mockReturnValue(0);
+        expect(minion.safeTrailPoint({ x: 30, y: 70 })).toEqual({ x: 30, y: 70 });
+    });
+
+    it("a clear trail point is unchanged, and without navigation never checked", () => {
+        const { minion } = navigating();
+        expect(minion.safeTrailPoint({ x: 0, y: 0 })).toEqual(minion.trailPoint({ x: 0, y: 0 }));
+        const plain = makeMinion().minion;
+        expect(plain.safeTrailPoint({ x: 0, y: 0 })).toEqual(plain.trailPoint({ x: 0, y: 0 }));
     });
 
     it("cleanup releases the route once (idempotent)", () => {
