@@ -76,6 +76,58 @@ describe("Banes slow consumption", () => {
     });
 });
 
+describe("Banes frozen (#698)", () => {
+    function makeTracked(effects: StatusEffect[]) {
+        const banes = makeBanes();
+        const removed: string[] = [];
+        const children = new Set(effects);
+        banes.getChildren = () => [...children];
+        banes.remove = ((effect: StatusEffect) => {
+            children.delete(effect);
+            return banes;
+        }) as typeof banes.remove;
+        banes.timers = Object.fromEntries(
+            effects.map((effect) => [effect.name, { remove: () => removed.push(effect.name) }])
+        ) as unknown as typeof banes.timers;
+        banes.calculate([...children]);
+        return { banes, children, removed };
+    }
+
+    it("counts a frozen bane as stunned", () => {
+        const { banes } = makeTracked([bane({ name: "petrify", frozen: true })]);
+        expect(banes.frozen).toBe(true);
+        expect(banes.stunned).toBe(true);
+        banes.calculate([]);
+        expect(banes.frozen).toBe(false);
+        expect(banes.stunned).toBe(false);
+    });
+
+    it("endFrozen ends only frozen banes and their timers; other stuns keep running", () => {
+        const frozen = bane({ name: "petrify", frozen: true, stun: true });
+        const stun = bane({ name: "stomp", stun: true });
+        const slow = bane({ name: "chill", cc: "slow", value: { speed: -20 } });
+        const { banes, children, removed } = makeTracked([frozen, stun, slow]);
+
+        banes.endFrozen();
+        banes.endFrozen();
+
+        expect([...children]).toEqual([stun, slow]);
+        expect(removed).toEqual(["petrify"]);
+        expect(banes.frozen).toBe(false);
+        expect(banes.stunned).toBe(true);
+        expect(banes.entity.stats.speed).toBe(80);
+    });
+
+    it("resists a frozen-only bane's duration on a boss (#108)", () => {
+        const banes = makeBanes();
+        Object.assign(banes.entity, { cc_duration_mult: 0.5 });
+        const durationFor = (effect: StatusEffect) =>
+            (banes as unknown as { durationFor(e: StatusEffect): number }).durationFor(effect);
+        expect(durationFor(bane({ duration: 4, frozen: true }))).toBe(2);
+        expect(durationFor(bane({ duration: 4 }))).toBe(4);
+    });
+});
+
 describe("Banes DoTs (#702)", () => {
     function makeDotBanes() {
         const banes = makeBanes();
