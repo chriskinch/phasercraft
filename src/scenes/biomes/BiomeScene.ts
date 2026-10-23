@@ -91,6 +91,9 @@ export default class BiomeScene extends Scene implements MinionHost {
     // The player's minions (#731). Inert until something summons one; released
     // in shutdown().
     public allies?: Allies;
+    // Written by Enemy.select()/deselect(), read by Player. Per-run: cleared in
+    // shutdown() because the scene instance is reused (#768).
+    public selected: Enemy | null | undefined;
     private game_over: boolean = false;
     private enemy_pool!: EnemyType[];
     private biome!: BiomeDefinition;
@@ -1121,6 +1124,10 @@ export default class BiomeScene extends Scene implements MinionHost {
     }
 
     shutdown(): void {
+        // The selected enemy is destroyed with this run. Left set, the next run's
+        // Player.update would keep chasing its old position via goToRange() and
+        // override every move tap (#768). First, so a later throw can't skip it.
+        this.selected = null;
         this.release_safe_zone?.();
         if (this.UI && this.UI.cleanup) {
             this.UI.cleanup();

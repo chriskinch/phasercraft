@@ -42,14 +42,14 @@ describe("SnareTrap.triggerTrap", () => {
         const { enemy, release } = setup();
         const body = enemy.body!;
 
-        expect(body.setMaxVelocity).toHaveBeenLastCalledWith(0);
+        expect(body.setMaxVelocity).toHaveBeenLastCalledWith(0, 0);
         expect(enemy.monster.anims.pause).toHaveBeenCalled();
         expect(body.checkCollision.none).toBe(true);
         expect(enemy.health.adjustValue).toHaveBeenCalledWith(-20, "bleed", false);
 
         release();
 
-        expect(body.setMaxVelocity).toHaveBeenLastCalledWith(10000);
+        expect(body.setMaxVelocity).toHaveBeenLastCalledWith(10000, 10000);
         expect(enemy.monster.anims.resume).toHaveBeenCalled();
         expect(body.checkCollision.none).toBe(false);
     });

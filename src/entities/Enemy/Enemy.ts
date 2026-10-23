@@ -15,6 +15,7 @@ import { recordKill } from "@store/gameReducer";
 import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
+import type EnemyRoots from "./EnemyRoots";
 import { animationKeys } from "./animationKeys";
 import { attachAbilities, releaseAbilities } from "./abilities/registry";
 import type { AbilityHandle } from "./abilities/types";
@@ -108,6 +109,8 @@ class Enemy extends GameObjects.Container {
     public states: EnemyStates;
     public health: AssignResourceType;
     public banes: Banes;
+    // Independently owned roots (#698), created by the first rootEnemy().
+    public roots?: EnemyRoots;
     // Where the enemy was spawned; it wanders around this point while idle.
     public home: { x: number; y: number };
     public distance_to_player!: number;
@@ -382,8 +385,32 @@ class Enemy extends GameObjects.Container {
         this.setWandering();
     }
 
+    // Control-state queries (#698): reactions read these by tag, never by spell.
     isStunned(): boolean {
         return this.banes?.stunned === true;
+    }
+
+    isRooted(): boolean {
+        return this.roots?.has() ?? false;
+    }
+
+    /** Frozen is a stun state, so a frozen enemy is also isStunned(). */
+    isFrozen(): boolean {
+        return this.banes?.frozen === true;
+    }
+
+    isSlowed(): boolean {
+        return this.banes?.hasSlow() ?? false;
+    }
+
+    /** Ends every slow on this enemy early (a reaction consuming it). */
+    consumeSlow(): void {
+        this.banes?.consumeSlows();
+    }
+
+    /** Ends the frozen state early; other stuns keep running. */
+    endFrozen(): void {
+        this.banes?.endFrozen();
     }
 
     move({ target = this.target, bias = 1 }: MoveOptions = {}): void {
@@ -555,6 +582,8 @@ class Enemy extends GameObjects.Container {
         this.monster.death();
         this.alive = false;
         this.banes.clearDots();
+        // A corpse is not rooted; its body is disabled below, so nothing is freed.
+        this.roots?.clear();
         this.active = false;
         if (this.input) this.input.enabled = false;
         this.scene.physics.world.disable(this);
@@ -610,6 +639,7 @@ class Enemy extends GameObjects.Container {
         // Bane expiry timers live on the scene clock but only touch this enemy.
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
         this.banes?.clearDots();
+        this.roots?.clear();
         releaseAbilities(this.abilities ?? []);
         this.abilities = [];
         this.foe = null;

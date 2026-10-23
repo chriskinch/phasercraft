@@ -1,0 +1,33 @@
+# Caches made in a PR run are only visible to that PR; new PRs can read only
+# caches made on main. Main runs no CI (#779), so seed the node_modules and
+# Playwright caches there whenever their keys change, plus weekly so GitHub's
+# 7-day eviction never empties them.
+name: Cache warm
+
+on:
+    push:
+        branches: ["main"]
+        paths:
+            - package-lock.json
+            - .nvmrc
+            - .github/actions/**
+    schedule:
+        # 05:41 UTC Mondays.
+        - cron: "41 5 * * 1"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: cache-warm
+    cancel-in-progress: true
+
+jobs:
+    warm:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
+            - uses: ./.github/actions/playwright

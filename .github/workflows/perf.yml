@@ -1,8 +1,8 @@
 # Perf harness on a VITE_PERF=1 build.
 #
 # Frame time (#526) is report only: it never fails on numbers.
-# Gameplay equivalence (#527) on PRs lives in equivalence.yml (every PR, a
-# required check); here it only records nightly/dispatch goldens.
+# Gameplay equivalence (#527) on PRs lives in ci.yml (`smoke` job, every PR,
+# advisory `equivalence` status); here it only records nightly/dispatch goldens.
 #   - nightly on main: records a baseline artifact (goldens included).
 #   - PR labelled `perf` (and each push while labelled), or manual dispatch:
 #     runs the PR head and its base on the same runner, then posts the
@@ -23,7 +23,7 @@ on:
                 description: "Sampled frames per scenario (one 1/60s game step each)"
                 default: "1200"
     pull_request:
-        types: [labeled, synchronize, opened, reopened]
+        types: [labeled, synchronize, opened, reopened, ready_for_review]
 
 # No cancel-in-progress: adding any other label to a PR starts a run whose job
 # is skipped, and it would otherwise cancel a perf run already going.
@@ -36,8 +36,34 @@ env:
     PERF_GOLDENS: ${{ github.workspace }}/perf-goldens/equivalence.json
 
 jobs:
+    # Nightly gate: skip when main is unchanged since the last successful
+    # scheduled run. Runs only on schedule, so PR/dispatch events pay nothing;
+    # the heavy job uses !cancelled() so a skipped or errored gate never blocks it.
+    changed:
+        if: github.event_name == 'schedule'
+        runs-on: ubuntu-slim
+        timeout-minutes: 15
+        permissions:
+            actions: read
+        outputs:
+            skip: ${{ steps.gate.outputs.skip }}
+        steps:
+            - id: gate
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  skip=false
+                  if [ "${{ github.event_name }}" = schedule ]; then
+                      last=$(gh run list --workflow perf.yml --event schedule --status success --limit 1 --json headSha --jq '.[0].headSha')
+                      [ "$last" = "${{ github.sha }}" ] && skip=true
+                  fi
+                  echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
     perf:
-        if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'perf')
+        needs: changed
+        # PR runs skip drafts (#783); marking ready runs it if labelled `perf`.
+        if: ${{ !cancelled() && needs.changed.outputs.skip != 'true' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'perf'))) }}
         runs-on: ubuntu-latest
         timeout-minutes: 60
         steps:
@@ -51,8 +77,7 @@ jobs:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
-            - name: Install Playwright Chromium
-              run: npx playwright install --with-deps chromium
+            - uses: ./.github/actions/playwright
 
             # PR runs only: measure the base first, if it already has the harness.
             # Report only: a scenario error must not turn the job red or stop
@@ -80,7 +105,7 @@ jobs:
                   npm run perf:run
 
             # Nightly/dispatch: record the goldens as an artifact. PRs are
-            # checked by equivalence.yml.
+            # checked by ci.yml (`smoke` job).
             - name: Record equivalence goldens
               if: ${{ !cancelled() && github.event_name != 'pull_request' }}
               run: |

@@ -1,11 +1,10 @@
 # Playwright E2E (Phase 4, #309).
 #
 # Strategy (per ROADMAP decisions log): smoke E2E on every PR, full E2E nightly.
-#   - `smoke`   : fast Chromium-only pack, runs on pull_request and push to main.
+#   - PR smoke runs in ci.yml (`smoke` job, #777); here `smoke` is manual only.
 #   - `full`    : the whole suite across browsers, on a nightly schedule and on
 #                 manual dispatch.
-# This workflow is additive and does NOT touch the existing quality gates in
-# ci.yml.
+# No push-to-main run: CI catches errors on the branch before merge (#779).
 name: E2E
 
 # Least-privilege GITHUB_TOKEN: the jobs only checkout and upload an artifact,
@@ -15,24 +14,46 @@ permissions:
     contents: read
 
 on:
-    pull_request:
-    push:
-        branches: ["main"]
     schedule:
         # 03:17 UTC daily — off the top of the hour to avoid Actions congestion.
         - cron: "17 3 * * *"
     workflow_dispatch:
 
 concurrency:
-    group: e2e-${{ github.event.pull_request.number || github.ref }}
+    group: e2e-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    # Smoke pack on every PR and push to main. Skipped on the nightly schedule
-    # (the full job covers that run).
+    # Nightly gate: skip when main is unchanged since the last successful
+    # scheduled run. Runs only on schedule, so PR/dispatch events pay nothing;
+    # the heavy job uses !cancelled() so a skipped or errored gate never blocks it.
+    changed:
+        if: github.event_name == 'schedule'
+        runs-on: ubuntu-slim
+        timeout-minutes: 15
+        permissions:
+            actions: read
+        outputs:
+            skip: ${{ steps.gate.outputs.skip }}
+        steps:
+            - id: gate
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  skip=false
+                  if [ "${{ github.event_name }}" = schedule ]; then
+                      last=$(gh run list --workflow e2e.yml --event schedule --status success --limit 1 --json headSha --jq '.[0].headSha')
+                      [ "$last" = "${{ github.sha }}" ] && skip=true
+                  fi
+                  echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
+    # Smoke pack on manual dispatch. Skipped on the nightly schedule (the full
+    # job covers that run).
     smoke:
         if: github.event_name != 'schedule'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -42,8 +63,7 @@ jobs:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
-            - name: Install Playwright browsers (Chromium)
-              run: npx playwright install --with-deps chromium
+            - uses: ./.github/actions/playwright
             - name: Build static export
               run: npm run build
             - name: Run smoke E2E
@@ -58,8 +78,10 @@ jobs:
 
     # Full suite across browsers, nightly and on manual dispatch only.
     full:
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        needs: changed
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.changed.outputs.skip != 'true' }}
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -69,8 +91,9 @@ jobs:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
-            - name: Install Playwright browsers (all)
-              run: npx playwright install --with-deps
+            - uses: ./.github/actions/playwright
+              with:
+                  browsers: ""
             - name: Build static export
               run: npm run build
             - name: Run full E2E
