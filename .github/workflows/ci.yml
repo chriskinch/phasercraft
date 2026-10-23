@@ -4,6 +4,7 @@
 # Branch protection on main requires: quality, smoke.
 # Drafts (#783): every job but `quality` is skipped; `quality` fails there so
 # no stale green. Marking ready (`ready_for_review`) starts one full run.
+# Docs-only PRs (#782) run `static` only; `quality` accepts the skips.
 name: CI
 
 on:
@@ -23,7 +24,32 @@ jobs:
         if: ${{ !github.event.pull_request.draft }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
+        permissions:
+            contents: read
+            pull-requests: read
+        outputs:
+            docs_only: ${{ steps.changes.outputs.docs_only }}
         steps:
+            # Docs-only PRs (#782): every changed file is `*.md` or under
+            # `docs/`, and none under `.github/` or `.claude/` (workflow `.md`
+            # sources, agent config). They skip test + smoke; static still
+            # format-checks the docs. Computed here, not in its own job, so it
+            # costs no extra runner.
+            - name: Docs-only change?
+              id: changes
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+              run: |
+                  docs_only=false
+                  if [ -n "$PR" ]; then
+                      files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+                      if [ -n "$files" ] && ! echo "$files" | grep -qvE '(\.md$|^docs/)' \
+                          && ! echo "$files" | grep -qE '^\.(github|claude)/'; then
+                          docs_only=true
+                      fi
+                  fi
+                  echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
             - uses: actions/checkout@v4
             - uses: ./.github/actions/setup
             - name: Typecheck
@@ -35,7 +61,7 @@ jobs:
 
     test:
         needs: [static]
-        if: ${{ !github.event.pull_request.draft }}
+        if: ${{ !github.event.pull_request.draft && needs.static.outputs.docs_only != 'true' }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -214,10 +240,20 @@ jobs:
                   exit 1
             - name: All stages green
               env:
-                  RESULTS: ${{ join(needs.*.result, ' ') }}
+                  STATIC: ${{ needs.static.result }}
+                  TEST: ${{ needs.test.result }}
+                  SMOKE: ${{ needs.smoke.result }}
+                  DOCS_ONLY: ${{ needs.static.outputs.docs_only }}
               run: |
-                  echo "static/test/smoke: $RESULTS"
-                  for r in $RESULTS; do
+                  echo "static=$STATIC test=$TEST smoke=$SMOKE docs_only=$DOCS_ONLY"
+                  [ "$STATIC" = "success" ] || { echo "::error::static did not succeed"; exit 1; }
+                  # test/smoke may be skipped only because the PR is docs-only;
+                  # a skip for any other reason (an earlier failure) fails here.
+                  if [ "$DOCS_ONLY" = "true" ] && [ "$TEST" = "skipped" ] && [ "$SMOKE" = "skipped" ]; then
+                      echo "Docs-only PR: test and smoke skipped."
+                      exit 0
+                  fi
+                  for r in "$TEST" "$SMOKE"; do
                       [ "$r" = "success" ] || { echo "::error::a CI stage did not succeed"; exit 1; }
                   done
 
