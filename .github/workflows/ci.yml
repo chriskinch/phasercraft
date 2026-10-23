@@ -47,6 +47,13 @@ jobs:
                       echo "::error::perf harness code found in dist/"
                       exit 1
                   fi
+            # `smoke` tests this exact build instead of rebuilding.
+            - name: Upload build
+              uses: actions/upload-artifact@v4
+              with:
+                  name: dist
+                  path: dist/
+                  retention-days: 1
 
     # Smoke E2E (required) plus gameplay equivalence (#527, advisory) on one
     # runner, sharing one install and one Playwright download.
@@ -67,10 +74,12 @@ jobs:
               with:
                   fetch-depth: 0
             - uses: ./.github/actions/setup
-            - name: Install Playwright browsers (Chromium)
-              run: npx playwright install --with-deps chromium
-            - name: Build static export
-              run: npm run build
+            - uses: ./.github/actions/playwright
+            - name: Download build
+              uses: actions/download-artifact@v4
+              with:
+                  name: dist
+                  path: dist/
             - name: Run smoke E2E
               run: npm run test:e2e
             - name: Upload Playwright report
