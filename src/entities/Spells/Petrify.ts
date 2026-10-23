@@ -58,7 +58,11 @@ class Petrify extends Spell {
     }
 
     cleanup(): void {
-        this.timers.forEach((timer) => timer.remove());
+        // Removed timers never run clearEffect, so thaw the tint here.
+        this.timers.forEach((timer, enemy) => {
+            timer.remove();
+            if (enemy.alive) enemy.monster.clearTint();
+        });
         this.timers.clear();
         super.cleanup();
     }

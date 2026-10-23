@@ -140,4 +140,16 @@ describe("Petrify", () => {
         expect(timers[1].remove).toHaveBeenCalledTimes(1);
         expect(spell.timers.size).toBe(0);
     });
+
+    it("cleanup mid-freeze clears the tint of a live enemy once, not a dead one", () => {
+        const { spell, enemy, scene } = setup();
+        const dead = makeEnemy(scene);
+        spell.effect(enemy);
+        spell.effect(dead);
+        dead.alive = false;
+        spell.cleanup();
+        spell.cleanup();
+        expect(enemy.monster.clearTint).toHaveBeenCalledTimes(1);
+        expect(dead.monster.clearTint).not.toHaveBeenCalled();
+    });
 });
