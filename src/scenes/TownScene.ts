@@ -735,10 +735,10 @@ export default class TownScene extends Scene {
         const type = zone.getData("type") as string;
         const label = poiActionLabel(type, type === "altar" ? this.currentAltarState() : "locked");
         if (!label) return null;
-        // Pinned to the POI, never to the player: one player-height above the
-        // zone top, so it clears a player standing in the zone.
+        // Pinned to the POI, never to the player: half a player-height above
+        // the zone top, enough to clear a player standing in the zone.
         const bounds = zone.getBounds();
-        const top = bounds.top - this.player.getBounds().height;
+        const top = bounds.top - this.player.getBounds().height / 2;
         const cam = this.cameras.main;
         return {
             poi: zone.getData("poi") as string,

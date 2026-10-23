@@ -326,8 +326,8 @@ describe("TownScene.updateInteractions", () => {
 
         expect(spy).not.toHaveBeenCalled();
         expect(store.dispatch).not.toHaveBeenCalledWith(toggleUi("armory"));
-        // Centred one player-height above the zone, in screen px (camera scrolled by 30, 20).
-        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 54 })]);
+        // Centred half a player-height above the zone, in screen px (camera scrolled by 30, 20).
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 62 })]);
     });
 
     it("publishes only on change, and clears the button on leaving", () => {
@@ -343,7 +343,7 @@ describe("TownScene.updateInteractions", () => {
         scene.publishPoiPrompt();
 
         expect(prompts()).toEqual([
-            setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 54 }),
+            setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 62 }),
             setPoiPrompt(null),
         ]);
     });
@@ -357,11 +357,11 @@ describe("TownScene.updateInteractions", () => {
         scene.publishPoiPrompt();
 
         expect(prompts().at(-1)).toEqual(
-            setPoiPrompt({ poi: "armory", label: "Enter", x: 70, y: 54 })
+            setPoiPrompt({ poi: "armory", label: "Enter", x: 70, y: 62 })
         );
     });
 
-    it("stays pinned to the POI, one player-height up, as the player moves in the zone", () => {
+    it("stays pinned to the POI, half a player-height up, as the player moves in the zone", () => {
         const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
 
         scene.updateInteractions();
@@ -370,7 +370,7 @@ describe("TownScene.updateInteractions", () => {
         scene.updateInteractions();
         scene.publishPoiPrompt(); // same POI, same spot — no dispatch
 
-        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 54 })]);
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 62 })]);
     });
 
     it("labels the gate Travel and gives log-only POIs no button", () => {
@@ -380,7 +380,7 @@ describe("TownScene.updateInteractions", () => {
         gate.updateInteractions();
         gate.publishPoiPrompt();
         expect(prompts()).toEqual([
-            setPoiPrompt({ poi: "entrance", label: "Travel", x: 80, y: 54 }),
+            setPoiPrompt({ poi: "entrance", label: "Travel", x: 80, y: 62 }),
         ]);
 
         vi.mocked(store.dispatch).mockClear();
@@ -519,7 +519,7 @@ describe("TownScene altar", () => {
         scene.updateInteractions();
         scene.publishPoiPrompt();
 
-        expect(prompts()).toEqual([setPoiPrompt({ poi: "altar", label: "Enter", x: 110, y: 74 })]);
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "altar", label: "Enter", x: 110, y: 82 })]);
         expect(pickerOpened()).toBe(false);
         expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Altar of Ascension");
 
