@@ -11,7 +11,6 @@ import type { MinionSummon } from "./Allies";
 
 export const THRALL_SOURCE = "RaiseThrall";
 export const THRALL_TINT = 0x99ccff;
-const RING_COLOUR = 0x99ccff;
 
 // Allies owns spawning, the cap (1: a recast replaces the old thrall) and the
 // creature lifecycle. `power`/`health` are the spell's level factors.
@@ -65,12 +64,11 @@ class AuraBane extends GameObjects.GameObject implements StatusEffect {
  * The thrall's aura: every `interval` s, each enemy within `radius` of it
  * gets a slow and a weaken lasting `auraDuration` s. Banes are keyed by name
  * on the enemy, so a later pulse only refreshes the duration (no stacking).
- * Owns the pulse timer, the ring and the carriers; released when the thrall
+ * Owns the pulse timer and the carriers (no visual: the tint is the only cue); released when the thrall
  * goes (dead, expired, replaced, destroyed) or the scene shuts down.
  */
 class ThrallAura {
     public timer?: Time.TimerEvent;
-    public ring?: GameObjects.Arc;
     public readonly slow: AuraBane;
     public readonly weaken: AuraBane;
     private scene: Scene;
@@ -93,11 +91,6 @@ class ThrallAura {
             { damage: (base: number) => -base * values.weaken }
         );
         minion.monster.setTint(THRALL_TINT);
-        this.ring = this.scene.add
-            .circle(0, 0, values.radius, RING_COLOUR, 0.12)
-            .setStrokeStyle(1, RING_COLOUR, 0.6);
-        minion.add(this.ring);
-        minion.sendToBack(this.ring);
 
         this.timer = this.scene.time.addEvent({
             delay: values.interval * 1000,
@@ -135,8 +128,6 @@ class ThrallAura {
         this.minion.off("minion:dead", this.cleanup, this);
         this.minion.off(GameObjects.Events.DESTROY, this.cleanup, this);
         this.events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
-        this.ring?.destroy();
-        this.ring = undefined;
         // Enemies' bane timers still hold the carriers until they expire: leave
         // them to run out (3 s) rather than destroy a member of a live Banes group.
     }

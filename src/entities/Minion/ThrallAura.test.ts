@@ -11,10 +11,6 @@ function make(enemies: { x: number; y: number; alive?: boolean }[] = []) {
     const events = new Events.EventEmitter();
     const timer = { remove: vi.fn() };
     let tick: Callback = () => {};
-    const ring = {
-        setStrokeStyle: vi.fn().mockReturnThis(),
-        destroy: vi.fn(),
-    };
     const members = enemies.map((e) => ({
         alive: true,
         banes: { addEffect: vi.fn() },
@@ -29,7 +25,6 @@ function make(enemies: { x: number; y: number; alive?: boolean }[] = []) {
                 return timer;
             }),
         },
-        add: { circle: vi.fn(() => ring) },
         sys: { queueDepthSort: vi.fn() },
     };
     const minion = new Events.EventEmitter();
@@ -39,12 +34,10 @@ function make(enemies: { x: number; y: number; alive?: boolean }[] = []) {
         y: 100,
         alive: true,
         monster: { setTint: vi.fn() },
-        add: vi.fn(),
-        sendToBack: vi.fn(),
     });
     const entity = minion as unknown as Minion;
     const aura = new ThrallAura(entity);
-    return { aura, minion: entity, scene, events, timer, ring, members, tick: () => tick() };
+    return { aura, minion: entity, scene, events, timer, members, tick: () => tick() };
 }
 
 describe("thrallDefinition", () => {
@@ -135,12 +128,11 @@ describe("ThrallAura", () => {
     });
 
     it.each(["minion:dead", GameObjects.Events.DESTROY, Scenes.Events.SHUTDOWN])(
-        "cleanup on %s releases the timer, ring and listeners, idempotently",
+        "cleanup on %s releases the timer and listeners, idempotently",
         (event) => {
-            const { aura, minion, events, timer, ring, tick, members } = make([{ x: 100, y: 100 }]);
+            const { aura, minion, events, timer, tick, members } = make([{ x: 100, y: 100 }]);
             (event === Scenes.Events.SHUTDOWN ? events : minion).emit(event);
             expect(timer.remove).toHaveBeenCalledOnce();
-            expect(ring.destroy).toHaveBeenCalledOnce();
             expect(minion.listenerCount("minion:dead")).toBe(0);
             expect(minion.listenerCount(GameObjects.Events.DESTROY)).toBe(0);
             expect(events.listenerCount(Scenes.Events.SHUTDOWN)).toBe(0);

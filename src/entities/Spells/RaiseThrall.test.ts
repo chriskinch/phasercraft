@@ -7,22 +7,18 @@ import type Minion from "@entities/Minion/Minion";
 function make(level: 1 | 2 | 3 = 1) {
     const events = new Events.EventEmitter();
     const minion = new Events.EventEmitter();
-    const ring = { setStrokeStyle: vi.fn().mockReturnThis(), destroy: vi.fn() };
     const timer = { remove: vi.fn() };
     const dismiss = vi.fn();
     Object.assign(minion, {
         scene: {
             events,
             time: { addEvent: vi.fn(() => timer) },
-            add: { circle: vi.fn(() => ring) },
             sys: { queueDepthSort: vi.fn() },
         },
         x: 0,
         y: 0,
         alive: true,
         monster: { setTint: vi.fn() },
-        add: vi.fn(),
-        sendToBack: vi.fn(),
         dismiss,
     });
     const scene = { events, allies: { summon: vi.fn(() => minion) } };
@@ -38,7 +34,7 @@ function make(level: 1 | 2 | 3 = 1) {
         },
     });
     spell.applyLevel();
-    return { spell, scene, minion: minion as unknown as Minion, dismiss, ring, timer };
+    return { spell, scene, minion: minion as unknown as Minion, dismiss, timer };
 }
 
 describe("RaiseThrall", () => {
