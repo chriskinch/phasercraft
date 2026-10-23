@@ -57,9 +57,10 @@ before starting work; link PRs to the relevant phase issue.
 - **Open PRs without asking when you're confident** nothing needs the maintainer's
   input: routine mechanical work may go straight to a PR. This does not relax the next
   bullet — behavior/balance/save-format/public-API changes still require asking first.
-- **Open agent-authored PRs as ready for review by default**, not as drafts. Use draft
-  status only when the maintainer explicitly requests it; set `draft: false` when the
-  PR tool/API otherwise defaults to drafts.
+- **Open agent-authored PRs as drafts**, then mark them ready: CI skips drafts, so
+  open the PR as a draft, push, run local `typecheck`/`lint`/`test`/`build`, and only
+  when they pass mark it ready for review → CI runs once. Fix-up pushes after that
+  still run CI. Run the QA gate once CI on the ready PR is green.
 - **Ask on behavior, decide on mechanics.** Anything that changes runtime behavior,
   game balance, save-data format, or public APIs: stop and ask the maintainer first.
   Pure mechanics (naming, file layout, test structure, type modeling): decide,
@@ -89,9 +90,9 @@ before starting work; link PRs to the relevant phase issue.
     - Ports collide across worktrees: Vite dev falls back from :8080 to the next free
       port (read its log); e2e/perf reuse any server already on :3000/:3100 locally and
       would test another worktree's build — set a unique `PLAYWRIGHT_PORT` / `PERF_PORT`.
-- **QA gate (agent-authored PRs only):** after pushing a branch and opening a PR, every
-  agent must run the independent review procedure in `docs/qa-review.md` for the
-  PR number (via `/qa-review` where supported) before the PR is ready for the
+- **QA gate (agent-authored PRs only):** once the PR is marked ready and its CI is
+  green, every agent must run the independent review procedure in `docs/qa-review.md`
+  for the PR number (via `/qa-review` where supported) before the PR is ready for the
   maintainer. The QA agent operates with minimal context — its scope contract (the
   linked issue, or a `Scope:` section in the PR body when there is no issue) plus the
   PR's source changes, with generated artifacts (`graphify-out/`, lockfiles, `dist/`)

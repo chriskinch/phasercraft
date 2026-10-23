@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
     rerun:
-        if: github.event.label.name == 'perf-tolerance' || github.event.label.name == 'perf-visual'
+        # Drafts have no CI run to re-run (#783); marking ready reads the labels.
+        if: ${{ !github.event.pull_request.draft && (github.event.label.name == 'perf-tolerance' || github.event.label.name == 'perf-visual') }}
         runs-on: ubuntu-slim
         timeout-minutes: 20
         env:

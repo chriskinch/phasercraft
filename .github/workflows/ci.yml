@@ -2,10 +2,13 @@
 # previous job is green, so a lint error costs one short job instead of the
 # whole pipeline (#777).
 # Branch protection on main requires: quality, smoke.
+# Drafts run nothing (#783): every job is skipped while the PR is a draft, and
+# marking it ready (`ready_for_review`) starts one full run on the same head.
 name: CI
 
 on:
     pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
     workflow_dispatch:
 
 concurrency:
@@ -17,6 +20,7 @@ permissions:
 
 jobs:
     static:
+        if: ${{ !github.event.pull_request.draft }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
         steps:
@@ -31,6 +35,7 @@ jobs:
 
     test:
         needs: [static]
+        if: ${{ !github.event.pull_request.draft }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -52,6 +57,7 @@ jobs:
     # runner, sharing one install and one Playwright download.
     smoke:
         needs: [test]
+        if: ${{ !github.event.pull_request.draft }}
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
@@ -183,9 +189,10 @@ jobs:
                   retention-days: 14
 
     # Required check. A job skipped because an earlier one failed reports as
-    # passing, so this gate requires every stage to have succeeded.
+    # passing, so this gate requires every stage to have succeeded. Skipped on
+    # drafts (which cannot merge); `ready_for_review` re-runs it for real.
     quality:
-        if: always()
+        if: ${{ always() && !github.event.pull_request.draft }}
         needs: [static, test, smoke]
         runs-on: ubuntu-slim
         timeout-minutes: 5
@@ -203,7 +210,7 @@ jobs:
     dependabot:
         runs-on: ubuntu-latest
         needs: [quality]
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
+        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.user.login == 'dependabot[bot]' }}
         permissions:
             contents: write
             pull-requests: write
