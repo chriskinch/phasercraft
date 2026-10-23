@@ -103,7 +103,7 @@ describe("Enemy control-state lifecycle", () => {
             },
             setDepth: vi.fn(),
             deselect: vi.fn(),
-            health: { remove: vi.fn() },
+            health: { remove: vi.fn(), getValue: vi.fn(() => 0) },
             decompose: vi.fn(),
             dropLoot: vi.fn(),
             minion: true,

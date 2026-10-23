@@ -13,6 +13,10 @@ class Miniboss extends Enemy {
         return 0.5;
     }
 
+    override get boss(): boolean {
+        return true;
+    }
+
     constructor(config: EnemyOptions) {
         super(config);
 

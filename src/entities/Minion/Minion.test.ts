@@ -923,7 +923,7 @@ describe("Minion combat", () => {
 
         expect(minion.body.setVelocity).toHaveBeenCalledWith(0, 0);
         expect(minion.weapon.swoosh).toHaveBeenCalled();
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 7 });
+        expect(enemy.hit).toHaveBeenCalledWith({ power: 7, by: { killer: "minion", tags: [] } });
         expect(onHit).toHaveBeenCalledWith(enemy, minion);
         expect(minion.attack_ready).toBe(false);
         expect(scene.time.delayedCall).toHaveBeenCalledWith(1500, minion.attackReady, [], minion);
@@ -948,7 +948,7 @@ describe("Minion combat", () => {
         expect(opts.target).toBe(enemy);
         expect(enemy.hit).not.toHaveBeenCalled();
         opts.onImpact(enemy);
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 7 });
+        expect(enemy.hit).toHaveBeenCalledWith({ power: 7, by: { killer: "minion", tags: [] } });
     });
 
     it("takes damage and dies at 0 health", () => {
@@ -1014,7 +1014,10 @@ describe("Minion banes", () => {
         minion.banes.apply({ kind: "weaken" });
         const enemy = makeEnemy(0, 70);
         minion.attack(enemy as unknown as Enemy);
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 7 * 0.75 });
+        expect(enemy.hit).toHaveBeenCalledWith({
+            power: 7 * 0.75,
+            by: { killer: "minion", tags: [] },
+        });
     });
 
     it("DoT ticks damage it (and can kill it)", () => {

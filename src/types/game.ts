@@ -742,7 +742,9 @@ export interface MinionOptions {
 //                   no selection primes, floor/self taps clear the remote target
 // - "ground": a world point chosen by the next tap while primed
 // - "none":   no target at all (PBAoE / auras) — cast fires immediately
-export type TargetKind = "self" | "enemy" | "remote-enemy" | "ground" | "none";
+// - "corpse": the nearest valid corpse within castRange (#701), else the
+//             corpse nearest the next tap while primed; none → no cast
+export type TargetKind = "self" | "enemy" | "remote-enemy" | "ground" | "none" | "corpse";
 
 export interface SpellProjectileConfig {
     key: string;

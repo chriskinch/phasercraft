@@ -7,6 +7,7 @@ import {
     Geom,
     Physics,
     Scenes,
+    Tweens,
     Types,
 } from "phaser";
 import { v4 as uuid } from "uuid";
@@ -45,6 +46,11 @@ import type { GameSceneLike } from "@/types/scene";
 import MovementPath from "@entities/MovementPath";
 import type Minion from "@entities/Minion/Minion";
 import { ENEMY_HIT_MINION } from "@entities/Minion/events";
+import type { StatusEffect } from "@entities/UI/StatusEffects";
+import Corpses from "./Corpses";
+import type { Corpse } from "./Corpses";
+import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
+import type { DeathContext, KillCredit } from "./death";
 
 interface EnemyStats extends EnemyAttributes {
     health_value?: number;
@@ -72,11 +78,18 @@ interface HitParams {
     power: number;
     type?: string;
     crit?: boolean;
+    // Who/what dealt it, for kill credit (#701); unset = the player.
+    by?: KillCredit;
 }
 
 class Enemy extends GameObjects.Container {
     get cc_duration_mult(): number {
         return 1;
+    }
+
+    /** A boss or miniboss: the CC-resistant ranks (#108), flagged on its corpse. */
+    get boss(): boolean {
+        return false;
     }
 
     public uuid: string;
@@ -143,6 +156,16 @@ class Enemy extends GameObjects.Container {
     // aggro radius. Null with none, which leaves every check on the player.
     public foe: Minion | null = null;
     public distance_to_foe = Infinity;
+    // The species' sprite-only scale (#631), kept for the death snapshot.
+    public sprite_scale = 1;
+    // Its corpse while it decomposes (#701); null alive, decomposed or consumed.
+    public corpse: Corpse | null = null;
+    // The decompose fade, so a consumer can cancel it.
+    private decay: Tweens.Tween | null = null;
+    // Captured with the corpse: cleanup() can run after `this.scene` is cleared.
+    private corpse_registry?: Corpses;
+    // Credit for the last hit that named its source (#701).
+    private kill_ledger?: KillLedger;
 
     constructor(config: EnemyOptions) {
         // Live where it stands: no drop-in from above and nothing to land on.
@@ -213,6 +236,7 @@ class Enemy extends GameObjects.Container {
             .setOrigin(1, 0);
         this.add(this.level_label);
         // After setSize, so the body keeps the regular sprite's size.
+        this.sprite_scale = config.sprite_scale ?? 1;
         if (config.sprite_scale && config.sprite_scale !== 1) this.scaleSprite(config.sprite_scale);
 
         this.banes = new Banes(this.scene, this);
@@ -558,8 +582,38 @@ class Enemy extends GameObjects.Container {
         }
     }
 
-    hit({ power, type = "physical", crit }: HitParams): void {
+    hit({ power, type = "physical", crit, by }: HitParams): void {
         this.health.adjustValue(-power, type, crit);
+        this.kill_ledger ??= new KillLedger();
+        this.kill_ledger.record(by, this.health.getValue());
+    }
+
+    /**
+     * The death snapshot (#701): where it fell, what it was, the banes, DoTs
+     * and marks on it, and who killed it. Taken before death() clears its DoTs.
+     */
+    deathContext(): DeathContext {
+        const credit = (this.kill_ledger ?? new KillLedger()).creditAt(this.health.getValue());
+        return {
+            id: this.uuid,
+            x: this.x,
+            y: this.y,
+            key: this.key,
+            bestiaryId: this.bestiaryId(),
+            combat_type: this.combat_type,
+            level: this.level,
+            stats: { ...this.base_stats },
+            sprite_scale: this.sprite_scale ?? 1,
+            scale: this.scale,
+            boss: this.boss,
+            minion: this.minion,
+            banes: (this.banes.getChildren() as StatusEffect[]).map(snapshotBane),
+            dots: this.banes.dots(),
+            // Enemy marks (#700) do not exist yet.
+            marks: [],
+            killer: credit.killer,
+            killedBy: credit.tags,
+        };
     }
 
     death(): void {
@@ -576,7 +630,10 @@ class Enemy extends GameObjects.Container {
         this.health.remove();
         this.scene.events.off("pointerdown:enemy", this.deselect, this);
         this.scene.events.off("pointerdown:game", this.deselect, this);
+        // Before the DoTs are cleared below: the snapshot holds them.
+        const context = this.deathContext();
         this.scene.events.emit("enemy:dead", this);
+        this.scene.events.emit(ENEMY_KILLED, context);
         // Bestiary (#636): minions are not kills, like they are worth no XP.
         if (!this.minion) store.dispatch(recordKill(this.bestiaryId()));
         this.monster.death();
@@ -589,17 +646,32 @@ class Enemy extends GameObjects.Container {
         this.scene.physics.world.disable(this);
         (this.scene as GameSceneLike).enemies.remove(this);
         (this.scene as GameSceneLike).active_enemies.remove(this);
-        this.decompose();
+        this.decompose(context);
         this.dropLoot();
     }
 
-    decompose(): void {
-        this.scene.tweens.add({
+    /**
+     * Fades the corpse out over 10 s, then destroys it. While it fades it is
+     * in the scene's corpse registry (#701); a consumer can claim it once,
+     * which ends the fade and removes it at once.
+     */
+    decompose(context: DeathContext = this.deathContext()): void {
+        const corpses = Corpses.for(this.scene);
+        this.corpse_registry = corpses;
+        this.decay = this.scene.tweens.add({
             targets: this,
             alpha: 0,
             ease: "Power1",
             duration: 10000,
-            onComplete: () => this.destroy(),
+            onComplete: () => {
+                this.decay = null;
+                this.destroy();
+            },
+        });
+        this.corpse = corpses.add(context, () => {
+            this.decay?.remove();
+            this.decay = null;
+            this.destroy();
         });
     }
 
@@ -640,6 +712,11 @@ class Enemy extends GameObjects.Container {
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
         this.banes?.clearDots();
         this.roots?.clear();
+        // Destroyed or torn down mid-fade: no longer a corpse anything can claim.
+        this.decay?.remove();
+        this.decay = null;
+        if (this.corpse) this.corpse_registry?.remove(this.corpse);
+        this.corpse = null;
         releaseAbilities(this.abilities ?? []);
         this.abilities = [];
         this.foe = null;

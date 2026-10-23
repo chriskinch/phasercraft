@@ -178,7 +178,10 @@ describe("deathBlast", () => {
         world.advance(DEATH_BLAST_FUSE_MS);
 
         expect(onAttack).toHaveBeenCalledWith(20, "melee", enemy);
-        expect(near.hit).toHaveBeenCalledWith({ power: 20 });
+        expect(near.hit).toHaveBeenCalledWith({
+            power: 20,
+            by: { killer: "enemy", tags: ["death-blast"] },
+        });
         expect(far.hit).not.toHaveBeenCalled();
         expect(enemy.hit).not.toHaveBeenCalled();
     });

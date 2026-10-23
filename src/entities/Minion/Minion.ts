@@ -16,6 +16,7 @@ import TimedBanes from "@entities/UI/TimedBanes";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
 import type Enemy from "@entities/Enemy/Enemy";
+import type { KillCredit } from "@entities/Enemy/death";
 import type { GameSceneLike } from "@/types/scene";
 
 // Every minion carries this tag; sources add their own (e.g. "undead").
@@ -39,6 +40,8 @@ export const MINION_DEFAULTS = {
 
 // Close enough to its trailing point to stand still (px), so it does not jitter.
 const ARRIVE_SLACK = 8;
+// Kill credit for an enemy a minion's hit finishes (#701).
+const MINION_CREDIT: KillCredit = Object.freeze({ killer: "minion", tags: [] });
 // Every way a minion goes (killed, expired, replaced): the death animation
 // plays out, its last frame holds for DEATH_HOLD_MS, then the body fades out
 // over DEATH_FADE_MS and is destroyed.
@@ -552,7 +555,7 @@ class Minion extends GameObjects.Container {
     land(target: Enemy, damage: number): void {
         if (!target.alive) return;
         playSfx("hurt");
-        target.hit({ power: damage });
+        target.hit({ power: damage, by: MINION_CREDIT });
         this.onHit?.(target, this);
     }
 
