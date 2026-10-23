@@ -116,9 +116,36 @@ jobs:
                   echo "tolerance=$([[ ",$labels," == *",perf-tolerance,"* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
                   echo "visual=$([[ ",$labels," == *",perf-visual,"* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
+            # Base outputs are a deterministic function of the base commit, so
+            # they are cached by base SHA + the base's perf harness (hashes read
+            # from the base commit, not the head). No restore-keys: a different
+            # base must never be reused.
+            - name: Equivalence (base cache key)
+              id: basekey
+              if: github.event_name == 'pull_request'
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: |
+                  perf=$(git rev-parse "$BASE_SHA:perf" 2>/dev/null || echo none)
+                  conf=$(git rev-parse "$BASE_SHA:playwright.perf.config.ts" 2>/dev/null || echo none)
+                  hash=$(printf '%s\n%s\n' "$perf" "$conf" | sha256sum | cut -c1-16)
+                  echo "key=equivalence-base-$BASE_SHA-$hash" >> "$GITHUB_OUTPUT"
+                  spec=$(git cat-file -e "$BASE_SHA:perf/equivalence.spec.ts" 2>/dev/null && echo true || echo false)
+                  echo "spec=$spec" >> "$GITHUB_OUTPUT"
+
+            - name: Equivalence (restore base)
+              id: basecache
+              if: github.event_name == 'pull_request' && steps.basekey.outputs.spec == 'true'
+              uses: actions/cache/restore@v4
+              with:
+                  path: |
+                      perf-goldens/
+                      perf-snapshots/
+                  key: ${{ steps.basekey.outputs.key }}
+
             - name: Equivalence (record base)
               id: base
-              if: github.event_name == 'pull_request'
+              if: github.event_name == 'pull_request' && steps.basecache.outputs.cache-hit != 'true'
               continue-on-error: true
               run: |
                   git worktree add ../base "${{ github.event.pull_request.base.sha }}"
@@ -131,16 +158,31 @@ jobs:
                   npm run build:perf
                   PERF_SNAPSHOTS=record PERF_EQUIVALENCE=update npm run perf:equivalence
 
+            - name: Equivalence (save base)
+              if: >-
+                  github.event_name == 'pull_request' && steps.base.outcome == 'success' &&
+                  steps.basekey.outputs.spec == 'true' && hashFiles('perf-goldens/equivalence.json') != ''
+              continue-on-error: true
+              uses: actions/cache/save@v4
+              with:
+                  path: |
+                      perf-goldens/
+                      perf-snapshots/
+                  key: ${{ steps.basekey.outputs.key }}
+
             - name: Equivalence (compare head)
               id: compare
-              if: github.event_name == 'pull_request' && steps.base.outcome == 'success'
+              if: >-
+                  github.event_name == 'pull_request' &&
+                  (steps.base.outcome == 'success' || steps.basecache.outputs.cache-hit == 'true')
               continue-on-error: true
               env:
+                  BASE_HAS_SPEC: ${{ steps.basekey.outputs.spec }}
                   TOLERANCE: ${{ steps.labels.outputs.tolerance }}
                   VISUAL: ${{ steps.labels.outputs.visual }}
               run: |
                   npm run build:perf
-                  if [ ! -f ../base/perf/equivalence.spec.ts ]; then
+                  if [ "$BASE_HAS_SPEC" != "true" ]; then
                       PERF_EQUIVALENCE=update npm run perf:equivalence
                       exit 0
                   fi
