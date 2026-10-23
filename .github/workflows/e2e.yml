@@ -24,11 +24,36 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    # Nightly gate: skip when main is unchanged since the last successful
+    # scheduled run. Runs only on schedule, so PR/dispatch events pay nothing;
+    # the heavy job uses !cancelled() so a skipped or errored gate never blocks it.
+    changed:
+        if: github.event_name == 'schedule'
+        runs-on: ubuntu-slim
+        timeout-minutes: 15
+        permissions:
+            actions: read
+        outputs:
+            skip: ${{ steps.gate.outputs.skip }}
+        steps:
+            - id: gate
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  skip=false
+                  if [ "${{ github.event_name }}" = schedule ]; then
+                      last=$(gh run list --workflow e2e.yml --event schedule --status success --limit 1 --json headSha --jq '.[0].headSha')
+                      [ "$last" = "${{ github.sha }}" ] && skip=true
+                  fi
+                  echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
     # Smoke pack on manual dispatch. Skipped on the nightly schedule (the full
     # job covers that run).
     smoke:
         if: github.event_name != 'schedule'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -53,8 +78,10 @@ jobs:
 
     # Full suite across browsers, nightly and on manual dispatch only.
     full:
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        needs: changed
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.changed.outputs.skip != 'true' }}
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - name: Checkout
               uses: actions/checkout@v4
