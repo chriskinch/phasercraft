@@ -361,14 +361,14 @@ describe("TownScene.updateInteractions", () => {
         );
     });
 
-    it("rises over the player's head when they stand above the zone top", () => {
+    it("stays pinned to the POI when the player stands above the zone top", () => {
         const tall = new Geom.Rectangle(100, 80, 16, 40);
         const scene = sceneStandingOn(tall, [makeZone("armory", "shop", "Armory", zoneRect)]);
 
         scene.updateInteractions();
         scene.publishPoiPrompt();
 
-        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 60 })]);
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 70 })]);
     });
 
     it("labels the gate Travel and gives log-only POIs no button", () => {

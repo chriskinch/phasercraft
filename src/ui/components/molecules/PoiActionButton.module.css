@@ -6,7 +6,12 @@
     pointer-events: auto;
 }
 
-/* Half the menu tabs' 2em (Navigation.tsx). */
+/* Half the menu tabs' 2em (Navigation.tsx). Doubled selector beats
+   .pixelBackground's 0.25em padding regardless of stylesheet order. */
+.button.button {
+    padding: 0.25em 0.75em;
+}
+
 .button {
     color: white;
     font-size: 1em;
