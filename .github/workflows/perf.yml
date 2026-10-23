@@ -1,8 +1,8 @@
 # Perf harness on a VITE_PERF=1 build.
 #
 # Frame time (#526) is report only: it never fails on numbers.
-# Gameplay equivalence (#527) on PRs lives in equivalence.yml (every PR, a
-# required check); here it only records nightly/dispatch goldens.
+# Gameplay equivalence (#527) on PRs lives in ci.yml (`smoke` job, every PR,
+# advisory `equivalence` status); here it only records nightly/dispatch goldens.
 #   - nightly on main: records a baseline artifact (goldens included).
 #   - PR labelled `perf` (and each push while labelled), or manual dispatch:
 #     runs the PR head and its base on the same runner, then posts the
@@ -80,7 +80,7 @@ jobs:
                   npm run perf:run
 
             # Nightly/dispatch: record the goldens as an artifact. PRs are
-            # checked by equivalence.yml.
+            # checked by ci.yml (`smoke` job).
             - name: Record equivalence goldens
               if: ${{ !cancelled() && github.event_name != 'pull_request' }}
               run: |

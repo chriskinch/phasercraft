@@ -1,37 +1,41 @@
-# Quality gates for every PR and push to main.
-# Branch protection on main should require: quality.
+# PR quality gates, fail fast: static -> test -> smoke, each only after the
+# previous job is green, so a lint error costs one short job instead of the
+# whole pipeline (#777).
+# Branch protection on main requires: quality, smoke.
 name: CI
 
 on:
     pull_request:
-    push:
-        branches: ["main"]
     workflow_dispatch:
 
 concurrency:
     group: ci-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
+permissions:
+    contents: read
+
 jobs:
-    quality:
+    static:
         runs-on: ubuntu-latest
-        permissions:
-            contents: read
+        timeout-minutes: 5
         steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-            - name: Setup Node.js environment
-              uses: actions/setup-node@v4
-              with:
-                  node-version-file: ".nvmrc"
-                  cache: "npm"
-            - run: npm ci
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
             - name: Typecheck
               run: npm run typecheck
             - name: Lint
               run: npm run lint
             - name: Format check
               run: npm run format:check
+
+    test:
+        needs: [static]
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
             - name: Test (with coverage + ratcheting thresholds)
               run: npm run test:coverage
             - name: Build
@@ -43,6 +47,157 @@ jobs:
                       echo "::error::perf harness code found in dist/"
                       exit 1
                   fi
+
+    # Smoke E2E (required) plus gameplay equivalence (#527, advisory) on one
+    # runner, sharing one install and one Playwright download.
+    smoke:
+        needs: [test]
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+            pull-requests: read
+            # Posts the advisory `equivalence` commit status.
+            statuses: write
+        env:
+            PERF_SNAPSHOT_DIR: ${{ github.workspace }}/perf-snapshots
+            PERF_GOLDENS: ${{ github.workspace }}/perf-goldens/equivalence.json
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/setup
+            - name: Install Playwright browsers (Chromium)
+              run: npx playwright install --with-deps chromium
+            - name: Build static export
+              run: npm run build
+            - name: Run smoke E2E
+              run: npm run test:e2e
+            - name: Upload Playwright report
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: playwright-report-smoke
+                  path: playwright-report/
+                  retention-days: 7
+
+            # Equivalence: seeded replays of the head must match goldens
+            # recorded from the base in this run, and its screenshots must match
+            # the base's pixel for pixel. Labels: `perf-tolerance` (AI timing may
+            # shift, #537) checks outcomes within ±10%; `perf-visual` (intended
+            # look change, #534) skips the screenshot diff. A PR that changes
+            # gameplay on purpose fails here by design: it needs the maintainer.
+            # Advisory: it never fails `smoke`; the verdict is the `equivalence`
+            # commit status. Labels are read live; adding/removing one re-runs
+            # this job via equivalence-labels.yml.
+            - name: Equivalence labels
+              id: labels
+              if: github.event_name == 'pull_request'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+              run: |
+                  labels=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name] | join(",")')
+                  echo "tolerance=$([[ ",$labels," == *",perf-tolerance,"* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+                  echo "visual=$([[ ",$labels," == *",perf-visual,"* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+            - name: Equivalence (record base)
+              id: base
+              if: github.event_name == 'pull_request'
+              continue-on-error: true
+              run: |
+                  git worktree add ../base "${{ github.event.pull_request.base.sha }}"
+                  cd ../base
+                  if [ ! -f perf/equivalence.spec.ts ]; then
+                      echo "Base has no equivalence spec; nothing to compare."
+                      exit 0
+                  fi
+                  npm ci
+                  npm run build:perf
+                  PERF_SNAPSHOTS=record PERF_EQUIVALENCE=update npm run perf:equivalence
+
+            - name: Equivalence (compare head)
+              id: compare
+              if: github.event_name == 'pull_request' && steps.base.outcome == 'success'
+              continue-on-error: true
+              env:
+                  TOLERANCE: ${{ steps.labels.outputs.tolerance }}
+                  VISUAL: ${{ steps.labels.outputs.visual }}
+              run: |
+                  npm run build:perf
+                  if [ ! -f ../base/perf/equivalence.spec.ts ]; then
+                      PERF_EQUIVALENCE=update npm run perf:equivalence
+                      exit 0
+                  fi
+                  if [ ! -f "$PERF_GOLDENS" ]; then
+                      echo "::error::base has the equivalence spec but recorded no goldens"
+                      exit 1
+                  fi
+                  if [ "$TOLERANCE" = "true" ]; then
+                      # Shifted AI timing moves enemies, so pixels cannot match:
+                      # outcomes are checked instead, screenshots skipped.
+                      export PERF_EQUIVALENCE=tolerance
+                      echo "Tolerance mode: screenshot diff skipped."
+                  elif [ "$VISUAL" = "true" ]; then
+                      echo "Visual change: screenshot diff skipped."
+                  elif [ -d "$PERF_SNAPSHOT_DIR" ]; then
+                      export PERF_SNAPSHOTS=compare
+                  else
+                      echo "::error::base has the equivalence spec but recorded no snapshots"
+                      exit 1
+                  fi
+                  npm run perf:equivalence
+
+            # Advisory: a status-post failure (e.g. read-only fork token) must
+            # not fail the required `smoke` job.
+            - name: Equivalence status
+              if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  SHA: ${{ github.event.pull_request.head.sha }}
+                  RESULT: ${{ steps.compare.outcome }}
+                  URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              run: |
+                  if [ "$RESULT" = "success" ]; then
+                      state=success; desc="Gameplay matches base"
+                  elif [ "$RESULT" = "skipped" ] || [ -z "$RESULT" ]; then
+                      state=error; desc="Equivalence not run (an earlier step failed)"
+                      echo "::warning::Equivalence: $desc"
+                  else
+                      state=failure; desc="Gameplay differs from base (or equivalence errored): needs maintainer"
+                      echo "::warning::Equivalence: $desc"
+                  fi
+                  gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$state" \
+                      -f context=equivalence -f description="$desc" -f target_url="$URL" > /dev/null
+
+            - name: Upload equivalence results
+              if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.compare.outcome != 'success' }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: equivalence-${{ github.run_id }}
+                  path: |
+                      perf-snapshots/
+                      perf-goldens/
+                      test-results/
+                  retention-days: 14
+
+    # Required check. A job skipped because an earlier one failed reports as
+    # passing, so this gate requires every stage to have succeeded.
+    quality:
+        if: always()
+        needs: [static, test, smoke]
+        runs-on: ubuntu-slim
+        timeout-minutes: 5
+        steps:
+            - name: All stages green
+              env:
+                  RESULTS: ${{ join(needs.*.result, ' ') }}
+              run: |
+                  echo "static/test/smoke: $RESULTS"
+                  for r in $RESULTS; do
+                      [ "$r" = "success" ] || { echo "::error::a CI stage did not succeed"; exit 1; }
+                  done
 
     # Dependabot PRs only auto-merge once every quality gate is green.
     dependabot:
