@@ -1,12 +1,18 @@
 import StatusEffects, { EffectValue, StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { BaneKind } from "./baneDefs";
+import { DOT_KINDS } from "./baneDefs";
+import type { BaneKind, DotKind, DotSource } from "./baneDefs";
 import { applyCC } from "@entities/Enemy/applyCC";
+import EnemyDots from "@entities/Enemy/EnemyDots";
+import type { ActiveDot, DotRequest } from "@entities/Enemy/EnemyDots";
 
 // EnemyStats has fixed keys (no index signature); banes resolve into a
 // dynamic stat map, so read/write through a string-indexable view. This is a
 // type-only narrowing — the runtime values are the same numeric stats.
 type IndexableStats = Record<string, number | string | undefined>;
+
+const isDotKind = (kind: string): kind is DotKind =>
+    (DOT_KINDS as readonly string[]).includes(kind);
 
 class Banes extends StatusEffects<Enemy> {
     public stunned = false;
@@ -14,13 +20,48 @@ class Banes extends StatusEffects<Enemy> {
     // hasting support mob) and held until that source clears them. Created on
     // first use: none until a support ability grants one.
     private boons: Map<object, Record<string, EffectValue>> | undefined;
+    // DoTs (#702): created on the first application, so an enemy that never
+    // carries one has no timers or state for them.
+    private dotTracker: EnemyDots<Enemy> | undefined;
 
     addEffect(bane: StatusEffect): void {
         super.addEffect(bane);
     }
 
-    hasKind(kind: BaneKind): boolean {
+    hasKind(kind: BaneKind | DotKind): boolean {
+        if (isDotKind(kind) && this.dotTracker?.has(kind)) return true;
         return (this.getChildren() as StatusEffect[]).some((bane) => bane.kind === kind);
+    }
+
+    /** Applies a burn, poison or bleed DoT; ignored once the enemy is dead. */
+    applyDot(request: DotRequest): void {
+        if (!this.entity.alive) return;
+        this.dotTracker ??= new EnemyDots(this.scene.time, this.scene.events, this.entity);
+        this.dotTracker.apply(request);
+    }
+
+    /** Every active DoT slot (kind × source), with stacks and remaining damage. */
+    dots(): ActiveDot[] {
+        return this.dotTracker?.list() ?? [];
+    }
+
+    hasDot(kind: DotKind, source?: DotSource): boolean {
+        return this.dotTracker?.has(kind, source) ?? false;
+    }
+
+    /** Damage still due from matching DoTs (every kind/source if omitted). */
+    remainingDotDamage(kind?: DotKind, source?: DotSource): number {
+        return this.dotTracker?.remainingDamage(kind, source) ?? 0;
+    }
+
+    /** Refreshes matching DoTs' durations (see EnemyDots.refresh). */
+    refreshDots(kind?: DotKind, source?: DotSource): void {
+        this.dotTracker?.refresh(kind, source);
+    }
+
+    /** Removes matching DoTs (all if omitted) and their timers. Idempotent. */
+    clearDots(kind?: DotKind, source?: DotSource): void {
+        this.dotTracker?.clear(kind, source);
     }
 
     hasSlow(): boolean {

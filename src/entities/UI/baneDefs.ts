@@ -65,6 +65,61 @@ export const BANE_DEFS: Readonly<Record<BaneKind, BaneDef>> = {
     },
 };
 
+/** Damage-over-time kinds an enemy can carry (#702). Interaction tags, not spell names. */
+export const DOT_KINDS = ["burn", "poison", "bleed"] as const;
+export type DotKind = (typeof DOT_KINDS)[number];
+
+/** Who applied a DoT; ticks report it so player-owned damage can be counted (#704). */
+export type DotSource = "player" | "enemy";
+
+/**
+ * How re-application combines (maintainer-set per kind, #702):
+ * - `refresh`: one instance; re-applying resets the remaining duration to
+ *   `durationMs`, ticking stays on the first application's cadence.
+ * - `independent`: every application is its own stack with its own
+ *   `durationMs` timer; no refresh, no cap. Stacks tick together.
+ * - `group`: stacks (up to `maxStacks`) share one timer of `durationMs`;
+ *   every application after the first adds `extendMs`; all drop together.
+ */
+export type DotStacking = "refresh" | "independent" | "group";
+
+export interface DotDef extends EffectDef<DotKind> {
+    tick: DotTick;
+    stacking: DotStacking;
+    maxStacks?: number;
+    extendMs?: number;
+}
+
+const POISON_TICK = BANE_DEFS.poison.tick ?? { damage: 0, intervalMs: 1000, type: "poison" };
+
+/**
+ * Enemy DoT defaults. Burn reuses the player BANE_DEFS values; poison its
+ * cadence and duration at 6 per stack; bleed is enemy-only. Damage per tick
+ * is per stack. Spells may override damage and duration per application.
+ */
+export const ENEMY_DOT_DEFS: Readonly<Record<DotKind, DotDef>> = {
+    burn: {
+        ...BANE_DEFS.burn,
+        kind: "burn",
+        tick: BANE_DEFS.burn.tick ?? { damage: 20, intervalMs: 500, type: "burn" },
+        stacking: "refresh",
+    },
+    poison: {
+        ...BANE_DEFS.poison,
+        kind: "poison",
+        tick: { ...POISON_TICK, damage: 6 },
+        stacking: "independent",
+    },
+    bleed: {
+        kind: "bleed",
+        durationMs: 5000,
+        tick: { damage: 8, intervalMs: 1000, type: "bleed" },
+        stacking: "group",
+        maxStacks: 5,
+        extendMs: 1000,
+    },
+};
+
 /** What a caller passes to apply(): the kind, optionally overriding its defaults. */
 export type BaneRequest = { kind: BaneKind } & Partial<Omit<BaneDef, "kind">>;
 

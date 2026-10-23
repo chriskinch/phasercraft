@@ -213,7 +213,10 @@ interface LifecycleEnemy {
     selected: boolean;
     home: { x: number; y: number };
     states: { movement: string; attack: string };
-    banes: { timers: Record<string, { remove: ReturnType<typeof vi.fn> }> };
+    banes: {
+        timers: Record<string, { remove: ReturnType<typeof vi.fn> }>;
+        clearDots: ReturnType<typeof vi.fn>;
+    };
     wandering_looped_timer: { remove: ReturnType<typeof vi.fn> } | null;
     swing: { remove: ReturnType<typeof vi.fn> } | null;
     circling: { remove: ReturnType<typeof vi.fn> } | null;
@@ -262,7 +265,7 @@ function makeLifecycleEnemy(): LifecycleEnemy {
     enemy.selected = false;
     enemy.home = { x: 400, y: 300 };
     enemy.states = { movement: "idle", attack: "primed" };
-    enemy.banes = { timers: { frostbolt: timer() } };
+    enemy.banes = { timers: { frostbolt: timer() }, clearDots: vi.fn() };
     enemy.wandering_looped_timer = timer();
     enemy.swing = timer();
     enemy.circling = timer();
@@ -306,6 +309,7 @@ describe("Enemy.cleanup", () => {
         expect(swing!.remove).toHaveBeenCalled();
         expect(circling!.remove).toHaveBeenCalled();
         expect(bane.remove).toHaveBeenCalled();
+        expect(enemy.banes.clearDots).toHaveBeenCalledWith();
         expect(player_collider!.destroy).toHaveBeenCalledTimes(1);
     });
 
@@ -425,6 +429,27 @@ describe("Enemy.death", () => {
         enemy.death();
 
         expect(emit).toHaveBeenCalledWith("enemy:dead", enemy);
+    });
+
+    it("stops its DoTs at once, without waiting for the corpse's destroy (#702)", () => {
+        const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
+            monster: { death: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn> };
+            decompose: ReturnType<typeof vi.fn>;
+            death(): void;
+        };
+        Object.assign(enemy.scene, {
+            events: { emit: vi.fn(), off: vi.fn() },
+            physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
+        });
+        enemy.monster = { death: vi.fn() };
+        enemy.health = { remove: vi.fn() };
+        enemy.decompose = vi.fn();
+
+        enemy.death();
+
+        expect(enemy.banes.clearDots).toHaveBeenCalledWith();
+        expect(enemy.alive).toBe(false);
     });
 
     it("pins the corpse's depth to its middle once it leaves the feet sort", () => {
