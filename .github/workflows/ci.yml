@@ -2,8 +2,8 @@
 # previous job is green, so a lint error costs one short job instead of the
 # whole pipeline (#777).
 # Branch protection on main requires: quality, smoke.
-# Drafts run nothing (#783): every job is skipped while the PR is a draft, and
-# marking it ready (`ready_for_review`) starts one full run on the same head.
+# Drafts (#783): every job but `quality` is skipped; `quality` fails there so
+# no stale green. Marking ready (`ready_for_review`) starts one full run.
 name: CI
 
 on:
@@ -189,11 +189,10 @@ jobs:
                   retention-days: 14
 
     # Required check. A job skipped because an earlier one failed reports as
-    # passing, so this gate requires every stage to have succeeded. Skipped on
-    # drafts (which cannot merge); `ready_for_review` re-runs it for real.
+    # passing, so this gate requires every stage to have succeeded. On drafts it
+    # runs and fails (a skipped required check would report as passing);
+    # `ready_for_review` re-runs it for real.
     quality:
-        # Runs on drafts too, and fails there: a skipped required check would
-        # report as passing.
         if: always()
         needs: [static, test, smoke]
         runs-on: ubuntu-slim
