@@ -105,6 +105,23 @@ describe("Verdict school access", () => {
     });
 });
 
+describe("Entangle school access", () => {
+    it.each([
+        ["Cleric", { class: "elementalist", second: "Mage" }],
+        ["Mage", { class: "elementalist", second: "Cleric" }],
+        ["Cleric", { class: "druid", second: "Ranger" }],
+        ["Ranger", { class: "druid", second: "Cleric" }],
+    ] as const)("is learnable by the nature pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Entangle")).toBe(true);
+    });
+    it("is unavailable to base classes and unrelated ascensions", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Entangle")).toBe(false);
+        }
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "Entangle")).toBe(false);
+    });
+});
+
 describe("Shatter school access", () => {
     it.each([
         ["Mage", { class: "wizard", second: "Mage" }],

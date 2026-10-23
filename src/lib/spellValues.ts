@@ -49,6 +49,16 @@ export const SPELL_VALUES = {
         },
     },
     Enfeeble: { duration: 10, modifiers: { damage: (bd: number) => -bd * 0.9 } },
+    // hit: fixed by level, never crits; hot: per rooted enemy, per tick, scaled by `power`.
+    Entangle: {
+        hit: magic(10),
+        hot: magic(3),
+        duration: 3,
+        radius: 90,
+        cap: 5,
+        hotTicks: 4,
+        hotInterval: 1,
+    },
     Faith: { healing: magic(20), duration: 10, interval: 2 },
     Fireball: { damage: magic(45) },
     Focus: {
@@ -156,6 +166,7 @@ export function spellPreview(
             "BloodFurnace",
             "Enrage",
             "Enfeeble",
+            "Entangle",
             "Focus",
             "GraniteSigil",
             "Invocation",
@@ -168,7 +179,7 @@ export function spellPreview(
         add(
             spell === "SummonBeast"
                 ? "Command duration"
-                : spell === "SnareTrap"
+                : spell === "SnareTrap" || spell === "Entangle"
                   ? "Root"
                   : spell === "Charge" || spell === "BattleStomp" || spell === "Verdict"
                     ? "Stun"
@@ -188,6 +199,18 @@ export function spellPreview(
             );
             notes.push(
                 "Bonus applies once against slowed or stunned targets. Consumes all slows; stuns remain."
+            );
+            break;
+        case "Entangle":
+            // Hit is fixed by level (no level factor, no crit); the heal scales with `power`.
+            add(
+                "Damage",
+                scaledSpellValue(SPELL_VALUES.Entangle.hit, stats, undefined, level),
+                "per target"
+            );
+            add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
+            notes.push(
+                `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
             );
             break;
         case "Verdict":

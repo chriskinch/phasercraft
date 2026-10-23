@@ -1003,6 +1003,7 @@ describe("starterScrolls", () => {
             Fireball: { 1: 3, 2: 1 },
             Frostbolt: { 3: 1 },
             BloodFurnace: { 1: 2 },
+            Entangle: { 1: 1 },
             GraniteSigil: { 1: 1 },
             Shatter: { 1: 1 },
             Verdict: { 1: 1 },

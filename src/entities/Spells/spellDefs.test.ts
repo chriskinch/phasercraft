@@ -46,6 +46,7 @@ const ALL_SPELLS: SpellType[] = [
     "EarthShield",
     "Enrage",
     "Enfeeble",
+    "Entangle",
     "Faith",
     "Fireball",
     "Focus",
