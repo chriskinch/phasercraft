@@ -20,6 +20,29 @@ import type Enemy from "@entities/Enemy/Enemy";
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 
+// The route follower at its seam: tests set where it heads and whether it moves.
+interface FakePath {
+    entity: unknown;
+    target?: { x: number; y: number };
+    request: Fn;
+    follow: Fn;
+    cancel: Fn;
+    cleanup: Fn;
+}
+const paths = vi.hoisted(() => [] as FakePath[]);
+vi.mock("@entities/MovementPath", () => ({
+    default: class {
+        target?: { x: number; y: number };
+        request = vi.fn();
+        follow = vi.fn(() => true);
+        cancel = vi.fn();
+        cleanup = vi.fn();
+        constructor(public entity: unknown) {
+            paths.push(this as unknown as FakePath);
+        }
+    },
+}));
+
 const ProjectileMock = vi.mocked(Projectile);
 
 type Fn = ReturnType<typeof vi.fn>;
@@ -726,6 +749,158 @@ describe("Minion movement", () => {
         const pa = a.trailPoint(player);
         const pb = b.trailPoint(player);
         expect(Math.hypot(pa.x - pb.x, pa.y - pb.y)).toBeGreaterThanOrEqual(48 - 1e-6);
+    });
+});
+
+describe("Minion pathfinding (scene navigation)", () => {
+    beforeEach(() => {
+        paths.length = 0;
+    });
+
+    function navigating(overrides: Partial<Record<string, unknown>> = {}) {
+        const made = makeMinion({ x: 0, y: 200, ...overrides });
+        // Clear lines by default (firstHit 1); tests block them per case.
+        const navigation = { firstHit: vi.fn(() => 1) };
+        Object.assign(made.scene, { navigation });
+        // A 10x8 body at the feet: offset (-5, 0) from the container.
+        Object.assign(made.minion.body, {
+            x: made.minion.x - 5,
+            y: made.minion.y,
+            width: 10,
+            height: 8,
+            updateFromGameObject: vi.fn(),
+        });
+        return { ...made, navigation };
+    }
+
+    it("without navigation: straight line, no route", () => {
+        const { minion, scene } = makeMinion({ x: 0, y: 200 });
+        minion.update(0, 16);
+        expect(paths).toHaveLength(0);
+        expect(scene.physics.moveToObject).toHaveBeenCalled();
+    });
+
+    it("routes to its trail point through one MovementPath, replanning past 8 px", () => {
+        const { minion, scene } = navigating();
+        minion.update(0, 16);
+        minion.update(0, 16);
+        expect(paths).toHaveLength(1);
+        const [path] = paths;
+        expect(path.entity).toBe(minion);
+        expect(path.request).toHaveBeenLastCalledWith(
+            { x: expect.closeTo(0, 6), y: MINION_DEFAULTS.follow_distance },
+            8
+        );
+        expect(path.follow).toHaveBeenLastCalledWith(120, 16);
+        expect(scene.physics.moveToObject).not.toHaveBeenCalled();
+    });
+
+    it("routes to a target out of reach", () => {
+        const { minion } = navigating();
+        const enemy = makeEnemy(0, 300);
+        minion.engage(enemy as unknown as Enemy, 16);
+        expect(paths[0].request).toHaveBeenCalledWith(enemy, 8);
+    });
+
+    it("a detour (heading for a waypoint, away from the goal) is not a snag", () => {
+        const { minion } = navigating();
+        minion.update(0, 100);
+        // Waypoint off to the side; it moves there at full speed, no closer to the goal.
+        paths[0].target = { x: 500, y: 200 };
+        for (let frame = 0; frame < 30; frame++) {
+            minion.x += 12;
+            minion.update(0, 100);
+        }
+        expect(minion.body.reset).not.toHaveBeenCalled();
+        expect(minion.stalled_ms).toBe(0);
+    });
+
+    it("its route stalled or unreachable: counts towards stuck_ms, then reappears behind", () => {
+        const { minion } = navigating();
+        minion.update(0, 100);
+        paths[0].follow.mockReturnValue(false);
+        // Inching forward (headway) does not reset it while the route has ended.
+        for (let elapsed = 100; elapsed < MINION_DEFAULTS.stuck_ms; elapsed += 100) {
+            minion.y -= 4;
+            minion.update(0, 100);
+            expect(minion.body.setVelocity).toHaveBeenLastCalledWith(0, 0);
+            expect(minion.body.reset).not.toHaveBeenCalled();
+        }
+        minion.update(0, 100);
+        expect(minion.body.reset).toHaveBeenCalledWith(
+            expect.closeTo(0, 6),
+            MINION_DEFAULTS.follow_distance
+        );
+        expect(paths[0].cancel).toHaveBeenCalled();
+        expect(minion.stalled_ms).toBe(0);
+    });
+
+    it("its route ending at the point: stops (cancels), stuck clock reset", () => {
+        const { minion } = navigating({ y: MINION_DEFAULTS.follow_distance + 12 });
+        minion.update(0, 100);
+        paths[0].follow.mockReturnValue(false);
+        minion.stalled_ms = 400;
+        minion.update(0, 100);
+        expect(paths[0].cancel).toHaveBeenCalled();
+        expect(minion.stalled_ms).toBe(0);
+        expect(minion.body.reset).not.toHaveBeenCalled();
+    });
+
+    it("stop() and teleportBehind() cancel the route", () => {
+        const { minion, player } = navigating();
+        minion.update(0, 16);
+        minion.stop();
+        expect(paths[0].cancel).toHaveBeenCalledTimes(1);
+        minion.teleportBehind(player);
+        expect(paths[0].cancel).toHaveBeenCalledTimes(2);
+    });
+
+    it("a trail point inside an obstacle is pulled in to just short of it", () => {
+        const { minion, navigation } = navigating();
+        // Its body meets a tree halfway out to the trail point (0, 40).
+        navigation.firstHit.mockReturnValue(0.5);
+        const point = minion.safeTrailPoint({ x: 0, y: 0 });
+        expect(navigation.firstHit).toHaveBeenCalledWith(
+            { x: 0, y: 0 },
+            { x: expect.closeTo(0, 6), y: MINION_DEFAULTS.follow_distance },
+            { x: -5, y: 0, width: 10, height: 8 }
+        );
+        expect(point.x).toBeCloseTo(0, 6);
+        expect(point.y).toBeLessThan(MINION_DEFAULTS.follow_distance / 2);
+        expect(point.y).toBeGreaterThan(MINION_DEFAULTS.follow_distance / 2 - 0.01);
+        minion.update(0, 16);
+        expect(paths[0].request).toHaveBeenLastCalledWith(point, 8);
+    });
+
+    it("reappears just short of an obstacle, not inside it", () => {
+        const { minion, navigation, player } = navigating();
+        navigation.firstHit.mockReturnValue(0.25);
+        minion.teleportBehind(player);
+        const [x, y] = (minion.body.reset as Fn).mock.calls[0] as number[];
+        expect(x).toBeCloseTo(0, 6);
+        expect(y).toBeLessThan(MINION_DEFAULTS.follow_distance / 4);
+        expect(y).toBeGreaterThan(MINION_DEFAULTS.follow_distance / 4 - 0.01);
+    });
+
+    it("the player's own spot blocked for its body: the player's position", () => {
+        const { minion, navigation } = navigating();
+        navigation.firstHit.mockReturnValue(0);
+        expect(minion.safeTrailPoint({ x: 30, y: 70 })).toEqual({ x: 30, y: 70 });
+    });
+
+    it("a clear trail point is unchanged, and without navigation never checked", () => {
+        const { minion } = navigating();
+        expect(minion.safeTrailPoint({ x: 0, y: 0 })).toEqual(minion.trailPoint({ x: 0, y: 0 }));
+        const plain = makeMinion().minion;
+        expect(plain.safeTrailPoint({ x: 0, y: 0 })).toEqual(plain.trailPoint({ x: 0, y: 0 }));
+    });
+
+    it("cleanup releases the route once (idempotent)", () => {
+        const { minion } = navigating();
+        minion.update(0, 16);
+        minion.cleanup();
+        minion.cleanup();
+        expect(paths[0].cleanup).toHaveBeenCalledTimes(1);
     });
 });
 

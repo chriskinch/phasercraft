@@ -10,6 +10,7 @@ import type { Scene } from "phaser";
 import Health from "@entities/Resources/Health";
 import Monster from "@entities/Enemy/Monster";
 import { animationKeys } from "@entities/Enemy/animationKeys";
+import MovementPath from "@entities/MovementPath";
 import Weapon from "@entities/Weapon";
 import TimedBanes from "@entities/UI/TimedBanes";
 import Projectile from "@entities/Weapons/Projectile";
@@ -175,6 +176,9 @@ class Minion extends GameObjects.Container {
     // Defend mode: the next enemy that attacked it or the player while idle.
     public provoker: Enemy | null = null;
     private last_position: Point | null = null;
+    // Routes around collision geometry in scenes with navigation (#741).
+    private path?: MovementPath;
+    private body_offset?: Point;
     private projectile?: MinionProjectile;
     private onHit?: (enemy: Enemy, minion: Minion) => void;
     // Captured: cleanup() can run on SHUTDOWN after `this.scene` is cleared.
@@ -390,7 +394,7 @@ class Minion extends GameObjects.Container {
             const length = Math.hypot(velocity.x, velocity.y);
             this.trail = { x: -velocity.x / length, y: -velocity.y / length };
         }
-        const point = this.trailPoint(player);
+        const point = this.safeTrailPoint(player);
         if (PhaserMath.Distance.BetweenPoints(this, point) <= ARRIVE_SLACK) {
             this.stop();
             return;
@@ -399,33 +403,62 @@ class Minion extends GameObjects.Container {
     }
 
     /**
-     * Every move the minion makes goes through here (and stop()), so a
-     * pathfinding follower can replace the straight line in one place. Also
-     * watches headway: `stuck_ms` without any, it reappears behind the player.
+     * Every move the minion makes goes through here (and stop()). With scene
+     * navigation it follows a route around collision geometry (MovementPath);
+     * without, a straight line. Also watches headway: `stuck_ms` without any
+     * (or with its route stalled or unreachable), it reappears behind the player.
      */
     moveToward(point: Point, delta = 0): void {
         const speed = this.effectiveStats.speed;
-        if (this.trackStuck(point, speed, delta)) return;
-        this.scene.physics.moveToObject(this, point, speed);
+        if (!(this.scene as GameSceneLike).navigation) {
+            if (this.trackStuck(this.madeHeadway(point, speed, delta), delta)) return;
+            this.scene.physics.moveToObject(this, point, speed);
+            return;
+        }
+        this.path ??= new MovementPath(this);
+        // Replans only when the point has moved more than ARRIVE_SLACK.
+        this.path.request(point, ARRIVE_SLACK);
+        // Headway counts towards the next waypoint, so a detour is not a snag.
+        const progressing = this.madeHeadway(this.path.target ?? point, speed, delta);
+        if (this.path.follow(speed, delta)) {
+            this.trackStuck(progressing, delta);
+            return;
+        }
+        // The route ended. Within the replanning slack of the point it has
+        // arrived; anywhere else it is blocked or the point is unreachable.
+        this.body.setVelocity(0, 0);
+        if (PhaserMath.Distance.BetweenPoints(this, point) <= ARRIVE_SLACK * 2) {
+            this.stop();
+            return;
+        }
+        this.trackStuck(false, delta);
     }
 
     stop(): void {
         this.body.setVelocity(0, 0);
+        this.path?.cancel();
         this.stalled_ms = 0;
         this.last_position = null;
     }
 
-    // True when it was stuck and has just been moved behind the player.
-    private trackStuck(point: Point, speed: number, delta: number): boolean {
+    // Whether it moved towards `point` since last frame (null: unmeasurable).
+    private madeHeadway(point: Point, speed: number, delta: number): boolean | null {
         const last = this.last_position;
         this.last_position = { x: this.x, y: this.y };
-        if (!last || delta <= 0 || speed <= 0) return false;
+        if (!last || delta <= 0 || speed <= 0) return null;
         const dx = point.x - last.x;
         const dy = point.y - last.y;
         const length = Math.hypot(dx, dy);
-        if (length === 0) return false;
+        if (length === 0) return null;
         const headway = ((this.x - last.x) * dx + (this.y - last.y) * dy) / length;
-        if (headway >= (speed * delta * PROGRESS_RATIO) / 1000) {
+        return headway >= (speed * delta * PROGRESS_RATIO) / 1000;
+    }
+
+    // True when it was stuck and has just been moved behind the player.
+    // An unmeasurable frame (null) leaves the stuck clock as it is.
+    private trackStuck(progressing: boolean | null, delta: number): boolean {
+        if (progressing === null) return false;
+        if (progressing) {
             this.stalled_ms = 0;
             return false;
         }
@@ -446,8 +479,38 @@ class Minion extends GameObjects.Container {
         };
     }
 
-    teleportBehind(player: Point): void {
+    /**
+     * Its trail point, pulled in towards the player to where its body first
+     * meets collision geometry or the world edge on the way out (scenes with
+     * navigation), so it never trails, or reappears, inside an obstacle. With
+     * the player's own spot blocked for its body, the player's position.
+     */
+    safeTrailPoint(player: Point): Point {
         const point = this.trailPoint(player);
+        const navigation = (this.scene as GameSceneLike).navigation;
+        if (!navigation) return point;
+        const from = { x: player.x, y: player.y };
+        const hit = navigation.firstHit(from, point, this.bodyRect());
+        if (hit >= 1) return point;
+        const distance = Math.hypot(point.x - from.x, point.y - from.y) || 1;
+        // Just short of the contact (as Charge), so it is not touching it.
+        const t = Math.max(0, hit - 0.001 / distance);
+        return { x: from.x + (point.x - from.x) * t, y: from.y + (point.y - from.y) * t };
+    }
+
+    // Its body relative to its position, as navigation sweeps it (cached:
+    // the body's offset from the container does not change).
+    private bodyRect(): { x: number; y: number; width: number; height: number } {
+        if (!this.body_offset) {
+            this.body.updateFromGameObject();
+            this.body_offset = { x: this.body.x - this.x, y: this.body.y - this.y };
+        }
+        return { ...this.body_offset, width: this.body.width, height: this.body.height };
+    }
+
+    teleportBehind(player: Point): void {
+        const point = this.safeTrailPoint(player);
+        this.path?.cancel();
         this.body.reset(point.x, point.y);
         // Stuck recovery keeps a defender's living target/order. A distance
         // emergency already cleared it in update() because it crossed the leash.
@@ -555,6 +618,7 @@ class Minion extends GameObjects.Container {
         this.scene_events.off("enemy:attack", this.onPlayerAttacked, this);
         this.health.remove();
         this.monster.death();
+        this.path?.cancel();
         this.body.setVelocity(0, 0);
         this.scene.physics.world.disable(this);
         // Own emitter: Allies drops it from the group and the cap count.
@@ -632,6 +696,7 @@ class Minion extends GameObjects.Container {
         this.fade = null;
         this.banes?.cleanup();
         this.health?.cleanup();
+        this.path?.cleanup();
         this.focused = null;
         this.provoker = null;
         this.scene_events.off("enemy:attack", this.onPlayerAttacked, this);
