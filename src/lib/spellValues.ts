@@ -75,6 +75,7 @@ export const SPELL_VALUES = {
             resource_regen_rate: -0.1,
         },
     },
+    Petrify: { duration: 4 },
     Retaliation: { duration: 5, reflect: 0.5 },
     Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
@@ -159,6 +160,7 @@ export function spellPreview(
             "Focus",
             "GraniteSigil",
             "Invocation",
+            "Petrify",
             "PowerInfusion",
             "Retaliation",
             "SnareTrap",
@@ -170,7 +172,10 @@ export function spellPreview(
                 ? "Command duration"
                 : spell === "SnareTrap"
                   ? "Root"
-                  : spell === "Charge" || spell === "BattleStomp" || spell === "Verdict"
+                  : spell === "Charge" ||
+                      spell === "BattleStomp" ||
+                      spell === "Verdict" ||
+                      spell === "Petrify"
                     ? "Stun"
                     : "Duration",
             scaled ? scale(def.duration, "duration") : def.duration,
