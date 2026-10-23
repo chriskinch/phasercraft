@@ -88,8 +88,8 @@ jobs:
             # look change, #534) skips the screenshot diff. A PR that changes
             # gameplay on purpose fails here by design: it needs the maintainer.
             # Advisory: it never fails `smoke`; the verdict is the `equivalence`
-            # commit status. Labels are read live, so after changing one, re-run
-            # this job.
+            # commit status. Labels are read live; adding/removing one re-runs
+            # this job via equivalence-labels.yml.
             - name: Equivalence labels
               id: labels
               if: github.event_name == 'pull_request'
@@ -148,8 +148,11 @@ jobs:
                   fi
                   npm run perf:equivalence
 
+            # Advisory: a status-post failure (e.g. read-only fork token) must
+            # not fail the required `smoke` job.
             - name: Equivalence status
               if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+              continue-on-error: true
               env:
                   GH_TOKEN: ${{ github.token }}
                   SHA: ${{ github.event.pull_request.head.sha }}
@@ -158,6 +161,9 @@ jobs:
               run: |
                   if [ "$RESULT" = "success" ]; then
                       state=success; desc="Gameplay matches base"
+                  elif [ "$RESULT" = "skipped" ] || [ -z "$RESULT" ]; then
+                      state=error; desc="Equivalence not run (an earlier step failed)"
+                      echo "::warning::Equivalence: $desc"
                   else
                       state=failure; desc="Gameplay differs from base (or equivalence errored): needs maintainer"
                       echo "::warning::Equivalence: $desc"
