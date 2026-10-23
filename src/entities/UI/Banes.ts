@@ -14,8 +14,13 @@ type IndexableStats = Record<string, number | string | undefined>;
 const isDotKind = (kind: string): kind is DotKind =>
     (DOT_KINDS as readonly string[]).includes(kind);
 
+const isSlowBane = (bane: StatusEffect) => bane.cc === "slow" || bane.kind === "slow";
+const isFrozenBane = (bane: StatusEffect) => bane.frozen === true;
+
 class Banes extends StatusEffects<Enemy> {
     public stunned = false;
+    // A frozen bane is active (#698); always also `stunned`.
+    public frozen = false;
     // Untimed stat boons from allies (#629), keyed by their source (e.g. a
     // hasting support mob) and held until that source clears them. Created on
     // first use: none until a support ability grants one.
@@ -65,28 +70,36 @@ class Banes extends StatusEffects<Enemy> {
     }
 
     hasSlow(): boolean {
-        return (this.getChildren() as StatusEffect[]).some(
-            (bane) => bane.cc === "slow" || bane.kind === "slow"
-        );
+        return (this.getChildren() as StatusEffect[]).some(isSlowBane);
     }
 
     /** Consume every explicitly tagged slow, keeping stuns and other modifiers. */
     consumeSlows(): void {
-        const slows = (this.getChildren() as StatusEffect[]).filter(
-            (bane) => bane.cc === "slow" || bane.kind === "slow"
-        );
-        for (const bane of slows) {
+        const slows = this.removeWhere(isSlowBane);
+        for (const bane of slows) bane.onSlowConsumed?.(this.entity);
+    }
+
+    /** Ends every frozen bane early (#698), keeping other stuns and modifiers. */
+    endFrozen(): void {
+        this.removeWhere(isFrozenBane);
+    }
+
+    // Removes matching banes and their expiry timers, then recalculates once.
+    private removeWhere(match: (bane: StatusEffect) => boolean): StatusEffect[] {
+        const matched = (this.getChildren() as StatusEffect[]).filter(match);
+        for (const bane of matched) {
             this.timers[bane.name]?.remove();
             delete this.timers[bane.name];
             this.remove(bane);
         }
-        if (!slows.length) return;
-        this.calculate(this.getChildren() as StatusEffect[]);
-        for (const bane of slows) bane.onSlowConsumed?.(this.entity);
+        if (matched.length) this.calculate(this.getChildren() as StatusEffect[]);
+        return matched;
     }
 
     protected override durationFor(bane: StatusEffect): number {
-        return bane.cc || bane.stun ? applyCC(this.entity, bane.duration) : bane.duration;
+        return bane.cc || bane.stun || bane.frozen
+            ? applyCC(this.entity, bane.duration)
+            : bane.duration;
     }
 
     /** Grants (or replaces) `source`'s boon and recalculates the stats. */
@@ -111,7 +124,8 @@ class Banes extends StatusEffects<Enemy> {
         // base_stats let later banes overwrite it permanently, and stale
         // modifiers from expired banes lingered while others were active.
         this.entity.stats = { ...this.entity.base_stats };
-        this.stunned = banes.some((bane) => bane.stun === true);
+        this.frozen = banes.some(isFrozenBane);
+        this.stunned = this.frozen || banes.some((bane) => bane.stun === true);
         const stats = this.entity.stats as unknown as IndexableStats;
         const base_stats = this.entity.base_stats as unknown as IndexableStats;
         banes.forEach((bane) => {
