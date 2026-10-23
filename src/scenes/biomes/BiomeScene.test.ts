@@ -93,6 +93,7 @@ interface SceneUnderTest {
         name?: string;
     };
     UI: { cleanup: ReturnType<typeof vi.fn> };
+    selected?: object | null;
     player: {
         cleanup: ReturnType<typeof vi.fn>;
         alive: boolean;
@@ -705,6 +706,18 @@ describe("BiomeScene.shutdown", () => {
         expect(scene.events.off).toHaveBeenCalledWith("enemy:dead", scene.onEnemyDead, scene);
         expect(scene.UI.cleanup).toHaveBeenCalled();
         expect(scene.player.cleanup).toHaveBeenCalled();
+    });
+
+    // #768: the scene instance is reused, so a target selected when the run
+    // ended (death or return to town) survived into the next run. Player.update
+    // then kept chasing that destroyed enemy's old position via goToRange(),
+    // overriding every tap — the player walked off on their own.
+    it("drops the selected target so the next run does not chase it", () => {
+        const { scene } = makeScene({ selected: { alive: true, x: 10, y: 20 } });
+
+        scene.shutdown();
+
+        expect(scene.selected).toBeNull();
     });
 
     it("releases the travel-request store subscription", () => {
