@@ -67,7 +67,8 @@ before starting work; link PRs to the relevant phase issue.
   document the choice in the PR description.
 - If existing code looks like a bug, preserve behavior and flag it — don't silently
   "fix" gameplay.
-- Every PR: `typecheck`, `lint`, `test`, and `build` must pass locally before push.
+- Every PR: `typecheck`, `lint`, `test`, and `build` must pass locally before it is
+  marked ready for review (and before every push after that).
   PR descriptions: bare minimum — what changed, risk, test evidence, one line each
   where possible. No narrative, no recap of the diff. PR comments and replies: same,
   one or two lines.

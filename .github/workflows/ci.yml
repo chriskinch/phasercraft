@@ -192,11 +192,18 @@ jobs:
     # passing, so this gate requires every stage to have succeeded. Skipped on
     # drafts (which cannot merge); `ready_for_review` re-runs it for real.
     quality:
-        if: ${{ always() && !github.event.pull_request.draft }}
+        # Runs on drafts too, and fails there: a skipped required check would
+        # report as passing.
+        if: always()
         needs: [static, test, smoke]
         runs-on: ubuntu-slim
         timeout-minutes: 5
         steps:
+            - name: Not run on drafts
+              if: github.event.pull_request.draft
+              run: |
+                  echo "::error::Draft PR: CI skipped. Mark ready for review to run CI."
+                  exit 1
             - name: All stages green
               env:
                   RESULTS: ${{ join(needs.*.result, ' ') }}
