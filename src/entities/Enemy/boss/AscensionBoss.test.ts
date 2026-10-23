@@ -16,7 +16,7 @@ function makeBoss() {
         wandering_looped_timer: wander,
         swing: null,
         circling: null,
-        banes: { timers: {} },
+        banes: { timers: {}, clearDots: () => {} },
         abilities: [],
         player_collider: collider,
     });

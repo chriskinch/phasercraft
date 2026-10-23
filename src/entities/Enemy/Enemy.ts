@@ -554,6 +554,7 @@ class Enemy extends GameObjects.Container {
         if (!this.minion) store.dispatch(recordKill(this.bestiaryId()));
         this.monster.death();
         this.alive = false;
+        this.banes.clearDots();
         this.active = false;
         if (this.input) this.input.enabled = false;
         this.scene.physics.world.disable(this);
@@ -608,6 +609,7 @@ class Enemy extends GameObjects.Container {
         this.circling = null;
         // Bane expiry timers live on the scene clock but only touch this enemy.
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
+        this.banes?.clearDots();
         releaseAbilities(this.abilities ?? []);
         this.abilities = [];
         this.foe = null;
