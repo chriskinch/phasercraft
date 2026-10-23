@@ -38,8 +38,7 @@ jobs:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
-            - name: Install Playwright browsers (Chromium)
-              run: npx playwright install --with-deps chromium
+            - uses: ./.github/actions/playwright
             - name: Build static export
               run: npm run build
             - name: Run smoke E2E
@@ -65,8 +64,9 @@ jobs:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
-            - name: Install Playwright browsers (all)
-              run: npx playwright install --with-deps
+            - uses: ./.github/actions/playwright
+              with:
+                  browsers: ""
             - name: Build static export
               run: npm run build
             - name: Run full E2E
