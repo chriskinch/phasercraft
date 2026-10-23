@@ -10,6 +10,7 @@ const stats: PlayerStats = {
     speed: 100,
     health_regen_value: 10,
     resource_regen_value: 10,
+    health_max: 1000,
 };
 // Independent expected values at 100 power. Each row lists the actual amount
 // at L1/L2/L3, rather than deriving expected results from the production curve.
@@ -84,6 +85,13 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Pet max health": [200, 200, 200],
         "Command attack power": [15, 19.5, 24],
         "Command attack interval": [-15, -19.5, -24],
+    },
+    RaiseThrall: {
+        Lasts: [120, 120, 120],
+        "Thrall attack power": [60, 81, 108],
+        "Thrall max health": [2000, 2700, 3600],
+        "Aura slow": [-15, -15, -15],
+        "Aura weaken": [-10, -10, -10],
     },
     Verdict: { Damage: [250, 337.5, 450], Stun: [1, 1.25, 1.5] },
     Whirlwind: { Damage: [80, 108, 144] },

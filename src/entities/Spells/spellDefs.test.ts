@@ -56,6 +56,7 @@ const ALL_SPELLS: SpellType[] = [
     "ManaShield",
     "Multishot",
     "PowerInfusion",
+    "RaiseThrall",
     "Retaliation",
     "Shatter",
     "SiphonSoul",

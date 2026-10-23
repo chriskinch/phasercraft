@@ -85,6 +85,19 @@ export const SPELL_VALUES = {
     Smite: { damage: magic(30), healing: magic(15) },
     SnareTrap: { damage: 20, duration: 6, lifespan: 20 },
     SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
+    // Thrall: attack power = `damageShare` of magic power, health = `healthShare`
+    // of max health (both snapshotted at cast). Its aura pulses every `interval`
+    // s on enemies within `radius`, each effect lasting `auraDuration` s.
+    RaiseThrall: {
+        lifespan: 120,
+        damageShare: 0.6,
+        healthShare: 2,
+        radius: 80,
+        interval: 1,
+        auraDuration: 3,
+        slow: 0.15,
+        weaken: 0.1,
+    },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;
@@ -251,6 +264,25 @@ export function spellPreview(
             notes.push(
                 "Pet lasts until killed or the biome ends. Command redirects it to your target."
             );
+            break;
+        case "RaiseThrall":
+            add(
+                "Thrall attack power",
+                (stats.magic_power ?? 0) *
+                    SPELL_VALUES.RaiseThrall.damageShare *
+                    levelFactor(spell, "power", level),
+                "per hit"
+            );
+            add(
+                "Thrall max health",
+                (stats.health_max ?? 0) *
+                    SPELL_VALUES.RaiseThrall.healthShare *
+                    levelFactor(spell, "health", level),
+                "HP"
+            );
+            add("Aura slow", -SPELL_VALUES.RaiseThrall.slow * 100, "% speed", true);
+            add("Aura weaken", -SPELL_VALUES.RaiseThrall.weaken * 100, "% damage", true);
+            notes.push("One thrall at a time. Recasting replaces it. Aura refreshes every second.");
             break;
         case "Retaliation":
             add(

@@ -21,6 +21,7 @@ import SiphonSoul from "./SiphonSoul";
 import Smite from "./Smite";
 import SnareTrap from "./SnareTrap";
 import SummonBeast from "./SummonBeast";
+import RaiseThrall from "./RaiseThrall";
 import Retaliation from "./Retaliation";
 import Verdict from "./Verdict";
 import Whirlwind from "./Whirlwind";
@@ -55,6 +56,7 @@ const classes = {
     Smite,
     SnareTrap,
     SummonBeast,
+    RaiseThrall,
     Retaliation,
     Verdict,
     Whirlwind,

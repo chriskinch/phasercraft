@@ -51,6 +51,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Smite: "icon_0007_bolt",
     SnareTrap: "icon_0020_shackle",
     SummonBeast: "icon_0021_charm",
+    RaiseThrall: "icon_0051_raise-thrall",
     Retaliation: "icon_0032_retaliation",
     Verdict: "icon_0040_verdict",
     Whirlwind: "icon_0005_coil",
