@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Bestiary from "@components/Bestiary";
 import enemyTypes from "@config/enemies.json";
+import { HIDDEN_DROPS } from "@/lib/bestiary";
 
 // The bestiary screen (#636): silhouettes until the first kill, then the
 // species' name, kills and its drops — each "???" until picked up from it.
@@ -58,10 +59,15 @@ describe("Bestiary template", () => {
         expect(details().getByText("Orc Tooth")).toBeInTheDocument();
     });
 
-    it("reveals only the drops picked up from that species, bar coins and gems", () => {
+    it("reveals only the drops picked up from that species, bar coins, gems, scrolls and schematics", () => {
         renderWithProviders(<Bestiary />, {
             preloadedGame: {
-                bestiary: { fungant: { kills: 1, seenDrops: ["coin", "spore-cap", "scrap"] } },
+                bestiary: {
+                    fungant: {
+                        kills: 1,
+                        seenDrops: ["coin", "scroll", "schematic", "spore-cap", "scrap"],
+                    },
+                },
             },
         });
 
@@ -71,11 +77,12 @@ describe("Bestiary template", () => {
             "listitem"
         );
         expect(drops).toHaveLength(
-            enemyTypes.fungant.loot_table.filter((e) => e.name !== "coin" && e.name !== "gem")
-                .length
+            enemyTypes.fungant.loot_table.filter((e) => !HIDDEN_DROPS.has(e.name)).length
         );
         const seen = drops.filter((d) => d.dataset.seen === "true");
         expect(seen.map((d) => d.textContent).sort()).toEqual(["Scrap", "Spore Cap"]);
         expect(details().queryByText("Coins")).toBeNull();
+        expect(details().queryByText("Spell scroll")).toBeNull();
+        expect(details().queryByText("Schematic")).toBeNull();
     });
 });
