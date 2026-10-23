@@ -43,7 +43,7 @@ jobs:
               run: |
                   docs_only=false
                   if [ -n "$PR" ]; then
-                      files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+                      files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
                       if [ -n "$files" ] && ! echo "$files" | grep -qvE '(\.md$|^docs/)' \
                           && ! echo "$files" | grep -qE '^\.(github|claude)/'; then
                           docs_only=true
