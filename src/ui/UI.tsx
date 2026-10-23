@@ -22,6 +22,7 @@ import HUD from "@components/HUD";
 import InstallBanner from "@components/InstallBanner";
 import MainMenu from "@components/MainMenu";
 import Merchant from "@components/Merchant";
+import PoiActionButton from "@components/PoiActionButton";
 import MerchantModeToggle from "@components/MerchantModeToggle";
 import Save from "@components/Save";
 import Settings from "@components/Settings";
@@ -214,6 +215,7 @@ const UI: React.FC = () => {
     return (
         <div className={styles.uiContainer}>
             {showHUD && <HUD />}
+            <PoiActionButton />
             <div className={styles.bannerStack}>
                 <UpdateBanner />
                 <InstallBanner />

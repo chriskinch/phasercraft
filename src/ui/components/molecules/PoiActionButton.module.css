@@ -1,0 +1,39 @@
+/* Bottom-centre of the button sits on the point TownScene publishes (just above
+   the POI zone); the 10px clears the button's pixel drop shadow. */
+.anchor {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 10px));
+    pointer-events: auto;
+}
+
+/* Half the menu tabs' 2em (Navigation.tsx). Doubled selector beats
+   .pixelBackground's 0.25em padding regardless of stylesheet order. */
+.button.button {
+    padding: 0.25em 0.75em;
+}
+
+.button {
+    color: white;
+    font-size: 1em;
+    height: auto;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    animation: poi-float 3s ease-in-out infinite alternate;
+}
+
+/* ~6px float: 3s up, 3s down — a 6s cycle. */
+@keyframes poi-float {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button {
+        animation: none;
+    }
+}

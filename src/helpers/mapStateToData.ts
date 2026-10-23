@@ -4,26 +4,31 @@ import get from "lodash/get";
 import { Observable } from "rxjs";
 import { map, skip, distinctUntilChanged, startWith } from "rxjs/operators";
 
-const state$ = new Observable((subscriber) => {
+type RootState = ReturnType<typeof store.getState>;
+
+const state$ = new Observable<RootState>((subscriber) => {
     const unsubscribe = store.subscribe(() => {
-        subscriber.next(store.getState().game);
+        subscriber.next(store.getState());
     });
     return unsubscribe;
 });
 
 interface MapStateOptions {
     init?: boolean;
+    // Store slice `path` is read from; defaults to the persisted game slice.
+    slice?: "game" | "runtime";
 }
 
 export default function mapStateToData(
     path: string,
     fn: (data: unknown) => void,
-    { init = true }: MapStateOptions = {}
+    { init = true, slice = "game" }: MapStateOptions = {}
 ): () => void {
+    const select = (state: RootState) => get(state[slice], path);
     const subscription = state$
         .pipe(
-            map((state) => get(state, path)),
-            startWith(get(store.getState().game, path)),
+            map(select),
+            startWith(select(store.getState())),
             distinctUntilChanged(isEqual),
             skip(init ? 0 : 1)
         )
