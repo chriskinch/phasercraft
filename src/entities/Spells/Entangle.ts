@@ -5,6 +5,7 @@ import { spellDefDefaults } from "@/types/game";
 import type { PlayerStats, SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { applyCC } from "@entities/Enemy/applyCC";
 import type { GameSceneLike } from "@/types/scene";
 import Spell from "./Spell";
 
@@ -122,18 +123,22 @@ class Entangle extends Spell {
         );
 
         if (!rooted.length) return;
-        const roots = this.scene.add.graphics().setDepth(990);
-        roots.lineStyle(3, ROOT_COLOUR, 1);
+        // One tuft per enemy, gone when that enemy's own root ends (a boss's is shorter).
         for (const enemy of rooted) {
+            const tuft = this.scene.add.graphics().setDepth(990);
+            tuft.lineStyle(3, ROOT_COLOUR, 1);
             for (let i = 0; i < ROOT_BLADES; i++) {
                 const lean = (i - (ROOT_BLADES - 1) / 2) * 7;
-                roots.lineBetween(enemy.x + lean, enemy.y + 14, enemy.x + lean * 1.6, enemy.y - 6);
+                tuft.lineBetween(enemy.x + lean, enemy.y + 14, enemy.x + lean * 1.6, enemy.y - 6);
             }
+            this.vfx.push(tuft);
+            this.vfxTimers.push(
+                this.scene.time.delayedCall(applyCC(enemy, this.duration) * 1000, () => {
+                    tuft.destroy();
+                    this.vfx = this.vfx.filter((graphic) => graphic !== tuft);
+                })
+            );
         }
-        this.vfx.push(roots);
-        this.vfxTimers.push(
-            this.scene.time.delayedCall(this.duration * 1000, this.clearVfx, [], this)
-        );
     }
 
     clearVfx(): void {

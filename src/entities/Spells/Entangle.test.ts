@@ -283,15 +283,19 @@ describe("Entangle lifecycle", () => {
         expect(ticks()[0].remove).toHaveBeenCalled();
     });
 
-    it("clears the root visuals when the roots wear off", () => {
+    it("removes each enemy's tufts at its own root expiry (boss earlier)", () => {
         const { spell, addEnemy, timers, graphics } = setup();
         addEnemy(10);
+        addEnemy(20, 0, { cc_duration_mult: 0.5 });
         spell.effect(at(0, 0));
-        expect(graphics).toHaveLength(2);
-        timers
-            .filter((t) => !t.config)
-            .at(-1)
-            ?.fire();
-        graphics.forEach((g) => expect(g.destroy).toHaveBeenCalled());
+        // graphics: ring, normal tuft, boss tuft.
+        expect(graphics).toHaveLength(3);
+        const tufts = timers.filter((t) => !t.config).slice(2);
+        expect(tufts.map((t) => t.delay)).toEqual([3000, 1500]);
+        tufts[1].fire();
+        expect(graphics[2].destroy).toHaveBeenCalledTimes(1);
+        expect(graphics[1].destroy).not.toHaveBeenCalled();
+        tufts[0].fire();
+        expect(graphics[1].destroy).toHaveBeenCalledTimes(1);
     });
 });
