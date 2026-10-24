@@ -1335,6 +1335,7 @@ export type SpellType =
     | "ManaShield"
     | "Multishot"
     | "PowerInfusion"
+    | "RaiseUndead"
     | "Retaliation"
     | "Shatter"
     | "SiphonSoul"
@@ -1644,6 +1645,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER, shatter_bonus: { 1: 1, 2: 1.2, 3: 1.4 } },
     },
+    RaiseUndead: {
+        name: "Raise Undead",
+        description: "The dead answer the call.",
+        effect: "Raises a nearby corpse as an undead minion that fights for you for a short time.",
+        school: "dark",
+        icon_name: "icon_0035_raise-corpse",
+        cooldown: 1,
+        cost: { rage: 40, mana: 40, energy: 40 },
+        castRange: 200,
+        targetKind: "corpse",
+        scaling: { stat_share: { 1: 1, 2: 1.2, 3: 1.4 } },
+    },
     SiphonSoul: {
         name: "Siphon Soul",
         description: "Drain the life from a foe.",
@@ -1778,6 +1791,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
     ManaShield: ["power"],
     Multishot: ["power"],
+    RaiseUndead: ["stat_share"],
     PowerInfusion: [
         "duration",
         "critical_chance",
@@ -1879,6 +1893,7 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     Smite: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "ember-core" },
     SnareTrap: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "frost-shard" },
     SummonBeast: { materials: { scrap: 8, bone: 6 }, coins: 30, special: "troll-heart" },
+    RaiseUndead: { materials: { bone: 8, scrap: 4 }, coins: 30, special: "lich-phylactery" },
     Retaliation: { materials: { scrap: 10, bone: 8 }, coins: 30, special: "ember-core" },
     Verdict: {
         materials: { scrap: 10, cloth: 4, "rune-shard": 2 },

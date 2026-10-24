@@ -85,6 +85,7 @@ export const SPELL_VALUES = {
     Smite: { damage: magic(30), healing: magic(15) },
     SnareTrap: { damage: 20, duration: 6, lifespan: 20 },
     SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
+    RaiseUndead: { duration: 20, cap: 5, statShare: 0.5 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;
@@ -250,6 +251,16 @@ export function spellPreview(
             );
             notes.push(
                 "Pet lasts until killed or the biome ends. Command redirects it to your target."
+            );
+            break;
+        case "RaiseUndead":
+            add(
+                "Minion stats",
+                scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100,
+                "% of the corpse's attack power and health"
+            );
+            notes.push(
+                `Raises the nearest corpse (not a boss) and consumes it. Up to ${SPELL_VALUES.RaiseUndead.cap} at once; the oldest is replaced. Raised minions leave no corpse.`
             );
             break;
         case "Retaliation":

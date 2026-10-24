@@ -495,7 +495,7 @@ the maintainer has set.
 
 | Spell        | Duration | Cooldown | Cap | Recast at cap        |
 | ------------ | -------- | -------- | --- | -------------------- |
-| Raise Undead | 20 s     | 1 s      | 5   | (scoped in #82)      |
+| Raise Undead | 20 s     | 1 s      | 5   | replaces the oldest  |
 | Raise Thrall | 120 s    | 1 s      | 1   | replaces the old one |
 
 - Minions despawn when their duration expires.
