@@ -214,7 +214,9 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
 // God-mode starter scrolls for the current class, one of each reading state:
 // 3× kit[0] L1 (already known → merge hint), kit[0] L2 (upgrade), kit[1] L3
 // (upgrade to max) and 2× the first off-class spell (off-class hint).
-// Also one L1 scroll per implemented ascended-school spell, for every class.
+// Also one L1 scroll per implemented ascended-school spell, and per scroll-only
+// spell (base school, in no class kit), for every class. An existing entry from
+// the grants above is never overwritten.
 export const starterScrolls = (character: PlayerName | null): GameState["scrolls"] => {
     if (!isKnownClass(character)) return {};
     const [first, second] = CLASS_KITS[character];
@@ -224,10 +226,11 @@ export const starterScrolls = (character: PlayerName | null): GameState["scrolls
     if (first) scrolls[first] = { 1: 3, 2: 1 };
     if (second) scrolls[second] = { 3: 1 };
     if (offClass) scrolls[offClass] = { 1: 2 };
+    const inAnyKit = new Set<SpellType>(Object.values(CLASS_KITS).flat());
     for (const spell of SPELL_TYPES) {
-        if (ASCENDED_SCHOOLS.some((school) => school === SPELL_DEFS[spell].school)) {
-            scrolls[spell] = { 1: 1 };
-        }
+        const ascended = ASCENDED_SCHOOLS.some((school) => school === SPELL_DEFS[spell].school);
+        if (ascended) scrolls[spell] = { 1: 1 };
+        else if (!inAnyKit.has(spell)) scrolls[spell] ??= { 1: 1 };
     }
     return scrolls;
 };
