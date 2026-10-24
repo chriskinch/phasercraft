@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { GameObjects, Geom, Tilemaps } from "phaser";
+import { GameObjects, Geom, Scenes, Tilemaps } from "phaser";
+import { toggleUi } from "@store/gameReducer";
+import { clearPoiRequest, setPoiPrompt } from "@store/runtimeReducer";
 import type { DepthLayer } from "./WorldPropDepth";
 import TownScene from "./TownScene";
 import townMapData from "../../public/graphics/tilesets/town-tiled-project.tmj?raw";
@@ -36,9 +38,15 @@ interface SceneUnderTest {
     collisionIdleTimer?: { destroy: ReturnType<typeof vi.fn> };
     travelSubscription?: ReturnType<typeof vi.fn>;
     interactionZones?: { getChildren(): FakeZone[] };
-    activePoi?: string | null;
+    cameras?: {
+        main: { worldView: { x: number; y: number }; zoom: number; x: number; y: number };
+    };
+    events?: { off: ReturnType<typeof vi.fn> };
+    poiSubscription?: ReturnType<typeof vi.fn>;
     scene: { start: ReturnType<typeof vi.fn> };
     shutdown(): void;
+    publishPoiPrompt(): void;
+    onPoiRequest(poi: string | null): void;
     onTravelRequest(destination: string | null): void;
     init(config: { type?: string; biome?: string; arrival?: string } | undefined): void;
     handleInteraction(type: string, poi: string, displayName: string): void;
@@ -295,46 +303,136 @@ describe("TownScene.updateInteractions", () => {
         const scene = makeScene();
         scene.player.getBounds = () => playerRect;
         scene.interactionZones = { getChildren: () => zones };
+        scene.cameras = { main: { worldView: { x: 30, y: 20 }, zoom: 1, x: 0, y: 0 } };
+        scene.events = { off: vi.fn() };
         return scene;
     }
 
-    it("fires the interaction once on entry, not every frame", () => {
-        const inZone = new Geom.Rectangle(100, 100, 16, 16);
-        const zone = makeZone("armory", "shop", "Armory", new Geom.Rectangle(90, 90, 40, 40));
-        const scene = sceneStandingOn(inZone, [zone]);
+    const inZone = new Geom.Rectangle(100, 100, 16, 16);
+    const away = new Geom.Rectangle(500, 500, 16, 16);
+    const zoneRect = new Geom.Rectangle(90, 90, 40, 40);
+    const prompts = () =>
+        vi
+            .mocked(store.dispatch)
+            .mock.calls.map(([action]) => action)
+            .filter((action) => action.type === setPoiPrompt.type);
+
+    it("standing on a POI shows its button instead of opening its UI", () => {
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
         const spy = vi.spyOn(scene, "handleInteraction").mockImplementation(() => {});
 
         scene.updateInteractions();
-        scene.updateInteractions(); // still overlapping — must not re-fire
+        scene.publishPoiPrompt();
 
-        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy).not.toHaveBeenCalled();
+        expect(store.dispatch).not.toHaveBeenCalledWith(toggleUi("armory"));
+        // Centred half a player-height above the zone, in screen px (camera scrolled by 30, 20).
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 62 })]);
+    });
+
+    it("publishes only on change, and clears the button on leaving", () => {
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
+
+        scene.updateInteractions();
+        scene.publishPoiPrompt();
+        scene.updateInteractions();
+        scene.publishPoiPrompt(); // unchanged — no dispatch
+        scene.player.getBounds = () => away;
+        scene.updateInteractions();
+        scene.publishPoiPrompt();
+        scene.publishPoiPrompt();
+
+        expect(prompts()).toEqual([
+            setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 62 }),
+            setPoiPrompt(null),
+        ]);
+    });
+
+    it("follows the camera while the player walks inside the zone", () => {
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
+
+        scene.updateInteractions();
+        scene.publishPoiPrompt();
+        scene.cameras!.main.worldView.x = 40;
+        scene.publishPoiPrompt();
+
+        expect(prompts().at(-1)).toEqual(
+            setPoiPrompt({ poi: "armory", label: "Enter", x: 70, y: 62 })
+        );
+    });
+
+    it("stays pinned to the POI, half a player-height up, as the player moves in the zone", () => {
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
+
+        scene.updateInteractions();
+        scene.publishPoiPrompt();
+        scene.player.getBounds = () => new Geom.Rectangle(110, 115, 16, 16);
+        scene.updateInteractions();
+        scene.publishPoiPrompt(); // same POI, same spot — no dispatch
+
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "armory", label: "Enter", x: 80, y: 62 })]);
+    });
+
+    it("labels the gate Travel and gives log-only POIs no button", () => {
+        const gate = sceneStandingOn(inZone, [
+            makeZone("entrance", "dungeon", "Enter Dungeon", zoneRect),
+        ]);
+        gate.updateInteractions();
+        gate.publishPoiPrompt();
+        expect(prompts()).toEqual([
+            setPoiPrompt({ poi: "entrance", label: "Travel", x: 80, y: 62 }),
+        ]);
+
+        vi.mocked(store.dispatch).mockClear();
+        const home = sceneStandingOn(inZone, [makeZone("home", "inn", "Home", zoneRect)]);
+        home.updateInteractions();
+        home.publishPoiPrompt();
+        expect(prompts()).toEqual([]);
+    });
+
+    it("a tap interacts with the POI the player stands on", () => {
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
+        const spy = vi.spyOn(scene, "handleInteraction").mockImplementation(() => {});
+
+        scene.updateInteractions();
+        scene.onPoiRequest("armory");
+
+        expect(store.dispatch).toHaveBeenCalledWith(clearPoiRequest());
         expect(spy).toHaveBeenCalledWith("shop", "armory", "Armory");
     });
 
-    it("re-arms only after the player leaves the zone and returns", () => {
-        const inZone = new Geom.Rectangle(100, 100, 16, 16);
-        const zone = makeZone("armory", "shop", "Armory", new Geom.Rectangle(90, 90, 40, 40));
-        const scene = sceneStandingOn(inZone, [zone]);
-        const spy = vi.spyOn(scene, "handleInteraction").mockImplementation(() => {});
-
-        scene.updateInteractions(); // enter → fire
-        scene.player.getBounds = () => new Geom.Rectangle(500, 500, 16, 16);
-        scene.updateInteractions(); // left → no fire, re-arm
-        scene.player.getBounds = () => inZone;
-        scene.updateInteractions(); // re-enter → fire again
-
-        expect(spy).toHaveBeenCalledTimes(2);
-    });
-
-    it("does nothing while the player is on no POI", () => {
-        const zone = makeZone("armory", "shop", "Armory", new Geom.Rectangle(90, 90, 40, 40));
-        const scene = sceneStandingOn(new Geom.Rectangle(500, 500, 16, 16), [zone]);
+    it("drops a stale tap for a POI the player has left", () => {
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
         const spy = vi.spyOn(scene, "handleInteraction").mockImplementation(() => {});
 
         scene.updateInteractions();
+        scene.player.getBounds = () => away;
+        scene.updateInteractions();
+        scene.onPoiRequest("armory");
+        scene.onPoiRequest(null);
 
+        expect(store.dispatch).toHaveBeenCalledWith(clearPoiRequest());
         expect(spy).not.toHaveBeenCalled();
-        expect(scene.activePoi).toBeNull();
+    });
+
+    it("shutdown clears the button and releases its listeners, once", () => {
+        const unsubscribe = vi.fn();
+        const scene = sceneStandingOn(inZone, [makeZone("armory", "shop", "Armory", zoneRect)]);
+        scene.poiSubscription = unsubscribe;
+        scene.updateInteractions();
+        scene.publishPoiPrompt();
+
+        scene.shutdown();
+        scene.shutdown();
+
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+        expect(scene.events!.off).toHaveBeenCalledWith(
+            Scenes.Events.RENDER,
+            scene.publishPoiPrompt,
+            scene
+        );
+        expect(prompts().at(-1)).toEqual(setPoiPrompt(null));
+        expect(prompts()).toHaveLength(2);
     });
 });
 
@@ -388,10 +486,11 @@ describe("TownScene altar", () => {
         expect(pickerOpened()).toBe(true);
     });
 
-    it("opens after reaching level 50 while still standing on the locked altar", () => {
+    it("shows the button after reaching level 50 while standing on the locked altar", () => {
         withGame({ level: atLevel(49), ascension: null });
         const scene = makeScene() as AltarScene;
         scene.altarLabel = { setText: vi.fn() };
+        scene.cameras = { main: { worldView: { x: 0, y: 0 }, zoom: 1, x: 0, y: 0 } };
         scene.player.getBounds = () => new Geom.Rectangle(100, 100, 16, 16);
         scene.interactionZones = {
             getChildren: () => [
@@ -402,20 +501,36 @@ describe("TownScene altar", () => {
                 },
             ],
         };
+        const prompts = () =>
+            vi
+                .mocked(store.dispatch)
+                .mock.calls.map(([action]) => action)
+                .filter((action) => action.type === setPoiPrompt.type);
 
+        // Locked: no button, the hint stays; a stale tap does nothing.
         scene.updateInteractions();
+        scene.publishPoiPrompt();
+        scene.onPoiRequest("altar");
+        expect(prompts()).toEqual([]);
         expect(pickerOpened()).toBe(false);
         expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Reach level 50");
 
         withGame({ level: atLevel(50), ascension: null });
         scene.updateInteractions();
-        scene.updateInteractions();
+        scene.publishPoiPrompt();
 
-        expect(pickerOpened()).toBe(true);
+        expect(prompts()).toEqual([setPoiPrompt({ poi: "altar", label: "Enter", x: 110, y: 82 })]);
+        expect(pickerOpened()).toBe(false);
         expect(scene.altarLabel.setText).toHaveBeenLastCalledWith("Altar of Ascension");
-        expect(
-            vi.mocked(store.dispatch).mock.calls.filter(([a]) => a.type === "TOGGLE_UI")
-        ).toHaveLength(1);
+
+        scene.onPoiRequest("altar");
+        expect(pickerOpened()).toBe(true);
+
+        // Back below the gate (god mode): the button goes.
+        withGame({ level: atLevel(49), ascension: null });
+        scene.updateInteractions();
+        scene.publishPoiPrompt();
+        expect(prompts().at(-1)).toEqual(setPoiPrompt(null));
     });
 
     it("refreshes the level hint away from the altar without opening the picker", () => {

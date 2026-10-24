@@ -4,12 +4,15 @@ import { playSfx } from "@services/sfx";
 import type { DeathBlastAbilityDef } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { AbilityHandle } from "./types";
+import type { KillCredit } from "@entities/Enemy/death";
 import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 
 // Enemy emits this on its own emitter when its health runs out (Enemy.update).
 const ENEMY_DEAD = "enemy:dead";
 
 export const DEATH_BLAST_FUSE_MS = 600;
+// Kill credit for an enemy the blast finishes (#701).
+const DEATH_BLAST_CREDIT: KillCredit = Object.freeze({ killer: "enemy", tags: ["death-blast"] });
 // One shared ring texture per game, drawn once; each fuse shows it as an Image
 // (no per-enemy Graphics: Phase 14 perf rule).
 export const DEATH_BLAST_RING_KEY = "death-blast-ring";
@@ -73,7 +76,7 @@ export function detonateDeathBlast(
     const others = (scene.enemies.getChildren() as Enemy[]).filter(
         (other) => other !== enemy && other.alive && inRadius(other)
     );
-    others.forEach((other) => other.hit({ power }));
+    others.forEach((other) => other.hit({ power, by: DEATH_BLAST_CREDIT }));
 }
 
 /**

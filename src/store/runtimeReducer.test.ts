@@ -17,6 +17,8 @@ describe("runtime ability state", () => {
     it("clears an ended alternate without resetting another ability", () => {
         const initial = {
             abilityStates: { SummonBeast: "alternate", Fireball: "alternate" },
+            poiPrompt: null,
+            poiRequest: null,
         } as const;
 
         const ended = runtimeReducer(

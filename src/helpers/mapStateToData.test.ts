@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import store from "@store";
 import { setLevel } from "@store/gameReducer";
+import { clearPoiRequest, requestPoi } from "@store/runtimeReducer";
 import mapStateToData from "./mapStateToData";
 
 describe("mapStateToData", () => {
@@ -21,6 +22,20 @@ describe("mapStateToData", () => {
         } finally {
             unsubscribe();
             store.dispatch(setLevel(initialLevel));
+        }
+    });
+
+    it("reads the runtime slice when asked", () => {
+        const onRequest = vi.fn();
+        const unsubscribe = mapStateToData("poiRequest", onRequest, { slice: "runtime" });
+
+        try {
+            expect(onRequest).toHaveBeenLastCalledWith(null);
+            store.dispatch(requestPoi("armory"));
+            expect(onRequest).toHaveBeenLastCalledWith("armory");
+        } finally {
+            unsubscribe();
+            store.dispatch(clearPoiRequest());
         }
     });
 });

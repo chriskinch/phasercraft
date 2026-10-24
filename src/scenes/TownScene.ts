@@ -26,6 +26,8 @@ import type { PlayerName } from "@entities/Player/AssignClass";
 import { specialTextureKey } from "@entities/Loot/Special";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import { altarHint, altarState, type AltarState } from "@/lib/ascensionAltar";
+import { poiActionLabel } from "@/lib/poiAction";
+import { clearPoiRequest, setPoiPrompt, type PoiPrompt } from "@store/runtimeReducer";
 
 // World px north of the entrance POI where a returning player appears. Clears
 // the 32px interaction zone plus the player's height, and stays south of the
@@ -47,11 +49,13 @@ export default class TownScene extends Scene {
     private zone!: GameObjects.Zone;
     // Detaches the safe zone's resize/inset listeners; called from shutdown().
     private release_safe_zone?: () => void;
-    // POI the player is currently standing on, or null. Interactions fire once on
-    // entry (when this changes to a non-null value) and re-arm only after the
-    // player leaves the zone — so an overlay that pauses the scene does not
-    // re-open the instant the player closes it while still standing on the spot.
-    private activePoi: string | null = null;
+    // POI zone the player is currently standing on, or null. Standing on a
+    // usable POI shows its action button (#771); tapping it interacts.
+    private activeZone: GameObjects.Zone | null = null;
+    // The POI action button last published to the store, or null.
+    private poiPrompt: PoiPrompt | null = null;
+    // Store subscription for taps on the POI action button.
+    private poiSubscription?: () => void;
     // Set when returning from a biome: create() moves the player to the gate.
     private arrivingAtGate = false;
     // Set when returning from the ascension trial: create() places the player
@@ -207,6 +211,15 @@ export default class TownScene extends Scene {
         this.trialSubscription = mapStateToData("trialRequest", (second) =>
             this.onTrialRequest(second as PlayerName | null)
         );
+        // The POI action button writes the tapped POI; interact with it.
+        this.poiSubscription = mapStateToData(
+            "poiRequest",
+            (poi) => this.onPoiRequest(poi as string | null),
+            { slice: "runtime" }
+        );
+        // RENDER fires after the camera has scrolled for this frame, so the
+        // button's screen position matches what was just drawn.
+        this.events.on(Scenes.Events.RENDER, this.publishPoiPrompt, this);
 
         // Phaser fires SHUTDOWN on every transition away from this scene and
         // does not call shutdown() for us. Wiring cleanup to the event — rather
@@ -542,7 +555,7 @@ export default class TownScene extends Scene {
         return state;
     }
 
-    // Walking onto the altar. `open` opens the path picker and `ascended` opens
+    // Tapping the altar's action button. `open` opens the path picker and `ascended` opens
     // it in respec mode (docs/specs/ascension.md, step 7b: coins + a Soul Prism,
     // applied instantly, no trial); below the level gate the label already says
     // what is needed.
@@ -687,39 +700,80 @@ export default class TownScene extends Scene {
         // UI elements will be added later
     }
 
-    // Enter/leave POI detection, run every frame. Finds the zone the player is
-    // standing on (if any) and fires the interaction once, on entry. Geometry is
-    // used rather than Arcade overlap callbacks so we get a clean "left the zone"
-    // signal to re-arm on, and so it stays deterministic/testable.
+    // Enter/leave POI detection, run every frame: finds the zone the player is
+    // standing on (if any). Standing on a POI no longer interacts by itself; it
+    // shows the POI's action button (publishPoiPrompt) and a tap interacts
+    // (onPoiRequest). Geometry is used rather than Arcade overlap callbacks so
+    // it stays deterministic/testable.
     private updateInteractions(): void {
         if (!this.interactionZones) return;
 
         // God mode can change the level while the player is still on the POI.
-        // Refresh the hint and re-arm only when eligibility changes; closing
-        // the picker at the same level must still leave it closed.
+        // The hint follows here; the altar's button follows in publishPoiPrompt.
         if (this.altarLabel && this.currentAltarState() !== this.lastAltarState) {
             this.refreshAltar();
-            if (this.activePoi === "altar") this.activePoi = null;
         }
 
         const playerBounds = this.player.getBounds();
-        let poi: string | null = null;
-        let type = "";
-        let displayName = "";
-
+        this.activeZone = null;
         for (const child of this.interactionZones.getChildren()) {
             const zone = child as GameObjects.Zone;
             if (Geom.Rectangle.Overlaps(playerBounds, zone.getBounds())) {
-                poi = zone.getData("poi");
-                type = zone.getData("type");
-                displayName = zone.getData("name");
+                this.activeZone = zone;
                 break;
             }
         }
+    }
 
-        if (poi === this.activePoi) return;
-        this.activePoi = poi;
-        if (poi) this.handleInteraction(type, poi, displayName);
+    // The action button for the POI the player stands on, or null when it has
+    // none (log-only POIs, a locked altar). Centred just above the POI zone, in
+    // screen px: under Scale.RESIZE canvas px are CSS px, and the canvas sits at
+    // the overlay's top-left.
+    private currentPoiPrompt(): PoiPrompt | null {
+        const zone = this.activeZone;
+        if (!zone) return null;
+        const type = zone.getData("type") as string;
+        const label = poiActionLabel(type, type === "altar" ? this.currentAltarState() : "locked");
+        if (!label) return null;
+        // Pinned to the POI, never to the player: half a player-height above
+        // the zone top, enough to clear a player standing in the zone.
+        const bounds = zone.getBounds();
+        const top = bounds.top - this.player.getBounds().height / 2;
+        const cam = this.cameras.main;
+        return {
+            poi: zone.getData("poi") as string,
+            label,
+            x: Math.round((bounds.centerX - cam.worldView.x) * cam.zoom + cam.x),
+            y: Math.round((top - cam.worldView.y) * cam.zoom + cam.y),
+        };
+    }
+
+    // Publishes the POI action button when it appears, moves, changes or goes.
+    private publishPoiPrompt(): void {
+        const next = this.currentPoiPrompt();
+        const prev = this.poiPrompt;
+        const same =
+            (!prev && !next) ||
+            (prev &&
+                next &&
+                prev.poi === next.poi &&
+                prev.label === next.label &&
+                prev.x === next.x &&
+                prev.y === next.y);
+        if (same) return;
+        this.poiPrompt = next;
+        store.dispatch(setPoiPrompt(next));
+    }
+
+    // The POI action button was tapped: interact with that POI, as walking onto
+    // it used to. Drops a stale tap for a POI the player has left or that offers
+    // no button.
+    private onPoiRequest(poi: string | null): void {
+        if (!poi) return;
+        store.dispatch(clearPoiRequest());
+        const zone = this.activeZone;
+        if (!zone || this.currentPoiPrompt()?.poi !== poi) return;
+        this.handleInteraction(zone.getData("type") as string, poi, zone.getData("name") as string);
     }
 
     private onTravelRequest(destination: BiomeId | "town" | null): void {
@@ -783,7 +837,7 @@ export default class TownScene extends Scene {
         if (this.player.alive) {
             this.player.update(this.input.activePointer, this.cursors, time, delta);
         }
-        // Open a shop / interaction when the player walks onto its POI.
+        // Track the POI the player stands on (its button is published on render).
         this.updateInteractions();
         sortCharacter(this.player);
         this.propDepth?.begin(this.player);
@@ -824,6 +878,14 @@ export default class TownScene extends Scene {
         }
         this.trialSubscription?.();
         this.trialSubscription = undefined;
+        this.poiSubscription?.();
+        this.poiSubscription = undefined;
+        this.events?.off(Scenes.Events.RENDER, this.publishPoiPrompt, this);
+        this.activeZone = null;
+        if (this.poiPrompt) {
+            this.poiPrompt = null;
+            store.dispatch(setPoiPrompt(null));
+        }
         this.altarBob?.remove();
         this.altarBob = undefined;
         this.altarLabel = undefined;

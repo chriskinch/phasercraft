@@ -86,7 +86,11 @@ describe("EnemyDots burn (refresh)", () => {
         advance(400);
         expect(hits()).toEqual([]);
         advance(100);
-        expect(target.hit).toHaveBeenLastCalledWith({ power: 20, type: "burn" });
+        expect(target.hit).toHaveBeenLastCalledWith({
+            power: 20,
+            type: "burn",
+            by: { killer: "player", tags: ["burn"] },
+        });
         advance(2500);
         expect(hits()).toEqual([20, 20, 20, 20, 20, 20]);
         expect(dots.has("burn")).toBe(false);

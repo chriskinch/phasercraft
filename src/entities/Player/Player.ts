@@ -649,7 +649,8 @@ class Player extends GameObjects.Container {
         const knockback = { x: vector.delta.x / vector.range, y: vector.delta.y / vector.range };
         const angle = (Math.atan2(vector.delta.y, vector.delta.x) * 180) / Math.PI;
 
-        if (target.body && this.stats.knockback)
+        // A petrified enemy is immovable: no knockback either.
+        if (target.body && this.stats.knockback && !target.isFrozen?.())
             target.body.setVelocity(
                 knockback.x * this.stats.knockback,
                 knockback.y * this.stats.knockback

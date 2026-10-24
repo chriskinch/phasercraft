@@ -1005,6 +1005,7 @@ describe("starterScrolls", () => {
             BloodFurnace: { 1: 2 },
             Entangle: { 1: 1 },
             GraniteSigil: { 1: 1 },
+            Petrify: { 1: 1 },
             Shatter: { 1: 1 },
             Verdict: { 1: 1 },
         });
