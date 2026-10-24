@@ -6,6 +6,7 @@ import Consecration from "./Consecration";
 import EarthShield from "./EarthShield";
 import Enrage from "./Enrage";
 import Enfeeble from "./Enfeeble";
+import Entangle from "./Entangle";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
@@ -42,6 +43,7 @@ const classes = {
     EarthShield,
     Enrage,
     Enfeeble,
+    Entangle,
     Faith,
     Fireball,
     Focus,

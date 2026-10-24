@@ -742,7 +742,31 @@ describe("CastingController ground reticle", () => {
 
         controller.onGroundTap({ x: 80, y: 60 });
 
-        expect(reticle.placeAt).toHaveBeenCalledWith({ x: 80, y: 60 });
+        expect(reticle.placeAt).toHaveBeenCalledWith({ x: 80, y: 60 }, undefined);
+    });
+
+    it("skips the primed ring for a spell that opts out, drawing it on ground tap", () => {
+        const controller = makeController();
+        const reticle = withReticle(controller);
+        const spell = makeSpell("ground", { castRange: 1000, aoeRadius: 25, hidePrimeRing: true });
+
+        controller.request(spell);
+        expect(reticle.show).not.toHaveBeenCalled();
+
+        controller.onGroundTap({ x: 80, y: 60 });
+        expect(reticle.placeAt).toHaveBeenCalledWith({ x: 80, y: 60 }, 25);
+    });
+
+    it("draws the opted-out ring on an enemy tap", () => {
+        const controller = makeController();
+        const reticle = withReticle(controller);
+        const spell = makeSpell("ground", { castRange: 1000, aoeRadius: 25, hidePrimeRing: true });
+        controller.request(spell);
+
+        controller.onEnemyTap({ x: 10, y: 20 } as never);
+
+        expect(reticle.show).not.toHaveBeenCalled();
+        expect(reticle.placeAt).toHaveBeenCalledWith({ x: 10, y: 20 }, 25);
     });
 
     it("does not show the ring for enemy-target primes", () => {

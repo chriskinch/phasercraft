@@ -25,7 +25,7 @@ interface ReticleUnderTest {
     active: boolean;
     show(radius?: number): void;
     hide(): void;
-    placeAt(point: { x: number; y: number }): void;
+    placeAt(point: { x: number; y: number }, radius?: number): void;
     onPointerMove(scene: unknown, pointer: { x: number; y: number }): void;
     cleanup(): void;
 }
@@ -94,6 +94,28 @@ describe("TargetReticle", () => {
         expect(reticle.scene.tweens.add).toHaveBeenCalledWith(
             expect.objectContaining({ alpha: 0 })
         );
+    });
+
+    it("placeAt with a radius redraws the ring at it before showing", () => {
+        const reticle = makeReticle();
+
+        reticle.placeAt({ x: 80, y: 90 }, 40);
+
+        expect(reticle.graphics.clear).toHaveBeenCalledTimes(1);
+        expect(reticle.graphics.strokeCircle).toHaveBeenCalledWith(0, 0, 40);
+        const stroked = reticle.graphics.strokeCircle.mock.invocationCallOrder[0];
+        const shown = reticle.graphics.setVisible.mock.invocationCallOrder[0];
+        expect(stroked).toBeLessThan(shown);
+        expect(reticle.graphics.setVisible).toHaveBeenCalledWith(true);
+    });
+
+    it("placeAt without a radius keeps the existing ring (no redraw)", () => {
+        const reticle = makeReticle();
+
+        reticle.placeAt({ x: 80, y: 90 });
+
+        expect(reticle.graphics.clear).not.toHaveBeenCalled();
+        expect(reticle.graphics.strokeCircle).not.toHaveBeenCalled();
     });
 
     it("cleanup removes its scene listeners", () => {

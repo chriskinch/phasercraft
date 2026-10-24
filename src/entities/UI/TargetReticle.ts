@@ -35,9 +35,11 @@ class TargetReticle {
         this.graphics.setVisible(false);
     }
 
-    // Flash the ring at the committed placement point, then fade out.
-    placeAt(point: { x: number; y: number }): void {
+    // Flash the ring at the committed placement point, then fade out. A radius
+    // redraws the ring first (for spells that never showed it while primed).
+    placeAt(point: { x: number; y: number }, radius?: number): void {
         this.active = false;
+        if (radius !== undefined) this.draw(radius);
         this.graphics.setPosition(point.x, point.y);
         this.graphics.setAlpha(1);
         this.graphics.setVisible(true);

@@ -253,6 +253,32 @@ describe("Granite Sigil Arcanum access", () => {
     });
 });
 
+describe("Entangle Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Entangle).toEqual({
+            materials: { cloth: 8, bone: 4, "mycelium-heart": 2 },
+            coins: 60,
+            special: "troll-heart",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "cloth", type: "cloth", quantity: 8 },
+                { id: "bone", type: "bone", quantity: 4 },
+                { id: "heart", type: "mycelium-heart", quantity: 2 },
+            ],
+            specials: { "troll-heart": 1 },
+            scrolls: { Entangle: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "druid", second: "Cleric" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Entangle", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Entangle"];
+            expect(craftStatus(context, "Entangle").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Petrify Arcanum access", () => {
     it("uses the proposed recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.Petrify).toEqual({
