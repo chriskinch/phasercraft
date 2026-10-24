@@ -216,6 +216,8 @@ interface LifecycleEnemy {
     banes: {
         timers: Record<string, { remove: ReturnType<typeof vi.fn> }>;
         clearDots: ReturnType<typeof vi.fn>;
+        getChildren: ReturnType<typeof vi.fn>;
+        dots: ReturnType<typeof vi.fn>;
     };
     wandering_looped_timer: { remove: ReturnType<typeof vi.fn> } | null;
     swing: { remove: ReturnType<typeof vi.fn> } | null;
@@ -265,7 +267,12 @@ function makeLifecycleEnemy(): LifecycleEnemy {
     enemy.selected = false;
     enemy.home = { x: 400, y: 300 };
     enemy.states = { movement: "idle", attack: "primed" };
-    enemy.banes = { timers: { frostbolt: timer() }, clearDots: vi.fn() };
+    enemy.banes = {
+        timers: { frostbolt: timer() },
+        clearDots: vi.fn(),
+        getChildren: vi.fn(() => []),
+        dots: vi.fn(() => []),
+    };
     enemy.wandering_looped_timer = timer();
     enemy.swing = timer();
     enemy.circling = timer();
@@ -411,7 +418,7 @@ describe("Enemy.death", () => {
         // this exact instance, not a copy or an id.
         const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
             monster: { death: ReturnType<typeof vi.fn> };
-            health: { remove: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn>; getValue: ReturnType<typeof vi.fn> };
             deselect(): void;
             decompose: ReturnType<typeof vi.fn>;
             death(): void;
@@ -423,7 +430,7 @@ describe("Enemy.death", () => {
             physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
         });
         enemy.monster = { death: vi.fn() };
-        enemy.health = { remove: vi.fn() };
+        enemy.health = { remove: vi.fn(), getValue: vi.fn(() => 0) };
         enemy.decompose = vi.fn();
 
         enemy.death();
@@ -434,7 +441,7 @@ describe("Enemy.death", () => {
     it("stops its DoTs at once, without waiting for the corpse's destroy (#702)", () => {
         const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
             monster: { death: ReturnType<typeof vi.fn> };
-            health: { remove: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn>; getValue: ReturnType<typeof vi.fn> };
             decompose: ReturnType<typeof vi.fn>;
             death(): void;
         };
@@ -443,7 +450,7 @@ describe("Enemy.death", () => {
             physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
         });
         enemy.monster = { death: vi.fn() };
-        enemy.health = { remove: vi.fn() };
+        enemy.health = { remove: vi.fn(), getValue: vi.fn(() => 0) };
         enemy.decompose = vi.fn();
 
         enemy.death();
@@ -455,7 +462,7 @@ describe("Enemy.death", () => {
     it("pins the corpse's depth to its middle once it leaves the feet sort", () => {
         const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
             monster: { death: ReturnType<typeof vi.fn> };
-            health: { remove: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn>; getValue: ReturnType<typeof vi.fn> };
             decompose: ReturnType<typeof vi.fn>;
             death(): void;
             setDepth: ReturnType<typeof vi.fn>;
@@ -466,7 +473,7 @@ describe("Enemy.death", () => {
             physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
         });
         enemy.monster = { death: vi.fn() };
-        enemy.health = { remove: vi.fn() };
+        enemy.health = { remove: vi.fn(), getValue: vi.fn(() => 0) };
         enemy.decompose = vi.fn();
         enemy.setDepth = vi.fn();
         enemy.y = 240;
@@ -482,7 +489,7 @@ describe("Enemy.death bestiary kill", () => {
     const die = (minion: boolean, miniboss = false) => {
         const enemy = makeLifecycleEnemy() as LifecycleEnemy & {
             monster: { death: ReturnType<typeof vi.fn> };
-            health: { remove: ReturnType<typeof vi.fn> };
+            health: { remove: ReturnType<typeof vi.fn>; getValue: ReturnType<typeof vi.fn> };
             decompose: ReturnType<typeof vi.fn>;
             death(): void;
             key: string;
@@ -493,7 +500,7 @@ describe("Enemy.death bestiary kill", () => {
             physics: { ...enemy.scene.physics, world: { disable: vi.fn() } },
         });
         enemy.monster = { death: vi.fn() };
-        enemy.health = { remove: vi.fn() };
+        enemy.health = { remove: vi.fn(), getValue: vi.fn(() => 0) };
         enemy.decompose = vi.fn();
         enemy.key = "fungant";
         enemy.minion = minion;
