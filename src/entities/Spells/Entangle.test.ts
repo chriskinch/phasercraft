@@ -115,6 +115,11 @@ function setup(level: SpellLevel = 1) {
 const at = (x: number, y: number) => ({ x, y });
 
 describe("Entangle targeting", () => {
+    it("opts out of the primed placement ring", () => {
+        const { spell } = setup();
+        expect(spell.hidePrimeRing).toBe(true);
+    });
+
     it("takes the nearest 5 living enemies inside the radius, skipping the dead and the far", () => {
         const { spell, addEnemy } = setup();
         const near = [10, 20, 30, 40, 50].map((x) => addEnemy(x));

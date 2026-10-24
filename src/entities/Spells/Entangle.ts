@@ -22,6 +22,8 @@ const ROOT_BLADES = 5;
  */
 class Entangle extends Spell {
     public type = "magic";
+    // No placement ring while primed; it appears when the player taps ground or a mob.
+    public hidePrimeRing = true;
     public duration: number;
     // Per-root, per-tick heal multiplier for the learned level (the `power` aspect).
     public healFactor = 1;

@@ -16,6 +16,8 @@ export interface CastableSpell {
     castTime?: number;
     channelDuration?: number;
     aoeRadius?: number;
+    // Skip the placement ring while primed; it shows only once a point/enemy is tapped.
+    hidePrimeRing?: boolean;
     checkReady(): boolean;
     castSpell(target?: TargetType): void;
     // Ability-specific eligibility for targets picked automatically.
@@ -205,7 +207,7 @@ class CastingController {
             // cast is still in flight and fire()/cancel restores visuals.
             this.primed = null;
             const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
-            this.reticle?.placeAt(point);
+            this.reticle?.placeAt(point, spell.aoeRadius);
             this.commit(spell, { x: point.x, y: point.y });
         } else {
             // Tapping the floor with a primed targeted spell deselects it.
@@ -225,7 +227,7 @@ class CastingController {
         if (spell.targetKind === "ground") {
             this.primed = null;
             const point = { x: this.player.x, y: this.player.y };
-            this.reticle?.placeAt(point);
+            this.reticle?.placeAt(point, spell.aoeRadius);
             this.commit(spell, point);
         } else {
             this.clearPrime();
@@ -247,7 +249,7 @@ class CastingController {
             } else if (spell.targetKind === "ground") {
                 this.primed = null;
                 const point = { x: enemy.x, y: enemy.y };
-                this.reticle?.placeAt(point);
+                this.reticle?.placeAt(point, spell.aoeRadius);
                 this.commit(spell, point);
             } else {
                 this.clearPrime();
@@ -374,7 +376,9 @@ class CastingController {
 
     private prime(spell: CastableSpell): void {
         this.primed = spell;
-        if (spell.targetKind === "ground") this.reticle?.show(spell.aoeRadius);
+        if (spell.targetKind === "ground" && !spell.hidePrimeRing) {
+            this.reticle?.show(spell.aoeRadius);
+        }
         spell.onPrimed?.();
         this.scene.events.emit("spell:primed", spell);
     }
