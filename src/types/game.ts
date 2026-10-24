@@ -1324,6 +1324,7 @@ export type SpellType =
     | "Consecration"
     | "EarthShield"
     | "Enrage"
+    | "Entangle"
     | "Enfeeble"
     | "Faith"
     | "Fireball"
@@ -1561,6 +1562,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
     },
+    Entangle: {
+        name: "Entangle",
+        description: "Roots burst from the ground and hold a pack in place.",
+        effect: "Damages and roots up to 5 enemies in an area, then heals you over time for each one rooted.",
+        school: "nature",
+        icon_name: "icon_0041_entangle",
+        cooldown: 12,
+        cost: { rage: 25, mana: 40, energy: 25 },
+        castRange: 300,
+        targetKind: "ground",
+        scaling: { duration: SPELL_LEVEL_POWER, power: SPELL_LEVEL_POWER },
+    },
     GraniteSigil: {
         name: "Granite Sigil",
         description: "A glowing rune turns your skin to living rock.",
@@ -1782,6 +1795,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
         "health_regen_rate",
     ],
     Enfeeble: ["duration", "damage"],
+    Entangle: ["duration", "power"],
     Faith: ["power"],
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],
@@ -1872,6 +1886,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     Enfeeble: { materials: { bone: 8, ichor: 3 }, coins: 25, special: "frost-shard" },
     Faith: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
     Fireball: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "ember-core" },
+    Entangle: {
+        materials: { cloth: 8, bone: 4, "mycelium-heart": 2 },
+        coins: 60,
+        special: "troll-heart",
+    },
     GraniteSigil: {
         materials: { scrap: 10, bone: 6, "troll-hide": 2 },
         coins: 60,
