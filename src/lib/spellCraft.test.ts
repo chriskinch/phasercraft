@@ -278,3 +278,29 @@ describe("Raise Thrall Arcanum access", () => {
         }
     });
 });
+
+describe("Petrify Arcanum access", () => {
+    it("uses the proposed recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Petrify).toEqual({
+            materials: { scrap: 8, bone: 6, "troll-hide": 2 },
+            coins: 60,
+            special: "frost-shard",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "scrap", type: "scrap", quantity: 8 },
+                { id: "bone", type: "bone", quantity: 6 },
+                { id: "hide", type: "troll-hide", quantity: 2 },
+            ],
+            specials: { "frost-shard": 1 },
+            scrolls: { Petrify: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "priest", second: "Cleric" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Petrify", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Petrify"];
+            expect(craftStatus(context, "Petrify").enabled).toBe(ascension !== null);
+        }
+    });
+});

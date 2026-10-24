@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { gameReducer } from "@store/gameReducer";
 import { readSave, writeSave, removeSave, readAllSaves, SAVE_SLOTS } from "./saveStorage";

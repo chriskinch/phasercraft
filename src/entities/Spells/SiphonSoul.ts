@@ -4,7 +4,7 @@ import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
-import { applyCC } from "@entities/Enemy/applyCC";
+import { releaseRoot, rootEnemy } from "@entities/Enemy/EnemyRoots";
 
 class SiphonSoul extends Spell {
     public type!: string;
@@ -17,7 +17,6 @@ class SiphonSoul extends Spell {
     public particleAnimationTimer!: Phaser.Time.TimerEvent;
     public debugGraphics!: Phaser.GameObjects.Graphics;
     public deathZone: Geom.Circle;
-    private rootTimer?: Phaser.Time.TimerEvent;
     private rootedTarget?: Enemy;
     private channelActive = false;
     private channelCost = 0;
@@ -47,19 +46,10 @@ class SiphonSoul extends Spell {
         this.clearRoot();
         this.channelActive = true;
         this.channelCost = this.typedCost;
-        // Root the target in place.
-        target.body.setMaxVelocity(0, 0);
-        target.monster.anims.pause();
-        target.body.checkCollision.none = true;
+        // Root the target in place (shared enemy root, #698). Only enemy CC is
+        // shortened; the channel, player lock and drain keep their full duration.
+        rootEnemy(target, this, this.scene.time, this.duration);
         this.rootedTarget = target;
-        // Only enemy CC is shortened; the channel, player lock and drain keep
-        // their full duration.
-        this.rootTimer = this.scene.time.delayedCall(
-            applyCC(target, this.duration) * 1000,
-            this.clearRoot,
-            [],
-            this
-        );
         // Also root the player until spell is over or click to move; the
         // CastingController breaks the channel on a move tap and calls
         // interruptChannel, which unroots both.
@@ -165,14 +155,9 @@ class SiphonSoul extends Spell {
     }
 
     private clearRoot(): void {
-        this.rootTimer?.remove();
-        this.rootTimer = undefined;
         const target = this.rootedTarget;
         this.rootedTarget = undefined;
-        if (!target?.body || target.alive === false) return;
-        target.body.setMaxVelocity(10000, 10000);
-        target.monster.anims.resume();
-        target.body.checkCollision.none = false;
+        if (target) releaseRoot(target, this);
     }
 
     cleanup(): void {

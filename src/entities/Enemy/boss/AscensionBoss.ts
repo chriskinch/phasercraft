@@ -39,6 +39,10 @@ class AscensionBoss extends Enemy {
         return 0.5;
     }
 
+    override get boss(): boolean {
+        return true;
+    }
+
     public nuke: TrialNukeHandle | null = null;
 
     constructor(config: BossOptions) {

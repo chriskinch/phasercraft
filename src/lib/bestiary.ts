@@ -62,8 +62,9 @@ const lootNames = (id: BestiaryId): string[] =>
         : enemyTypes[id].loot_table
     ).map((entry) => entry.name);
 
-// Coins and gems drop from everything, so the bestiary leaves them out.
-export const HIDDEN_DROPS: ReadonlySet<string> = new Set(["coin", "gem"]);
+// Coins, gems, scrolls and schematics drop from everything, so the bestiary
+// leaves them out.
+export const HIDDEN_DROPS: ReadonlySet<string> = new Set(["coin", "gem", "scroll", "schematic"]);
 
 // What an entry can drop, bar HIDDEN_DROPS: its loot-table entry names, in
 // table order. A miniboss's is its promoted table.

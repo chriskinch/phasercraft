@@ -158,7 +158,7 @@ describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
         gameClock.advance(spell.duration * mult * 1000 - 1);
         expect(enemy.body.checkCollision.none).toBe(true);
         gameClock.advance(1);
-        expect(enemy.body.setMaxVelocity).toHaveBeenLastCalledWith(10000);
+        expect(enemy.body.setMaxVelocity).toHaveBeenLastCalledWith(10000, 10000);
         expect(enemy.body.checkCollision.none).toBe(false);
     });
 
@@ -251,6 +251,23 @@ it.each(["interrupt", "cleanup"] as const)("cancels Siphon's root timer on %s", 
     expect(enemy.body.checkCollision.none).toBe(false);
     expect(enemy.monster.anims.resume).toHaveBeenCalledOnce();
     gameClock.advance(5000);
+    expect(enemy.monster.anims.resume).toHaveBeenCalledOnce();
+});
+
+it("keeps an enemy Snare Trap still holds rooted when Siphon's root ends (#698)", () => {
+    const { enemy, gameClock, config } = fixture(Miniboss);
+    const siphon = new SiphonSoul(config("SiphonSoul"));
+    const snare = new SnareTrap(config("SnareTrap"));
+    siphon.effect(enemy);
+    gameClock.advance(1000);
+    snare.triggerTrap(enemy);
+    // Snare's own (resisted) 3 s ends at 4 s; Siphon's resisted 2.5 s at 2.5 s.
+    gameClock.advance(1500);
+    expect(enemy.isRooted()).toBe(true);
+    expect(enemy.monster.anims.resume).not.toHaveBeenCalled();
+    gameClock.advance(1500);
+    expect(enemy.isRooted()).toBe(false);
+    expect(enemy.body.checkCollision.none).toBe(false);
     expect(enemy.monster.anims.resume).toHaveBeenCalledOnce();
 });
 

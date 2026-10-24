@@ -5,7 +5,7 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
-import { applyCC } from "@entities/Enemy/applyCC";
+import { rootEnemy } from "@entities/Enemy/EnemyRoots";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
 
@@ -48,24 +48,11 @@ class SnareTrap extends Spell {
     startAnimation(): void {}
 
     triggerTrap(target: Enemy): void {
-        target.body.setMaxVelocity(0);
-        target.monster.anims.pause();
-        target.body.checkCollision.none = true;
+        // Shared enemy root (#698): owned by this spell, freed when it wears off
+        // unless another source still holds the enemy.
+        rootEnemy(target, this, this.scene.time, this.duration);
         // Using a flat value and false so trap cannot crit.
         target.health.adjustValue(-this.trapDamage, this.type, false);
-
-        this.scene.time.delayedCall(
-            applyCC(target, this.duration) * 1000,
-            () => {
-                // A despawned enemy is destroyed (no body) before this fires.
-                if (!target.body) return;
-                target.body.setMaxVelocity(10000);
-                target.monster.anims.resume();
-                target.body.checkCollision.none = false;
-            },
-            [],
-            this
-        );
     }
 
     layTrap(point?: { x: number; y: number }): void {

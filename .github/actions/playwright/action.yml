@@ -1,0 +1,29 @@
+# Playwright browsers, cached by Playwright version and browser set. OS
+# packages aren't cacheable, so a cache hit still runs `install-deps`.
+name: Playwright
+description: Restore or install Playwright browsers (needs node_modules).
+inputs:
+    browsers:
+        description: Space-separated browsers; empty installs all.
+        default: chromium
+runs:
+    using: composite
+    steps:
+        - name: Playwright version
+          id: pw
+          shell: bash
+          run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        - name: Restore Playwright browsers
+          id: cache
+          uses: actions/cache@v4
+          with:
+              path: ~/.cache/ms-playwright
+              key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ inputs.browsers || 'all' }}
+        - name: Install Playwright browsers
+          if: steps.cache.outputs.cache-hit != 'true'
+          shell: bash
+          run: npx playwright install --with-deps ${{ inputs.browsers }}
+        - name: Install Playwright OS dependencies
+          if: steps.cache.outputs.cache-hit == 'true'
+          shell: bash
+          run: npx playwright install-deps ${{ inputs.browsers }}

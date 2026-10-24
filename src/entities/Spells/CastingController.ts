@@ -3,6 +3,12 @@ import TargetReticle from "@entities/UI/TargetReticle";
 import type { CombatType, TargetKind, TargetType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type Enemy from "@entities/Enemy/Enemy";
+import Corpses from "@entities/Enemy/Corpses";
+import type { Corpse } from "@entities/Enemy/Corpses";
+
+// How near a corpse a tap must land to pick it (#701): the live enemy tap
+// circle's radius.
+export const CORPSE_PICK_RADIUS = 18;
 
 // The subset of Spell the controller drives. Kept narrow so tests can fake a
 // spell without booting Phaser, and so the controller never reaches into
@@ -20,6 +26,8 @@ export interface CastableSpell {
     castSpell(target?: TargetType): void;
     // Ability-specific eligibility for targets picked automatically.
     canAutoSelect?(target: { x: number; y: number }): boolean;
+    // Which corpses a "corpse" spell accepts, auto-picked or tapped (#701).
+    canTargetCorpse?(corpse: Corpse): boolean;
     // Visual hooks the owner maps to its button tints.
     onPrimed?(): void;
     onPrimeCleared?(): void;
@@ -38,13 +46,17 @@ export interface CasterLike {
     moveToWorldPoint(point: { x: number; y: number }, replanDistance?: number): void;
 }
 
-// Anything a cast can land on: an enemy/player (which expose `alive`) or a
-// bare ground point.
+// Anything a cast can land on: an enemy/player (which expose `alive`), a
+// corpse (`present` until it decomposes or is consumed) or a bare ground point.
 interface CastTarget {
     x: number;
     y: number;
     alive?: boolean;
+    present?: boolean;
 }
+
+// A target that died, decomposed or was consumed since it was picked.
+const isGone = (target: CastTarget): boolean => target.alive === false || target.present === false;
 
 interface PendingCast {
     spell: CastableSpell;
@@ -74,6 +86,8 @@ interface CastingControllerOptions {
 //   select the closest enemy within castRange (exactly as a click would) and
 //   cast at it, and prime (commit on the next enemy tap) when no live enemy
 //   is in range. Taps on the floor/player clear the prime.
+// - "corpse" spells cast at the nearest valid corpse within castRange, else
+//   prime; a primed world tap near a corpse commits, anywhere else clears.
 // - "ground" spells prime and place at the next world tap (tap-to-place).
 // - Out-of-range commits queue as "approaching": the controller walks the
 //   player toward the target each update() and casts on arrival.
@@ -181,6 +195,16 @@ class CastingController {
             case "ground":
                 this.prime(spell);
                 break;
+            case "corpse": {
+                const corpse = this.corpses()?.nearest(
+                    this.player,
+                    spell.castRange ?? Infinity,
+                    this.corpseFilter(spell)
+                );
+                if (corpse) this.commit(spell, corpse);
+                else this.prime(spell);
+                break;
+            }
         }
     }
 
@@ -207,6 +231,20 @@ class CastingController {
             const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
             this.reticle?.placeAt(point);
             this.commit(spell, { x: point.x, y: point.y });
+        } else if (spell.targetKind === "corpse") {
+            // Corpses take no input: a tap on one lands here as a world tap.
+            const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+            const corpse = this.corpses()?.nearest(
+                point,
+                CORPSE_PICK_RADIUS,
+                this.corpseFilter(spell)
+            );
+            if (!corpse) {
+                this.clearPrime();
+                return true;
+            }
+            this.primed = null;
+            this.commit(spell, corpse);
         } else {
             // Tapping the floor with a primed targeted spell deselects it.
             this.clearPrime();
@@ -303,12 +341,12 @@ class CastingController {
     // Drives the approach; called from Player.update every frame.
     update(): void {
         // Channels must release their effects and cast bar when the target dies.
-        if (this.casting?.phase === "channel" && this.casting.target.alive === false) {
+        if (this.casting?.phase === "channel" && isGone(this.casting.target)) {
             this.interruptCast();
         }
         if (!this.pending) return;
         const { spell, target } = this.pending;
-        if (target.alive === false) {
+        if (isGone(target)) {
             this.cancelPending();
             return;
         }
@@ -370,6 +408,16 @@ class CastingController {
         this.scene.events.emit("pointerdown:enemy", closest);
         closest.select();
         return closest;
+    }
+
+    // The scene's corpse registry, if any enemy has died in it yet.
+    private corpses(): Corpses | undefined {
+        return Corpses.peek(this.scene);
+    }
+
+    private corpseFilter(spell: CastableSpell): ((corpse: Corpse) => boolean) | undefined {
+        const accept = spell.canTargetCorpse;
+        return accept ? (corpse) => accept.call(spell, corpse) : undefined;
     }
 
     private prime(spell: CastableSpell): void {
@@ -436,7 +484,7 @@ class CastingController {
         this.casting = null;
         // The wind-up can outlive its target or its resource; failing here
         // costs nothing because castSpell never runs.
-        if (target.alive === false || !spell.checkReady()) {
+        if (isGone(target) || !spell.checkReady()) {
             this.scene.events.emit("spell:castbar:stop", { spell, completed: false });
             this.scene.events.emit("spell:interrupted", spell);
             spell.onPrimeCleared?.();

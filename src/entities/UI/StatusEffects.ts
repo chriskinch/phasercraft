@@ -17,6 +17,9 @@ export interface StatusEffect extends GameObjects.GameObject {
     // Banes only: while any active bane sets this, the enemy can neither move
     // nor attack (see Banes.stunned / Enemy.update).
     stun?: boolean;
+    // Banes only: a stun that is also `frozen` (#698). Frozen counts as
+    // stunned; reactions can read it (Enemy.isFrozen) or end it early.
+    frozen?: boolean;
     // Semantic interaction tag, independent of the source spell name.
     kind?: BaneKind;
     // Duration resistance only; frozen belongs to the stun family (#108).

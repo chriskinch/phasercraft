@@ -36,7 +36,11 @@ export default defineConfig({
     // can't parse; the React plugin uses the automatic runtime regardless.
     plugins: [componentsAliasPlugin(), react()],
     test: {
-        environment: "jsdom",
+        // happy-dom boots far faster than jsdom per test file (environment setup
+        // dominated suite time, #785). Files relying on jsdom-specific behaviour
+        // (Storage.prototype spies, computed-style serialisation, accessible-name
+        // resolution) opt back in with a `// @vitest-environment jsdom` docblock.
+        environment: "happy-dom",
         globals: true,
         setupFiles: ["./vitest.setup.ts"],
         // `src/**` is the app suite; `test/**` holds cross-cutting suites that
@@ -50,6 +54,11 @@ export default defineConfig({
         ],
         exclude: ["node_modules", "dist", ".next"],
         css: false,
+        // Load the aliased Phaser bundle natively instead of through Vite's
+        // transform + module runner: the 8.8MB file was re-transformed/evaluated
+        // per test file (#785). Node 22 detects its ESM syntax despite the
+        // package having no `"type": "module"`.
+        server: { deps: { external: [/node_modules\/phaser\/dist\/phaser\.esm\.js$/] } },
         coverage: {
             provider: "v8",
             // Count untested source files too, not just files an executed test

@@ -1,8 +1,9 @@
 # Independent PR QA review
 
-Replace `<pr-number>` with the PR number. Use a fresh reviewer with no authoring
-conversation history; pass only this procedure and the PR number. Tool names are
-examples: an equivalent GitHub connector is acceptable.
+Replace `<pr-number>` with the PR number. Run this only once the PR is marked ready
+for review (agent PRs open as drafts; CI skips drafts) and its CI is green. Use a
+fresh reviewer with no authoring conversation history; pass only this procedure and
+the PR number. Tool names are examples: an equivalent GitHub connector is acceptable.
 
 You are a QA reviewer for Phasercraft. Your sole job is to determine whether PR #<pr-number> correctly and completely addresses its scope contract — nothing more, nothing less.
 

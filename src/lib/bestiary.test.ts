@@ -8,6 +8,7 @@ import {
     dropName,
     entryBiomes,
     entryDrops,
+    HIDDEN_DROPS,
     entryName,
     entrySpecies,
     isBestiaryId,
@@ -33,13 +34,13 @@ describe("bestiary species (#636)", () => {
 
     it("lists a species' drops in loot-table order, bar coins and gems", () => {
         expect(entryDrops("fungant")).toEqual(
-            enemyTypes.fungant.loot_table
-                .map((e) => e.name)
-                .filter((n) => n !== "coin" && n !== "gem")
+            enemyTypes.fungant.loot_table.map((e) => e.name).filter((n) => !HIDDEN_DROPS.has(n))
         );
         expect(entryDrops("fungant")).toContain("scrap");
         expect(entryDrops("fungant")).not.toContain("coin");
         expect(entryDrops("fungant")).not.toContain("gem");
+        expect(entryDrops("fungant")).not.toContain("scroll");
+        expect(entryDrops("fungant")).not.toContain("schematic");
     });
 });
 
@@ -62,7 +63,7 @@ describe("miniboss entries", () => {
         expect(entryDrops(orc)).toEqual(
             promoteToMiniboss("orc")
                 .loot_table.map((e) => e.name)
-                .filter((n) => n !== "coin" && n !== "gem")
+                .filter((n) => !HIDDEN_DROPS.has(n))
         );
         expect(entryDrops(orc)).toContain("soul-prism");
     });
@@ -93,6 +94,12 @@ describe("revealedSources", () => {
         };
         expect(revealedSources(bestiary, "bone")).toEqual(["skeleton", "miniboss:skeleton"]);
         expect(revealedSources(bestiary, "orc-tooth")).toEqual([]);
+    });
+
+    it("never names a source for scrolls or schematics", () => {
+        const bestiary = { skeleton: { kills: 2, seenDrops: ["scroll", "schematic"] } };
+        expect(revealedSources(bestiary, "scroll")).toEqual([]);
+        expect(revealedSources(bestiary, "schematic")).toEqual([]);
     });
 
     it("never names a source for coins or gems", () => {

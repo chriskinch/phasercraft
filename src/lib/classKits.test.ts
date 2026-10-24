@@ -158,3 +158,21 @@ describe("Raise Thrall school access", () => {
         );
     });
 });
+
+describe("Petrify school access", () => {
+    it.each([
+        ["Mage", { class: "wizard", second: "Mage" }],
+        ["Mage", { class: "warlock", second: "Occultist" }],
+        ["Mage", { class: "conjurer", second: "Ranger" }],
+        ["Ranger", { class: "conjurer", second: "Mage" }],
+        ["Occultist", { class: "assassin", second: "Ranger" }],
+        ["Ranger", { class: "assassin", second: "Occultist" }],
+    ] as const)("is learnable by the stone pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Petrify")).toBe(true);
+    });
+    it("rejects base classes and an unrelated ascension", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[])
+            expect(canLearn(character, null, "Petrify")).toBe(false);
+        expect(canLearn("Cleric", { class: "priest", second: "Cleric" }, "Petrify")).toBe(false);
+    });
+});
