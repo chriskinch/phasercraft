@@ -1334,6 +1334,7 @@ export type SpellType =
     | "Invocation"
     | "ManaShield"
     | "Multishot"
+    | "Petrify"
     | "PowerInfusion"
     | "Retaliation"
     | "Shatter"
@@ -1615,6 +1616,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
     },
+    Petrify: {
+        name: "Petrify",
+        description: "Turn a foe to stone.",
+        effect: "Freezes an enemy solid: it cannot move or attack, and damage does not break it.",
+        school: "stone",
+        icon_name: "icon_0050_petrify",
+        cooldown: 20,
+        cost: { rage: 10, mana: 15, energy: 10 },
+        castRange: 250,
+        targetKind: "enemy",
+        scaling: { duration: SPELL_LEVEL_POWER },
+    },
     PowerInfusion: {
         name: "Power Infusion",
         description: "Radiant power floods your body.",
@@ -1778,6 +1791,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
     ManaShield: ["power"],
     Multishot: ["power"],
+    Petrify: ["duration"],
     PowerInfusion: [
         "duration",
         "critical_chance",
@@ -1869,6 +1883,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     Invocation: { materials: { cloth: 6, ichor: 4 }, coins: 30, special: "void-pearl" },
     ManaShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "frost-shard" },
     Multishot: { materials: { cloth: 8, bone: 6 }, coins: 30, special: "ember-core" },
+    Petrify: {
+        materials: { scrap: 8, bone: 6, "troll-hide": 2 },
+        coins: 60,
+        special: "frost-shard",
+    },
     PowerInfusion: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "void-pearl" },
     Shatter: {
         materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },

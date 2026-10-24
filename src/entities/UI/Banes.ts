@@ -134,6 +134,7 @@ class Banes extends StatusEffects<Enemy> {
             });
         });
         this.applyBoons(stats, base_stats);
+        this.entity.syncFrozenPhysics?.();
     }
 
     // Boons add on top of the banes. They do not stack: per stat, only the

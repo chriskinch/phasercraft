@@ -139,6 +139,8 @@ class Enemy extends GameObjects.Container {
     // The player-vs-enemy collider, removed in cleanup(). The enemy-vs-enemy
     // collider is registered once for the whole group by BiomeScene.
     public player_collider?: Physics.Arcade.Collider;
+    // The body's `immovable` before Petrify froze it; undefined when not held.
+    private restoreImmovable?: boolean;
     // Captured at construction: cleanup() can run from the scene's SHUTDOWN
     // after the display list has already cleared `this.scene`.
     private scene_events: PhaserEvents.EventEmitter;
@@ -432,6 +434,25 @@ class Enemy extends GameObjects.Container {
         this.banes?.consumeSlows();
     }
 
+    /**
+     * A frozen (Petrify) enemy is immovable: collisions cannot push it. Saves the
+     * body's own flag on entry and restores it on exit, so it is idempotent and
+     * safe to call from any state change. `release` forces the restore (death,
+     * cleanup) regardless of the bane state.
+     */
+    syncFrozenPhysics(release = false): void {
+        const body = this.body as Physics.Arcade.Body | undefined;
+        if (!body) return;
+        const hold = !release && this.alive && this.isFrozen();
+        if (hold && this.restoreImmovable === undefined) {
+            this.restoreImmovable = body.immovable;
+            body.immovable = true;
+        } else if (!hold && this.restoreImmovable !== undefined) {
+            body.immovable = this.restoreImmovable;
+            this.restoreImmovable = undefined;
+        }
+    }
+
     /** Ends the frozen state early; other stuns keep running. */
     endFrozen(): void {
         this.banes?.endFrozen();
@@ -638,6 +659,7 @@ class Enemy extends GameObjects.Container {
         if (!this.minion) store.dispatch(recordKill(this.bestiaryId()));
         this.monster.death();
         this.alive = false;
+        this.syncFrozenPhysics();
         this.banes.clearDots();
         // A corpse is not rooted; its body is disabled below, so nothing is freed.
         this.roots?.clear();
@@ -701,6 +723,7 @@ class Enemy extends GameObjects.Container {
      * Listeners on the enemy's own emitter go with destroy().
      */
     cleanup(): void {
+        this.syncFrozenPhysics(true);
         this.movement?.cleanup();
         this.wandering_looped_timer?.remove();
         this.wandering_looped_timer = null;

@@ -15,6 +15,7 @@ import Heal from "./Heal";
 import Invocation from "./Invocation";
 import ManaShield from "./ManaShield";
 import Multishot from "./Multishot";
+import Petrify from "./Petrify";
 import PowerInfusion from "./PowerInfusion";
 import Shatter from "./Shatter";
 import SiphonSoul from "./SiphonSoul";
@@ -49,6 +50,7 @@ const classes = {
     Invocation,
     ManaShield,
     Multishot,
+    Petrify,
     PowerInfusion,
     Shatter,
     SiphonSoul,

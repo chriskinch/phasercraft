@@ -66,8 +66,9 @@ describe("scroll loot table", () => {
     });
 
     it.each(SPELL_TYPES)("can roll %s", (spell) => {
-        const character = ["Shatter", "GraniteSigil"].includes(spell) ? "Mage" : "Cleric";
-        const ascension = ["Shatter", "GraniteSigil"].includes(spell)
+        const comboMage = ["Shatter", "GraniteSigil", "Petrify"].includes(spell);
+        const character = comboMage ? "Mage" : "Cleric";
+        const ascension = comboMage
             ? ({ class: "wizard", second: "Mage" } as const)
             : ({ class: "elementalist", second: "Mage" } as const);
         const { from, to } = bands(character, ascension).find((band) => band.spell === spell)!;
