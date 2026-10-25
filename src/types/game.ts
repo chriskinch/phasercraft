@@ -1665,7 +1665,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         effect: "Summons one thrall for 120 s. Enemies near it are slowed and weakened. Recasting replaces it.",
         school: "undead",
         icon_name: "icon_0051_raise-thrall",
-        cooldown: 1,
+        cooldown: 15,
         cost: { rage: 20, mana: 100, energy: 40 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER, health: SPELL_LEVEL_POWER },

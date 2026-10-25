@@ -38,11 +38,11 @@ function make(level: 1 | 2 | 3 = 1) {
 }
 
 describe("RaiseThrall", () => {
-    it("is an undead, targetless Power Infusion-tier spell with a 1 s cooldown", () => {
+    it("is an undead, targetless Power Infusion-tier spell with a 15 s cooldown", () => {
         expect(SPELL_DEFS.RaiseThrall).toMatchObject({
             school: "undead",
             targetKind: "none",
-            cooldown: 1,
+            cooldown: 15,
             cost: { rage: 20, mana: 100, energy: 40 },
         });
         expect(SPELL_ASPECTS.RaiseThrall).toEqual(["power", "health"]);
