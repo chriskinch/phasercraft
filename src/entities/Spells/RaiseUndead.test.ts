@@ -160,8 +160,8 @@ describe("undeadDefinition", () => {
         );
     });
 
-    it("does not pass through combatants: it collides with player, minions and enemies", () => {
-        expect(undeadDefinition(context(), {}, 0.5).tags).not.toContain("pass-through-combatants");
+    it("uses the default minion collision: no special collision tags", () => {
+        expect(undeadDefinition(context(), {}, 0.5).tags).toEqual([UNDEAD_TAG]);
     });
 });
 
