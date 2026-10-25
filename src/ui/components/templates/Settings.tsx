@@ -413,6 +413,12 @@ const Settings: React.FC = () => {
                 </div>
             </div>
             {toggleRow(
+                "Show errors on screen",
+                settings.showErrors,
+                toggle("showErrors"),
+                "Crash messages on screen, for screenshots."
+            )}
+            {toggleRow(
                 "God mode",
                 settings.godMode,
                 toggleGodMode,
@@ -444,12 +450,6 @@ const Settings: React.FC = () => {
                             settings.debug,
                             toggle("debug"),
                             "Physics debug; applies on next launch."
-                        )}
-                        {toggleRow(
-                            "Show errors on screen",
-                            settings.showErrors,
-                            toggle("showErrors"),
-                            "For screenshots."
                         )}
                         {settings.debug &&
                             toggleRow(

@@ -19,8 +19,7 @@ afterEach(() => {
     localStorage.clear();
 });
 
-const enable = (showErrors: boolean) =>
-    writeSettings({ ...DEFAULT_SETTINGS, godMode: true, showErrors });
+const enable = (showErrors: boolean) => writeSettings({ ...DEFAULT_SETTINGS, showErrors });
 
 describe("ErrorOverlay", () => {
     it("is hidden when disabled, even with captured errors", () => {
@@ -51,6 +50,16 @@ describe("ErrorOverlay", () => {
         expect(screen.getByText("Error: live")).toBeInTheDocument();
         expect(screen.getByText(/at fn7/)).toBeInTheDocument();
         expect(screen.queryByText(/at fn8/)).toBeNull();
+    });
+
+    it("shows the newest error in full and a count of earlier ones", () => {
+        enable(true);
+        recordError(new Error("older"));
+        recordError(new Error("newer"));
+        render(<ErrorOverlay />);
+        expect(screen.getByText("Error: newer")).toBeInTheDocument();
+        expect(screen.queryByText("Error: older")).toBeNull();
+        expect(screen.getByText(/\+1 earlier/)).toBeInTheDocument();
     });
 
     it("hides when the setting is turned off again", () => {

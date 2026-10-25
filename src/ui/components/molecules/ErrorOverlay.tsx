@@ -4,8 +4,8 @@ import { readSettings, subscribeSettings } from "@services/settingsStorage";
 import ErrorEntry from "@components/ErrorEntry";
 import styles from "./ErrorOverlay.module.css";
 
-// Debug overlay (Settings > "Show errors on screen"): lists the latest captured
-// uncaught errors so a crash on a phone can be screenshotted. Click-through
+// Debug overlay (Settings > "Show errors on screen"): shows the newest captured
+// uncaught error (plus a count of earlier ones) so a crash on a phone can be screenshotted. Click-through
 // except for the Clear button, so gameplay is never blocked. Mounted in UI
 // outside the menu layer, so it also shows on the game-over screen.
 const ErrorOverlay: React.FC = () => {
@@ -26,10 +26,11 @@ const ErrorOverlay: React.FC = () => {
                 Clear
             </button>
             <ul className={styles.list}>
-                {errors.map((error) => (
-                    <ErrorEntry key={error.id} error={error} />
-                ))}
+                <ErrorEntry key={errors[0].id} error={errors[0]} />
             </ul>
+            {errors.length > 1 && (
+                <div className={styles.more}>+{errors.length - 1} earlier (Clear to see next)</div>
+            )}
         </div>
     );
 };

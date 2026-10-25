@@ -24,11 +24,9 @@ describe("showErrors", () => {
         expect(readSettings().showErrors).toBe(false);
     });
 
-    it("persists when God mode is on and resets with it off", () => {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ godMode: true, showErrors: true }));
-        expect(readSettings().showErrors).toBe(true);
+    it("persists with God mode off (not gated)", () => {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify({ godMode: false, showErrors: true }));
-        expect(readSettings().showErrors).toBe(false);
+        expect(readSettings().showErrors).toBe(true);
     });
 });
 

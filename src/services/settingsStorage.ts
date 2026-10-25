@@ -18,7 +18,8 @@ export interface Settings {
     godMode: boolean;
     debug: boolean;
     // Shows captured uncaught errors on screen (ErrorOverlay), for catching
-    // crashes on a phone with no console. Behind God mode like the rest.
+    // crashes on a phone with no console. Not behind God mode (God mode prevents
+    // the death crashes this exists to catch), so it is always shown and kept.
     showErrors: boolean;
     installBannerDismissed: boolean;
     // A new game starts with the starter kit (see STARTER_ITEMS in the game
@@ -70,7 +71,6 @@ export function withGodModeGate(settings: Settings): Settings {
     return {
         ...settings,
         debug: DEFAULT_SETTINGS.debug,
-        showErrors: DEFAULT_SETTINGS.showErrors,
         spawnDebugOverlay: DEFAULT_SETTINGS.spawnDebugOverlay,
         minibossDebugReadout: DEFAULT_SETTINGS.minibossDebugReadout,
         starterItems: DEFAULT_SETTINGS.starterItems,

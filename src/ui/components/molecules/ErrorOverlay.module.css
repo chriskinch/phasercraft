@@ -34,3 +34,13 @@
         Consolas,
         monospace;
 }
+
+.more {
+    margin-top: 2px;
+    color: #ffd84a;
+    font:
+        11px ui-monospace,
+        Menlo,
+        Consolas,
+        monospace;
+}
