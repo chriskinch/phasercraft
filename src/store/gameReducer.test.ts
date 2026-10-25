@@ -52,6 +52,7 @@ import type { GameState } from "./gameReducer";
 import type { LootItem, SlottableSpecial, SpellLevel, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { CLASS_KITS } from "@/lib/classKits";
+import { ASCENDED_SCHOOLS } from "@/config/classes";
 import { MAX_PLAYER_XP } from "@/lib/playerLevel";
 import {
     ABILITY_SLOTS,
@@ -67,6 +68,7 @@ import {
     schematicStock,
     specialById,
     SPELL_DEFS,
+    SPELL_TYPES,
     SPELL_RECIPES,
     SCROLL_DISPEL_COST,
     SPECIAL_RECIPES,
@@ -1007,10 +1009,28 @@ describe("starterScrolls", () => {
             GraniteSigil: { 1: 1 },
             Petrify: { 1: 1 },
             RaiseThrall: { 1: 1 },
+            RaiseUndead: { 1: 1 },
             Shatter: { 1: 1 },
             Verdict: { 1: 1 },
         });
     });
+
+    it.each(Object.keys(CLASS_KITS) as PlayerName[])(
+        "grants one L1 scroll of every scroll-only base-school spell to %s, keeping existing entries",
+        (character) => {
+            const kits = new Set(Object.values(CLASS_KITS).flat());
+            const own = starterScrolls(character);
+            const scrollOnly = SPELL_TYPES.filter(
+                (s) =>
+                    !ASCENDED_SCHOOLS.some((school) => school === SPELL_DEFS[s].school) &&
+                    !kits.has(s)
+            );
+            expect(scrollOnly).toContain("RaiseUndead");
+            for (const spell of scrollOnly) expect(own[spell]).toEqual({ 1: 1 });
+            // Kit grants are untouched by the rule.
+            expect(own[CLASS_KITS[character][0]]).toEqual({ 1: 3, 2: 1 });
+        }
+    );
 
     it("grants none without a class", () => {
         expect(starterScrolls(null)).toEqual({});

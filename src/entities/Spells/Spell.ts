@@ -117,7 +117,7 @@ class Spell extends GameObjects.Sprite {
     // Whether the spell is listening to the player resource's "change" (off
     // while killed by a cooldown-delay spell), so a resource swap re-binds only
     // a listening spell.
-    private watchingResource = false;
+    protected watchingResource = false;
 
     constructor({ scene, x, y, key, ...config }: SpellOptions) {
         super(scene, x, y, key);

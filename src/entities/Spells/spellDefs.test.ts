@@ -59,6 +59,7 @@ const ALL_SPELLS: SpellType[] = [
     "Petrify",
     "PowerInfusion",
     "RaiseThrall",
+    "RaiseUndead",
     "Retaliation",
     "Shatter",
     "SiphonSoul",

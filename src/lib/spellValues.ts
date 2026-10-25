@@ -109,6 +109,7 @@ export const SPELL_VALUES = {
         slow: 0.15,
         weaken: 0.1,
     },
+    RaiseUndead: { duration: 20, cap: 5, statShare: 0.5 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;
@@ -311,6 +312,16 @@ export function spellPreview(
             add("Aura slow", -SPELL_VALUES.RaiseThrall.slow * 100, "% speed", true);
             add("Aura weaken", -SPELL_VALUES.RaiseThrall.weaken * 100, "% damage", true);
             notes.push("One thrall at a time. Recasting replaces it. Aura refreshes every second.");
+            break;
+        case "RaiseUndead":
+            add(
+                "Minion stats",
+                scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100,
+                "% of the corpse's attack power and health"
+            );
+            notes.push(
+                `Raises the nearest corpse (not a boss) and consumes it. Up to ${SPELL_VALUES.RaiseUndead.cap} at once; the oldest is replaced. Raised minions leave no corpse.`
+            );
             break;
         case "Retaliation":
             add(
