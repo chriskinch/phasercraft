@@ -1006,6 +1006,7 @@ describe("starterScrolls", () => {
             Frostbolt: { 3: 1 },
             BloodFurnace: { 1: 2 },
             Entangle: { 1: 1 },
+            Eruption: { 1: 1 },
             GraniteSigil: { 1: 1 },
             Petrify: { 1: 1 },
             RaiseThrall: { 1: 1 },

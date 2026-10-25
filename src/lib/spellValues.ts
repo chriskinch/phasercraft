@@ -59,6 +59,14 @@ export const SPELL_VALUES = {
         hotTicks: 4,
         hotInterval: 1,
     },
+    // damage: (100 + 1.1 x magic power) x level; hit once, divided across packs above `cap`.
+    Eruption: {
+        damage: magic(100),
+        radius: 80,
+        telegraph: 1,
+        cap: 5,
+        controlledMultiplier: 1.25,
+    },
     Faith: { healing: magic(20), duration: 10, interval: 2 },
     Fireball: { damage: magic(45) },
     Focus: {
@@ -154,7 +162,11 @@ export function spellPreview(
     };
     const tick = spell === "Consecration" || spell === "Faith";
     const particle = spell === "SiphonSoul";
-    const area = spell === "Whirlwind" || spell === "BattleStomp" || spell === "Multishot";
+    const area =
+        spell === "Whirlwind" ||
+        spell === "BattleStomp" ||
+        spell === "Multishot" ||
+        spell === "Eruption";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -230,6 +242,11 @@ export function spellPreview(
             add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
             notes.push(
                 `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
+            );
+            break;
+        case "Eruption":
+            notes.push(
+                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
             );
             break;
         case "Verdict":
