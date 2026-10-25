@@ -3,6 +3,7 @@ import { Events } from "phaser";
 import RaiseUndead, { UNDEAD_TAG, UNDEAD_TINT, undeadDefinition } from "./RaiseUndead";
 import CastingController from "./CastingController";
 import type { CastableSpell } from "./CastingController";
+import { spriteScale } from "@config/creatureSize";
 import Corpses from "@entities/Enemy/Corpses";
 import type { Corpse } from "@entities/Enemy/Corpses";
 import type { DeathContext, KillerKind } from "@entities/Enemy/death";
@@ -132,7 +133,7 @@ describe("undeadDefinition", () => {
             tags: [UNDEAD_TAG],
             combat_type: "melee",
             projectile: { key: "enemy-bolt", frame: 0, speed: 400 },
-            sprite_scale: 2,
+            sprite_scale: 1,
             stats: {
                 attack_power: 20,
                 health_max: 100,
@@ -140,24 +141,37 @@ describe("undeadDefinition", () => {
                 health_regen_value: 5,
                 attack_speed: 1.5,
                 speed: 100,
-                range: 30,
+                range: 40,
             },
         });
     });
+
+    it.each([
+        ["melee", "baby-ghoul", "melee", 40],
+        ["ranged", "imp", "ranged", 120],
+        ["healer", "egbert", "ranged", 120],
+    ] as const)(
+        "a %s corpse always raises the same %s template (%s, range %s) whatever its species",
+        (type, key, combat, range) => {
+            const raised = undeadDefinition(
+                context({ combat_type: type, key: "bandit", sprite_scale: 3 }),
+                { speed: 100 },
+                0.5
+            );
+            expect(raised.key).toBe(key);
+            expect(raised.combat_type).toBe(combat);
+            expect(raised.sprite_scale).toBe(spriteScale(key));
+            expect(raised.stats.range).toBe(range);
+            // Stats still scale from the source corpse.
+            expect(raised.stats.attack_power).toBe(20);
+            expect(raised.stats.health_max).toBe(100);
+        }
+    );
 
     it("caps speed at the player's, never raising a slower corpse", () => {
         expect(undeadDefinition(context(), { speed: 100 }, 0.5).stats.speed).toBe(100);
         const slow = context({ stats: { ...context().stats, speed: 60 } });
         expect(undeadDefinition(slow, { speed: 100 }, 0.5).stats.speed).toBe(60);
-    });
-
-    it("keeps ranged, and fights healers as melee", () => {
-        expect(undeadDefinition(context({ combat_type: "ranged" }), {}, 0.5).combat_type).toBe(
-            "ranged"
-        );
-        expect(undeadDefinition(context({ combat_type: "healer" }), {}, 0.5).combat_type).toBe(
-            "melee"
-        );
     });
 
     it("uses the default minion collision: no special collision tags", () => {
@@ -227,16 +241,22 @@ describe("RaiseUndead cast", () => {
         expect(scene.allies.summon).not.toHaveBeenCalled();
     });
 
-    it("registers no timers or listeners of its own, and cleans up idempotently", () => {
+    it("registers no timers, and cleans up idempotently", () => {
         const { spell, scene, corpse } = make();
-        const before = scene.events.listenerCount("anything");
         spell.castSpell(corpse() as never);
         expect(scene.time.delayedCall).not.toHaveBeenCalled();
-        expect(scene.events.listenerCount("anything")).toBe(before);
         const off = vi.spyOn(scene.events, "off");
         spell.cleanup();
         spell.cleanup();
         expect(off).toHaveBeenCalled();
+    });
+
+    it("releases its per-frame availability listener on cleanup", () => {
+        const { spell, scene } = make();
+        scene.events.on("update", spell.syncAvailability, spell);
+        spell.cleanup();
+        spell.cleanup();
+        expect(scene.events.listenerCount("update")).toBe(0);
     });
 });
 
@@ -258,7 +278,7 @@ describe("no cast without a corpse in range", () => {
         return controller;
     }
 
-    it("charges no mana and starts no cooldown with only far or boss corpses", () => {
+    it("charges no mana, starts no cooldown and primes nothing with only far or boss corpses", () => {
         const { spell, scene, resource } = make();
         const emit = vi.fn();
         const full = { ...scene, events: { on: vi.fn(), off: vi.fn(), once: vi.fn(), emit } };
@@ -275,8 +295,8 @@ describe("no cast without a corpse in range", () => {
         expect(castSpell).not.toHaveBeenCalled();
         expect(resource.adjustValue).not.toHaveBeenCalled();
         expect(scene.tweens.addCounter).not.toHaveBeenCalled();
-        // It primes for a tap instead.
-        expect(controller.primed).toBe(spell);
+        // Not castable (like out of mana): no prime either.
+        expect(controller.primed).toBeNull();
         Corpses.peek(controller.scene as unknown as Scene)?.cleanup();
     });
 
@@ -291,10 +311,77 @@ describe("no cast without a corpse in range", () => {
         registries.push(registry);
         registry.add(context({ x: 10, y: 0, boss: true }), vi.fn());
         const near = registry.add(context({ x: 150, y: 0 }), vi.fn());
+        spell.scene = controller.scene as never;
         const castSpell = vi.spyOn(spell, "castSpell");
         controller.request(spell as unknown as CastableSpell);
         expect(castSpell).toHaveBeenCalledWith(near);
         expect(resource.adjustValue).toHaveBeenCalledWith(-40);
+    });
+});
+
+describe("slot availability follows raisable corpses in range", () => {
+    function watched() {
+        const made = make();
+        // resource is mana 100 >= 40 and no cooldown: only the corpse gates it.
+        Object.assign(made.spell, { watchingResource: true, enabled: false });
+        (made.spell as unknown as { casting: unknown }).casting = undefined;
+        Object.assign(made.spell.player, { casting: { notifyDisabled: vi.fn() } });
+        return made;
+    }
+
+    it("is not castable with no corpse, and castable once one is in range", () => {
+        const { spell, corpse } = watched();
+        expect(spell.checkReady()).toBe(false);
+        spell.syncAvailability();
+        expect(spell.button.setEnabled).not.toHaveBeenCalled();
+        corpse(context({ x: 150, y: 0 }));
+        expect(spell.checkReady()).toBe(true);
+        spell.syncAvailability();
+        expect(spell.button.setEnabled).toHaveBeenLastCalledWith(true);
+    });
+
+    it("ignores boss and out-of-range (200 px) corpses", () => {
+        const { spell, corpse } = watched();
+        corpse(context({ x: 201, y: 0 }));
+        corpse(context({ x: 10, y: 0, boss: true }));
+        expect(spell.checkReady()).toBe(false);
+    });
+
+    it("greys out again when the player walks out of range, and back in", () => {
+        const { spell, corpse } = watched();
+        corpse(context({ x: 150, y: 0 }));
+        spell.syncAvailability();
+        spell.enabled = true;
+        spell.player.x = 400;
+        spell.syncAvailability();
+        expect(spell.button.setEnabled).toHaveBeenLastCalledWith(false);
+        expect(spell.player.casting?.notifyDisabled).toHaveBeenCalledWith(spell);
+        spell.enabled = false;
+        spell.player.x = 100;
+        spell.syncAvailability();
+        expect(spell.button.setEnabled).toHaveBeenLastCalledWith(true);
+    });
+
+    it("greys out when the corpse is consumed or decomposes", () => {
+        const { spell, corpse, registry } = watched();
+        const c = corpse(context({ x: 100, y: 0 }));
+        spell.enabled = true;
+        registry.consume(c);
+        spell.syncAvailability();
+        expect(spell.button.setEnabled).toHaveBeenLastCalledWith(false);
+        const d = corpse(context({ x: 100, y: 0 }));
+        spell.enabled = true;
+        registry.remove(d);
+        spell.syncAvailability();
+        expect(spell.checkReady()).toBe(false);
+    });
+
+    it("does nothing to a spell that is not being monitored", () => {
+        const { spell, corpse } = watched();
+        Object.assign(spell, { watchingResource: false });
+        corpse(context({ x: 100, y: 0 }));
+        spell.syncAvailability();
+        expect(spell.button.setEnabled).not.toHaveBeenCalled();
     });
 });
 
