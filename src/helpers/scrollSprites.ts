@@ -37,6 +37,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Enfeeble: "icon_0028_enfeeble",
     Enrage: "icon_0019_fire-wall",
     Entangle: "icon_0041_entangle",
+    Eruption: "icon_0046_eruption",
     Faith: "icon_0026_regen",
     Fireball: "icon_0017_fire-ball",
     Focus: "icon_0030_focus",

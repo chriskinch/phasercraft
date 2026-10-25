@@ -47,6 +47,7 @@ const ALL_SPELLS: SpellType[] = [
     "Enrage",
     "Enfeeble",
     "Entangle",
+    "Eruption",
     "Faith",
     "Fireball",
     "Focus",

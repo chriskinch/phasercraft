@@ -47,6 +47,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Attack interval": [-0.5, -0.5, -0.5],
     },
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
+    Eruption: { Damage: [210, 283.5, 378] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
         Duration: [8, 10, 12],

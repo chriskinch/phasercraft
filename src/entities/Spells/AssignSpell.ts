@@ -7,6 +7,7 @@ import EarthShield from "./EarthShield";
 import Enrage from "./Enrage";
 import Enfeeble from "./Enfeeble";
 import Entangle from "./Entangle";
+import Eruption from "./Eruption";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
@@ -46,6 +47,7 @@ const classes = {
     Enrage,
     Enfeeble,
     Entangle,
+    Eruption,
     Faith,
     Fireball,
     Focus,

@@ -305,6 +305,32 @@ describe("Entangle Arcanum access", () => {
     });
 });
 
+describe("Eruption Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Eruption).toEqual({
+            materials: { scrap: 10, bone: 6, "dino-scale": 2 },
+            coins: 70,
+            special: "ember-core",
+        });
+        const stocked = ctx({
+            coins: 70,
+            components: [
+                { id: "scrap", type: "scrap", quantity: 10 },
+                { id: "bone", type: "bone", quantity: 6 },
+                { id: "scale", type: "dino-scale", quantity: 2 },
+            ],
+            specials: { "ember-core": 1 },
+            scrolls: { Eruption: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "elementalist", second: "Mage" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Eruption", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Eruption"];
+            expect(craftStatus(context, "Eruption").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Petrify Arcanum access", () => {
     it("uses the proposed recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.Petrify).toEqual({
