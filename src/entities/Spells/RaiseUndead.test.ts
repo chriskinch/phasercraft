@@ -391,6 +391,7 @@ describe("a raised healer heals the player once", () => {
         const health = { stats: { max: 200 }, getValue: () => hp, adjustValue: vi.fn() };
         Object.assign(made.spell.player, { health });
         (made.minion as { alive?: boolean }).alive = true;
+        (made.spell.player as { alive: boolean }).alive = true;
         (made.scene.time as { delayedCall: unknown }).delayedCall = vi.fn((_ms, fn) => {
             fn();
             return { remove: vi.fn() };
@@ -415,6 +416,15 @@ describe("a raised healer heals the player once", () => {
         scene.events.emit("player:hit");
         expect(health.adjustValue).toHaveBeenCalledTimes(1);
         expect(health.adjustValue).toHaveBeenCalledWith(25, "heal", false);
+    });
+
+    it("never heals a player the pending hit killed", () => {
+        const { spell, scene, health, c } = healerRaise(200);
+        spell.castSpell(c as never);
+        (spell.player as { alive: boolean }).alive = false;
+        (health as { getValue: () => number }).getValue = () => 0;
+        scene.events.emit("player:hit");
+        expect(health.adjustValue).not.toHaveBeenCalled();
     });
 
     it("never heals for melee or ranged corpses, and releases its hit listener on cleanup", () => {

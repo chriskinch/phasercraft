@@ -129,7 +129,9 @@ class RaiseUndead extends Spell {
             };
         };
         const heal = () => {
-            if (!minion.alive) return;
+            // player:hit fires before the damage lands, so the tick-later heal
+            // can run after a lethal hit: a dead player's Health is destroyed.
+            if (!minion.alive || !this.player.alive) return;
             const amount = Math.min(
                 Math.ceil(health.stats.max * HEAL_FRACTION * this.statShare),
                 health.stats.max - health.getValue()
