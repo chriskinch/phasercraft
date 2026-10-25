@@ -150,6 +150,23 @@ describe("Rime Aegis", () => {
         expect(shield.value).toBe(absorb);
     });
 
+    it.each([1, 2, 3] as const)("L%s ward lasts the approved fixed 10 s", (level) => {
+        const { spell, gameClock, shield } = fixture(level);
+        expect(spell.wardDuration).toBe(10);
+        spell.effect();
+        gameClock.advance(9999);
+        expect(shield.value).toBeGreaterThan(0);
+        gameClock.advance(1);
+        expect(shield.value).toBe(0);
+    });
+
+    it("re-reads the ward duration from its aspect curve on a level change", () => {
+        const { spell } = fixture(1);
+        spell.level = 3;
+        spell.applyLevel();
+        expect(spell.wardDuration).toBe(10);
+    });
+
     it("multiplies by the crit before rounding up", () => {
         crit = true;
         const { spell, shield } = fixture(2);

@@ -57,6 +57,9 @@ class RimeAegis extends Spell {
     }
 
     applyLevel(): void {
+        // `duration` is a declared aspect with no curve, so the factor stays 1 (fixed 10 s).
+        this.wardDuration =
+            SPELL_VALUES.RimeAegis.duration * levelFactor(this.spellType, "duration", this.level);
         this.slow = SPELL_VALUES.RimeAegis.slow * levelFactor(this.spellType, "slow", this.level);
         const slow = this.slow;
         // Attack speed is the interval between attacks: cutting it by `attackSlow` stretches
