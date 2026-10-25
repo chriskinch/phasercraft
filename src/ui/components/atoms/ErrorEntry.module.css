@@ -1,0 +1,31 @@
+.entry {
+    margin: 0;
+    padding: 0.25rem 0;
+    border-top: 1px solid #ff8a8a;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.25;
+    list-style: none;
+}
+
+.entry:first-child {
+    border-top: 0;
+}
+
+.time {
+    color: #ffd84a;
+}
+
+.message {
+    color: #fff;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.stack {
+    margin: 0;
+    color: #ffb4b4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+}

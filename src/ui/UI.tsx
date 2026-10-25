@@ -19,6 +19,7 @@ import CharacterSelect from "@components/CharacterSelect";
 import Equipment from "@components/Equipment";
 import Header from "@components/Header";
 import HUD from "@components/HUD";
+import ErrorOverlay from "@components/ErrorOverlay";
 import InstallBanner from "@components/InstallBanner";
 import MainMenu from "@components/MainMenu";
 import Merchant from "@components/Merchant";
@@ -216,6 +217,7 @@ const UI: React.FC = () => {
         <div className={styles.uiContainer}>
             {showHUD && <HUD />}
             <PoiActionButton />
+            <ErrorOverlay />
             <div className={styles.bannerStack}>
                 <UpdateBanner />
                 <InstallBanner />

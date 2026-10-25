@@ -28,6 +28,16 @@ const toggleFor = (label: string) => {
 const debugGroup = () => screen.queryByRole("group", { name: "Debug settings" });
 
 describe("Settings template", () => {
+    it("toggles Show errors on screen with God mode off, persists it, and keeps it when God mode flips", () => {
+        renderWithProviders(<Settings />);
+        expect(toggleFor("Show errors on screen")).toHaveTextContent("Off");
+        fireEvent.click(toggleFor("Show errors on screen"));
+        expect(readSettings().showErrors).toBe(true);
+        fireEvent.click(toggleFor("God mode"));
+        fireEvent.click(toggleFor("God mode"));
+        expect(readSettings().showErrors).toBe(true);
+    });
+
     describe("God mode", () => {
         it("hides the debug settings by default", () => {
             renderWithProviders(<Settings />);

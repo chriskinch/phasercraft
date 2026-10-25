@@ -342,7 +342,15 @@ const Settings: React.FC = () => {
     };
 
     const toggle =
-        (field: "debug" | "spawnDebugOverlay" | "minibossDebugReadout" | "starterItems") => () =>
+        (
+            field:
+                | "debug"
+                | "showErrors"
+                | "spawnDebugOverlay"
+                | "minibossDebugReadout"
+                | "starterItems"
+        ) =>
+        () =>
             update({ [field]: !settings[field] });
 
     // Switching God mode off also switches off everything behind it, so no hidden
@@ -404,6 +412,12 @@ const Settings: React.FC = () => {
                     </span>
                 </div>
             </div>
+            {toggleRow(
+                "Show errors on screen",
+                settings.showErrors,
+                toggle("showErrors"),
+                "Crash messages on screen, for screenshots."
+            )}
             {toggleRow(
                 "God mode",
                 settings.godMode,
