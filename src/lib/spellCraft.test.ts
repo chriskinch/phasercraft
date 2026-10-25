@@ -356,3 +356,29 @@ describe("Petrify Arcanum access", () => {
         }
     });
 });
+
+describe("Rime Aegis Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.RimeAegis).toEqual({
+            materials: { cloth: 8, ichor: 5, "ice-shuriken": 2 },
+            coins: 60,
+            special: "frost-shard",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "cloth", type: "cloth", quantity: 8 },
+                { id: "ichor", type: "ichor", quantity: 5 },
+                { id: "shuriken", type: "ice-shuriken", quantity: 2 },
+            ],
+            specials: { "frost-shard": 1 },
+            scrolls: { RimeAegis: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "monk", second: "Occultist" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "RimeAegis", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["RimeAegis"];
+            expect(craftStatus(context, "RimeAegis").enabled).toBe(ascension !== null);
+        }
+    });
+});

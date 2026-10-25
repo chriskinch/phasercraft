@@ -1341,6 +1341,7 @@ export type SpellType =
     | "RaiseThrall"
     | "RaiseUndead"
     | "Retaliation"
+    | "RimeAegis"
     | "Shatter"
     | "SiphonSoul"
     | "Smite"
@@ -1782,6 +1783,17 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
             reflect: { 1: 1, 2: 1.3, 3: 1.6 },
         },
     },
+    RimeAegis: {
+        name: "Rime Aegis",
+        description: "A ward of holy frost that chills anyone who strikes it.",
+        effect: "Adds its own shield for a while. Every enemy that hits you is slowed and attacks half as fast.",
+        school: "cryo",
+        icon_name: "icon_0039_rime-aegis",
+        cooldown: 15,
+        cost: { rage: 75, mana: 120, energy: 70 },
+        targetKind: "self",
+        scaling: { power: SPELL_LEVEL_POWER, slow: { 1: 1, 2: 1.15, 3: 1.3 } },
+    },
     Verdict: {
         name: "Verdict",
         description: "A hammer of judgement falls on one foe.",
@@ -1862,6 +1874,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     SnareTrap: ["duration", "damage", "lifespan"],
     SummonBeast: ["duration", "buff", "stat_share"],
     Retaliation: ["duration", "reflect"],
+    RimeAegis: ["power", "duration", "slow"],
     Verdict: ["power", "duration"],
     Whirlwind: ["power"],
 };
@@ -1970,6 +1983,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     SummonBeast: { materials: { scrap: 8, bone: 6 }, coins: 30, special: "troll-heart" },
     RaiseUndead: { materials: { bone: 8, scrap: 4 }, coins: 30, special: "lich-phylactery" },
     Retaliation: { materials: { scrap: 10, bone: 8 }, coins: 30, special: "ember-core" },
+    RimeAegis: {
+        materials: { cloth: 8, ichor: 5, "ice-shuriken": 2 },
+        coins: 60,
+        special: "frost-shard",
+    },
     Verdict: {
         materials: { scrap: 10, cloth: 4, "rune-shard": 2 },
         coins: 60,
