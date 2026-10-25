@@ -4,7 +4,7 @@ import { BESTIARY_SPRITE_SCALE } from "@/config/creatureSize";
 import type { PlayerStats } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Minion from "./Minion";
-import { PASS_THROUGH_COMBATANTS_TAG, type MinionSummon } from "./Allies";
+import type { MinionSummon } from "./Allies";
 
 export const RANGER_PET_TINT = 0x66ff99;
 
@@ -16,7 +16,6 @@ export function rangerPetDefinition(stats: PlayerStats, share: number): MinionSu
         cap: 1,
         duration: null,
         mode: "defend",
-        tags: [PASS_THROUGH_COMBATANTS_TAG],
         combat_type: "melee",
         sprite_scale: BESTIARY_SPRITE_SCALE,
         stats: {
