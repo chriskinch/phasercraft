@@ -160,6 +160,22 @@ describe("Granite Sigil school access", () => {
     });
 });
 
+describe("Raise Thrall school access", () => {
+    it.each([
+        ["Mage", { class: "warlock", second: "Occultist" }],
+        ["Occultist", { class: "necromancer", second: "Occultist" }],
+    ] as const)("is learnable by the undead pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "RaiseThrall")).toBe(true);
+    });
+    it("rejects base classes and an unrelated ascension", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[])
+            expect(canLearn(character, null, "RaiseThrall")).toBe(false);
+        expect(canLearn("Cleric", { class: "priest", second: "Cleric" }, "RaiseThrall")).toBe(
+            false
+        );
+    });
+});
+
 describe("Petrify school access", () => {
     it.each([
         ["Mage", { class: "wizard", second: "Mage" }],

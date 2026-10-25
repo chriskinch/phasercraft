@@ -1337,6 +1337,7 @@ export type SpellType =
     | "Multishot"
     | "Petrify"
     | "PowerInfusion"
+    | "RaiseThrall"
     | "RaiseUndead"
     | "Retaliation"
     | "Shatter"
@@ -1659,6 +1660,17 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
             resource_regen_value: SPELL_LEVEL_POWER,
         },
     },
+    RaiseThrall: {
+        name: "Raise Thrall",
+        description: "Raise a frost-bound skeleton to fight for you.",
+        effect: "Summons one thrall for 120 s. Enemies near it are slowed and weakened. Recasting replaces it.",
+        school: "undead",
+        icon_name: "icon_0051_raise-thrall",
+        cooldown: 15,
+        cost: { rage: 20, mana: 100, energy: 40 },
+        targetKind: "none",
+        scaling: { power: SPELL_LEVEL_POWER, health: SPELL_LEVEL_POWER },
+    },
     Shatter: {
         name: "Shatter",
         description: "Strike a chilled foe and it splinters.",
@@ -1829,6 +1841,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
         "resource_regen_value",
         "resource_regen_rate",
     ],
+    RaiseThrall: ["power", "health"],
     Shatter: ["power", "shatter_bonus"],
     SiphonSoul: ["power"],
     Smite: ["power"],
@@ -1922,6 +1935,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         special: "frost-shard",
     },
     PowerInfusion: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "void-pearl" },
+    RaiseThrall: {
+        materials: { bone: 12, ichor: 4, "grave-dust": 3 },
+        coins: 90,
+        special: "void-pearl",
+    },
     Shatter: {
         materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },
         coins: 60,

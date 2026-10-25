@@ -66,11 +66,15 @@ describe("scroll loot table", () => {
     });
 
     it.each(SPELL_TYPES)("can roll %s", (spell) => {
-        const comboMage = ["Shatter", "GraniteSigil", "Petrify"].includes(spell);
-        const character = comboMage ? "Mage" : "Cleric";
-        const ascension = comboMage
-            ? ({ class: "wizard", second: "Mage" } as const)
-            : ({ class: "elementalist", second: "Mage" } as const);
+        const character = ["Shatter", "GraniteSigil", "Petrify", "RaiseThrall"].includes(spell)
+            ? "Mage"
+            : "Cleric";
+        const ascension =
+            spell === "RaiseThrall"
+                ? ({ class: "warlock", second: "Occultist" } as const)
+                : ["Shatter", "GraniteSigil", "Petrify"].includes(spell)
+                  ? ({ class: "wizard", second: "Mage" } as const)
+                  : ({ class: "elementalist", second: "Mage" } as const);
         const { from, to } = bands(character, ascension).find((band) => band.spell === spell)!;
         expect(to).toBeGreaterThan(from);
         expect(rollScrollSpell(character, ascension, (from + to) / 2)).toBe(spell);

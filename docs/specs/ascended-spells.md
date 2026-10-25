@@ -338,7 +338,7 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Fantasy:** Raise a frost-bound skeleton to fight for you.
 - **Mechanic:** `none` (summons at your side). One long-lived allied **minion** that
   fights for you. Built on the shared [minion system](#minion-system). **Maintainer-set:**
-  120 s duration, 1 s cooldown, cap 1. Recasting at the cap **replaces** the old thrall
+  120 s duration, 15 s cooldown, cap 1. Recasting at the cap **replaces** the old thrall
   with a fresh one.
 - **Interactions:** is a **minion**. Its hits apply **slow**.
 - **Resource fit:** Warlock, Necromancer (Mana). Power Infusion cost tier.
@@ -496,7 +496,7 @@ the maintainer has set.
 | Spell        | Duration | Cooldown | Cap | Recast at cap        |
 | ------------ | -------- | -------- | --- | -------------------- |
 | Raise Undead | 20 s     | 1 s      | 5   | replaces the oldest  |
-| Raise Thrall | 120 s    | 1 s      | 1   | replaces the old one |
+| Raise Thrall | 120 s    | 15 s     | 1   | replaces the old one |
 
 - Minions despawn when their duration expires.
 - Minions follow the player and trail behind them.

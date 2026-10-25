@@ -253,6 +253,32 @@ describe("Granite Sigil Arcanum access", () => {
     });
 });
 
+describe("Raise Thrall Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.RaiseThrall).toEqual({
+            materials: { bone: 12, ichor: 4, "grave-dust": 3 },
+            coins: 90,
+            special: "void-pearl",
+        });
+        const stocked = ctx({
+            coins: 90,
+            components: [
+                { id: "bone", type: "bone", quantity: 12 },
+                { id: "ichor", type: "ichor", quantity: 4 },
+                { id: "dust", type: "grave-dust", quantity: 3 },
+            ],
+            specials: { "void-pearl": 1 },
+            scrolls: { RaiseThrall: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "warlock", second: "Occultist" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "RaiseThrall", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["RaiseThrall"];
+            expect(craftStatus(context, "RaiseThrall").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Entangle Arcanum access", () => {
     it("uses the approved recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.Entangle).toEqual({
