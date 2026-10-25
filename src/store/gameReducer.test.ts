@@ -1008,6 +1008,7 @@ describe("starterScrolls", () => {
             Entangle: { 1: 1 },
             GraniteSigil: { 1: 1 },
             Petrify: { 1: 1 },
+            RimeAegis: { 1: 1 },
             RaiseThrall: { 1: 1 },
             RaiseUndead: { 1: 1 },
             Shatter: { 1: 1 },
