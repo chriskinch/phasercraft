@@ -449,7 +449,7 @@ const Settings: React.FC = () => {
                             "Show errors on screen",
                             settings.showErrors,
                             toggle("showErrors"),
-                            "Crash messages overlay; for screenshots."
+                            "For screenshots."
                         )}
                         {settings.debug &&
                             toggleRow(
