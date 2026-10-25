@@ -17,6 +17,21 @@ afterEach(() => {
     localStorage.clear();
 });
 
+describe("showErrors", () => {
+    it("defaults to false and a payload without it migrates to the default", () => {
+        expect(DEFAULT_SETTINGS.showErrors).toBe(false);
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ godMode: true, debug: true }));
+        expect(readSettings().showErrors).toBe(false);
+    });
+
+    it("persists when God mode is on and resets with it off", () => {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ godMode: true, showErrors: true }));
+        expect(readSettings().showErrors).toBe(true);
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ godMode: false, showErrors: true }));
+        expect(readSettings().showErrors).toBe(false);
+    });
+});
+
 describe("readSettings", () => {
     it("returns the defaults when nothing is stored", () => {
         expect(readSettings()).toEqual(DEFAULT_SETTINGS);
@@ -26,6 +41,7 @@ describe("readSettings", () => {
         const settings: Settings = {
             godMode: true,
             debug: true,
+            showErrors: true,
             installBannerDismissed: true,
             starterItems: true,
             startLocation: "combat",

@@ -1,4 +1,5 @@
 import "./perf/earlyHook";
+import { installErrorCapture } from "@services/errorCapture";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
@@ -28,6 +29,9 @@ function App() {
         </Provider>
     );
 }
+
+// Start capturing uncaught errors immediately so ones before Settings is opened still show.
+installErrorCapture();
 
 const container = document.getElementById("root");
 if (!container) throw new Error('Root element "#root" not found');

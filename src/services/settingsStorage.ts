@@ -17,6 +17,9 @@ export interface Settings {
     // off those are at their defaults (see withGodModeGate).
     godMode: boolean;
     debug: boolean;
+    // Shows captured uncaught errors on screen (ErrorOverlay), for catching
+    // crashes on a phone with no console. Behind God mode like the rest.
+    showErrors: boolean;
     installBannerDismissed: boolean;
     // A new game starts with the starter kit (see STARTER_ITEMS in the game
     // reducer) instead of an empty purse, for testing shop/craft flows.
@@ -44,6 +47,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
     godMode: false,
     debug: false,
+    showErrors: false,
     installBannerDismissed: false,
     starterItems: false,
     startLocation: "default",
@@ -66,6 +70,7 @@ export function withGodModeGate(settings: Settings): Settings {
     return {
         ...settings,
         debug: DEFAULT_SETTINGS.debug,
+        showErrors: DEFAULT_SETTINGS.showErrors,
         spawnDebugOverlay: DEFAULT_SETTINGS.spawnDebugOverlay,
         minibossDebugReadout: DEFAULT_SETTINGS.minibossDebugReadout,
         starterItems: DEFAULT_SETTINGS.starterItems,
@@ -99,12 +104,23 @@ export function readSettings(): Settings {
     }
 }
 
+// Live-update hook for UI that must react to a settings change made elsewhere
+// (e.g. the error overlay when its toggle flips). Returns an unsubscribe.
+const listeners = new Set<() => void>();
+export function subscribeSettings(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
 // Serialize and write the settings. Returns whether the write succeeded;
 // localStorage.setItem can throw on quota limits or in privacy mode, and a
 // failed write must not crash the caller.
 export function writeSettings(settings: Settings): boolean {
     try {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        listeners.forEach((listener) => listener());
         return true;
     } catch (error) {
         console.warn("Failed to save settings", error);
