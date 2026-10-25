@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GameObjects } from "phaser";
-import Allies, { PASS_THROUGH_COMBATANTS_TAG, type MinionSummon } from "./Allies";
+import Allies, { type MinionSummon } from "./Allies";
 import type { GameObjects as GO, Scene } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
 
@@ -137,32 +137,36 @@ describe("Allies", () => {
         expect(minions[0].options).not.toHaveProperty("cap");
     });
 
-    it("filters tagged minions only from player/enemy collisions, preserving map and minion collisions", () => {
+    it("every minion passes through the player and non-target enemies but collides with its live target", () => {
         const layer = {} as GO.GameObject;
         const { allies, scene } = setup([layer]);
-        const normal = allies.summon(undead(), { x: 0, y: 0 });
-        const pet = allies.summon(undead({ source: "pet", tags: [PASS_THROUGH_COMBATANTS_TAG] }), {
+        // A default minion (no extra tags) and a second source: same behaviour.
+        const plain = allies.summon(undead(), { x: 0, y: 0 });
+        const other = allies.summon(undead({ source: "other", tags: ["undead"] }), {
             x: 0,
             y: 0,
         });
         const calls = scene.physics.add.collider.mock.calls as unknown[][];
         for (const call of [calls[1], calls[2]]) {
             const process = call[3] as (first: unknown, second: unknown) => boolean;
-            const combatant = {};
-            expect(process(pet, combatant)).toBe(false);
-            expect(process(combatant, pet)).toBe(false);
-            expect(process(normal, combatant)).toBe(true);
-            expect(process(combatant, normal)).toBe(true);
-            const target = { alive: true } as Enemy;
-            pet!.target = target;
-            expect(process(pet, target)).toBe(true);
-            expect(process(target, pet)).toBe(true);
-            expect(process(pet, combatant)).toBe(false);
-            target.alive = false;
-            expect(process(pet, target)).toBe(false);
-            expect(process(target, pet)).toBe(false);
-            pet!.target = null;
+            for (const minion of [plain, other]) {
+                const combatant = {};
+                expect(process(minion, combatant)).toBe(false);
+                expect(process(combatant, minion)).toBe(false);
+                const target = { alive: true } as Enemy;
+                minion!.target = target;
+                expect(process(minion, target)).toBe(true);
+                expect(process(target, minion)).toBe(true);
+                expect(process(minion, combatant)).toBe(false);
+                target.alive = false;
+                expect(process(minion, target)).toBe(false);
+                expect(process(target, minion)).toBe(false);
+                minion!.target = null;
+            }
+            // A pair with no minion in it is left to collide as before.
+            expect(process({}, {})).toBe(true);
         }
+        // Minion↔minion and map colliders carry no filter: they always collide.
         expect(calls[0]).toHaveLength(2);
         expect(calls[3]).toHaveLength(2);
     });
