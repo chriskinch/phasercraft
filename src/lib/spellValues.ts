@@ -87,6 +87,9 @@ export const SPELL_VALUES = {
     },
     Petrify: { duration: 4 },
     Retaliation: { duration: 5, reflect: 0.5 },
+    // shield: added to any shield already up (the health-based cap still applies); `duration` is
+    // the ward and clears the whole pool; slow/slowDuration are the attacker chill (bosses halve it).
+    RimeAegis: { shield: magic(160), duration: 10, slow: 0.3, slowDuration: 4 },
     Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
         damage: { ...magic(20), reducer: (value: number) => value / 10 },
@@ -321,6 +324,18 @@ export function spellPreview(
             );
             notes.push(
                 `Raises the nearest corpse (not a boss) and consumes it. Up to ${SPELL_VALUES.RaiseUndead.cap} at once; the oldest is replaced. Raised minions leave no corpse.`
+            );
+            break;
+        case "RimeAegis":
+            add(
+                "Attacker slow",
+                -scale(SPELL_VALUES.RimeAegis.slow, "slow") * 100,
+                "% speed",
+                true
+            );
+            add("Slow lasts", SPELL_VALUES.RimeAegis.slowDuration, "s");
+            notes.push(
+                "Adds to any shield you already have, up to your max health. The whole shield clears when the ward ends."
             );
             break;
         case "Retaliation":
