@@ -1773,7 +1773,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     RimeAegis: {
         name: "Rime Aegis",
         description: "A ward of holy frost that chills anyone who strikes it.",
-        effect: "Absorbs damage for a while and slows every enemy that hits you. Adds to any shield you already have.",
+        effect: "Adds its own shield for a while. Every enemy that hits you is slowed and attacks half as fast.",
         school: "cryo",
         icon_name: "icon_0039_rime-aegis",
         cooldown: 15,

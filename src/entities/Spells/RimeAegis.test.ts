@@ -104,8 +104,8 @@ function makeEnemy(Entity: typeof Enemy, gameClock: ReturnType<typeof clock>) {
     Object.assign(enemy, {
         alive: true,
         banes,
-        base_stats: { speed: 100 },
-        stats: { speed: 100 },
+        base_stats: { speed: 100, attack_speed: 1.5 },
+        stats: { speed: 100, attack_speed: 1.5 },
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
     });
@@ -115,23 +115,16 @@ function makeEnemy(Entity: typeof Enemy, gameClock: ReturnType<typeof clock>) {
 function fixture(level: SpellLevel = 1, shieldMax = 1000, startShield = 0) {
     const gameClock = clock();
     const events = new Events.EventEmitter();
-    const ring = {
-        setDepth: vi.fn().mockReturnThis(),
-        fillStyle: vi.fn(),
-        fillCircle: vi.fn(),
-        lineStyle: vi.fn(),
-        strokeCircle: vi.fn(),
-        destroy: vi.fn(),
-    };
-    const scene = { time: gameClock.time, events, add: { graphics: vi.fn(() => ring) } };
+    const glow = {};
+    const list = { addGlow: vi.fn(() => glow), remove: vi.fn() };
+    const hero = { enableFilters: vi.fn(), filters: { internal: list } };
+    const scene = { time: gameClock.time, events };
     const shield = fakeShield(shieldMax, startShield);
     const player = {
         x: 10,
         y: 10,
         shield,
-        hasShield: () => shield.getValue() > 0,
-        centre: () => ({ x: 10, y: 20 }),
-        add: vi.fn(),
+        hero,
     };
     const spell = new RimeAegis({
         player,
@@ -143,7 +136,7 @@ function fixture(level: SpellLevel = 1, shieldMax = 1000, startShield = 0) {
         events.emit("player:damaged", { damage, attacker });
         shield.adjustValue(-damage);
     };
-    return { spell, shield, player, scene, events, ring, gameClock, hit };
+    return { spell, shield, player, scene, events, hero, list, glow, gameClock, hit };
 }
 
 describe("Rime Aegis", () => {
@@ -165,28 +158,55 @@ describe("Rime Aegis", () => {
         expect(shield.value).toBe(669); // ceil(445.5 x 1.5)
     });
 
-    it("adds to a shield already up, within the health-based cap", () => {
+    it("adds its own pool on top of a shield already up, within the health-based cap", () => {
         const carried = fixture(1, 1000, 200);
         carried.spell.effect();
         expect(carried.shield.value).toBe(530);
         const capped = fixture(3, 500, 200);
         capped.spell.effect();
         expect(capped.shield.value).toBe(500);
+        // Only the 300 the cap let in belongs to Rime: spent first, then the ward ends.
+        capped.hit(undefined, 299);
+        expect(capped.spell.cooldownTimer).toBeUndefined();
+        capped.hit(undefined, 1);
+        expect(capped.shield.value).toBe(200);
+        expect(capped.spell.cooldownTimer).toEqual({ cooldown: true });
     });
 
-    it("clears the whole combined pool after 10 s and starts the cooldown then", () => {
-        const { spell, shield, gameClock } = fixture(1, 1000, 200);
+    it("on expiry removes only its own remaining portion and leaves other shields", () => {
+        const { spell, shield, gameClock, hit } = fixture(1, 1000, 200);
         spell.effect();
+        hit(undefined, 100); // spent from Rime's 330 first
         gameClock.advance(9999);
-        expect(shield.value).toBe(530);
+        expect(shield.value).toBe(430);
         expect(spell.cooldownTimer).toBeUndefined();
         gameClock.advance(1);
-        expect(shield.value).toBe(0);
+        expect(shield.value).toBe(200);
+        expect(shield.listenerCount("shield:depleted")).toBe(0);
         expect(spell.cooldownTimer).toEqual({ cooldown: true });
         expect(spell.monitorSpell).toHaveBeenCalledTimes(1);
     });
 
-    it("ends on depletion, cancels the expiry and starts the cooldown once", () => {
+    it("never touches a shield cast after it: later pools keep their own amount", () => {
+        const { spell, shield, gameClock } = fixture(1);
+        spell.effect();
+        shield.adjustValue(100); // e.g. Barrier cast during the ward
+        gameClock.advance(10000);
+        expect(shield.value).toBe(100);
+    });
+
+    it("ends when its portion is spent even if another shield remains", () => {
+        const { spell, shield, gameClock, hit } = fixture(1, 1000, 200);
+        spell.effect();
+        hit(undefined, 330);
+        expect(shield.value).toBe(200);
+        expect(spell.cooldownTimer).toEqual({ cooldown: true });
+        expect(gameClock.pending()).toBe(0);
+        gameClock.advance(20000);
+        expect(spell.monitorSpell).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends on full depletion, cancels the expiry and starts the cooldown once", () => {
         const { spell, shield, gameClock, hit } = fixture(1);
         spell.effect();
         hit(undefined, 330);
@@ -195,6 +215,15 @@ describe("Rime Aegis", () => {
         expect(gameClock.pending()).toBe(0);
         gameClock.advance(20000);
         expect(spell.monitorSpell).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws a thick blue outline on the hero while up and removes it when the ward ends", () => {
+        const { spell, hero, list, glow, gameClock } = fixture();
+        spell.effect();
+        expect(hero.enableFilters).toHaveBeenCalled();
+        expect(list.addGlow).toHaveBeenCalledWith(0x2f7bff, 10, 0, 1, false, 10, 4);
+        gameClock.advance(10000);
+        expect(list.remove).toHaveBeenCalledWith(glow);
     });
 
     describe.each([
@@ -216,6 +245,21 @@ describe("Rime Aegis", () => {
             expect(enemy.stats.speed).toBe(100);
             expect(enemy.monster.clearTint).toHaveBeenCalled();
         });
+    });
+
+    it("halves the attacker's attack speed (interval x2) for the same 4 s, not stacking", () => {
+        const { spell, gameClock, hit } = fixture(3);
+        const enemy = makeEnemy(Enemy, gameClock);
+        spell.effect();
+        hit(enemy);
+        expect(enemy.stats.attack_speed).toBe(3);
+        gameClock.advance(2000);
+        hit(enemy); // refreshes, never compounds
+        expect(enemy.stats.attack_speed).toBe(3);
+        gameClock.advance(3999);
+        expect(enemy.stats.attack_speed).toBe(3);
+        gameClock.advance(2);
+        expect(enemy.stats.attack_speed).toBe(1.5);
     });
 
     it("halves the slow's duration on bosses", () => {
@@ -282,30 +326,30 @@ describe("Rime Aegis", () => {
     });
 
     describe("cleanup", () => {
-        it("releases listeners, timers and the ring, and is idempotent", () => {
-            const { spell, shield, events, ring, gameClock, hit } = fixture();
+        it("releases listeners, timers and the outline, and is idempotent", () => {
+            const { spell, shield, events, list, gameClock, hit } = fixture();
             const enemy = makeEnemy(Enemy, gameClock);
             spell.effect();
             hit(enemy);
             expect(events.listenerCount("player:damaged")).toBe(1);
-            expect(shield.listenerCount("shield:depleted")).toBe(1);
+            expect(shield.listenerCount("change")).toBe(1);
             spell.cleanup();
             spell.cleanup();
             expect(events.listenerCount("player:damaged")).toBe(0);
-            expect(shield.listenerCount("shield:depleted")).toBe(0);
-            expect(ring.destroy).toHaveBeenCalledTimes(1);
+            expect(shield.listenerCount("change")).toBe(0);
+            expect(list.remove).toHaveBeenCalledTimes(1);
             expect(gameClock.pending()).toBe(1); // only the bane's own expiry
             gameClock.advance(20000);
             expect(spell.cooldownTimer).toBeUndefined();
         });
 
         it("a recast never stacks listeners or expiry timers", () => {
-            const { spell, shield, events, ring, gameClock } = fixture();
+            const { spell, shield, events, list, gameClock } = fixture();
             spell.effect();
             spell.effect();
             expect(events.listenerCount("player:damaged")).toBe(1);
-            expect(shield.listenerCount("shield:depleted")).toBe(1);
-            expect(ring.destroy).toHaveBeenCalledTimes(1);
+            expect(shield.listenerCount("change")).toBe(1);
+            expect(list.remove).toHaveBeenCalledTimes(1);
             expect(gameClock.pending()).toBe(1);
         });
     });

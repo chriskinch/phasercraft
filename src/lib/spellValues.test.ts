@@ -76,6 +76,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         Shield: [330, 445.5, 594],
         Duration: [10, 10, 10],
         "Attacker slow": [-30, -34.5, -39],
+        "Attacker attack speed": [-50, -50, -50],
         "Slow lasts": [4, 4, 4],
     },
     Retaliation: { Duration: [5, 6.25, 7.5], "Reflect / reduce": [50, 65, 80] },

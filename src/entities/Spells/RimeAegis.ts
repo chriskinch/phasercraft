@@ -12,14 +12,17 @@ import { FROSTBOLT_TINT } from "./Frostbolt";
 interface RimeAegisValue {
     [key: string]: EffectValue;
     speed: (baseSpeed: number) => number;
+    attack_speed: (interval: number) => number;
 }
 
-const RING_TINT = 0x9fd8ff;
+const OUTLINE_COLOUR = 0x2f7bff;
 
-// A frost ward: adds its absorb to the player's shield and, while any shield is
-// up, every enemy that hits the player is slowed. The ward ends on depletion or
-// after its duration; either way the whole combined pool is gone, and the
-// cooldown starts then. As a spell it doubles as the slow bane on attackers.
+// A frost ward: adds its own absorb on top of the player's shield and, while that
+// portion lasts, every enemy that hits the player is slowed and attacks half as
+// fast. Rime's portion is spent first. The ward ends when its portion is spent or
+// after its duration (only what is left of it is removed; other shields keep their
+// own lifetime), and the cooldown starts then. As a spell it doubles as the bane on
+// attackers.
 class RimeAegis extends Spell {
     public readonly cc = "slow";
     public type: string;
@@ -30,7 +33,10 @@ class RimeAegis extends Spell {
     public value: RimeAegisValue;
     private warded = false;
     private expiry?: Phaser.Time.TimerEvent;
-    private ring?: Phaser.GameObjects.Graphics;
+    private outline?: Phaser.Filters.Controller;
+    // What is left of Rime's own absorb, and the shield value last seen.
+    private portion = 0;
+    private lastShield = 0;
     private tintTimers = new Map<Enemy, Phaser.Time.TimerEvent>();
 
     constructor(config: SpellOptions) {
@@ -46,39 +52,59 @@ class RimeAegis extends Spell {
         this.duration = SPELL_VALUES.RimeAegis.slowDuration;
         this.wardDuration = SPELL_VALUES.RimeAegis.duration;
         this.slow = SPELL_VALUES.RimeAegis.slow;
-        this.value = { speed: () => 0 };
+        this.value = { speed: () => 0, attack_speed: () => 0 };
         this.applyLevel();
     }
 
     applyLevel(): void {
         this.slow = SPELL_VALUES.RimeAegis.slow * levelFactor(this.spellType, "slow", this.level);
         const slow = this.slow;
-        this.value = { speed: (baseSpeed: number) => -baseSpeed * slow };
+        // Attack speed is the interval between attacks: cutting it by `attackSlow` stretches
+        // the interval by 1 / (1 - attackSlow) (50% = twice as long). Not level-scaled.
+        const stretch = 1 / (1 - SPELL_VALUES.RimeAegis.attackSlow) - 1;
+        this.value = {
+            speed: (baseSpeed: number) => -baseSpeed * slow,
+            attack_speed: (interval: number) => interval * stretch,
+        };
     }
 
     effect(): void {
         const shield = this.player.shield;
         const { amount } = this.setValue(SPELL_VALUES.RimeAegis.shield);
         this.release();
-        // Added to whatever shield is up; Shield.setValue keeps the health-based cap.
+        // Its own portion: whatever the cap lets in on top of the shield already up.
+        const before = shield.getValue();
         shield.adjustValue(Math.ceil(amount));
+        this.lastShield = shield.getValue();
+        this.portion = this.lastShield - before;
         this.warded = true;
-        shield.once("shield:depleted", this.end, this);
+        shield.on("change", this.onShieldChange, this);
         this.scene.events.on("player:damaged", this.onDamaged, this);
         this.expiry = this.scene.time.addEvent({
             delay: this.wardDuration * 1000,
             callback: this.expire,
             callbackScope: this,
         });
-        this.showRing();
+        this.showOutline();
+        if (this.portion <= 0) this.end();
     }
 
-    // Duration over: the entire combined pool (carried-over shield included) clears.
+    // Damage spends Rime's portion first, so the shield falling by `d` costs it `d`
+    // until it is gone; the ward ends with it. Rises (another shield cast) are not Rime's.
+    private onShieldChange(): void {
+        const value = this.player.shield.getValue();
+        const spent = Math.max(0, this.lastShield - value);
+        this.lastShield = value;
+        this.portion = Math.min(this.portion - spent, value);
+        if (this.portion <= 0) this.end();
+    }
+
+    // Duration over: remove only what is left of Rime's own portion.
     private expire(): void {
         this.expiry = undefined;
         if (!this.warded) return;
-        // Clearing fires "shield:depleted", which ends the ward; end() is idempotent.
-        this.player.shield.setValue(0);
+        // The change listener sees the drop and ends the ward; end() is idempotent.
+        this.player.shield.adjustValue(-this.portion);
         this.end();
     }
 
@@ -91,10 +117,10 @@ class RimeAegis extends Spell {
         this.monitorSpell();
     }
 
-    // Any hit from an enemy while shield remains, including the one that depletes it.
+    // Any hit from an enemy while Rime's portion remains, including the one that spends it.
     // Damage with no attacker (DoT ticks) never slows.
     private onDamaged(incoming: IncomingDamage): void {
-        if (!this.warded || !this.player.hasShield()) return;
+        if (!this.warded || this.portion <= 0) return;
         const { attacker } = incoming;
         if (!attacker?.alive) return;
         attacker.banes.addEffect(this);
@@ -117,18 +143,19 @@ class RimeAegis extends Spell {
         this.clearChill(enemy);
     }
 
-    private showRing(): void {
-        this.ring?.destroy();
-        const { x, y } = this.player.centre();
-        const ring = this.scene.add
-            .graphics({ x: x - this.player.x, y: y - this.player.y })
-            .setDepth(1001);
-        ring.fillStyle(RING_TINT, 0.18);
-        ring.fillCircle(0, 0, 22);
-        ring.lineStyle(2, RING_TINT, 0.9);
-        ring.strokeCircle(0, 0, 22);
-        this.player.add(ring);
-        this.ring = ring;
+    // A thick blue outline around the player's sprite (WebGL filter; no outline on the
+    // canvas renderer, where filters do not exist).
+    private showOutline(): void {
+        const { hero } = this.player;
+        this.removeOutline();
+        hero.enableFilters();
+        this.outline = hero.filters?.internal.addGlow(OUTLINE_COLOUR, 10, 0, 1, false, 10, 4);
+    }
+
+    private removeOutline(): void {
+        if (!this.outline) return;
+        this.player.hero.filters?.internal.remove(this.outline);
+        this.outline = undefined;
     }
 
     // Releases everything the running ward registered. Idempotent.
@@ -136,9 +163,8 @@ class RimeAegis extends Spell {
         this.expiry?.remove();
         this.expiry = undefined;
         this.scene?.events.off("player:damaged", this.onDamaged, this);
-        this.player.shield.off("shield:depleted", this.end, this);
-        this.ring?.destroy();
-        this.ring = undefined;
+        this.player.shield.off("change", this.onShieldChange, this);
+        this.removeOutline();
     }
 
     cleanup(): void {
