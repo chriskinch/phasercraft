@@ -1,11 +1,145 @@
 import { describe, it, expect, vi } from "vitest";
+import { Events, Scenes } from "phaser";
+import type { Scene } from "phaser";
 import AreaEffect from "./AreaEffect";
+import { SPELL_VALUES } from "@/lib/spellValues";
 
-// Regression test for issue #328. The lifespan timer and both overlap
-// colliders outlive a plain destroy(); cleanup() releases them so stale
-// colliders don't accumulate over repeated Consecration casts. Constructor-free
-// fake on the real prototype.
+// Sprite stubbed at the entity seam so the real AreaEffect constructor can run
+// against a fake scene without booting the renderer/texture manager. The stub
+// is a real EventEmitter so DESTROY/overlap events behave as in Phaser.
+vi.mock("phaser", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("phaser")>();
+    class Sprite extends actual.Events.EventEmitter {
+        scene: unknown;
+        texture: string;
+        width = 128;
+        constructor(scene: unknown, _x: number, _y: number, texture: string) {
+            super();
+            this.scene = scene;
+            this.texture = texture;
+        }
+        setScale(): this {
+            return this;
+        }
+        destroy(): void {
+            this.emit(actual.GameObjects.Events.DESTROY, this);
+            this.removeAllListeners();
+        }
+    }
+    return { ...actual, GameObjects: { ...actual.GameObjects, Sprite } };
+});
 
+const ENEMIES = { group: "active_enemies" };
+const PLAYER = { name: "player", uuid: "p1" };
+
+function makeScene() {
+    const colliders: { destroy: ReturnType<typeof vi.fn>; object1: unknown }[] = [];
+    const timer = { remove: vi.fn() };
+    let now = 0;
+    const scene = {
+        events: new Events.EventEmitter(),
+        add: { existing: vi.fn() },
+        physics: {
+            world: {
+                enable: vi.fn((obj: { body?: unknown }) => {
+                    obj.body = { setCircle: vi.fn(), isCircle: false };
+                }),
+            },
+            add: {
+                overlap: vi.fn((object1: unknown) => {
+                    const collider = { destroy: vi.fn(), object1 };
+                    colliders.push(collider);
+                    return collider;
+                }),
+            },
+        },
+        time: { delayedCall: vi.fn(() => timer) },
+        game: { getTime: () => now },
+        active_enemies: ENEMIES,
+        player: PLAYER,
+    };
+    return {
+        scene,
+        colliders,
+        timer,
+        setNow: (t: number) => {
+            now = t;
+        },
+    };
+}
+
+function build(options?: ConstructorParameters<typeof AreaEffect>[5]) {
+    const fake = makeScene();
+    const effect = new AreaEffect(fake.scene as unknown as Scene, 0, 0, 6, 40, options);
+    return { ...fake, effect };
+}
+
+describe("AreaEffect options", () => {
+    it("defaults to the consecration texture and overlaps enemies and the player", () => {
+        const { effect, colliders, scene } = build();
+
+        expect((effect as unknown as { texture: string }).texture).toBe("consecration");
+        expect(colliders.map((c) => c.object1)).toEqual([ENEMIES, PLAYER]);
+        expect(effect.playerCollider).toBeDefined();
+        expect(effect.interval).toBe(SPELL_VALUES.Consecration.interval);
+        expect(scene.time.delayedCall).toHaveBeenCalledWith(6000, expect.any(Function), [], effect);
+    });
+
+    it("uses a custom texture", () => {
+        const { effect } = build({ texture: "miasma" });
+
+        expect((effect as unknown as { texture: string }).texture).toBe("miasma");
+    });
+
+    it("enemy-only mode never registers a player overlap", () => {
+        const { effect, colliders } = build({ targets: "enemies" });
+
+        expect(colliders.map((c) => c.object1)).toEqual([ENEMIES]);
+        expect(effect.playerCollider).toBeUndefined();
+    });
+
+    it("throttles each target by the configured interval", () => {
+        const { effect, setNow } = build({ targets: "enemies", interval: 0.5 });
+        const enemy = { name: "imp", uuid: "e1" };
+        const onEnemy = vi.fn();
+        effect.on("enemy:area:overlap", onEnemy);
+
+        setNow(1000);
+        expect(effect.throttle(enemy as never)).toBe(true);
+        effect.overlap(enemy as never);
+        setNow(1400);
+        expect(effect.throttle(enemy as never)).toBe(false);
+        setNow(1501);
+        expect(effect.throttle(enemy as never)).toBe(true);
+        expect(onEnemy).toHaveBeenCalledWith(enemy);
+    });
+});
+
+describe("AreaEffect lifecycle", () => {
+    it("releases colliders, timer and its SHUTDOWN listener on destroy", () => {
+        const { effect, colliders, timer, scene } = build({ targets: "enemies" });
+
+        effect.destroy();
+
+        expect(timer.remove).toHaveBeenCalledTimes(1);
+        expect(colliders[0].destroy).toHaveBeenCalledTimes(1);
+        expect(scene.events.listenerCount(Scenes.Events.SHUTDOWN)).toBe(0);
+    });
+
+    it("cleans up on scene SHUTDOWN, then destroy releases nothing twice", () => {
+        const { effect, colliders, timer, scene } = build();
+
+        scene.events.emit(Scenes.Events.SHUTDOWN);
+        effect.destroy();
+
+        expect(timer.remove).toHaveBeenCalledTimes(1);
+        colliders.forEach((c) => expect(c.destroy).toHaveBeenCalledTimes(1));
+        expect(effect.enemyCollider).toBeUndefined();
+        expect(effect.playerCollider).toBeUndefined();
+    });
+});
+
+// Regression test for issue #328. Constructor-free fake on the real prototype.
 interface AreaEffectUnderTest {
     lifespanTimer?: { remove: ReturnType<typeof vi.fn> };
     enemyCollider?: { destroy: ReturnType<typeof vi.fn> };
