@@ -272,18 +272,20 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 - **Fantasy:** Pay in blood for a surge of power.
 - **Mechanic:** `self`. Costs a share of _current_ health and never kills you, plus
-  little or no resource. Grants a **boon** to `attack_power` and `magic_power` for a
+  no resource. Grants a **boon** to `attack_power` and `magic_power` for a
   duration.
 - **Interactions:** while the pact holds, all healing you receive (heals, **HoTs**,
   lifesteal) is +50% (reads `player.boons`).
 - **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy). Near-zero cost
   helps Rage open a fight.
-- **Aspects:** `duration`, `attack_power`, `magic_power`, `hp_cost`. Scaling:
-  `attack_power: P`, `magic_power: P` (_proposed — maintainer balance call_).
-- **Recipe (proposed):** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.
+- **Values (maintainer-approved 2026-10-22):** cost 20% of current HP, rounded up, capped
+  at current HP − 1, bypasses shields; 0 resource; 30 s cooldown; 10 s duration; +40% base
+  attack and magic power (×P: +40/54/72%). The +50% healing interaction is deferred to #699.
+- **Aspects:** `attack_power`, `magic_power`. Scaling: `attack_power: P`, `magic_power: P`.
+- **Recipe:** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.
 - **Engine reuse:** `BloodFurnace`'s non-lethal health payment, `PowerInfusion`'s stat
   boon.
-- **New tech:** small: a healing-received modifier on player `Health`.
+- **New tech:** none in this PR (healing modifier deferred to #699).
 
 ### 12. Shatter — ice (frost + frost)
 

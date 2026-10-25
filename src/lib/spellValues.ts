@@ -87,6 +87,16 @@ export const SPELL_VALUES = {
     },
     Petrify: { duration: 4 },
     Retaliation: { duration: 5, reflect: 0.5 },
+    // Pays `hpCost` of current health on cast (rounded up, never lethal), then
+    // boosts attack and magic power by `power` of the base stat for `duration` s.
+    SanguinePact: {
+        duration: 10,
+        hpCost: 0.2,
+        modifiers: {
+            attack_power: (bs: number) => bs * 0.4,
+            magic_power: (bs: number) => bs * 0.4,
+        },
+    },
     Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
         damage: { ...magic(20), reducer: (value: number) => value / 10 },
@@ -209,6 +219,10 @@ export function spellPreview(
     }
     if (def.lifespan !== undefined)
         add("Lasts", spell === "SnareTrap" ? scale(def.lifespan, "lifespan") : def.lifespan, "s");
+    if (spell === "SanguinePact") {
+        add("Health cost", SPELL_VALUES.SanguinePact.hpCost * 100, "% of current HP");
+        notes.push("Rounded up. Never kills you and ignores shields. No resource cost.");
+    }
     switch (spell) {
         case "Shatter":
             add(
@@ -348,6 +362,7 @@ export function spellPreview(
         case "Enrage":
         case "Focus":
         case "Invocation":
+        case "SanguinePact":
         case "PowerInfusion": {
             const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
             for (const [key, modifier] of Object.entries(modifiers)) {

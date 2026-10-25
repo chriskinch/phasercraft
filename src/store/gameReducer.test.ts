@@ -1010,6 +1010,7 @@ describe("starterScrolls", () => {
             Petrify: { 1: 1 },
             RaiseThrall: { 1: 1 },
             RaiseUndead: { 1: 1 },
+            SanguinePact: { 1: 1 },
             Shatter: { 1: 1 },
             Verdict: { 1: 1 },
         });

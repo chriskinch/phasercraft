@@ -73,6 +73,12 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     Petrify: { Stun: [4, 5.4, 7.2] },
     RaiseUndead: { Duration: [20, 20, 20], "Minion stats": [50, 60, 70] },
     Retaliation: { Duration: [5, 6.25, 7.5], "Reflect / reduce": [50, 65, 80] },
+    SanguinePact: {
+        Duration: [10, 10, 10],
+        "Health cost": [20, 20, 20],
+        "Attack power": [40, 54, 72],
+        "Magic power": [40, 54, 72],
+    },
     Shatter: { Damage: [90, 121.5, 162], "Control bonus": [50, 60, 70] },
     SiphonSoul: {
         Damage: [5, 6.75, 9],
