@@ -9,6 +9,7 @@ interface ProjectileUnderTest {
     x: number;
     y: number;
     speed: number;
+    hitResolved: boolean;
     homingTarget: ProjectileTarget;
     onImpact: ReturnType<typeof vi.fn>;
     lastKnown: { x: number; y: number };
@@ -23,6 +24,7 @@ function makeProjectile(target: ProjectileTarget, speed = 100): ProjectileUnderT
     projectile.x = 0;
     projectile.y = 0;
     projectile.speed = speed;
+    projectile.hitResolved = false;
     projectile.homingTarget = target;
     projectile.onImpact = vi.fn();
     projectile.lastKnown = { x: target.x, y: target.y };
@@ -64,6 +66,57 @@ describe("Projectile.tick", () => {
 
         expect(projectile.onImpact).toHaveBeenCalledWith(target);
         expect(projectile.destroy).toHaveBeenCalled();
+    });
+
+    it("does not resolve the impact again on later ticks", () => {
+        const target = { x: 30, y: 40, alive: true };
+        const projectile = makeProjectile(target);
+
+        projectile.tick(600);
+        target.x = 1000;
+        projectile.tick(100);
+        projectile.tick(60000);
+
+        expect(projectile.onImpact).toHaveBeenCalledExactlyOnceWith(target);
+        expect(projectile.destroy).toHaveBeenCalledTimes(1);
+        expect(projectile.lastKnown).toEqual({ x: 30, y: 40 });
+        expect(projectile.x).toBe(0);
+        expect(projectile.y).toBe(0);
+    });
+
+    it("ignores ticks re-entered synchronously by the impact callback", () => {
+        const target = { x: 30, y: 40, alive: true };
+        const projectile = makeProjectile(target);
+        projectile.onImpact.mockImplementationOnce(() => projectile.tick(600));
+
+        projectile.tick(600);
+
+        expect(projectile.onImpact).toHaveBeenCalledExactlyOnceWith(target);
+        expect(projectile.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it("resolves each projectile independently", () => {
+        const target = { x: 30, y: 40, alive: true };
+        const first = makeProjectile(target);
+        const second = makeProjectile(target);
+
+        first.tick(600);
+        second.tick(600);
+
+        expect(first.onImpact).toHaveBeenCalledExactlyOnceWith(target);
+        expect(second.onImpact).toHaveBeenCalledExactlyOnceWith(target);
+    });
+
+    it("does not impact a revived target after despawning at its last known position", () => {
+        const target = { x: 30, y: 40, alive: false };
+        const projectile = makeProjectile(target);
+
+        projectile.tick(600);
+        target.alive = true;
+        projectile.tick(600);
+
+        expect(projectile.onImpact).not.toHaveBeenCalled();
+        expect(projectile.destroy).toHaveBeenCalledTimes(1);
     });
 
     it("flies to the last known position without impact when the target died", () => {

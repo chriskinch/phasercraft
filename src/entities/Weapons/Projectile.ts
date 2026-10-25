@@ -29,6 +29,7 @@ class Projectile extends GameObjects.Sprite {
     private homingTarget: ProjectileTarget;
     private onImpact: (target: ProjectileTarget) => void;
     private lastKnown: { x: number; y: number };
+    private hitResolved = false;
 
     constructor({ scene, x, y, key, frame, speed, target, onImpact }: ProjectileOptions) {
         super(scene, x, y, key, frame);
@@ -48,6 +49,8 @@ class Projectile extends GameObjects.Sprite {
     // Homing step, separated from preUpdate so tests can drive it against a
     // constructor-free fake without booting Phaser's animation system.
     tick(delta: number): void {
+        if (this.hitResolved) return;
+
         const target = this.homingTarget;
         const live = target.alive !== false;
         if (live) {
@@ -64,6 +67,9 @@ class Projectile extends GameObjects.Sprite {
         );
 
         if (distance <= step) {
+            // Resolve before calling out: impact effects can synchronously
+            // re-enter the projectile before destroy() removes it from updates.
+            this.hitResolved = true;
             if (live) this.onImpact(target);
             this.destroy();
             return;
