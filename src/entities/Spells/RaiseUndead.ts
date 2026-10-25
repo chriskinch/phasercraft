@@ -5,7 +5,9 @@ import { spriteScale } from "@config/creatureSize";
 import { levelFactor } from "@/lib/levelScaling";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
+import type Minion from "@entities/Minion/Minion";
 import type { MinionSummon } from "@entities/Minion/Allies";
+import { HEAL_FRACTION } from "@entities/Enemy/Healer";
 import Corpses from "@entities/Enemy/Corpses";
 import type { Corpse } from "@entities/Enemy/Corpses";
 import type { DeathContext } from "@entities/Enemy/death";
@@ -109,8 +111,54 @@ class RaiseUndead extends Spell {
         if (this.checkReady() !== this.enabled) this.onResourceChangeHandler();
     }
 
+    // Healer minions waiting for the player's next hit: the hit listener and
+    // the one-tick heal timer, both released in cleanup().
+    private pendingHeals?: Set<{ onHit: () => void; timer?: Phaser.Time.TimerEvent }>;
+
+    /**
+     * A raised healer casts one heal on the player (the enemy healer's
+     * HEAL_FRACTION of max health, scaled by statShare): now if the player is
+     * damaged, else right after the player's next hit. Then it just fights.
+     */
+    private healOnce(minion: Minion): void {
+        const { health } = this.player as unknown as {
+            health: {
+                getValue(): number;
+                stats: { max: number };
+                adjustValue(amount: number, type: string, crit: boolean): void;
+            };
+        };
+        const heal = () => {
+            if (!minion.alive) return;
+            const amount = Math.min(
+                Math.ceil(health.stats.max * HEAL_FRACTION * this.statShare),
+                health.stats.max - health.getValue()
+            );
+            if (amount > 0) health.adjustValue(amount, "heal", false);
+        };
+        if (health.getValue() < health.stats.max) return heal();
+        const events = this.scene.events;
+        const pending: { onHit: () => void; timer?: Phaser.Time.TimerEvent } = {
+            onHit: () => {
+                events.off("player:hit", pending.onHit);
+                // player:hit fires before the damage lands: heal a tick later.
+                pending.timer = this.scene.time.delayedCall(0, () => {
+                    this.pendingHeals?.delete(pending);
+                    heal();
+                });
+            },
+        };
+        (this.pendingHeals ??= new Set()).add(pending);
+        events.on("player:hit", pending.onHit);
+    }
+
     cleanup(): void {
         this.scene?.events.off(Scenes.Events.UPDATE, this.syncAvailability, this);
+        this.pendingHeals?.forEach((pending) => {
+            pending.timer?.remove();
+            this.scene?.events.off("player:hit", pending.onHit);
+        });
+        this.pendingHeals?.clear();
         super.cleanup();
     }
 
@@ -136,6 +184,7 @@ class RaiseUndead extends Spell {
             { x: context.x, y: context.y }
         );
         minion?.monster.setTint(UNDEAD_TINT);
+        if (minion && context.combat_type === "healer") this.healOnce(minion);
     }
 }
 

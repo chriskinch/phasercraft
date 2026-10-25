@@ -385,6 +385,51 @@ describe("slot availability follows raisable corpses in range", () => {
     });
 });
 
+describe("a raised healer heals the player once", () => {
+    function healerRaise(hp: number) {
+        const made = make(1); // statShare 0.5
+        const health = { stats: { max: 200 }, getValue: () => hp, adjustValue: vi.fn() };
+        Object.assign(made.spell.player, { health });
+        (made.minion as { alive?: boolean }).alive = true;
+        (made.scene.time as { delayedCall: unknown }).delayedCall = vi.fn((_ms, fn) => {
+            fn();
+            return { remove: vi.fn() };
+        });
+        const c = made.corpse(context({ combat_type: "healer", key: "egbert" }));
+        return { ...made, health, c };
+    }
+
+    it("heals now (25% of max x statShare) when the player is damaged", () => {
+        const { spell, health, c } = healerRaise(100);
+        spell.castSpell(c as never);
+        expect(health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(health.adjustValue).toHaveBeenCalledWith(25, "heal", false);
+    });
+
+    it("waits for the first hit at full health, heals once, then never again", () => {
+        const { spell, scene, health, c } = healerRaise(200);
+        spell.castSpell(c as never);
+        expect(health.adjustValue).not.toHaveBeenCalled();
+        (health as { getValue: () => number }).getValue = () => 150;
+        scene.events.emit("player:hit");
+        scene.events.emit("player:hit");
+        expect(health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(health.adjustValue).toHaveBeenCalledWith(25, "heal", false);
+    });
+
+    it("never heals for melee or ranged corpses, and releases its hit listener on cleanup", () => {
+        const { spell, scene, health, corpse } = healerRaise(200);
+        spell.castSpell(corpse(context({ combat_type: "ranged" })) as never);
+        scene.events.emit("player:hit");
+        expect(health.adjustValue).not.toHaveBeenCalled();
+        spell.castSpell(corpse(context({ combat_type: "healer" })) as never);
+        expect(scene.events.listenerCount("player:hit")).toBe(1);
+        spell.cleanup();
+        spell.cleanup();
+        expect(scene.events.listenerCount("player:hit")).toBe(0);
+    });
+});
+
 describe("a raised minion never leaves a raisable corpse", () => {
     function perishing(end: MinionEnd) {
         const scene = {
