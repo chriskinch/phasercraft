@@ -32,6 +32,8 @@ class Health extends Resource {
     }
 
     adjustValue(adj: number, type?: string, crit?: boolean): void {
+        // In-flight effects can resolve after death has destroyed this resource.
+        if (!this.scene) return;
         let absorbed = false;
         if (adj < 0 && this.absorb) {
             const through = this.absorb(-adj);
@@ -39,6 +41,8 @@ class Health extends Resource {
             adj = -through;
         }
         this.setValue(this.stats.value + adj);
+        // The synchronous change event can trigger death and clear this.scene.
+        if (!this.scene) return;
         // A hit the shield took whole shows no damage number.
         if (type && !(absorbed && adj === 0)) {
             this.container.add(
