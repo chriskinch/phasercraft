@@ -269,7 +269,7 @@ export function spellPreview(
             );
             break;
         case "ForkedBolt":
-            add("Jumps", Math.round(scale(SPELL_VALUES.ForkedBolt.jumps, "jumps")), "targets");
+            add("Jumps", Math.round(scale(SPELL_VALUES.ForkedBolt.jumps, "jumps")), "jumps");
             notes.push(
                 `Jumps to the nearest unhit enemy within ${SPELL_VALUES.ForkedBolt.hopRange} px. Each jump deals ${Math.round(SPELL_VALUES.ForkedBolt.falloff * 100)}% of the last hit, with no loss to or from a slowed enemy. Your minions relay the bolt for free.`
             );

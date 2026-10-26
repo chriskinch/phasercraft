@@ -168,6 +168,9 @@ describe("spell previews", () => {
         );
         expect(spellPreview("Consecration", 1, stats).rows[0].unit).toBe("per target / tick");
         expect(
+            spellPreview("ForkedBolt", 1, stats).rows.find((r) => r.label === "Jumps")?.unit
+        ).toBe("jumps");
+        expect(
             spellPreview("SiphonSoul", 1, stats).rows.find((r) => r.label === "Healing")?.unit
         ).toBe("HP per returning particle");
         expect(spellPreview("Whirlwind", 1, stats).notes).toContain(
