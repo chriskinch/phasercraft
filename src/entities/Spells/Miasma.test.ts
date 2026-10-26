@@ -214,9 +214,24 @@ describe("Miasma DoT bonus", () => {
         tick(enemy, 20, "burn", "player");
         tick(enemy, 8, "bleed", "enemy");
         expect(enemy.hit.mock.calls.map(([params]) => params)).toEqual([
-            { power: 2, type: "poison", by: { killer: "player", tags: ["poison"] } },
-            { power: 4, type: "burn", by: { killer: "player", tags: ["burn"] } },
-            { power: 1.6, type: "bleed", by: { killer: "enemy", tags: ["bleed"] } },
+            {
+                power: 2,
+                type: "poison",
+                by: { killer: "player", tags: ["poison"] },
+                source: { kind: "spell", id: "Miasma" },
+            },
+            {
+                power: 4,
+                type: "burn",
+                by: { killer: "player", tags: ["burn"] },
+                source: { kind: "spell", id: "Miasma" },
+            },
+            {
+                power: 1.6,
+                type: "bleed",
+                by: { killer: "enemy", tags: ["bleed"] },
+                source: { kind: "spell", id: "Miasma" },
+            },
         ]);
     });
 

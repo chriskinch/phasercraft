@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import Multishot from "./Multishot";
 import Projectile from "@entities/Weapons/Projectile";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -37,7 +38,7 @@ function makeUnit(x: number, y = 0): FakeUnit {
             subtract: (p: { x: number; y: number }) => ({ x: x - p.x, y: y - p.y }),
         }),
     };
-    return { x, y, body: { position }, health: { adjustValue: vi.fn() } };
+    return { x, y, body: { position }, ...hittable() };
 }
 
 interface MultishotUnderTest {

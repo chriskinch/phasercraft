@@ -6,6 +6,7 @@ import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { spellSource } from "@entities/Enemy/events";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
 
@@ -52,7 +53,12 @@ class SnareTrap extends Spell {
         // unless another source still holds the enemy.
         rootEnemy(target, this, this.scene.time, this.duration);
         // Using a flat value and false so trap cannot crit.
-        target.health.adjustValue(-this.trapDamage, this.type, false);
+        target.hit({
+            power: this.trapDamage,
+            type: this.type,
+            crit: false,
+            source: spellSource(this.spellType),
+        });
     }
 
     layTrap(point?: { x: number; y: number }): void {

@@ -5,6 +5,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
 import { playSfx } from "@services/sfx";
 import Spell from "./Spell";
+import { spellSource } from "@entities/Enemy/events";
 
 const WARN_COLOUR = 0xff7a1a;
 const BURST_COLOUR = 0xff4a0f;
@@ -99,7 +100,12 @@ class Eruption extends Spell {
         for (const enemy of inside) {
             // Applied once however many control states the enemy is in.
             const bonus = this.isControlled(enemy) ? SPELL_VALUES.Eruption.controlledMultiplier : 1;
-            enemy.hit({ power: value.amount * cap * bonus, type: this.type, crit: value.crit });
+            enemy.hit({
+                power: value.amount * cap * bonus,
+                type: this.type,
+                crit: value.crit,
+                source: spellSource(this.spellType),
+            });
         }
     }
 

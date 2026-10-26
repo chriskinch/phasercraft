@@ -5,6 +5,7 @@ import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { IncomingDamage } from "@entities/Player/Player";
+import { spellSource } from "@entities/Enemy/events";
 
 // Fraction of melee damage taken that is reflected at the attacker, and removed from the hit (L1).
 const BASE_REFLECT = SPELL_VALUES.Retaliation.reflect;
@@ -69,7 +70,7 @@ class Retaliation extends Boon {
         const power = Math.min(incoming.damage, Math.ceil(incoming.damage * this.reflect));
         if (power <= 0) return;
         incoming.damage -= power;
-        attacker.hit({ power, type: "physical" });
+        attacker.hit({ power, type: "physical", source: spellSource(this.spellType) });
     }
 
     private stopListening(): void {

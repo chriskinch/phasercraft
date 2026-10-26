@@ -5,6 +5,7 @@ import type { SpellOptions, ArcadeCollisionObject } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { Types, Physics } from "phaser";
 import type { GameSceneLike } from "@/types/scene";
+import { spellSource } from "@entities/Enemy/events";
 
 class EarthShield extends Spell {
     public type: string;
@@ -97,7 +98,12 @@ class EarthShield extends Spell {
         const enemy = object as Enemy;
         if (this.ready) {
             const value = this.setValue(SPELL_VALUES.EarthShield.damage);
-            enemy.health.adjustValue(-value.amount, this.type, value.crit);
+            enemy.hit({
+                power: value.amount,
+                type: this.type,
+                crit: value.crit,
+                source: spellSource(this.spellType),
+            });
             this.charges--;
             this.setScale(this.charges / this.capacity);
             // Not ready until delay timer completes.

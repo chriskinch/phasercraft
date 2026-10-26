@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import Retaliation from "./Retaliation";
 
 interface RetaliationUnderTest {
+    spellType: string;
     duration: number;
     reflect: number;
     timer?: { remove: ReturnType<typeof vi.fn> };
@@ -21,6 +22,7 @@ interface RetaliationUnderTest {
 
 function make(): RetaliationUnderTest {
     const spell = Object.create(Retaliation.prototype) as RetaliationUnderTest;
+    spell.spellType = "Retaliation";
     spell.duration = 5;
     spell.reflect = 0.5;
     spell.scene = {
@@ -60,7 +62,11 @@ describe("Retaliation", () => {
             const e = enemy();
             const incoming = { damage: 41, attackType, attacker: e };
             spell.counter(incoming);
-            expect(e.hit).toHaveBeenCalledWith({ power: 21, type: "physical" });
+            expect(e.hit).toHaveBeenCalledWith({
+                power: 21,
+                type: "physical",
+                source: { kind: "spell", id: "Retaliation" },
+            });
             expect(incoming.damage).toBe(20);
         }
     );
@@ -71,7 +77,11 @@ describe("Retaliation", () => {
         const e = enemy();
         const incoming = { damage: 10, attackType: "melee", attacker: e };
         spell.counter(incoming);
-        expect(e.hit).toHaveBeenCalledWith({ power: 10, type: "physical" });
+        expect(e.hit).toHaveBeenCalledWith({
+            power: 10,
+            type: "physical",
+            source: { kind: "spell", id: "Retaliation" },
+        });
         expect(incoming.damage).toBe(0);
     });
 

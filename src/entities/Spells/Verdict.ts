@@ -5,6 +5,7 @@ import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Spell from "./Spell";
+import { spellSource } from "@entities/Enemy/events";
 
 // CastingController owns the interruptible wind-up. The judgement lands
 // immediately when it completes: no projectile or delayed damage timer.
@@ -38,7 +39,12 @@ class Verdict extends Spell {
         if (!enemy?.alive) return;
         const value = this.setValue(SPELL_VALUES.Verdict.damage);
         const bonus = enemy.banes.hasKind("weaken") ? SPELL_VALUES.Verdict.weakenMultiplier : 1;
-        enemy.hit({ power: value.amount * bonus, type: this.type, crit: value.crit });
+        enemy.hit({
+            power: value.amount * bonus,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
         if (enemy.alive) enemy.banes.addEffect(this);
         this.showImpact(enemy.x, enemy.y);
     }

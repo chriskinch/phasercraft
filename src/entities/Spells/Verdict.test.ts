@@ -93,7 +93,12 @@ describe("Verdict", () => {
             controller
         );
         timers[0].callback();
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 100, type: "magic", crit: true });
+        expect(enemy.hit).toHaveBeenCalledWith({
+            power: 100,
+            type: "magic",
+            crit: true,
+            source: { kind: "spell", id: "Verdict" },
+        });
         expect(enemy.banes.addEffect).toHaveBeenCalledWith(spell);
         expect(player.resource.adjustValue).toHaveBeenCalledExactlyOnceWith(-60);
         expect(spell.showImpact).toHaveBeenCalledWith(enemy.x, enemy.y);
@@ -107,6 +112,7 @@ describe("Verdict", () => {
             power: weakened ? 130 : 100,
             type: "magic",
             crit: true,
+            source: { kind: "spell", id: "Verdict" },
         });
     });
 

@@ -13,6 +13,7 @@ import SnareTrap from "./SnareTrap";
 import SiphonSoul from "./SiphonSoul";
 import Enfeeble from "./Enfeeble";
 import Verdict from "./Verdict";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 // Keep real spell constructors/metadata and Banes application; replace only
 // the Sprite/scene UI seam. The clock executes expiry at exact game times.
@@ -98,7 +99,7 @@ function fixture(Entity: typeof Enemy) {
             setTint: vi.fn(),
             clearTint: vi.fn(),
         },
-        health: { adjustValue: vi.fn() },
+        ...hittable(),
     });
     const player = {
         body: { setMaxVelocity: vi.fn() },

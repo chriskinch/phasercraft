@@ -52,6 +52,7 @@ function setup(enemyX = 200, obstacles?: Rect[]) {
     const spell = Object.create(Charge.prototype) as Charge;
     Object.assign(spell, {
         type: "physical",
+        spellType: "Charge",
         duration: 1,
         stun: true,
         player,
@@ -195,7 +196,12 @@ describe("Charge", () => {
         const { spell, enemy, player, tween, complete } = setup();
         spell.effect(enemy as never);
         complete();
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 30, type: "physical", crit: false });
+        expect(enemy.hit).toHaveBeenCalledWith({
+            power: 30,
+            type: "physical",
+            crit: false,
+            source: { kind: "spell", id: "Charge" },
+        });
         expect(enemy.banes.addEffect).toHaveBeenCalledWith(spell);
         expect(tween.remove).toHaveBeenCalled();
         expect(spell.dashTween).toBeUndefined();
