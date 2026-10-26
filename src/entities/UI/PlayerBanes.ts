@@ -2,7 +2,8 @@ import { publishPlayerBaneModifiers } from "@/lib/playerBaneStats";
 import TimedBanes from "./TimedBanes";
 import store from "@store";
 import { setPlayerBanes } from "@store/gameReducer";
-import type { ActiveBane, BaneDef } from "./baneDefs";
+import { BANE_KINDS } from "./baneDefs";
+import type { ActiveBane, BaneDef, BaneKind } from "./baneDefs";
 import type Player from "@entities/Player/Player";
 
 /**
@@ -29,6 +30,22 @@ class PlayerBanes extends TimedBanes<Player> {
         super.cleanup();
         publishPlayerBaneModifiers([]);
         store.dispatch(setPlayerBanes([]));
+    }
+
+    /** Distinct bane kinds on the player now, from any source (owned slows count as slow). */
+    activeKinds(): BaneKind[] {
+        return BANE_KINDS.filter((kind) => this.has(kind));
+    }
+
+    /**
+     * Remove every bane: all timers released, stats reverted, mirror and move
+     * speed refreshed. Idempotent. Unlike cleanup(), the player lives on.
+     */
+    clearAll(): void {
+        if (!this.activeKinds().length) return;
+        super.cleanup();
+        this.calculate();
+        this.entity.refreshSpeed();
     }
 
     /** Raw speed changes can swap the strongest flat/percentage owned slow. */

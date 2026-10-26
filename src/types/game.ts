@@ -1317,6 +1317,7 @@ export const SOUL_PRISM_DROP_RATE = { miniboss: 0.25 } as const;
 // (not derived from AssignSpell's class map) so this module stays Phaser-free at
 // runtime; AssignSpell type-checks its class map against it.
 export type SpellType =
+    | "Absolution"
     | "AimedShot"
     | "BattleStomp"
     | "BloodFurnace"
@@ -1425,6 +1426,17 @@ export interface SpellDef {
 
 // Description/effect copy is PLACEHOLDER — to be replaced with final copy.
 export const SPELL_DEFS: Record<SpellType, SpellDef> = {
+    Absolution: {
+        name: "Absolution",
+        description: "Sacred flame burns away every affliction.",
+        effect: "Instantly clears every bane on you and heals you, 25% more for each kind of bane cleared. Burns nearby enemies, with less damage per enemy above 5.",
+        school: "holy",
+        icon_name: "icon_0038_absolution",
+        cooldown: 15,
+        cost: { rage: 40, mana: 70, energy: 50 },
+        targetKind: "self",
+        scaling: { power: SPELL_LEVEL_POWER },
+    },
     AimedShot: {
         name: "Piercing Bolt",
         description: "A steadied shot that hits hard.",
@@ -1831,6 +1843,7 @@ export const SPELL_TYPES = Object.keys(SPELL_DEFS) as SpellType[];
 // tick amounts, trap damage…). Wiring a new aspect = read it via the spell's
 // level factor and list it here.
 export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
+    Absolution: ["power"],
     AimedShot: ["power"],
     BattleStomp: ["power"],
     BloodFurnace: ["duration", "hpPerTick", "manaPerTick"],
@@ -1930,6 +1943,11 @@ export interface SpellRecipe {
 }
 
 export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
+    Absolution: {
+        materials: { cloth: 8, scrap: 6, "devil-tail": 2 },
+        coins: 60,
+        special: "elder-spore",
+    },
     AimedShot: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "void-pearl" },
     BattleStomp: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "troll-heart" },
     BloodFurnace: { materials: { bone: 8, ichor: 3 }, coins: 30, special: "ember-core" },

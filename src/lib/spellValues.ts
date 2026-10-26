@@ -27,6 +27,8 @@ const physical = (base: number): SpellValueOptions => ({ base, key: "attack_powe
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
 export const SPELL_VALUES = {
+    // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
+    Absolution: { healing: magic(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
     AimedShot: { damage: physical(100) },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
     BloodFurnace: { duration: 5, interval: 0.5, hpPerTick: 30, manaPerTick: 25 },
@@ -171,6 +173,7 @@ export function spellPreview(
         spell === "Whirlwind" ||
         spell === "BattleStomp" ||
         spell === "Multishot" ||
+        spell === "Absolution" ||
         spell === "Eruption";
     if (def.damage !== undefined) {
         add(
@@ -247,6 +250,11 @@ export function spellPreview(
             add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
             notes.push(
                 `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
+            );
+            break;
+        case "Absolution":
+            notes.push(
+                `Clears every bane on you. Healing is +${Math.round(SPELL_VALUES.Absolution.baneBonus * 100)}% per kind of bane cleared. Burns enemies within ${SPELL_VALUES.Absolution.radius} px; per-target damage falls above ${SPELL_VALUES.Absolution.cap} targets.`
             );
             break;
         case "Eruption":
