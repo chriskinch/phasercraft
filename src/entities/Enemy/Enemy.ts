@@ -51,6 +51,8 @@ import Corpses from "./Corpses";
 import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
 import type { DeathContext, KillCredit } from "./death";
+import { PLAYER_DAMAGE_DEALT } from "./events";
+import type { DamageSource, PlayerDamageEvent } from "./events";
 
 interface EnemyStats extends EnemyAttributes {
     health_value?: number;
@@ -80,7 +82,11 @@ interface HitParams {
     crit?: boolean;
     // Who/what dealt it, for kill credit (#701); unset = the player.
     by?: KillCredit;
+    // What kind of player damage it was (#704); unset on a player hit = a spell.
+    source?: DamageSource;
 }
+
+const UNNAMED_SOURCE: DamageSource = Object.freeze({ kind: "spell" });
 
 class Enemy extends GameObjects.Container {
     get cc_duration_mult(): number {
@@ -603,10 +609,27 @@ class Enemy extends GameObjects.Container {
         }
     }
 
-    hit({ power, type = "physical", crit, by }: HitParams): void {
+    /**
+     * The single sink for damage dealt to an enemy. A hit credited to the
+     * player (`by` unset or killer "player") also emits PLAYER_DAMAGE_DEALT
+     * once on the scene, with the health it actually removed (#704).
+     */
+    hit({ power, type = "physical", crit, by, source }: HitParams): void {
+        const before = this.health.getValue();
         this.health.adjustValue(-power, type, crit);
+        const after = this.health.getValue();
         this.kill_ledger ??= new KillLedger();
-        this.kill_ledger.record(by, this.health.getValue());
+        this.kill_ledger.record(by, after);
+        if (by && by.killer !== "player") return;
+        const event: PlayerDamageEvent<Enemy> = {
+            target: this,
+            amount: Math.max(0, before - after),
+            power,
+            type,
+            crit: crit === true,
+            source: source ?? UNNAMED_SOURCE,
+        };
+        this.scene_events.emit(PLAYER_DAMAGE_DEALT, event);
     }
 
     /**
