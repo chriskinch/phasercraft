@@ -94,7 +94,12 @@ describe("Immolate cast", () => {
         const { spell, addEnemy } = setup();
         const enemy = addEnemy(0);
         spell.effect(enemy);
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 50, type: "magic", crit: true });
+        expect(enemy.hit).toHaveBeenCalledWith({
+            power: 50,
+            type: "magic",
+            crit: true,
+            source: { kind: "spell", id: "Immolate" },
+        });
         expect(applied(enemy)).toEqual([
             { kind: "burn", source: "player", damage: 20, durationMs: 5000 },
         ]);

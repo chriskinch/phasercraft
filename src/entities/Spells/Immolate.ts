@@ -3,6 +3,7 @@ import { playSfx } from "@services/sfx";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
+import { spellSource } from "@entities/Enemy/events";
 import { ENEMY_KILLED } from "@entities/Enemy/death";
 import type { DeathContext } from "@entities/Enemy/death";
 import type { SpellOptions, TargetType } from "@/types/game";
@@ -49,7 +50,12 @@ class Immolate extends Spell {
         this.target = enemy;
         const value = this.setValue(SPELL_VALUES.Immolate.damage);
         // The normal enemy damage path, so hit hooks see it.
-        enemy.hit({ power: value.amount, type: this.type, crit: value.crit });
+        enemy.hit({
+            power: value.amount,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
         // A hit that kills leaves nothing to burn.
         if (!enemy.alive) return;
         this.ignite(enemy, true);
