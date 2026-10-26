@@ -246,6 +246,19 @@ describe("Immolate cleanup", () => {
         expect(applied(other)).toEqual([]);
     });
 
+    it("clears the tint on enemies still burning, skipping dead ones, once", () => {
+        const { spell, addEnemy, kill } = setup();
+        const burning = addEnemy(0);
+        const dead = addEnemy(50);
+        spell.effect(burning);
+        spell.effect(dead);
+        kill(dead, []);
+        spell.cleanup();
+        spell.cleanup();
+        expect(burning.monster.clearTint).toHaveBeenCalledTimes(1);
+        expect(dead.monster.clearTint).not.toHaveBeenCalled();
+    });
+
     it("keeps its values in the shared registry", () => {
         expect(SPELL_VALUES.Immolate.jumpRange).toBe(150);
     });

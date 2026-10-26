@@ -154,7 +154,11 @@ class Immolate extends Spell {
 
     cleanup(): void {
         this.scene?.events.off(ENEMY_KILLED, this.onEnemyKilled, this);
-        this.tintTimers.forEach((timer) => timer.remove());
+        this.tintTimers.forEach((timer, enemy) => {
+            timer.remove();
+            // Still burning when the spell goes away: drop the orange tint.
+            if (enemy.alive && enemy.active !== false) enemy.monster?.clearTint();
+        });
         this.tintTimers.clear();
         this.burning.clear();
         super.cleanup();
