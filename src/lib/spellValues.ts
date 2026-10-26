@@ -93,6 +93,17 @@ export const SPELL_VALUES = {
             resource_regen_rate: -0.1,
         },
     },
+    // Ground cloud. poisonPerTick: flat poison damage per second (scaled by level, no stat
+    // scaling) from one poison per enemy, refreshed while inside and kept `duration` s after
+    // leaving. dotBonus: extra damage every DoT deals to an enemy inside a cloud.
+    Miasma: {
+        poisonPerTick: 12,
+        duration: 4,
+        lifespan: 6,
+        radius: 90,
+        interval: 0.5,
+        dotBonus: 0.2,
+    },
     Petrify: { duration: 4 },
     Retaliation: { duration: 5, reflect: 0.5 },
     // shield: its own pool, added on top of any shield already up (the health-based cap still
@@ -225,7 +236,13 @@ export function spellPreview(
         );
     }
     if (def.lifespan !== undefined)
-        add("Lasts", spell === "SnareTrap" ? scale(def.lifespan, "lifespan") : def.lifespan, "s");
+        add(
+            "Lasts",
+            spell === "SnareTrap" || spell === "Miasma"
+                ? scale(def.lifespan, "lifespan")
+                : def.lifespan,
+            "s"
+        );
     switch (spell) {
         case "Shatter":
             add(
@@ -252,6 +269,12 @@ export function spellPreview(
         case "Eruption":
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "Miasma":
+            add("Poison", scale(SPELL_VALUES.Miasma.poisonPerTick, "poisonPerTick"), "per second");
+            notes.push(
+                `Duration is how long the poison lingers after an enemy leaves the cloud. Enemies inside take ${Math.round(SPELL_VALUES.Miasma.dotBonus * 100)}% more from every damage-over-time effect. No direct hit.`
             );
             break;
         case "Verdict":

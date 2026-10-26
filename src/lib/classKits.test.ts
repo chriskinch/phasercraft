@@ -198,6 +198,24 @@ describe("Granite Sigil school access", () => {
     });
 });
 
+describe("Miasma school access", () => {
+    it.each([
+        ["Mage", { class: "warlock", second: "Occultist" }],
+        ["Occultist", { class: "warlock", second: "Mage" }],
+        ["Ranger", { class: "assassin", second: "Occultist" }],
+        ["Occultist", { class: "assassin", second: "Ranger" }],
+    ] as const)("is learnable by the poison pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Miasma")).toBe(true);
+    });
+    it("is unavailable to base classes and pairings without earth and dark", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Miasma")).toBe(false);
+        }
+        expect(canLearn("Cleric", { class: "priest", second: "Cleric" }, "Miasma")).toBe(false);
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "Miasma")).toBe(false);
+    });
+});
+
 describe("Raise Thrall school access", () => {
     it.each([
         ["Mage", { class: "warlock", second: "Occultist" }],

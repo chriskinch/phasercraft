@@ -1335,6 +1335,7 @@ export type SpellType =
     | "Heal"
     | "Invocation"
     | "ManaShield"
+    | "Miasma"
     | "Multishot"
     | "Petrify"
     | "PowerInfusion"
@@ -1634,6 +1635,21 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
+    Miasma: {
+        name: "Miasma",
+        description: "A lingering cloud of rot that sickens all who pass through.",
+        effect: "Leaves a poison cloud on the ground. Enemies inside are poisoned, and take 20% more from every damage-over-time effect while they stay.",
+        school: "poison",
+        icon_name: "icon_0056_miasma",
+        cooldown: 12,
+        cost: { rage: 60, mana: 100, energy: 70 },
+        castRange: 300,
+        targetKind: "ground",
+        scaling: {
+            poisonPerTick: SPELL_LEVEL_POWER,
+            lifespan: { 1: 1, 2: 1.2, 3: 1.4 },
+        },
+    },
     Multishot: {
         name: "Volley",
         description: "Loose a volley of arrows.",
@@ -1855,6 +1871,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Heal: ["power"],
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
     ManaShield: ["power"],
+    Miasma: ["lifespan", "poisonPerTick", "duration"],
     Multishot: ["power"],
     Petrify: ["duration"],
     RaiseUndead: ["stat_share"],
@@ -1960,6 +1977,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     Heal: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
     Invocation: { materials: { cloth: 6, ichor: 4 }, coins: 30, special: "void-pearl" },
     ManaShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "frost-shard" },
+    Miasma: {
+        materials: { bone: 8, ichor: 6, "bog-eye": 2 },
+        coins: 70,
+        special: "lich-phylactery",
+    },
     Multishot: { materials: { cloth: 8, bone: 6 }, coins: 30, special: "ember-core" },
     Petrify: {
         materials: { scrap: 8, bone: 6, "troll-hide": 2 },
