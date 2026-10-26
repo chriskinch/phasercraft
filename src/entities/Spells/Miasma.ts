@@ -26,6 +26,8 @@ interface Cloud {
  */
 class Miasma extends Spell {
     public type = "magic";
+    // No placement ring while primed (as Entangle); the cloud shows on cast.
+    public hidePrimeRing = true;
     public radius: number = SPELL_VALUES.Miasma.radius;
     // Level-scaled fields, recomputed by applyLevel().
     public lifespan: number = SPELL_VALUES.Miasma.lifespan;

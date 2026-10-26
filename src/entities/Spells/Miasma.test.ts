@@ -122,6 +122,12 @@ describe("Miasma cloud", () => {
         });
     });
 
+    it("hides the primed area ring; the cloud appears only on cast", () => {
+        const { spell } = setup();
+        expect(spell.hidePrimeRing).toBe(true);
+        expect(areas).toHaveLength(0);
+    });
+
     it("ignores a target without a position", () => {
         const { spell } = setup();
         spell.effect(undefined);
