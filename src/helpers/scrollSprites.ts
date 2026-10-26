@@ -47,6 +47,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Heal: "icon_0015_heal",
     Invocation: "icon_0014_haste",
     ManaShield: "icon_0011_freeze",
+    Miasma: "icon_0056_miasma",
     Multishot: "icon_0004_corpse-explode",
     Petrify: "icon_0050_petrify",
     PowerInfusion: "icon_0009_blind",
