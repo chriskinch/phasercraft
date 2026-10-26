@@ -51,20 +51,20 @@ function setup(value = 0) {
 }
 
 describe("Rage from minion hits", () => {
-    it("generates a flat 2 rage per minion hit while player hits still grant 5", () => {
+    it("generates a flat 3 rage per minion hit while player hits still grant 5", () => {
         const { rage, events, damage } = setup();
         events.emit("player:attack");
         expect(rage.getValue()).toBe(5);
         damage();
-        expect(rage.getValue()).toBe(7);
-        damage();
-        expect(rage.getValue()).toBe(9);
+        expect(rage.getValue()).toBe(8);
         damage();
         expect(rage.getValue()).toBe(11);
         damage();
-        expect(rage.getValue()).toBe(13);
+        expect(rage.getValue()).toBe(14);
+        damage();
+        expect(rage.getValue()).toBe(17);
         events.emit("player:attacked");
-        expect(rage.getValue()).toBe(18);
+        expect(rage.getValue()).toBe(22);
     });
 
     it("does not double-count player damage or grant rage for DoT/spell events", () => {
@@ -79,7 +79,7 @@ describe("Rage from minion hits", () => {
         const { rage, damage } = setup();
         damage({ kind: "minion" }, 0);
         damage({ kind: "minion" }, 0);
-        expect(rage.getValue()).toBe(4);
+        expect(rage.getValue()).toBe(6);
     });
 
     it("clamps rage at its maximum", () => {
@@ -116,12 +116,12 @@ describe("Rage from minion hits", () => {
         });
         const minion = Object.create(Minion.prototype) as Minion;
         minion.land(enemy, 10);
-        expect(rage.getValue()).toBe(2);
+        expect(rage.getValue()).toBe(3);
         minion.land(enemy, 10);
-        expect(rage.getValue()).toBe(4);
+        expect(rage.getValue()).toBe(6);
         enemy.alive = false;
         minion.land(enemy, 10);
-        expect(rage.getValue()).toBe(4);
+        expect(rage.getValue()).toBe(6);
     });
 
     it("leaves Mana and Energy unchanged", () => {
