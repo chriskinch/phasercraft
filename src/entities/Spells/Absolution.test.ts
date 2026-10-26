@@ -96,7 +96,9 @@ const hitOf = (enemy: Enemy) => (enemy.hit as ReturnType<typeof vi.fn>).mock.cal
 describe("Absolution values", () => {
     it("heals ~1.2x Heal and burns ~a third more than Fireball", () => {
         expect(SPELL_VALUES.Absolution.healing.base).toBe(SPELL_VALUES.Heal.healing.base * 1.2);
-        expect(SPELL_VALUES.Absolution.damage.base).toBe(SPELL_VALUES.Fireball.damage.base * (4 / 3));
+        expect(SPELL_VALUES.Absolution.damage.base).toBe(
+            SPELL_VALUES.Fireball.damage.base * (4 / 3)
+        );
         expect(SPELL_VALUES.Absolution.radius).toBe(100);
     });
 });

@@ -999,12 +999,12 @@ describe("grantStarterItems", () => {
 
 describe("starterScrolls", () => {
     it("covers merge, upgrade and off-class states for the class", () => {
-        // Mage kit: Fireball, Frostbolt, …; Blood Furnace (dark) is the first
-        // spell outside the Mage's schools.
+        // Mage kit: Fireball, Frostbolt, …; Absolution (holy) is the first
+        // spell outside the Mage's schools; its ascended L1 grant replaces the 2x.
         expect(starterScrolls("Mage")).toEqual({
             Fireball: { 1: 3, 2: 1 },
             Frostbolt: { 3: 1 },
-            BloodFurnace: { 1: 2 },
+            Absolution: { 1: 1 },
             Entangle: { 1: 1 },
             Eruption: { 1: 1 },
             GraniteSigil: { 1: 1 },
