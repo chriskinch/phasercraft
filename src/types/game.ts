@@ -1342,6 +1342,7 @@ export type SpellType =
     | "RaiseThrall"
     | "RaiseUndead"
     | "Retaliation"
+    | "SanguinePact"
     | "RimeAegis"
     | "Shatter"
     | "SiphonSoul"
@@ -1701,6 +1702,17 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER, health: SPELL_LEVEL_POWER },
     },
+    SanguinePact: {
+        name: "Sanguine Pact",
+        description: "Pay in blood for a surge of power.",
+        effect: "Costs a share of your current health, never killing you. Boosts attack and magic power and steals life from all damage you deal for a time.",
+        school: "blood",
+        icon_name: "icon_0047_sanguine-pact",
+        cooldown: 30,
+        cost: { rage: 0, mana: 0, energy: 0 },
+        targetKind: "self",
+        scaling: { attack_power: SPELL_LEVEL_POWER, magic_power: SPELL_LEVEL_POWER },
+    },
     Shatter: {
         name: "Shatter",
         description: "Strike a chilled foe and it splinters.",
@@ -1885,6 +1897,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
         "resource_regen_rate",
     ],
     RaiseThrall: ["power", "health"],
+    SanguinePact: ["attack_power", "magic_power"],
     Shatter: ["power", "shatter_bonus"],
     SiphonSoul: ["power"],
     Smite: ["power"],
@@ -1993,6 +2006,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { bone: 12, ichor: 4, "grave-dust": 3 },
         coins: 90,
         special: "void-pearl",
+    },
+    SanguinePact: {
+        materials: { bone: 8, ichor: 6, "devil-tail": 2 },
+        coins: 60,
+        special: "ember-core",
     },
     Shatter: {
         materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },

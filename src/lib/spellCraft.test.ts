@@ -253,6 +253,32 @@ describe("Granite Sigil Arcanum access", () => {
     });
 });
 
+describe("Sanguine Pact Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.SanguinePact).toEqual({
+            materials: { bone: 8, ichor: 6, "devil-tail": 2 },
+            coins: 60,
+            special: "ember-core",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "bone", type: "bone", quantity: 8 },
+                { id: "ichor", type: "ichor", quantity: 6 },
+                { id: "tail", type: "devil-tail", quantity: 2 },
+            ],
+            specials: { "ember-core": 1 },
+            scrolls: { SanguinePact: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "warlock", second: "Occultist" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "SanguinePact", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["SanguinePact"];
+            expect(craftStatus(context, "SanguinePact").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Raise Thrall Arcanum access", () => {
     it("uses the approved recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.RaiseThrall).toEqual({

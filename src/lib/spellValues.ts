@@ -106,6 +106,18 @@ export const SPELL_VALUES = {
     },
     Petrify: { duration: 4 },
     Retaliation: { duration: 5, reflect: 0.5 },
+    // Pays `hpCost` of current health on cast (rounded up, never lethal), then
+    // boosts attack and magic power by `power` of the base stat for `duration` s.
+    // lifesteal: share of all damage dealt (weapon, spell, DoT) healed back while active.
+    SanguinePact: {
+        duration: 10,
+        hpCost: 0.2,
+        lifesteal: 0.1,
+        modifiers: {
+            attack_power: (bs: number) => bs * 0.4,
+            magic_power: (bs: number) => bs * 0.4,
+        },
+    },
     // shield: its own pool, added on top of any shield already up (the health-based cap still
     // applies) and spent first; `duration` is the ward and removes only what is left of its own
     // pool. slow/attackSlow/slowDuration are the attacker chill (bosses halve it): attackSlow is
@@ -243,6 +255,13 @@ export function spellPreview(
                 : def.lifespan,
             "s"
         );
+    if (spell === "SanguinePact") {
+        add("Health cost", SPELL_VALUES.SanguinePact.hpCost * 100, "% of current HP");
+        add("Life steal", SPELL_VALUES.SanguinePact.lifesteal * 100, "% of damage dealt");
+        notes.push(
+            "Rounded up. Never kills you and ignores shields. No resource cost. Life steal counts weapon, spell and damage-over-time hits."
+        );
+    }
     switch (spell) {
         case "Shatter":
             add(
@@ -406,6 +425,7 @@ export function spellPreview(
         case "Enrage":
         case "Focus":
         case "Invocation":
+        case "SanguinePact":
         case "PowerInfusion": {
             const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
             for (const [key, modifier] of Object.entries(modifiers)) {
