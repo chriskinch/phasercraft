@@ -37,6 +37,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     Heal: 1,
     Invocation: 1,
     ManaShield: 1,
+    Miasma: 1,
     Multishot: 1,
     Petrify: 1,
     PowerInfusion: 1,
