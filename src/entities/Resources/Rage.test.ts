@@ -51,20 +51,20 @@ function setup(value = 0) {
 }
 
 describe("Rage from minion hits", () => {
-    it("generates exactly half the player's rage across successive hits", () => {
+    it("generates a flat 2 rage per minion hit while player hits still grant 5", () => {
         const { rage, events, damage } = setup();
         events.emit("player:attack");
         expect(rage.getValue()).toBe(5);
         damage();
         expect(rage.getValue()).toBe(7);
         damage();
-        expect(rage.getValue()).toBe(10);
+        expect(rage.getValue()).toBe(9);
         damage();
-        expect(rage.getValue()).toBe(12);
+        expect(rage.getValue()).toBe(11);
         damage();
-        expect(rage.getValue()).toBe(15);
+        expect(rage.getValue()).toBe(13);
         events.emit("player:attacked");
-        expect(rage.getValue()).toBe(20);
+        expect(rage.getValue()).toBe(18);
     });
 
     it("does not double-count player damage or grant rage for DoT/spell events", () => {
@@ -79,7 +79,7 @@ describe("Rage from minion hits", () => {
         const { rage, damage } = setup();
         damage({ kind: "minion" }, 0);
         damage({ kind: "minion" }, 0);
-        expect(rage.getValue()).toBe(5);
+        expect(rage.getValue()).toBe(4);
     });
 
     it("clamps rage at its maximum", () => {
@@ -87,15 +87,6 @@ describe("Rage from minion hits", () => {
         damage();
         damage();
         expect(rage.getValue()).toBe(100);
-    });
-
-    it("keeps fractional carry per player resource instance", () => {
-        const first = setup();
-        const second = setup();
-        first.damage();
-        second.damage();
-        expect(first.rage.getValue()).toBe(2);
-        expect(second.rage.getValue()).toBe(2);
     });
 
     it("releases all generation listeners on cleanup, idempotently", () => {
@@ -127,10 +118,10 @@ describe("Rage from minion hits", () => {
         minion.land(enemy, 10);
         expect(rage.getValue()).toBe(2);
         minion.land(enemy, 10);
-        expect(rage.getValue()).toBe(5);
+        expect(rage.getValue()).toBe(4);
         enemy.alive = false;
         minion.land(enemy, 10);
-        expect(rage.getValue()).toBe(5);
+        expect(rage.getValue()).toBe(4);
     });
 
     it("leaves Mana and Energy unchanged", () => {

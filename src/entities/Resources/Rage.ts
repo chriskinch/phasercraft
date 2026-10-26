@@ -4,7 +4,7 @@ import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
 
 const RAGE_PER_HIT = 5;
-const MINION_RAGE_SHARE = 0.5;
+const MINION_RAGE_PER_HIT = 2;
 
 interface RageOptions extends ResourceOptions {
     resource_max?: number;
@@ -16,8 +16,6 @@ interface RageOptions extends ResourceOptions {
 class Rage extends Resource {
     // Captured: cleanup() can run after destroy() has cleared `this.scene`.
     private scene_events!: Phaser.Events.EventEmitter;
-    // Resource values are whole numbers; carry halves across minion hits.
-    private minionRageRemainder = 0;
 
     constructor(config: RageOptions) {
         const defaults = {
@@ -50,10 +48,7 @@ class Rage extends Resource {
 
     private generateFromMinion(event: PlayerDamageEvent): void {
         if (event.source.kind !== "minion") return;
-        const rage = this.minionRageRemainder + RAGE_PER_HIT * MINION_RAGE_SHARE;
-        const whole = Math.floor(rage);
-        this.minionRageRemainder = rage - whole;
-        super.adjustValue(whole);
+        super.adjustValue(MINION_RAGE_PER_HIT);
     }
 }
 
