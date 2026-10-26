@@ -47,6 +47,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Attack interval": [-0.5, -0.5, -0.5],
     },
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
+    Eruption: { Damage: [210, 283.5, 378] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
         Duration: [8, 10, 12],
@@ -72,6 +73,13 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Petrify: { Stun: [4, 5.4, 7.2] },
     RaiseUndead: { Duration: [20, 20, 20], "Minion stats": [50, 60, 70] },
+    RimeAegis: {
+        Shield: [330, 445.5, 594],
+        Duration: [10, 10, 10],
+        "Attacker slow": [-30, -34.5, -39],
+        "Attacker attack speed": [-50, -50, -50],
+        "Slow lasts": [4, 4, 4],
+    },
     Retaliation: { Duration: [5, 6.25, 7.5], "Reflect / reduce": [50, 65, 80] },
     SanguinePact: {
         Duration: [10, 10, 10],

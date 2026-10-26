@@ -1326,6 +1326,7 @@ export type SpellType =
     | "Enrage"
     | "Entangle"
     | "Enfeeble"
+    | "Eruption"
     | "Faith"
     | "Fireball"
     | "Focus"
@@ -1341,6 +1342,7 @@ export type SpellType =
     | "RaiseUndead"
     | "Retaliation"
     | "SanguinePact"
+    | "RimeAegis"
     | "Shatter"
     | "SiphonSoul"
     | "Smite"
@@ -1577,6 +1579,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, power: SPELL_LEVEL_POWER },
     },
+    Eruption: {
+        name: "Eruption",
+        description: "The ground splits and molten rock bursts up.",
+        effect: "After a 1 second warning, a burst of lava damages every enemy in the area, with less damage per enemy above 5. Deals 25% more to rooted, stunned or frozen enemies.",
+        school: "lava",
+        icon_name: "icon_0046_eruption",
+        cooldown: 20,
+        cost: { rage: 60, mana: 100, energy: 70 },
+        castRange: 300,
+        targetKind: "ground",
+        scaling: { power: SPELL_LEVEL_POWER },
+    },
     GraniteSigil: {
         name: "Granite Sigil",
         description: "A glowing rune turns your skin to living rock.",
@@ -1781,6 +1795,17 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
             reflect: { 1: 1, 2: 1.3, 3: 1.6 },
         },
     },
+    RimeAegis: {
+        name: "Rime Aegis",
+        description: "A ward of holy frost that chills anyone who strikes it.",
+        effect: "Adds its own shield for a while. Every enemy that hits you is slowed and attacks half as fast.",
+        school: "cryo",
+        icon_name: "icon_0039_rime-aegis",
+        cooldown: 15,
+        cost: { rage: 75, mana: 120, energy: 70 },
+        targetKind: "self",
+        scaling: { power: SPELL_LEVEL_POWER, slow: { 1: 1, 2: 1.15, 3: 1.3 } },
+    },
     Verdict: {
         name: "Verdict",
         description: "A hammer of judgement falls on one foe.",
@@ -1833,6 +1858,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     ],
     Enfeeble: ["duration", "damage"],
     Entangle: ["duration", "power"],
+    Eruption: ["power"],
     Faith: ["power"],
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],
@@ -1861,6 +1887,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     SnareTrap: ["duration", "damage", "lifespan"],
     SummonBeast: ["duration", "buff", "stat_share"],
     Retaliation: ["duration", "reflect"],
+    RimeAegis: ["power", "duration", "slow"],
     Verdict: ["power", "duration"],
     Whirlwind: ["power"],
 };
@@ -1931,6 +1958,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         coins: 60,
         special: "troll-heart",
     },
+    Eruption: {
+        materials: { scrap: 10, bone: 6, "dino-scale": 2 },
+        coins: 70,
+        special: "ember-core",
+    },
     GraniteSigil: {
         materials: { scrap: 10, bone: 6, "troll-hide": 2 },
         coins: 60,
@@ -1969,6 +2001,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     SummonBeast: { materials: { scrap: 8, bone: 6 }, coins: 30, special: "troll-heart" },
     RaiseUndead: { materials: { bone: 8, scrap: 4 }, coins: 30, special: "lich-phylactery" },
     Retaliation: { materials: { scrap: 10, bone: 8 }, coins: 30, special: "ember-core" },
+    RimeAegis: {
+        materials: { cloth: 8, ichor: 5, "ice-shuriken": 2 },
+        coins: 60,
+        special: "frost-shard",
+    },
     Verdict: {
         materials: { scrap: 10, cloth: 4, "rune-shard": 2 },
         coins: 60,

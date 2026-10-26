@@ -331,6 +331,32 @@ describe("Entangle Arcanum access", () => {
     });
 });
 
+describe("Eruption Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Eruption).toEqual({
+            materials: { scrap: 10, bone: 6, "dino-scale": 2 },
+            coins: 70,
+            special: "ember-core",
+        });
+        const stocked = ctx({
+            coins: 70,
+            components: [
+                { id: "scrap", type: "scrap", quantity: 10 },
+                { id: "bone", type: "bone", quantity: 6 },
+                { id: "scale", type: "dino-scale", quantity: 2 },
+            ],
+            specials: { "ember-core": 1 },
+            scrolls: { Eruption: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "elementalist", second: "Mage" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Eruption", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Eruption"];
+            expect(craftStatus(context, "Eruption").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Petrify Arcanum access", () => {
     it("uses the proposed recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.Petrify).toEqual({
@@ -353,6 +379,32 @@ describe("Petrify Arcanum access", () => {
             expect(tradeStatus(context, "Petrify", 1).enabled).toBe(ascension !== null);
             context.spellRecipes = ["Petrify"];
             expect(craftStatus(context, "Petrify").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
+describe("Rime Aegis Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.RimeAegis).toEqual({
+            materials: { cloth: 8, ichor: 5, "ice-shuriken": 2 },
+            coins: 60,
+            special: "frost-shard",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "cloth", type: "cloth", quantity: 8 },
+                { id: "ichor", type: "ichor", quantity: 5 },
+                { id: "shuriken", type: "ice-shuriken", quantity: 2 },
+            ],
+            specials: { "frost-shard": 1 },
+            scrolls: { RimeAegis: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "monk", second: "Occultist" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "RimeAegis", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["RimeAegis"];
+            expect(craftStatus(context, "RimeAegis").enabled).toBe(ascension !== null);
         }
     });
 });

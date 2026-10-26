@@ -122,6 +122,44 @@ describe("Entangle school access", () => {
     });
 });
 
+describe("Eruption school access", () => {
+    it.each([
+        ["Mage", { class: "enchanter", second: "Warrior" }],
+        ["Warrior", { class: "enchanter", second: "Mage" }],
+        ["Cleric", { class: "elementalist", second: "Mage" }],
+        ["Cleric", { class: "druid", second: "Ranger" }],
+        ["Mage", { class: "wizard", second: "Mage" }],
+        ["Ranger", { class: "conjurer", second: "Mage" }],
+        ["Warrior", { class: "warden", second: "Ranger" }],
+    ] as const)("is learnable by the lava pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Eruption")).toBe(true);
+    });
+    it("is unavailable to base classes and pairings without fire and earth", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Eruption")).toBe(false);
+        }
+        expect(canLearn("Cleric", { class: "paladin", second: "Warrior" }, "Eruption")).toBe(false);
+        expect(canLearn("Occultist", { class: "warlock", second: "Mage" }, "Eruption")).toBe(false);
+    });
+});
+
+describe("Rime Aegis school access", () => {
+    it.each([
+        ["Cleric", { class: "elementalist", second: "Mage" }],
+        ["Mage", { class: "elementalist", second: "Cleric" }],
+        ["Cleric", { class: "monk", second: "Occultist" }],
+        ["Occultist", { class: "monk", second: "Cleric" }],
+    ] as const)("is learnable by the cryo pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "RimeAegis")).toBe(true);
+    });
+    it("is unavailable to base classes and unrelated ascensions", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "RimeAegis")).toBe(false);
+        }
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "RimeAegis")).toBe(false);
+    });
+});
+
 describe("Shatter school access", () => {
     it.each([
         ["Mage", { class: "wizard", second: "Mage" }],

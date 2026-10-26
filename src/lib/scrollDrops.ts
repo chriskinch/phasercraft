@@ -28,6 +28,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     Enrage: 1,
     Enfeeble: 1,
     Entangle: 1,
+    Eruption: 1,
     Faith: 1,
     Fireball: 1,
     Focus: 1,
@@ -48,6 +49,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     RaiseUndead: 1,
     Retaliation: 1,
     SanguinePact: 1,
+    RimeAegis: 1,
     Verdict: 1,
     Whirlwind: 1,
 };

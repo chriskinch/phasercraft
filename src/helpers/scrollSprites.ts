@@ -37,6 +37,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Enfeeble: "icon_0028_enfeeble",
     Enrage: "icon_0019_fire-wall",
     Entangle: "icon_0041_entangle",
+    Eruption: "icon_0046_eruption",
     Faith: "icon_0026_regen",
     Fireball: "icon_0017_fire-ball",
     Focus: "icon_0030_focus",
@@ -57,6 +58,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     RaiseUndead: "icon_0035_raise-corpse",
     Retaliation: "icon_0032_retaliation",
     SanguinePact: "icon_0047_sanguine-pact",
+    RimeAegis: "icon_0039_rime-aegis",
     Verdict: "icon_0040_verdict",
     Whirlwind: "icon_0005_coil",
 };

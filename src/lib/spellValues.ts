@@ -59,6 +59,14 @@ export const SPELL_VALUES = {
         hotTicks: 4,
         hotInterval: 1,
     },
+    // damage: (100 + 1.1 x magic power) x level; hit once, divided across packs above `cap`.
+    Eruption: {
+        damage: magic(100),
+        radius: 80,
+        telegraph: 1,
+        cap: 5,
+        controlledMultiplier: 1.25,
+    },
     Faith: { healing: magic(20), duration: 10, interval: 2 },
     Fireball: { damage: magic(45) },
     Focus: {
@@ -97,6 +105,11 @@ export const SPELL_VALUES = {
             magic_power: (bs: number) => bs * 0.4,
         },
     },
+    // shield: its own pool, added on top of any shield already up (the health-based cap still
+    // applies) and spent first; `duration` is the ward and removes only what is left of its own
+    // pool. slow/attackSlow/slowDuration are the attacker chill (bosses halve it): attackSlow is
+    // a fixed, unscaled cut to the attacker's attack speed (interval x 1 / (1 - attackSlow)).
+    RimeAegis: { shield: magic(160), duration: 10, slow: 0.3, slowDuration: 4, attackSlow: 0.5 },
     Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
         damage: { ...magic(20), reducer: (value: number) => value / 10 },
@@ -164,7 +177,11 @@ export function spellPreview(
     };
     const tick = spell === "Consecration" || spell === "Faith";
     const particle = spell === "SiphonSoul";
-    const area = spell === "Whirlwind" || spell === "BattleStomp" || spell === "Multishot";
+    const area =
+        spell === "Whirlwind" ||
+        spell === "BattleStomp" ||
+        spell === "Multishot" ||
+        spell === "Eruption";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -244,6 +261,11 @@ export function spellPreview(
             add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
             notes.push(
                 `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
+            );
+            break;
+        case "Eruption":
+            notes.push(
+                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
             );
             break;
         case "Verdict":
@@ -335,6 +357,19 @@ export function spellPreview(
             );
             notes.push(
                 `Raises the nearest corpse (not a boss) and consumes it. Up to ${SPELL_VALUES.RaiseUndead.cap} at once; the oldest is replaced. Raised minions leave no corpse.`
+            );
+            break;
+        case "RimeAegis":
+            add(
+                "Attacker slow",
+                -scale(SPELL_VALUES.RimeAegis.slow, "slow") * 100,
+                "% speed",
+                true
+            );
+            add("Attacker attack speed", -SPELL_VALUES.RimeAegis.attackSlow * 100, "% speed", true);
+            add("Slow lasts", SPELL_VALUES.RimeAegis.slowDuration, "s");
+            notes.push(
+                "Adds its own shield on top of any you have (up to your max health), spent first. When the ward ends only its remaining shield is removed."
             );
             break;
         case "Retaliation":

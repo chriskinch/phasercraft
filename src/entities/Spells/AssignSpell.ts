@@ -7,6 +7,7 @@ import EarthShield from "./EarthShield";
 import Enrage from "./Enrage";
 import Enfeeble from "./Enfeeble";
 import Entangle from "./Entangle";
+import Eruption from "./Eruption";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
@@ -27,6 +28,7 @@ import RaiseThrall from "./RaiseThrall";
 import RaiseUndead from "./RaiseUndead";
 import Retaliation from "./Retaliation";
 import SanguinePact from "./SanguinePact";
+import RimeAegis from "./RimeAegis";
 import Verdict from "./Verdict";
 import Whirlwind from "./Whirlwind";
 import type Spell from "./Spell";
@@ -46,6 +48,7 @@ const classes = {
     Enrage,
     Enfeeble,
     Entangle,
+    Eruption,
     Faith,
     Fireball,
     Focus,
@@ -66,6 +69,7 @@ const classes = {
     RaiseUndead,
     Retaliation,
     SanguinePact,
+    RimeAegis,
     Verdict,
     Whirlwind,
 } satisfies Record<SpellType, new (opts: SpellOptions) => Spell>;
