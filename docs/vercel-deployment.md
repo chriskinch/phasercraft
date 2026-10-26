@@ -26,6 +26,9 @@ These need the Vercel account and can't be done from the repo:
 
 ## Notes
 
+- **Bundle warning budget:** `vite.config.ts` sets `chunkSizeWarningLimit: 2000` kB.
+  The already lazy-loaded Phaser game chunk is about 1.6 MB minified; this allows
+  headroom while retaining warnings for growth. It changes diagnostics, not bundle size.
 - **Base path:** Vite's `base` is `/` (served from the domain root).
 - **No SPA rewrites** are needed: the app is a single `index.html` with no client-side
   routing.
