@@ -26,6 +26,8 @@ These need the Vercel account and can't be done from the repo:
 
 ## Notes
 
+- **Node.js:** `package.json` pins `engines.node` to `24.x`, matching `.nvmrc` and
+  CI. Vercel uses this over its dashboard setting and stays on Node 24 as new majors ship.
 - **Base path:** Vite's `base` is `/` (served from the domain root).
 - **No SPA rewrites** are needed: the app is a single `index.html` with no client-side
   routing.
