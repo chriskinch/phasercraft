@@ -1330,6 +1330,7 @@ export type SpellType =
     | "Faith"
     | "Fireball"
     | "Focus"
+    | "ForkedBolt"
     | "Frostbolt"
     | "GraniteSigil"
     | "Heal"
@@ -1553,6 +1554,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 15, mana: 80, energy: 25 },
         targetKind: "self",
         scaling: { duration: SPELL_LEVEL_POWER, critical_chance: SPELL_LEVEL_POWER },
+    },
+    ForkedBolt: {
+        name: "Forked Bolt",
+        description: "A crackling bolt leaps from foe to foe.",
+        effect: "Strikes an enemy, then jumps to the nearest unhit enemy within 120 px, losing 20% damage per jump. No damage is lost jumping to or from a slowed enemy. Your minions pass the bolt along without being hurt.",
+        school: "lightning",
+        icon_name: "icon_0052_forked-bolt",
+        cooldown: 3,
+        cost: { rage: 40, mana: 75, energy: 50 },
+        castRange: 250,
+        targetKind: "enemy",
+        scaling: { power: SPELL_LEVEL_POWER, jumps: { 1: 1, 2: 1, 3: 1.5 } },
     },
     Frostbolt: {
         name: "Frostbolt",
@@ -1850,6 +1863,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Faith: ["power"],
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],
+    ForkedBolt: ["power", "jumps"],
     Frostbolt: ["power"],
     GraniteSigil: ["duration", "defence"],
     Heal: ["power"],
@@ -1956,6 +1970,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         special: "troll-heart",
     },
     Focus: { materials: { cloth: 8, bone: 6 }, coins: 25, special: "void-pearl" },
+    ForkedBolt: {
+        materials: { cloth: 6, scrap: 6, "rune-shard": 2 },
+        coins: 70,
+        special: "void-pearl",
+    },
     Frostbolt: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "frost-shard" },
     Heal: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
     Invocation: { materials: { cloth: 6, ichor: 4 }, coins: 30, special: "void-pearl" },
