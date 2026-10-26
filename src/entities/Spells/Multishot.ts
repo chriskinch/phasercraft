@@ -6,6 +6,7 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
+import { spellSource } from "@entities/Enemy/events";
 
 class Multishot extends Spell {
     public type: string;
@@ -30,7 +31,12 @@ class Multishot extends Spell {
     effect(target?: Enemy): void {
         if (target) {
             const value = this.setValue(SPELL_VALUES.Multishot.damage);
-            target.health.adjustValue(-value.amount, this.type, value.crit);
+            target.hit({
+                power: value.amount,
+                type: this.type,
+                crit: value.crit,
+                source: spellSource(this.spellType),
+            });
         }
     }
 

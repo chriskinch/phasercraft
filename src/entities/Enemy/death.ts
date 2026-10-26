@@ -92,7 +92,7 @@ export const snapshotBane = (bane: StatusEffect): BaneSnapshot => ({
 /**
  * Remembers the last credited hit with the health it left (#701). The credit
  * holds only while health is unchanged since: any later damage that named no
- * source (spells hit `health.adjustValue` directly) was the player's.
+ * source (`by` unset: the player's weapon and spells) was the player's.
  */
 export class KillLedger {
     private last: { credit: KillCredit; health: number } | null = null;

@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import SanguinePact, { sanguinePactCost } from "./SanguinePact";
 import { SPELL_DEFS } from "@/types/game";
 import type { SpellLevel, SpellOptions } from "@/types/game";
+import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
+import type { DamageSource } from "@entities/Enemy/events";
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam.
 vi.mock("./Spell", () => ({
@@ -17,7 +19,30 @@ type Timer = { delay: number; callback: () => void; callbackScope: unknown; remo
 
 const setup = (hp = 1000, level: SpellLevel = 1) => {
     const timers: Timer[] = [];
+    // Fake emitter honouring the (event, fn, context) signature like Phaser's.
+    type Handler = (this: unknown, e: unknown) => void;
+    const handlers = new Map<Handler, unknown>();
+    const events = {
+        on: vi.fn((name: string, fn: Handler, ctx: unknown) => {
+            if (name === PLAYER_DAMAGE_DEALT) handlers.set(fn, ctx);
+        }),
+        off: vi.fn((name: string, fn: Handler) => {
+            if (name === PLAYER_DAMAGE_DEALT) handlers.delete(fn);
+        }),
+    };
+    const emit = (amount: number, source: DamageSource) =>
+        handlers.forEach((ctx, fn) =>
+            fn.call(ctx, {
+                target: {},
+                amount,
+                power: amount,
+                type: "physical",
+                crit: false,
+                source,
+            })
+        );
     const scene = {
+        events,
         time: {
             addEvent: vi.fn((cfg: Omit<Timer, "remove">) => {
                 const t = { ...cfg, remove: vi.fn() };
@@ -40,7 +65,18 @@ const setup = (hp = 1000, level: SpellLevel = 1) => {
     const player = { health, boons, hero };
     const spell = new SanguinePact({ level, spellType: "SanguinePact" } as unknown as SpellOptions);
     Object.assign(spell, { scene, player });
-    return { spell, scene, timers, health, boons, hero, end: () => (active = false) };
+    return {
+        spell,
+        scene,
+        events,
+        handlers,
+        emit,
+        timers,
+        health,
+        boons,
+        hero,
+        end: () => (active = false),
+    };
 };
 
 describe("sanguinePactCost", () => {
@@ -124,5 +160,67 @@ describe("SanguinePact", () => {
         spell.cleanup();
         expect(timers[0].remove).toHaveBeenCalledTimes(1);
         expect(spell.timer).toBeUndefined();
+    });
+
+    describe("life steal", () => {
+        const hits: [string, DamageSource][] = [
+            ["weapon", { kind: "weapon" }],
+            ["spell", { kind: "spell", id: "Smite" }],
+            ["dot", { kind: "dot", id: "poison" }],
+        ];
+
+        it.each(hits)("heals 10%% of %s damage dealt", (_name, source) => {
+            const { spell, health, emit } = setup(1000);
+            spell.effect();
+            health.adjustValue.mockClear();
+            emit(200, source);
+            expect(health.adjustValue).toHaveBeenCalledWith(20, "heal", false);
+        });
+
+        it("heals nothing for a zero-amount hit", () => {
+            const { spell, health, emit } = setup();
+            spell.effect();
+            health.adjustValue.mockClear();
+            emit(0, { kind: "weapon" });
+            expect(health.adjustValue).not.toHaveBeenCalled();
+        });
+
+        it("heals nothing when inactive", () => {
+            const { health, emit, handlers } = setup();
+            emit(100, { kind: "weapon" });
+            expect(handlers.size).toBe(0);
+            expect(health.adjustValue).not.toHaveBeenCalled();
+        });
+
+        it("stops healing after the pact expires", () => {
+            const { spell, timers, health, emit, handlers, end } = setup();
+            spell.effect();
+            end();
+            timers[0].callback.call(timers[0].callbackScope);
+            health.adjustValue.mockClear();
+            emit(100, { kind: "weapon" });
+            expect(handlers.size).toBe(0);
+            expect(health.adjustValue).not.toHaveBeenCalled();
+        });
+
+        it("keeps a single listener on recast", () => {
+            const { spell, handlers } = setup();
+            spell.effect();
+            spell.effect();
+            expect(handlers.size).toBe(1);
+        });
+
+        it("cleanup() releases the listener and is idempotent", () => {
+            const { spell, events, handlers } = setup();
+            spell.effect();
+            spell.cleanup();
+            spell.cleanup();
+            expect(handlers.size).toBe(0);
+            expect(events.off).toHaveBeenCalledWith(
+                PLAYER_DAMAGE_DEALT,
+                expect.any(Function),
+                spell
+            );
+        });
     });
 });

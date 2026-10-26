@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import EarthShield from "./EarthShield";
 import { SPELL_VALUES } from "@/lib/spellValues";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 // Constructor-free fake on the real prototype; only the seams the methods
 // under test touch are stubbed.
@@ -60,7 +61,7 @@ function makeShield(overrides: Partial<Fake> = {}): Fake {
     return shield;
 }
 
-const makeEnemy = () => ({ health: { adjustValue: vi.fn() } });
+const makeEnemy = () => ({ ...hittable() });
 
 describe("EarthShield.touch", () => {
     it("damages the enemy, spends a charge, shrinks and starts the throttle", () => {

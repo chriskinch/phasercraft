@@ -72,11 +72,12 @@ describe("scroll loot table", () => {
             "Petrify",
             "RaiseThrall",
             "SanguinePact",
+            "Miasma",
         ].includes(spell)
             ? "Mage"
             : "Cleric";
         const ascension =
-            spell === "RaiseThrall" || spell === "SanguinePact"
+            spell === "RaiseThrall" || spell === "SanguinePact" || spell === "Miasma"
                 ? ({ class: "warlock", second: "Occultist" } as const)
                 : ["Shatter", "GraniteSigil", "Petrify"].includes(spell)
                   ? ({ class: "wizard", second: "Mage" } as const)

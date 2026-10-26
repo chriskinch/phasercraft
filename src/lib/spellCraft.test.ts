@@ -357,6 +357,32 @@ describe("Eruption Arcanum access", () => {
     });
 });
 
+describe("Miasma Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Miasma).toEqual({
+            materials: { bone: 8, ichor: 6, "bog-eye": 2 },
+            coins: 70,
+            special: "lich-phylactery",
+        });
+        const stocked = ctx({
+            coins: 70,
+            components: [
+                { id: "bone", type: "bone", quantity: 8 },
+                { id: "ichor", type: "ichor", quantity: 6 },
+                { id: "eye", type: "bog-eye", quantity: 2 },
+            ],
+            specials: { "lich-phylactery": 1 },
+            scrolls: { Miasma: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "warlock", second: "Mage" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Miasma", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Miasma"];
+            expect(craftStatus(context, "Miasma").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Petrify Arcanum access", () => {
     it("uses the proposed recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.Petrify).toEqual({

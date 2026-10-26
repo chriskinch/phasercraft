@@ -5,6 +5,7 @@ import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { applyCC } from "@entities/Enemy/applyCC";
+import { spellSource } from "@entities/Enemy/events";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -41,7 +42,12 @@ class Frostbolt extends Spell {
 
     effect(target: Enemy): void {
         const value = this.setValue(SPELL_VALUES.Frostbolt.damage);
-        target.health.adjustValue(-value.amount, this.type, value.crit);
+        target.hit({
+            power: value.amount,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
 
         target.banes.addEffect(this);
         target.monster.setTint(FROSTBOLT_TINT);

@@ -4,6 +4,8 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
+import type { PlayerDamageEvent } from "@entities/Enemy/events";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -21,7 +23,9 @@ export const sanguinePactCost = (current: number, share: number): number =>
     Math.max(0, Math.min(Math.ceil(current * share), current - 1));
 
 // Self-cast blood boon: pays a share of current health (never lethal, pays
-// straight to health so shields don't soak it) for an attack/magic power boon.
+// straight to health so shields don't soak it) for an attack/magic power boon
+// and, while it lasts, lifesteal: heals a share of every player hit's damage
+// (weapon, spell and DoT; PLAYER_DAMAGE_DEALT `amount`, health actually removed).
 class SanguinePact extends Boon {
     public type: string;
     public duration: number;
@@ -30,6 +34,9 @@ class SanguinePact extends Boon {
     // L1 values; applyLevel() derives duration/value from them.
     private baseDuration!: number;
     private baseValue!: SanguinePactValue;
+    // Scene emitter the lifesteal listener is on (kept so cleanup() can release
+    // it after Phaser has cleared `this.scene`).
+    private lifestealEvents: Phaser.Events.EventEmitter | undefined;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -64,6 +71,8 @@ class SanguinePact extends Boon {
         this.player.boons.addEffect(this);
         this.player.hero.setTint(PACT_TINT);
 
+        this.startLifesteal();
+
         this.timer?.remove();
         this.timer = this.scene.time.addEvent({
             delay: this.duration * 1000 + 1, // Extra ms to ensure effect is over before clearing
@@ -72,11 +81,29 @@ class SanguinePact extends Boon {
         });
     }
 
+    private startLifesteal(): void {
+        this.stopLifesteal();
+        this.lifestealEvents = this.scene.events;
+        this.lifestealEvents.on(PLAYER_DAMAGE_DEALT, this.onDamageDealt, this);
+    }
+
+    private stopLifesteal(): void {
+        this.lifestealEvents?.off(PLAYER_DAMAGE_DEALT, this.onDamageDealt, this);
+        this.lifestealEvents = undefined;
+    }
+
+    private onDamageDealt(event: PlayerDamageEvent): void {
+        const heal = event.amount * SPELL_VALUES.SanguinePact.lifesteal;
+        if (heal > 0) this.player.health.adjustValue(heal, "heal", false);
+    }
+
     clearEffect(): void {
+        this.stopLifesteal();
         if (!this.player.boons.contains(this)) this.player.hero.clearTint();
     }
 
     cleanup(): void {
+        this.stopLifesteal();
         this.timer?.remove();
         this.timer = undefined;
         super.cleanup();

@@ -39,6 +39,11 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Health regen interval": [-0.25, -0.25, -0.25],
     },
     Enfeeble: { Duration: [10, 13.5, 18], "Target damage": [-90, -90, -90] },
+    Miasma: {
+        Duration: [4, 4, 4],
+        Lasts: [6, 7.2, 8.4],
+        Poison: [12, 16.2, 21.6],
+    },
     Faith: { Healing: [50, 67.5, 90], Duration: [10, 10, 10], "Tick interval": [2, 2, 2] },
     Fireball: { Damage: [100, 135, 180] },
     Focus: {
@@ -84,6 +89,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     SanguinePact: {
         Duration: [10, 10, 10],
         "Health cost": [20, 20, 20],
+        "Life steal": [10, 10, 10],
         "Attack power": [40, 54, 72],
         "Magic power": [40, 54, 72],
     },

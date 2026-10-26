@@ -145,7 +145,12 @@ describe("Eruption damage", () => {
         timers[0].fire();
         expect(hitOf(inside)).toHaveLength(1);
         for (const enemy of [walksOut, outside, dead]) expect(hitOf(enemy)).toHaveLength(0);
-        expect(hitOf(inside)[0][0]).toEqual({ power: 210, type: "magic", crit: false });
+        expect(hitOf(inside)[0][0]).toEqual({
+            power: 210,
+            type: "magic",
+            crit: false,
+            source: { kind: "spell", id: "Eruption" },
+        });
     });
 
     it("uses the 80 px radius from the approved package", () => {
@@ -159,7 +164,12 @@ describe("Eruption damage", () => {
         const enemy = addEnemy(0);
         spell.effect(at(0, 0));
         timers[0].fire();
-        expect(hitOf(enemy)[0][0]).toEqual({ power: 315, type: "magic", crit: true });
+        expect(hitOf(enemy)[0][0]).toEqual({
+            power: 315,
+            type: "magic",
+            crit: true,
+            source: { kind: "spell", id: "Eruption" },
+        });
     });
 
     it("is full damage up to 5 targets and shares five-target-equivalent above that", () => {
