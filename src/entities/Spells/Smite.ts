@@ -3,6 +3,7 @@ import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
+import { spellSource } from "@entities/Enemy/events";
 
 class Smite extends Spell {
     public type: string;
@@ -22,7 +23,12 @@ class Smite extends Spell {
         const value = this.setValue(SPELL_VALUES.Smite.damage);
         const heal = this.setValue(SPELL_VALUES.Smite.healing);
         this.player.health.adjustValue(heal.amount, "heal", heal.crit);
-        target.health.adjustValue(-value.amount, this.type, value.crit);
+        target.hit({
+            power: value.amount,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
     }
 
     animationUpdate(): void {

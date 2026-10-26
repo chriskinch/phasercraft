@@ -90,6 +90,7 @@ describe("EnemyDots burn (refresh)", () => {
             power: 20,
             type: "burn",
             by: { killer: "player", tags: ["burn"] },
+            source: { kind: "dot", id: "burn" },
         });
         advance(2500);
         expect(hits()).toEqual([20, 20, 20, 20, 20, 20]);

@@ -2,14 +2,14 @@ import type { Events, Time } from "phaser";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import type { DotDef, DotKind, DotSource } from "@entities/UI/baneDefs";
 import { ENEMY_DOT_TICK } from "./events";
-import type { DotTickEvent } from "./events";
+import type { DamageSource, DotTickEvent } from "./events";
 import type { KillCredit } from "./death";
 
 /** What a DoT needs from the enemy carrying it. */
 export interface DotTarget {
     alive: boolean;
     health: { getValue(): number };
-    hit(params: { power: number; type?: string; by?: KillCredit }): void;
+    hit(params: { power: number; type?: string; by?: KillCredit; source?: DamageSource }): void;
 }
 
 /** One application: the kind and who applied it, optionally overriding the defaults. */
@@ -197,7 +197,8 @@ class EnemyDots<TTarget extends DotTarget = DotTarget> {
         if (!(damage > 0)) return;
         // Credited to whoever applied it, tagged with its kind (#701).
         const by: KillCredit = { killer: slot.source, tags: [slot.def.kind] };
-        this.target.hit({ power: damage, type: slot.def.tick.type, by });
+        const source: DamageSource = { kind: "dot", id: slot.def.kind };
+        this.target.hit({ power: damage, type: slot.def.tick.type, by, source });
         const event: DotTickEvent<TTarget> = {
             target: this.target,
             kind: slot.def.kind,

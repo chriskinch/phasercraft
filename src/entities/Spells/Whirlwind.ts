@@ -5,6 +5,7 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
+import { spellSource } from "@entities/Enemy/events";
 class Whirlwind extends Spell {
     public type: string;
     public range: number;
@@ -47,7 +48,12 @@ class Whirlwind extends Spell {
 
         enemiesInRange.forEach((target: Enemy) => {
             if (target && target.health) {
-                target.health.adjustValue(-value.amount * mod, this.type, value.crit);
+                target.hit({
+                    power: value.amount * mod,
+                    type: this.type,
+                    crit: value.crit,
+                    source: spellSource(this.spellType),
+                });
             }
         });
     }

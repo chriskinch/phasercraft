@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import BattleStomp from "./BattleStomp";
 import { playSfx } from "@services/sfx";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 
@@ -25,7 +26,7 @@ function makeEnemy(x: number): FakeEnemy {
     return {
         active: true,
         body: { position: { clone: () => ({ subtract: (p) => ({ x: x - p.x, y: -p.y }) }) } },
-        health: { adjustValue: vi.fn() },
+        ...hittable(),
         banes: { addEffect: vi.fn(), contains: vi.fn(() => false) },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
     };
