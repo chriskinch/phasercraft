@@ -274,18 +274,17 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Mechanic:** `self`. Costs a share of _current_ health and never kills you, plus
   no resource. Grants a **boon** to `attack_power` and `magic_power` for a
   duration.
-- **Interactions:** while the pact holds, all healing you receive (heals, **HoTs**,
-  lifesteal) is +50% (reads `player.boons`).
-- **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy). Near-zero cost
-  helps Rage open a fight.
+- **Interactions:** while the pact holds, you heal 10% of the damage you deal (weapon,
+  spell and DoT hits all count; listens to `PLAYER_DAMAGE_DEALT`, #704).
+- **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy).
 - **Values (maintainer-approved 2026-10-22):** cost 20% of current HP, rounded up, capped
   at current HP − 1, bypasses shields; 0 resource; 30 s cooldown; 10 s duration; +40% base
-  attack and magic power (×P: +40/54/72%). The +50% healing interaction is deferred to #699.
+  attack and magic power (×P: +40/54/72%). Life steal: fixed 10% of damage dealt (maintainer, 2026-10-26); the original +50% healing-received idea is dropped.
 - **Aspects:** `attack_power`, `magic_power`. Scaling: `attack_power: P`, `magic_power: P`.
 - **Recipe:** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.
 - **Engine reuse:** `BloodFurnace`'s non-lethal health payment, `PowerInfusion`'s stat
   boon.
-- **New tech:** none in this PR (healing modifier deferred to #699).
+- **New tech:** none (reuses the #704 damage hook).
 
 ### 12. Shatter — ice (frost + frost)
 
@@ -477,7 +476,7 @@ root, shields, boons, HoTs); they are not listed here.
 | DoTs (any)              | Immolate, Miasma                                                | Harmony (lifesteal), Searing Ray (refresh), Miasma (+20% inside)         |
 | banes on you (any)      | Granite Sigil (self-slow)                                       | Absolution (clears, +25% heal each), Rewind (removes recent)             |
 | boons                   | Second Dawn, Harmony, Sanguine Pact, Granite Sigil, Veilstep    | Second Dawn (refresh on trigger), Searing Ray (+0.5 s channel each)      |
-| HoTs / healing          | Entangle, Absolution, Harmony (lifesteal), Second Dawn          | Second Dawn (refresh HoTs), Sanguine Pact (+50% healing)                 |
+| HoTs / healing          | Entangle, Absolution, Harmony (lifesteal), Second Dawn          | Second Dawn (refresh HoTs)                                               |
 | shields / absorbs       | Rime Aegis                                                      | Rime Aegis (carries over), Granite Sigil (+20%)                          |
 | minions                 | Raise Thrall                                                    | Forked Bolt (relay)                                                      |
 | turrets / constructs    | Glass Spire                                                     | Forked Bolt (relay)                                                      |
