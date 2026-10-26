@@ -4,6 +4,7 @@ import AreaEffect from "../Weapons/AreaEffect";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
+import { spellSource } from "@entities/Enemy/events";
 
 class Consecration extends Spell {
     public type: string;
@@ -46,10 +47,11 @@ class Consecration extends Spell {
     effect(target?: Enemy): void {
         if (target?.body) {
             const value = this.setValue(SPELL_VALUES.Consecration.damage);
-            target.health.adjustValue(
-                -value.amount * SPELL_VALUES.Consecration.damageMultiplier,
-                this.type
-            );
+            target.hit({
+                power: value.amount * SPELL_VALUES.Consecration.damageMultiplier,
+                type: this.type,
+                source: spellSource(this.spellType),
+            });
         } else {
             this.areaEffect();
         }

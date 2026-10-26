@@ -6,6 +6,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { StatusEffect } from "@entities/UI/StatusEffects";
 import type { SpellOptions } from "@/types/game";
 import { scaledSpellValue } from "@/lib/spellValues";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("./Spell", () => ({
     default: class {
@@ -26,7 +27,7 @@ function setup() {
         y: 40,
         base_stats: { speed: 100 },
         stats: { speed: 100 },
-        health: { adjustValue: vi.fn() },
+        ...hittable(),
     } as unknown as Enemy;
     const banes = Object.create(Banes.prototype) as Banes;
     const effects = new Set<StatusEffect>();

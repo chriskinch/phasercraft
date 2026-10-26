@@ -34,6 +34,7 @@ import type {
     SpellType,
 } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
+import { WEAPON_SOURCE } from "@entities/Enemy/events";
 import type { GameSceneLike } from "@/types/scene";
 import * as converter from "number-to-words";
 
@@ -610,13 +611,13 @@ class Player extends GameObjects.Container {
                 target,
                 onImpact: (impacted) => {
                     playSfx("hurt");
-                    (impacted as Enemy).hit({ power: damage, crit: crit });
+                    (impacted as Enemy).hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
                 },
             });
         } else {
             this.weapon.swoosh();
             this.positionWeapon(target);
-            target.hit({ power: damage, crit: crit });
+            target.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
             playSfx("hurt");
         }
 

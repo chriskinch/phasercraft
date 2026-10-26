@@ -9,6 +9,7 @@ import type { DotTickEvent } from "@entities/Enemy/events";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import AreaEffect from "../Weapons/AreaEffect";
 import Spell from "./Spell";
+import { spellSource } from "@entities/Enemy/events";
 
 // One placed cloud: where it sits, so DoT ticks can ask "is this enemy inside?".
 interface Cloud {
@@ -124,6 +125,7 @@ class Miasma extends Spell {
             power: damage * SPELL_VALUES.Miasma.dotBonus,
             type: ENEMY_DOT_DEFS[kind].tick.type,
             by: { killer: source, tags: [kind] },
+            source: spellSource(this.spellType),
         });
     }
 

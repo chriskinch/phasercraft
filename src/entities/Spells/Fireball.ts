@@ -2,6 +2,8 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
+import type Enemy from "@entities/Enemy/Enemy";
+import { spellSource } from "@entities/Enemy/events";
 
 class Fireball extends Spell {
     public type: string;
@@ -21,7 +23,13 @@ class Fireball extends Spell {
     effect(target: TargetType): void {
         if (!target || !("health" in target)) return;
         const value = this.setValue(SPELL_VALUES.Fireball.damage);
-        target.health.adjustValue(-value.amount, this.type, value.crit);
+        // targetKind "enemy": the target is always an Enemy.
+        (target as Enemy).hit({
+            power: value.amount,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
     }
 
     animationUpdate(): void {
