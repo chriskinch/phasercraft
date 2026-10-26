@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import ForkedBolt from "./ForkedBolt";
+import { spellSource } from "@entities/Enemy/events";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SpellOptions } from "@/types/game";
 
@@ -85,6 +86,14 @@ describe("ForkedBolt", () => {
         expect([a, b, c].map(power)).toEqual([100, 80, 64]);
         expect(d.hit).not.toHaveBeenCalled();
         expect(graphics).toHaveLength(3); // player->a, a->b, b->c
+    });
+
+    it("tags every hit as coming from the spell", () => {
+        const [a, b, c] = [enemy(0), enemy(100), enemy(200)];
+        setup([a, b, c]).spell.effect(a);
+        [a, b, c].forEach((e) =>
+            expect(e.hit.mock.calls[0][0].source).toEqual(spellSource("ForkedBolt"))
+        );
     });
 
     it("gets a third jump at L3 and never hits an enemy twice", () => {

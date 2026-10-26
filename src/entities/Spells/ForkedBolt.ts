@@ -1,3 +1,4 @@
+import { spellSource } from "@entities/Enemy/events";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
@@ -64,7 +65,12 @@ class ForkedBolt extends Spell {
 
         playSfx("explosion");
         this.drawSegment(this.player.centre(), at);
-        first.hit({ power, type: this.type, crit: value.crit });
+        first.hit({
+            power,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
 
         for (let hop = 0; hop < this.jumps; hop++) {
             const next = this.reach(at, hit, relayed);
@@ -80,7 +86,12 @@ class ForkedBolt extends Spell {
             at = landing;
             hit.add(next.enemy);
             previous = next.enemy;
-            next.enemy.hit({ power, type: this.type, crit: value.crit });
+            next.enemy.hit({
+                power,
+                type: this.type,
+                crit: value.crit,
+                source: spellSource(this.spellType),
+            });
         }
     }
 
