@@ -183,6 +183,7 @@ export default class LoadScene extends Scene {
             frameHeight: 32,
         });
         this.load.image("consecration", "spritesheets/spells/consecration.png");
+        this.load.image("miasma", "spritesheets/spells/miasma.png");
         this.load.image("tiles", "tilesets/tileset_organic_extruded.png");
         this.load.tilemapTiledJSON("map", "tilesets/enchanted_forrest_map.json");
 

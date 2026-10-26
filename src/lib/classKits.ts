@@ -37,6 +37,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     Immolate: true,
     Invocation: true,
     ManaShield: true,
+    Miasma: true,
     Multishot: true,
     Petrify: true,
     PowerInfusion: true,
