@@ -154,7 +154,12 @@ describe("Entangle damage and root", () => {
         const { spell, addEnemy } = setup();
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 30, type: "magic", crit: false });
+        expect(enemy.hit).toHaveBeenCalledWith({
+            power: 30,
+            type: "magic",
+            crit: false,
+            source: { kind: "spell", id: "Entangle" },
+        });
     });
 
     it.each([1, 2, 3] as const)("keeps the hit fixed at level %i", (level) => {

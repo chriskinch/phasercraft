@@ -6,6 +6,7 @@ import { playSfx } from "@services/sfx";
 import store from "@store";
 import { addXP } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL, MAX_PLAYER_XP, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
+import { WEAPON_SOURCE } from "@entities/Enemy/events";
 
 describe("Player path integration", () => {
     function walker() {
@@ -436,7 +437,7 @@ describe("Player.attack sound", () => {
 
         expect(playSfx).toHaveBeenCalledTimes(1);
         expect(playSfx).toHaveBeenCalledWith("hurt");
-        expect(enemy.hit).toHaveBeenCalledWith({ power: 10, crit: false });
+        expect(enemy.hit).toHaveBeenCalledWith({ power: 10, crit: false, source: WEAPON_SOURCE });
     });
 
     it("melee plays the hurt sound with the hit", () => {

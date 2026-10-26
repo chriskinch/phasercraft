@@ -8,6 +8,7 @@ import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { GameSceneLike } from "@/types/scene";
+import { spellSource } from "@entities/Enemy/events";
 
 const STOMP_PIXEL = "battlestomp-pixel";
 const STOMP_PIXEL_SIZE = 4;
@@ -60,7 +61,12 @@ class BattleStomp extends Spell {
 
         enemiesInRange.forEach((enemy: Enemy) => {
             if (!enemy?.health) return;
-            enemy.health.adjustValue(-value.amount * mod, this.type, value.crit);
+            enemy.hit({
+                power: value.amount * mod,
+                type: this.type,
+                crit: value.crit,
+                source: spellSource(this.spellType),
+            });
             enemy.banes.addEffect(this);
         });
     }

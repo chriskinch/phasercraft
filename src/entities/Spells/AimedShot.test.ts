@@ -3,6 +3,7 @@ import AimedShot from "./AimedShot";
 import CastingController from "./CastingController";
 import Projectile from "@entities/Weapons/Projectile";
 import type { SpellOptions } from "@/types/game";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -132,7 +133,7 @@ describe("AimedShot", () => {
         const { spell } = makeHarness();
         const setValue = vi.fn(() => ({ amount: 120, crit: true }));
         Object.assign(spell, { setValue });
-        const target = { health: { adjustValue: vi.fn() } };
+        const target = { ...hittable() };
 
         spell.effect(target as never);
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import SnareTrap from "./SnareTrap";
 import type Enemy from "@entities/Enemy/Enemy";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 // triggerTrap roots the enemy, then a scene-clock timer frees it. An enemy
 // despawned while snared (#456) is destroyed, and destroy() clears its body
@@ -31,7 +32,7 @@ function setup() {
     const enemy: FakeEnemy = {
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
-        health: { adjustValue: vi.fn() },
+        ...hittable(),
     };
     trap.triggerTrap(enemy as unknown as Enemy);
     return { enemy, release: () => release!() };

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import Frostbolt, { FROSTBOLT_TINT } from "./Frostbolt";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SpellOptions } from "@/types/game";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("./Spell", () => ({
     default: class {
@@ -30,7 +31,7 @@ function fixture() {
     const enemy = () =>
         ({
             alive: true,
-            health: { adjustValue: vi.fn() },
+            ...hittable(),
             banes: { addEffect: vi.fn() },
             monster: {
                 setTint: vi.fn(),

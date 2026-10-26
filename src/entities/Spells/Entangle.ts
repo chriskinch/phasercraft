@@ -8,6 +8,7 @@ import { rootEnemy } from "@entities/Enemy/EnemyRoots";
 import { applyCC } from "@entities/Enemy/applyCC";
 import type { GameSceneLike } from "@/types/scene";
 import Spell from "./Spell";
+import { spellSource } from "@entities/Enemy/events";
 
 const RING_COLOUR = 0x6fbf5a;
 const ROOT_COLOUR = 0x4a7a2e;
@@ -76,7 +77,12 @@ class Entangle extends Spell {
 
         const rooted: Enemy[] = [];
         for (const { enemy } of nearest) {
-            enemy.hit({ power: hit, type: this.type, crit: false });
+            enemy.hit({
+                power: hit,
+                type: this.type,
+                crit: false,
+                source: spellSource(this.spellType),
+            });
             // A hit that kills ends the contribution: only survivors are rooted.
             if (!enemy.alive) continue;
             rootEnemy(enemy, this, this.scene.time, this.duration);
