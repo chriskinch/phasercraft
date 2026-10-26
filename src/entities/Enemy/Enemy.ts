@@ -87,6 +87,7 @@ export interface HitParams {
 }
 
 const UNNAMED_SOURCE: DamageSource = Object.freeze({ kind: "spell" });
+const MINION_SOURCE: DamageSource = Object.freeze({ kind: "minion" });
 
 class Enemy extends GameObjects.Container {
     get cc_duration_mult(): number {
@@ -611,7 +612,7 @@ class Enemy extends GameObjects.Container {
 
     /**
      * The single sink for damage dealt to an enemy. A hit credited to the
-     * player (`by` unset or killer "player") also emits PLAYER_DAMAGE_DEALT
+     * player or their minions also emits PLAYER_DAMAGE_DEALT
      * once on the scene, with the health it actually removed (#704).
      */
     hit({ power, type = "physical", crit, by, source }: HitParams): void {
@@ -620,14 +621,14 @@ class Enemy extends GameObjects.Container {
         const after = this.health.getValue();
         this.kill_ledger ??= new KillLedger();
         this.kill_ledger.record(by, after);
-        if (by && by.killer !== "player") return;
+        if (by?.killer === "enemy") return;
         const event: PlayerDamageEvent<Enemy> = {
             target: this,
             amount: Math.max(0, before - after),
             power,
             type,
             crit: crit === true,
-            source: source ?? UNNAMED_SOURCE,
+            source: source ?? (by?.killer === "minion" ? MINION_SOURCE : UNNAMED_SOURCE),
         };
         this.scene_events.emit(PLAYER_DAMAGE_DEALT, event);
     }

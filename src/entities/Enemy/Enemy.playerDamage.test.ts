@@ -11,9 +11,10 @@ import Player from "@entities/Player/Player";
 import Minion from "@entities/Minion/Minion";
 import Fireball from "@entities/Spells/Fireball";
 import Miasma from "@entities/Spells/Miasma";
+import SanguinePact from "@entities/Spells/SanguinePact";
 import Projectile from "@entities/Weapons/Projectile";
 
-// PLAYER_DAMAGE_DEALT (#704): every damage path from the player emits exactly
+// PLAYER_DAMAGE_DEALT (#704): every player-owned damage path emits exactly
 // once, through the real Enemy.hit on a constructor-free fake (AGENTS.md seam).
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -80,12 +81,26 @@ describe("Enemy.hit PLAYER_DAMAGE_DEALT", () => {
         });
     });
 
-    it("emits for player credit but never for minion or enemy credit", () => {
+    it("emits for player and minion credit but never for enemy credit", () => {
         const { enemy, emitted } = makeEnemy(1000);
         enemy.hit({ power: 5, by: { killer: "player", tags: ["burn"] } });
         enemy.hit({ power: 5, by: { killer: "minion", tags: [] } });
         enemy.hit({ power: 5, by: { killer: "enemy", tags: ["death-blast"] } });
-        expect(emitted).toHaveLength(1);
+        expect(emitted).toHaveLength(2);
+        expect(emitted[1].source).toEqual({ kind: "minion" });
+    });
+
+    it.each([
+        [20, 0, 50, 20],
+        [100, 15, 40, 25],
+        [100, 40, 40, 0],
+        [100, 0, 0, 0],
+    ])("reports actual minion damage at %i HP with %i shield", (hp, shield, power, amount) => {
+        const { enemy, emitted } = makeEnemy(hp, shield);
+        enemy.hit({ power, by: { killer: "minion", tags: [] } });
+        expect(emitted).toEqual([
+            expect.objectContaining({ amount, power, source: { kind: "minion" } }),
+        ]);
     });
 });
 
@@ -134,46 +149,105 @@ describe("player damage paths", () => {
         ]);
     });
 
-    it("player DoT ticks emit once each as dot; enemy DoT ticks never", () => {
-        const { enemy, events, emitted } = makeEnemy(1000);
-        const sys = { events: new Events.EventEmitter(), game: { loop: { time: 0 } } };
-        const clock = new Time.Clock({ sys } as unknown as ConstructorParameters<
-            typeof Time.Clock
-        >[0]);
-        const dots = new EnemyDots(clock, events, enemy);
-        dots.apply({ kind: "burn", source: "player" });
-        dots.apply({ kind: "poison", source: "enemy" });
-        let now = 0;
-        for (; now < 1000; now += 50) {
-            clock.preUpdate();
-            clock.update(now + 50, 50);
+    it.each(["player", "minion"] as const)(
+        "%s DoT ticks emit once each; enemy ticks never",
+        (source) => {
+            const { enemy, events, emitted } = makeEnemy(1000);
+            const sys = { events: new Events.EventEmitter(), game: { loop: { time: 0 } } };
+            const clock = new Time.Clock({ sys } as unknown as ConstructorParameters<
+                typeof Time.Clock
+            >[0]);
+            const dots = new EnemyDots(clock, events, enemy);
+            dots.apply({ kind: "burn", source });
+            dots.apply({ kind: "poison", source: "enemy" });
+            let now = 0;
+            for (; now < 1000; now += 50) {
+                clock.preUpdate();
+                clock.update(now + 50, 50);
+            }
+            expect(emitted.length).toBeGreaterThan(0);
+            for (const event of emitted) {
+                expect(event).toMatchObject({ type: "burn", source: { kind: "dot", id: "burn" } });
+            }
+            const burnTicks = 1000 / 500;
+            expect(emitted).toHaveLength(burnTicks);
+            dots.clear();
         }
-        expect(emitted.length).toBeGreaterThan(0);
-        for (const event of emitted) {
-            expect(event).toMatchObject({ type: "burn", source: { kind: "dot", id: "burn" } });
-        }
-        const burnTicks = 1000 / 500;
-        expect(emitted).toHaveLength(burnTicks);
-        dots.clear();
-    });
+    );
 
-    it("Miasma's DoT bonus emits as Miasma only when the tick is the player's", () => {
+    it.each(["player", "minion"] as const)("Miasma's bonus emits for %s DoTs", (source) => {
         const { enemy, emitted } = makeEnemy(1000);
         const spell = Object.create(Miasma.prototype) as Miasma;
         Object.assign(spell, { spellType: "Miasma", clouds: [{ x: 0, y: 0 }], radius: 100 });
-        spell.onDotTick({ target: enemy, kind: "burn", source: "player", damage: 20 });
+        spell.onDotTick({ target: enemy, kind: "burn", source, damage: 20 });
         spell.onDotTick({ target: enemy, kind: "burn", source: "enemy", damage: 20 });
         expect(emitted).toEqual([
             expect.objectContaining({ source: { kind: "spell", id: "Miasma" } }),
         ]);
     });
 
-    it("minion hits never emit player damage", () => {
+    it.each([false, true])("minion attack (ranged: %s) emits once on impact", (ranged) => {
         const { enemy, emitted, adjustValue } = makeEnemy();
         const minion = Object.create(Minion.prototype) as Minion;
-        minion.land(enemy, 12);
+        const onHit = vi.fn();
+        Object.assign(minion, {
+            x: 0,
+            y: 0,
+            stats: { attack_power: 12, attack_speed: 1 },
+            banes: { modify: <T>(stats: T) => stats },
+            combat_type: ranged ? "ranged" : "melee",
+            projectile: ranged ? { key: "bolt", speed: 300 } : undefined,
+            weapon: { setAngle: vi.fn(), swoosh: vi.fn() },
+            scene: { time: { delayedCall: vi.fn() } },
+            onHit,
+        });
+        vi.mocked(Projectile).mockClear();
+        minion.attack(enemy);
+        if (ranged) {
+            expect(emitted).toEqual([]);
+            vi.mocked(Projectile).mock.calls[0][0].onImpact(enemy as never);
+        }
         expect(adjustValue).toHaveBeenCalledOnce();
+        expect(emitted).toEqual([
+            expect.objectContaining({ amount: 12, source: { kind: "minion" } }),
+        ]);
+        expect(onHit).toHaveBeenCalledExactlyOnceWith(enemy, minion);
+    });
+
+    it("minions cannot trigger effects by hitting a dead target", () => {
+        const { enemy, emitted, adjustValue } = makeEnemy();
+        enemy.alive = false;
+        const minion = Object.create(Minion.prototype) as Minion;
+        minion.land(enemy, 12);
+        expect(adjustValue).not.toHaveBeenCalled();
         expect(emitted).toEqual([]);
+    });
+
+    it("minion damage heals the owner through an active Sanguine Pact", () => {
+        const { enemy, events } = makeEnemy(100, 5);
+        const spell = Object.create(SanguinePact.prototype) as SanguinePact;
+        let hp = 100;
+        const health = {
+            getValue: () => hp,
+            adjustValue: vi.fn((amount: number) => (hp += amount)),
+        };
+        Object.assign(spell, {
+            duration: 10,
+            player: {
+                health,
+                boons: { addEffect: vi.fn(), contains: () => false },
+                hero: { setTint: vi.fn(), clearTint: vi.fn() },
+            },
+            scene: { events, time: { addEvent: vi.fn() } },
+        });
+        spell.effect();
+        expect(hp).toBe(80);
+        const minion = Object.create(Minion.prototype) as Minion;
+        minion.land(enemy, 20);
+        expect(hp).toBe(81.5); // 10% of 15 health removed, after the shield.
+        spell.clearEffect();
+        minion.land(enemy, 20);
+        expect(hp).toBe(81.5);
     });
 });
 

@@ -24,8 +24,8 @@ export const sanguinePactCost = (current: number, share: number): number =>
 
 // Self-cast blood boon: pays a share of current health (never lethal, pays
 // straight to health so shields don't soak it) for an attack/magic power boon
-// and, while it lasts, lifesteal: heals a share of every player hit's damage
-// (weapon, spell and DoT; PLAYER_DAMAGE_DEALT `amount`, health actually removed).
+// and, while it lasts, lifesteal: heals a share of every player or minion hit's damage
+// (including DoTs; PLAYER_DAMAGE_DEALT `amount`, health actually removed).
 class SanguinePact extends Boon {
     public type: string;
     public duration: number;

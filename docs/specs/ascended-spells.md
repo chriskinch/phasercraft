@@ -274,8 +274,9 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Mechanic:** `self`. Costs a share of _current_ health and never kills you, plus
   no resource. Grants a **boon** to `attack_power` and `magic_power` for a
   duration.
-- **Interactions:** while the pact holds, you heal 10% of the damage you deal (weapon,
-  spell and DoT hits all count; listens to `PLAYER_DAMAGE_DEALT`, #704).
+- **Interactions:** while the pact holds, you heal 10% of the damage you or your minions
+  deal (weapon, spell, minion attacks and DoT hits all count; listens to
+  `PLAYER_DAMAGE_DEALT`, #704).
 - **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy).
 - **Values (maintainer-approved 2026-10-22):** cost 20% of current HP, rounded up, capped
   at current HP − 1, bypasses shields; 0 resource; 30 s cooldown; 10 s duration; +40% base

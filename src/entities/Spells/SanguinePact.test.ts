@@ -167,6 +167,7 @@ describe("SanguinePact", () => {
             ["weapon", { kind: "weapon" }],
             ["spell", { kind: "spell", id: "Smite" }],
             ["dot", { kind: "dot", id: "poison" }],
+            ["minion", { kind: "minion" }],
         ];
 
         it.each(hits)("heals 10%% of %s damage dealt", (_name, source) => {
