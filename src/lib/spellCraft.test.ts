@@ -357,6 +357,32 @@ describe("Petrify Arcanum access", () => {
     });
 });
 
+describe("Immolate Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Immolate).toEqual({
+            materials: { cloth: 6, ichor: 6, "devil-tail": 2 },
+            coins: 60,
+            special: "infernal-brand",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "cloth", type: "cloth", quantity: 6 },
+                { id: "ichor", type: "ichor", quantity: 6 },
+                { id: "tail", type: "devil-tail", quantity: 2 },
+            ],
+            specials: { "infernal-brand": 1 },
+            scrolls: { Immolate: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "priest", second: "Cleric" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Immolate", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Immolate"];
+            expect(craftStatus(context, "Immolate").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Rime Aegis Arcanum access", () => {
     it("uses the approved recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.RimeAegis).toEqual({

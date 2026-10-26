@@ -55,6 +55,12 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Self speed": [-15, -15, -15],
     },
     Heal: { Healing: [310, 418.5, 558] },
+    Immolate: {
+        Damage: [50, 67.5, 90],
+        Duration: [5, 6, 7],
+        Burn: [20, 27, 36],
+        "Total burn": [200, 324, 504],
+    },
     Invocation: {
         Duration: [5, 5, 5],
         "Resource regen": [40, 54, 72],

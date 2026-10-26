@@ -143,6 +143,27 @@ describe("Eruption school access", () => {
     });
 });
 
+describe("Immolate school access", () => {
+    it.each([
+        ["Warrior", { class: "knight", second: "Warrior" }],
+        ["Warrior", { class: "paladin", second: "Cleric" }],
+        ["Cleric", { class: "paladin", second: "Warrior" }],
+        ["Mage", { class: "enchanter", second: "Warrior" }],
+        ["Cleric", { class: "priest", second: "Cleric" }],
+        ["Cleric", { class: "elementalist", second: "Mage" }],
+        ["Mage", { class: "wizard", second: "Mage" }],
+    ] as const)("is learnable by the flare pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Immolate")).toBe(true);
+    });
+    it("is unavailable to base classes and pairings without two fire schools", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Immolate")).toBe(false);
+        }
+        expect(canLearn("Occultist", { class: "warlock", second: "Mage" }, "Immolate")).toBe(false);
+        expect(canLearn("Ranger", { class: "hunter", second: "Ranger" }, "Immolate")).toBe(false);
+    });
+});
+
 describe("Rime Aegis school access", () => {
     it.each([
         ["Cleric", { class: "elementalist", second: "Mage" }],
