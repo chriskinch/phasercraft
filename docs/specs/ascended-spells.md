@@ -501,6 +501,7 @@ the maintainer has set.
 | Raise Thrall | 120 s    | 15 s     | 1   | replaces the old one |
 
 - Minions despawn when their duration expires.
+- Raise Undead costs 20 Rage, 40 Mana or 25 Energy per cast at every spell level.
 - Minions follow the player and trail behind them.
 - Minions inherit the player's base movement speed on summon; the Ranger's beast gets
   a 10% movement speed bonus. Raised corpses do not retain their former movement speed.

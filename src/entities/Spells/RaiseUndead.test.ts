@@ -103,7 +103,7 @@ describe("RaiseUndead definition", () => {
             targetKind: "corpse",
             icon_name: "icon_0035_raise-corpse",
         });
-        expect(def.cost.mana).toBe(40);
+        expect(def.cost).toEqual({ rage: 20, mana: 40, energy: 25 });
         expect(SPELL_ASPECTS.RaiseUndead).toEqual(["stat_share"]);
         expect(def.scaling).toEqual({ stat_share: { 1: 1, 2: 1.2, 3: 1.4 } });
         expect(SPELL_RECIPES.RaiseUndead).toEqual({
@@ -192,6 +192,20 @@ describe("undeadDefinition", () => {
 });
 
 describe("RaiseUndead cast", () => {
+    it.each([
+        ["rage", 20],
+        ["mana", 40],
+        ["energy", 25],
+    ] as const)("charges %s cost of %i at every spell level", (name, cost) => {
+        for (const level of [1, 2, 3] as const) {
+            const { spell, resource, corpse } = make(level);
+            resource.name = name;
+            spell.rebindResource(resource);
+            spell.castSpell(corpse() as never);
+            expect(resource.adjustValue).toHaveBeenCalledExactlyOnceWith(-cost);
+        }
+    });
+
     it("consumes the corpse and summons an undead-tinted minion where it lay", () => {
         const { spell, scene, registry, minion, corpse, resource } = make(2);
         const release = vi.fn();

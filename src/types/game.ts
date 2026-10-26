@@ -1732,7 +1732,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "dark",
         icon_name: "icon_0035_raise-corpse",
         cooldown: 1,
-        cost: { rage: 40, mana: 40, energy: 40 },
+        cost: { rage: 20, mana: 40, energy: 25 },
         castRange: 200,
         targetKind: "corpse",
         scaling: { stat_share: { 1: 1, 2: 1.2, 3: 1.4 } },
