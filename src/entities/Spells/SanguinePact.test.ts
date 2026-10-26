@@ -170,12 +170,12 @@ describe("SanguinePact", () => {
             ["minion", { kind: "minion" }],
         ];
 
-        it.each(hits)("heals 10%% of %s damage dealt", (_name, source) => {
+        it.each(hits)("heals 20%% of %s damage dealt", (_name, source) => {
             const { spell, health, emit } = setup(1000);
             spell.effect();
             health.adjustValue.mockClear();
             emit(200, source);
-            expect(health.adjustValue).toHaveBeenCalledWith(20, "heal", false);
+            expect(health.adjustValue).toHaveBeenCalledWith(40, "heal", false);
         });
 
         it("heals nothing for a zero-amount hit", () => {

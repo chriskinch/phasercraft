@@ -244,10 +244,10 @@ describe("player damage paths", () => {
         expect(hp).toBe(80);
         const minion = Object.create(Minion.prototype) as Minion;
         minion.land(enemy, 20);
-        expect(hp).toBe(81.5); // 10% of 15 health removed, after the shield.
+        expect(hp).toBe(83); // 20% of 15 health removed, after the shield.
         spell.clearEffect();
         minion.land(enemy, 20);
-        expect(hp).toBe(81.5);
+        expect(hp).toBe(83);
     });
 });
 

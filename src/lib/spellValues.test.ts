@@ -77,7 +77,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Resource regen interval": [-0.1, -0.1, -0.1],
     },
     Petrify: { Stun: [4, 5.4, 7.2] },
-    RaiseUndead: { Duration: [20, 20, 20], "Minion stats": [50, 60, 70] },
+    RaiseUndead: { Duration: [30, 30, 30], "Minion stats": [50, 60, 70] },
     RimeAegis: {
         Shield: [330, 445.5, 594],
         Duration: [10, 10, 10],
@@ -89,7 +89,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     SanguinePact: {
         Duration: [10, 10, 10],
         "Health cost": [20, 20, 20],
-        "Life steal": [10, 10, 10],
+        "Life steal": [20, 20, 20],
         "Attack power": [40, 54, 72],
         "Magic power": [40, 54, 72],
     },

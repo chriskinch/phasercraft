@@ -112,7 +112,7 @@ export const SPELL_VALUES = {
     SanguinePact: {
         duration: 10,
         hpCost: 0.2,
-        lifesteal: 0.1,
+        lifesteal: 0.2,
         modifiers: {
             attack_power: (bs: number) => bs * 0.4,
             magic_power: (bs: number) => bs * 0.4,
@@ -145,7 +145,7 @@ export const SPELL_VALUES = {
         slow: 0.15,
         weaken: 0.1,
     },
-    RaiseUndead: { duration: 20, cap: 5, statShare: 0.5 },
+    RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;

@@ -128,7 +128,7 @@ describe("undeadDefinition", () => {
             source: "RaiseUndead",
             key: "baby-ghoul",
             cap: 5,
-            duration: 20,
+            duration: 30,
             mode: "aggressive",
             tags: [UNDEAD_TAG],
             combat_type: "melee",
