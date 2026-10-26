@@ -502,6 +502,8 @@ the maintainer has set.
 
 - Minions despawn when their duration expires.
 - Minions follow the player and trail behind them.
+- Minions inherit the player's base movement speed on summon; the Ranger's beast gets
+  a 10% movement speed bonus. Raised corpses do not retain their former movement speed.
 - Minions collide with the player, each other and enemies.
 - Enemies can attack minions if they see them before the player.
 

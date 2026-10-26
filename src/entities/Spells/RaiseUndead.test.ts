@@ -168,10 +168,22 @@ describe("undeadDefinition", () => {
         }
     );
 
-    it("caps speed at the player's, never raising a slower corpse", () => {
-        expect(undeadDefinition(context(), { speed: 100 }, 0.5).stats.speed).toBe(100);
-        const slow = context({ stats: { ...context().stats, speed: 60 } });
-        expect(undeadDefinition(slow, { speed: 100 }, 0.5).stats.speed).toBe(60);
+    it.each(["melee", "ranged", "healer"] as const)(
+        "gives a raised %s the player's speed regardless of corpse speed",
+        (combat_type) => {
+            for (const speed of [60, 150, 300]) {
+                const corpse = context({ combat_type, stats: { ...context().stats, speed } });
+                for (const playerSpeed of [0, 100, 160]) {
+                    expect(undeadDefinition(corpse, { speed: playerSpeed }, 0.5).stats.speed).toBe(
+                        playerSpeed
+                    );
+                }
+            }
+        }
+    );
+
+    it("uses the player's fallback speed when speed is absent", () => {
+        expect(undeadDefinition(context(), {}, 0.5).stats.speed).toBe(60);
     });
 
     it("uses the default minion collision: no special collision tags", () => {

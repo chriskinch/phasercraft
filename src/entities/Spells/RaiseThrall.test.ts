@@ -30,7 +30,7 @@ function make(level: 1 | 2 | 3 = 1) {
         player: {
             x: 20,
             y: 30,
-            stats: { magic_power: 100, health_max: 1000, attack_speed: 2 },
+            stats: { magic_power: 100, health_max: 1000, attack_speed: 2, speed: 150 },
         },
     });
     spell.applyLevel();
@@ -52,7 +52,12 @@ describe("RaiseThrall", () => {
         const { spell, scene, minion } = make();
         spell.effect();
         expect(scene.allies.summon).toHaveBeenCalledWith(
-            expect.objectContaining({ source: "RaiseThrall", cap: 1, duration: 120 }),
+            expect.objectContaining({
+                source: "RaiseThrall",
+                cap: 1,
+                duration: 120,
+                stats: expect.objectContaining({ speed: 150 }),
+            }),
             spell.player
         );
         expect(spell.aura?.minion).toBe(minion);
