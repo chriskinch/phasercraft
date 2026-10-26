@@ -4,7 +4,7 @@ import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
 
 const RAGE_PER_HIT = 5;
-const MINION_RAGE_PER_HIT = 2;
+const MINION_RAGE_PER_HIT = 3;
 
 interface RageOptions extends ResourceOptions {
     resource_max?: number;
