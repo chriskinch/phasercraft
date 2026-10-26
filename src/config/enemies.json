@@ -790,7 +790,8 @@
                 "kind": "summon",
                 "species": "fungant",
                 "count": 2,
-                "interval": 8,
+                "interval": 16,
+                "initial_delay": 8,
                 "cap": 3
             }
         ]

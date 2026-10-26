@@ -603,6 +603,8 @@ export interface SummonAbilityDef {
     species: EnemyType;
     count: number;
     interval: number;
+    /** First cast delay in seconds; defaults to interval. Must be in (0, interval]. */
+    initial_delay?: number;
     cap: number;
 }
 //
