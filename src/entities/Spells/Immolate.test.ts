@@ -53,7 +53,9 @@ function setup(level: SpellLevel = 1) {
             }),
         },
         events: {
-            on: vi.fn((event: string, fn: (...args: never[]) => void) => handlers.set(event, fn)),
+            on: vi.fn((event: string, fn: (...args: never[]) => void, ctx?: unknown) =>
+                handlers.set(event, fn.bind(ctx))
+            ),
             off: vi.fn((event: string) => handlers.delete(event)),
         },
         enemies: { getChildren: () => enemies },

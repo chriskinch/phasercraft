@@ -67,7 +67,7 @@ class Immolate extends Spell {
         });
         if (jumpable) this.burning.set(enemy.uuid, this.scene.time.now + durationMs);
         else this.burning.delete(enemy.uuid);
-        this.tint(enemy, durationMs);
+        this.tintBurning(enemy, durationMs);
     }
 
     private pruneBurning(): void {
@@ -101,7 +101,7 @@ class Immolate extends Spell {
         return best;
     }
 
-    private tint(enemy: Enemy, durationMs: number): void {
+    private tintBurning(enemy: Enemy, durationMs: number): void {
         enemy.monster?.setTint(IMMOLATE_TINT);
         this.tintTimers.get(enemy)?.remove();
         this.tintTimers.set(
