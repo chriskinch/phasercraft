@@ -74,7 +74,7 @@ export const SPELL_VALUES = {
         modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
     },
     // damage: Fireball x 1.2. Each jump keeps `falloff` of the last hit.
-    ForkedBolt: { damage: magic(54), jumps: 2, hopRange: 120, falloff: 0.8 },
+    ForkedBolt: { damage: magic(55), jumps: 2, hopRange: 120, falloff: 0.8 },
     Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
     GraniteSigil: { duration: 8, modifiers: { defence: 500 }, slow: 0.15 },
     Heal: { healing: magic(150) },

@@ -126,7 +126,9 @@ class ForkedBolt extends Spell {
     // The nearest unused minion in hop range, preferring one with an enemy in
     // range of its own so the bolt is not stranded on a dead end.
     private nextRelay(from: Point, enemies: Enemy[], used: Point[]): Point | null {
-        const spots: Point[] = ((this.scene as GameSceneLike).allies?.within(from, this.hopRange) ?? [])
+        const spots: Point[] = (
+            (this.scene as GameSceneLike).allies?.within(from, this.hopRange) ?? []
+        )
             .map((minion) => ({ x: minion.x, y: minion.y }))
             .filter((spot) => !used.some((u) => u.x === spot.x && u.y === spot.y))
             .sort((a, b) => distance(a, from) - distance(b, from));
