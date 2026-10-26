@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import Absolution from "./Absolution";
 import { SPELL_VALUES } from "@/lib/spellValues";
+import { spellSource } from "@entities/Enemy/events";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SpellOptions } from "@/types/game";
 
@@ -144,7 +145,9 @@ describe("Absolution damage", () => {
         const dead = addEnemy(10, { alive: false });
         const inactive = addEnemy(10, { active: false });
         spell.effect();
-        expect(hitOf(near)).toEqual([[{ power: DAMAGE, type: "magic", crit: false }]]);
+        expect(hitOf(near)).toEqual([
+            [{ power: DAMAGE, type: "magic", crit: false, source: spellSource("Absolution") }],
+        ]);
         for (const enemy of [far, dead, inactive]) expect(hitOf(enemy)).toHaveLength(0);
     });
 

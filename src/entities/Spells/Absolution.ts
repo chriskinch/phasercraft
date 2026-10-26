@@ -1,6 +1,7 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
+import { spellSource } from "@entities/Enemy/events";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
 import { playSfx } from "@services/sfx";
@@ -67,7 +68,12 @@ class Absolution extends Spell {
         const value = this.setValue(SPELL_VALUES.Absolution.damage);
         // Enemy.hit is the damage sink (what a player-damage hook observes).
         for (const enemy of inside) {
-            enemy.hit({ power: value.amount * cap, type: this.type, crit: value.crit });
+            enemy.hit({
+                power: value.amount * cap,
+                type: this.type,
+                crit: value.crit,
+                source: spellSource(this.spellType),
+            });
         }
     }
 
