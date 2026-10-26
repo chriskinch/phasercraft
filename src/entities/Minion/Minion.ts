@@ -25,7 +25,7 @@ export const MINION_TAG = "minion";
 // Behaviour defaults (world px) when a source does not set its own.
 export const MINION_DEFAULTS = {
     // Picks the nearest enemy within this distance of itself.
-    aggro_radius: 200,
+    aggro_radius: 275,
     // Trails this far behind the player.
     follow_distance: 40,
     // Further than this from the player, it drops its target and runs back

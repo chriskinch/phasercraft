@@ -97,12 +97,12 @@ describe("sanguinePactCost", () => {
 });
 
 describe("SanguinePact", () => {
-    it("declares a free, 30 s cooldown, self-cast blood spell", () => {
+    it("declares a free, 20 s cooldown, self-cast blood spell", () => {
         const { spell } = setup();
         expect(SPELL_DEFS.SanguinePact.school).toBe("blood");
         expect(spell.targetKind).toBe("self");
         expect(spell.cost).toEqual({ rage: 0, mana: 0, energy: 0 });
-        expect(spell.cooldown).toBe(30);
+        expect(spell.cooldown).toBe(20);
         expect(spell.duration).toBe(10);
     });
 

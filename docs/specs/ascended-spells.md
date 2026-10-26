@@ -279,7 +279,7 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
   `PLAYER_DAMAGE_DEALT`, #704).
 - **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy).
 - **Values (maintainer-approved 2026-10-22):** cost 20% of current HP, rounded up, capped
-  at current HP − 1, bypasses shields; 0 resource; 30 s cooldown; 10 s duration; +40% base
+  at current HP − 1, bypasses shields; 0 resource; 20 s cooldown; 10 s duration; +40% base
   attack and magic power (×P: +40/54/72%). Life steal: fixed 20% of damage dealt (maintainer, 2026-10-26); the original +50% healing-received idea is dropped.
 - **Aspects:** `attack_power`, `magic_power`. Scaling: `attack_power: P`, `magic_power: P`.
 - **Recipe:** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.

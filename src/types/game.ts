@@ -1708,7 +1708,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         effect: "Costs a share of your current health, never killing you. Boosts attack and magic power and steals life from all damage you deal for a time.",
         school: "blood",
         icon_name: "icon_0047_sanguine-pact",
-        cooldown: 30,
+        cooldown: 20,
         cost: { rage: 0, mana: 0, energy: 0 },
         targetKind: "self",
         scaling: { attack_power: SPELL_LEVEL_POWER, magic_power: SPELL_LEVEL_POWER },
