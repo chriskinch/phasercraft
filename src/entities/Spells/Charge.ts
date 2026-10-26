@@ -7,6 +7,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { GameSceneLike } from "@/types/scene";
 import type { Rect } from "@helpers/walkability";
+import { spellSource } from "@entities/Enemy/events";
 
 // Dash speed in px/s (player walk speed is ~100).
 export const CHARGE_SPEED = 600;
@@ -127,7 +128,12 @@ class Charge extends Spell {
         this.stopDash();
         if (!enemy.alive) return;
         const value = this.setValue(SPELL_VALUES.Charge.damage);
-        enemy.hit({ power: value.amount, type: this.type, crit: value.crit });
+        enemy.hit({
+            power: value.amount,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
         // Stun bane: Enemy.update roots it while stunned; Banes clears it on expiry.
         if (enemy.alive) enemy.banes.addEffect(this);
     }

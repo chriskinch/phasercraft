@@ -5,6 +5,7 @@ import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
+import { spellSource } from "@entities/Enemy/events";
 
 class Shatter extends Spell {
     public type = "magic";
@@ -33,7 +34,12 @@ class Shatter extends Spell {
         const value = this.setValue(SPELL_VALUES.Shatter.damage);
         const amount = value.amount * (controlled ? 1 + this.shatterBonus : 1);
         enemy.banes.consumeSlows();
-        enemy.health.adjustValue(-amount, this.type, value.crit);
+        enemy.hit({
+            power: amount,
+            type: this.type,
+            crit: value.crit,
+            source: spellSource(this.spellType),
+        });
         // Rooted/frozen reactions wait for the control-state system (#698).
     }
 

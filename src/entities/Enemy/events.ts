@@ -24,6 +24,10 @@ export interface DamageSource {
     id?: string;
 }
 
+/** A player spell hit; `id` is the spell's `spellType` when it has one. */
+export const spellSource = (id?: string): DamageSource =>
+    id ? { kind: "spell", id } : { kind: "spell" };
+
 /** The player's basic attack (melee swing or ranged projectile). */
 export const WEAPON_SOURCE: DamageSource = Object.freeze({ kind: "weapon" });
 

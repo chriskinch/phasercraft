@@ -3,6 +3,7 @@ import Shatter from "./Shatter";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
 import type Enemy from "@entities/Enemy/Enemy";
+import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn() }));
@@ -43,7 +44,7 @@ function setup() {
         x: 50,
         y: 50,
         alive: true,
-        health: { adjustValue: vi.fn() },
+        ...hittable(),
         banes: {
             hasSlow: () => slow,
             stunned: false,

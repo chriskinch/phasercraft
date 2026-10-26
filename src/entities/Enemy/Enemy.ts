@@ -76,7 +76,7 @@ interface MoveOptions {
     bias?: number;
 }
 
-interface HitParams {
+export interface HitParams {
     power: number;
     type?: string;
     crit?: boolean;

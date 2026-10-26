@@ -5,6 +5,7 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { releaseRoot, rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { spellSource } from "@entities/Enemy/events";
 
 class SiphonSoul extends Spell {
     public type!: string;
@@ -110,7 +111,12 @@ class SiphonSoul extends Spell {
 
         this.emitter.onParticleEmit(() => {
             if ((this.target as Enemy).alive) {
-                (this.target as Enemy).health.adjustValue(-value.amount, this.type, false);
+                (this.target as Enemy).hit({
+                    power: value.amount,
+                    type: this.type,
+                    crit: false,
+                    source: spellSource(this.spellType),
+                });
             }
         });
 
