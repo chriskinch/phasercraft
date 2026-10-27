@@ -103,7 +103,7 @@ describe("RaiseUndead definition", () => {
             targetKind: "corpse",
             icon_name: "icon_0035_raise-corpse",
         });
-        expect(def.cost.mana).toBe(40);
+        expect(def.cost).toEqual({ rage: 20, mana: 40, energy: 25 });
         expect(SPELL_ASPECTS.RaiseUndead).toEqual(["stat_share"]);
         expect(def.scaling).toEqual({ stat_share: { 1: 1, 2: 1.2, 3: 1.4 } });
         expect(SPELL_RECIPES.RaiseUndead).toEqual({
@@ -128,7 +128,7 @@ describe("undeadDefinition", () => {
             source: "RaiseUndead",
             key: "baby-ghoul",
             cap: 5,
-            duration: 20,
+            duration: 30,
             mode: "aggressive",
             tags: [UNDEAD_TAG],
             combat_type: "melee",
@@ -168,10 +168,22 @@ describe("undeadDefinition", () => {
         }
     );
 
-    it("caps speed at the player's, never raising a slower corpse", () => {
-        expect(undeadDefinition(context(), { speed: 100 }, 0.5).stats.speed).toBe(100);
-        const slow = context({ stats: { ...context().stats, speed: 60 } });
-        expect(undeadDefinition(slow, { speed: 100 }, 0.5).stats.speed).toBe(60);
+    it.each(["melee", "ranged", "healer"] as const)(
+        "gives a raised %s the player's speed regardless of corpse speed",
+        (combat_type) => {
+            for (const speed of [60, 150, 300]) {
+                const corpse = context({ combat_type, stats: { ...context().stats, speed } });
+                for (const playerSpeed of [0, 100, 160]) {
+                    expect(undeadDefinition(corpse, { speed: playerSpeed }, 0.5).stats.speed).toBe(
+                        playerSpeed
+                    );
+                }
+            }
+        }
+    );
+
+    it("uses the player's fallback speed when speed is absent", () => {
+        expect(undeadDefinition(context(), {}, 0.5).stats.speed).toBe(60);
     });
 
     it("uses the default minion collision: no special collision tags", () => {
@@ -180,6 +192,20 @@ describe("undeadDefinition", () => {
 });
 
 describe("RaiseUndead cast", () => {
+    it.each([
+        ["rage", 20],
+        ["mana", 40],
+        ["energy", 25],
+    ] as const)("charges %s cost of %i at every spell level", (name, cost) => {
+        for (const level of [1, 2, 3] as const) {
+            const { spell, resource, corpse } = make(level);
+            resource.name = name;
+            spell.rebindResource(resource);
+            spell.castSpell(corpse() as never);
+            expect(resource.adjustValue).toHaveBeenCalledExactlyOnceWith(-cost);
+        }
+    });
+
     it("consumes the corpse and summons an undead-tinted minion where it lay", () => {
         const { spell, scene, registry, minion, corpse, resource } = make(2);
         const release = vi.fn();

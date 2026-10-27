@@ -11,13 +11,13 @@ export interface DotTickEvent<TTarget = unknown> {
     damage: number;
 }
 
-/** What kind of player damage a hit was (#704). */
-export type DamageSourceKind = "weapon" | "spell" | "dot";
+/** What kind of player-owned damage a hit was (#704). */
+export type DamageSourceKind = "weapon" | "spell" | "dot" | "minion";
 
 /**
- * Where a player hit came from, passed to `Enemy.hit({ source })`. `id` is
+ * Where a player or allied minion hit came from, passed to `Enemy.hit({ source })`. `id` is
  * the spell's registry key (`SpellType`) for spells and the DoT kind for
- * ticks; unset for weapon hits. Reactions should key off `kind`, not `id`.
+ * ticks; unset for weapon and minion attacks. Reactions should key off `kind`, not `id`.
  */
 export interface DamageSource {
     kind: DamageSourceKind;
@@ -32,9 +32,9 @@ export const spellSource = (id?: string): DamageSource =>
 export const WEAPON_SOURCE: DamageSource = Object.freeze({ kind: "weapon" });
 
 /**
- * Scene event (#704): the player dealt damage to an enemy. Fires exactly once
- * per `Enemy.hit` credited to the player (weapon hits, spell hits, player DoT
- * ticks); minion, enemy and death-blast hits never emit it. Payload:
+ * Scene event (#704): the player or their minions dealt damage to an enemy.
+ * Fires exactly once per `Enemy.hit` credited to the player or a minion,
+ * including their DoT ticks; enemy hits (including death blasts) never emit it. Payload:
  * `PlayerDamageEvent`. Listeners go on the scene emitter and are `off()`ed in
  * their owner's `cleanup()`.
  */

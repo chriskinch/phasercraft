@@ -1,6 +1,10 @@
 import Resource from "./Resource";
 import type { ResourceOptions } from "./Resource";
-import type Player from "@entities/Player/Player";
+import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
+import type { PlayerDamageEvent } from "@entities/Enemy/events";
+
+const RAGE_PER_HIT = 5;
+const MINION_RAGE_PER_HIT = 3;
 
 interface RageOptions extends ResourceOptions {
     resource_max?: number;
@@ -26,6 +30,7 @@ class Rage extends Resource {
         this.scene_events = this.scene.events;
         this.scene_events.on("player:attacked", this.generate, this);
         this.scene_events.on("player:attack", this.generate, this);
+        this.scene_events.on(PLAYER_DAMAGE_DEALT, this.generateFromMinion, this);
     }
 
     // Also release the scene listeners (a swapped-out Rage bar on respec must
@@ -34,10 +39,16 @@ class Rage extends Resource {
         super.cleanup();
         this.scene_events?.off("player:attacked", this.generate, this);
         this.scene_events?.off("player:attack", this.generate, this);
+        this.scene_events?.off(PLAYER_DAMAGE_DEALT, this.generateFromMinion, this);
     }
 
     generate(): void {
-        super.adjustValue(5);
+        super.adjustValue(RAGE_PER_HIT);
+    }
+
+    private generateFromMinion(event: PlayerDamageEvent): void {
+        if (event.source.kind !== "minion") return;
+        super.adjustValue(MINION_RAGE_PER_HIT);
     }
 }
 
