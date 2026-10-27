@@ -990,19 +990,21 @@ describe("CastingController remote enemy targeting", () => {
         expect(controller.getState()).toBe("primed");
         expect(enemy.select).not.toHaveBeenCalled();
         expect(controller.scene.events.emit).not.toHaveBeenCalledWith("pointerdown:enemy", enemy);
-        expect(controller.player.idle).toHaveBeenCalledOnce();
+        expect(controller.player.idle).not.toHaveBeenCalled();
         expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
         expect(spell.castSpell).not.toHaveBeenCalled();
         expect(controller.consumeTargetTap(enemy)).toBe(true);
         expect(spell.castSpell).toHaveBeenCalledWith(enemy);
         expect(controller.scene.selected).toBeNull();
+        expect(controller.player.idle).not.toHaveBeenCalled();
+        expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
         expect(controller.consumeTargetTap(enemy)).toBe(false);
     });
 
-    it("commands each selected target immediately while clearing the player chase", () => {
+    it("commands selected targets in and out of attack range without interrupting the player", () => {
         const controller = makeController();
         const spell = makeSpell("remote-enemy", { castRange: 10 });
-        for (const x of [100, 200]) {
+        for (const x of [5, 100, 200]) {
             const target = {
                 ...makeEnemy(x, 0),
                 deselect: vi.fn(() => {
@@ -1011,13 +1013,13 @@ describe("CastingController remote enemy targeting", () => {
             };
             controller.scene.selected = target;
             controller.request(spell);
-            expect(target.deselect).toHaveBeenCalledOnce();
+            expect(target.deselect).not.toHaveBeenCalled();
             expect(spell.castSpell).toHaveBeenLastCalledWith(target);
             expect(controller.getState()).toBe("idle");
-            expect(controller.scene.selected).toBeNull();
+            expect(controller.scene.selected).toBe(target);
         }
         expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
-        expect(controller.player.idle).toHaveBeenCalledTimes(2);
+        expect(controller.player.idle).not.toHaveBeenCalled();
     });
 
     it.each(["floor", "player"])(
@@ -1032,6 +1034,7 @@ describe("CastingController remote enemy targeting", () => {
             expect(onTargetCleared).toHaveBeenCalledOnce();
             expect(spell.castSpell).not.toHaveBeenCalled();
             expect(controller.getState()).toBe("idle");
+            expect(controller.player.idle).not.toHaveBeenCalled();
             expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
         }
     );
