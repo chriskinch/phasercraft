@@ -7,7 +7,7 @@ import { setAbilityState } from "@store/runtimeReducer";
 import { spellDefDefaults } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 
-function make() {
+function make(name = "mana") {
     const events = new Events.EventEmitter();
     const counters: { value: number; getValue(): number; stop: ReturnType<typeof vi.fn> }[] = [];
     const scene = {
@@ -38,7 +38,7 @@ function make() {
         dismiss: vi.fn(),
     });
     scene.allies.summon.mockReturnValue(minion);
-    const resource = { name: "energy", adjustValue: vi.fn(), off: vi.fn(), getValue: () => 100 };
+    const resource = { name, adjustValue: vi.fn(), off: vi.fn(), getValue: () => 100 };
     const spell = Object.create(SummonBeast.prototype) as SummonBeast;
     Object.assign(spell, {
         ...spellDefDefaults("SummonBeast"),
@@ -58,7 +58,7 @@ function make() {
         },
         slotState: "primary",
         level: 1,
-        typedCost: 40,
+        typedCost: name === "energy" ? 40 : 75,
         hasAnimation: false,
         enabled: true,
         button: {
@@ -100,7 +100,7 @@ describe("SummonBeast", () => {
             }),
             spell.player
         );
-        expect(resource.adjustValue).toHaveBeenCalledWith(-40);
+        expect(resource.adjustValue).toHaveBeenCalledWith(-75);
         expect(scene.tweens.addCounter).not.toHaveBeenCalled();
         expect(spell.slotState).toBe("alternate");
         expect(store.getState().runtime.abilityStates.SummonBeast).toBe("alternate");
@@ -117,7 +117,7 @@ describe("SummonBeast", () => {
         const target = { alive: true, monster: {} } as Enemy;
         spell.castSpell(target);
         expect(minion.focus).toHaveBeenCalledWith(target);
-        expect(resource.adjustValue).toHaveBeenLastCalledWith(-10);
+        expect(resource.adjustValue).toHaveBeenLastCalledWith(-20);
         expect(minion.stats.attack_power).toBeCloseTo(46);
         expect(minion.stats.attack_speed).toBeCloseTo(1.7);
         expect(scene.time.delayedCall).toHaveBeenCalledWith(
@@ -231,4 +231,15 @@ describe("SummonBeast", () => {
         expect(spell.pet).toBeUndefined();
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
+});
+
+it("energy summon and command have no recovery cooldown, including after pet death", () => {
+    const { spell, minion, scene, resource } = make("energy");
+    spell.castSpell();
+    spell.castSpell({ alive: true, monster: {} } as Enemy);
+    expect(resource.adjustValue).toHaveBeenLastCalledWith(-15);
+    minion.emit("minion:dead");
+    expect(spell.slotState).toBe("primary");
+    expect(spell.checkCooldown()).toBe(true);
+    expect(scene.tweens.addCounter).not.toHaveBeenCalled();
 });

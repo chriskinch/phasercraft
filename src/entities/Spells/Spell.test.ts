@@ -187,11 +187,11 @@ describe("Spell.checkCooldown", () => {
         expect(spell.checkCooldown()).toBe(true);
     });
 
-    it("is ready when the timer value is falsy (counter at zero)", () => {
+    it("blocks a retained cooldown from its initial counter value of zero", () => {
         const spell = makeCheckSpell();
         spell.cooldownTimer = { getValue: vi.fn(() => 0) };
 
-        expect(spell.checkCooldown()).toBe(true);
+        expect(spell.checkCooldown()).toBe(false);
     });
 
     it("is ready when the counter has reached the full cooldown", () => {
@@ -425,6 +425,7 @@ describe("Spell.rebindResource", () => {
             cost: { rage: 20, mana: 50, energy: 30 },
             typedCost: 20,
             watchingResource: watching,
+            button: { hideCooldown: vi.fn() },
             player: { resource: mana },
         });
         spell.onResourceChangeHandler = vi.fn();
@@ -449,5 +450,52 @@ describe("Spell.rebindResource", () => {
 
         expect(mana.on).not.toHaveBeenCalled();
         expect(spell.typedCost).toBe(50);
+    });
+});
+
+describe("energy execution budget", () => {
+    const make = (control = false) => {
+        let energy = 100;
+        const spell = Object.create(Spell.prototype) as Spell;
+        const addCounter = vi.fn(() => ({ getValue: () => 0, stop: vi.fn() }));
+        Object.assign(spell, {
+            name: "test",
+            cooldown: 1,
+            energyCooldown: control ? 1 : 0,
+            cost: { rage: 20, mana: 50, energy: 30 },
+            typedCost: 30,
+            slotState: "primary",
+            hasAnimation: false,
+            player: {
+                resource: {
+                    name: "energy",
+                    getValue: () => energy,
+                    adjustValue: (delta: number) => {
+                        energy += delta;
+                    },
+                },
+            },
+            button: { hideCooldown: vi.fn() },
+            scene: { tweens: { addCounter }, events: { emit: vi.fn() } },
+            effect: vi.fn(),
+            onResourceChangeHandler: vi.fn(),
+        });
+        return { spell, addCounter, energy: () => energy };
+    };
+    it("allows consecutive paid casts, then blocks on energy without creating a cooldown tween", () => {
+        const { spell, addCounter, energy } = make();
+        for (let i = 0; i < 3; i++) {
+            expect(spell.checkReady()).toBe(true);
+            spell.castSpell();
+        }
+        expect(energy()).toBe(10);
+        expect(spell.checkReady()).toBe(false);
+        expect(addCounter).not.toHaveBeenCalled();
+    });
+    it("retains a full cooldown for control even with sufficient energy", () => {
+        const { spell, addCounter } = make(true);
+        spell.castSpell();
+        expect(addCounter).toHaveBeenCalledWith(expect.objectContaining({ duration: 1000 }));
+        expect(spell.checkReady()).toBe(false);
     });
 });

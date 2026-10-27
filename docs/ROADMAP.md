@@ -586,3 +586,9 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 - Enable `noUncheckedIndexedAccess` (deferred from Phase 3; 29 sites needing deliberate guard/fallback decisions) (#333)
 - `Healer.healTarget` 3s heal timer is not stored or removed: it still heals its target after the healer dies (found in #531)
 - Lifecycle cleanup for `AreaEffect` overlap colliders and `StatusEffects`/`Banes` timers (pre-existing leaks surfaced during Phase 3) (#328)
+
+## Resource design update (2026-10-27)
+
+Phase 16 follow-up (#693): [ability resource balance](specs/resource-balance.md)
+records mana rotation/reserve management, energy burst with zero ordinary cooldowns,
+and rage aggression/generation. Includes implemented and pipeline ability budgets.

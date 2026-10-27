@@ -5,6 +5,9 @@
 gating there and the Abilities data model in `docs/specs/abilities-ui.md` (`SPELL_DEFS`,
 `SPELL_ASPECTS`, `scaling`, `SPELL_RECIPES`).
 
+Resource cost/cooldown policy and updated implementation budgets: [resource-balance.md](resource-balance.md).
+Those tables supersede older cost tiers below.
+
 ## Purpose
 
 One new spell per combo school (21 total). Each spell's `school` is its combo school, so

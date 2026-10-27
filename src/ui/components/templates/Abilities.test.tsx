@@ -44,7 +44,7 @@ describe("Abilities template", () => {
         expect(slot(1).querySelector('[data-icon="icon_0034_command-beast"]')).not.toBeNull();
         expect(within(card()).getByRole("heading", { name: "Command" })).toBeInTheDocument();
         expect(card()).toHaveTextContent("Command your beast to attack your target");
-        expect(card()).toHaveTextContent("Cost15 mana");
+        expect(card()).toHaveTextContent("Cost20 mana");
         expect(card()).toHaveTextContent("Cooldown5s");
         expect(card()).toHaveTextContent("RangeUnlimited");
         expect(card()).not.toHaveTextContent("Switches to");
@@ -53,7 +53,7 @@ describe("Abilities template", () => {
         });
         expect(slot(1)).toHaveAccessibleName("Slot 1: Summon Beast");
         expect(slot(1).querySelector('[data-icon="icon_0021_charm"]')).not.toBeNull();
-        expect(card()).toHaveTextContent("Cost60 mana");
+        expect(card()).toHaveTextContent("Cost75 mana");
         expect(card()).toHaveTextContent("Cooldown30s");
     });
 
@@ -165,7 +165,7 @@ describe("Abilities template", () => {
                 abilityLoadout: ["Whirlwind", null, null, null, null],
             }),
         });
-        expect(card()).toHaveTextContent("Cost50 rage");
+        expect(card()).toHaveTextContent("Cost30 rage");
     });
 
     it("has no town note in town", () => {
