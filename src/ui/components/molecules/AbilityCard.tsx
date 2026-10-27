@@ -1,5 +1,5 @@
 import React from "react";
-import { SPELL_DEFS } from "@/types/game";
+import { SPELL_DEFS, spellCooldown } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
 import SpellPreviewDetails from "./SpellPreviewDetails";
 import type { SlotState, SpellCost, SpellLevel, SpellType } from "@/types/game";
@@ -78,7 +78,7 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
                 </div>
                 <div>
                     <dt>Cooldown</dt>
-                    <dd>{current.cooldown}s</dd>
+                    <dd>{spellCooldown(current, resourceType)}s</dd>
                 </div>
                 <div>
                     <dt>Range</dt>
@@ -100,7 +100,7 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
                         </div>
                         <div>
                             <dt>Cooldown</dt>
-                            <dd>{alternate.cooldown}s</dd>
+                            <dd>{spellCooldown(alternate, resourceType)}s</dd>
                         </div>
                     </dl>
                 </div>

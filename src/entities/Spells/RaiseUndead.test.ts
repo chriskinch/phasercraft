@@ -93,7 +93,7 @@ function make(level: SpellLevel = 1) {
 }
 
 describe("RaiseUndead definition", () => {
-    it("is a dark Occultist-school corpse spell: 40 mana, 1 s cooldown, 200 px", () => {
+    it("is a dark Occultist-school corpse spell: 50 mana, 1 s cooldown, 200 px", () => {
         const def = SPELL_DEFS.RaiseUndead;
         expect(def).toMatchObject({
             name: "Raise Undead",
@@ -103,7 +103,7 @@ describe("RaiseUndead definition", () => {
             targetKind: "corpse",
             icon_name: "icon_0035_raise-corpse",
         });
-        expect(def.cost).toEqual({ rage: 20, mana: 40, energy: 25 });
+        expect(def.cost).toEqual({ rage: 20, mana: 50, energy: 30 });
         expect(SPELL_ASPECTS.RaiseUndead).toEqual(["stat_share"]);
         expect(def.scaling).toEqual({ stat_share: { 1: 1, 2: 1.2, 3: 1.4 } });
         expect(SPELL_RECIPES.RaiseUndead).toEqual({
@@ -194,8 +194,8 @@ describe("undeadDefinition", () => {
 describe("RaiseUndead cast", () => {
     it.each([
         ["rage", 20],
-        ["mana", 40],
-        ["energy", 25],
+        ["mana", 50],
+        ["energy", 30],
     ] as const)("charges %s cost of %i at every spell level", (name, cost) => {
         for (const level of [1, 2, 3] as const) {
             const { spell, resource, corpse } = make(level);

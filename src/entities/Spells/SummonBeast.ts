@@ -48,8 +48,8 @@ class SummonBeast extends Spell {
 
     checkCooldown(): boolean {
         // A newly started death cooldown is already blocking at counter zero.
-        if (this.slotState === "primary" && this.cooldownTimer)
-            return this.cooldownTimer.getValue() === this.cooldown;
+        if (this.effectiveCooldown !== 0 && this.slotState === "primary" && this.cooldownTimer)
+            return this.cooldownTimer.getValue() === this.effectiveCooldown;
         return super.checkCooldown();
     }
 

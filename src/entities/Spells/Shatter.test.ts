@@ -133,7 +133,7 @@ describe("Shatter effect", () => {
                     level
                 )
             ).toBeCloseTo(power);
-            expect(spell.cost).toEqual({ rage: 25, mana: 45, energy: 35 });
+            expect(spell.cost).toEqual({ rage: 25, mana: 60, energy: 35 });
             expect(spell.cooldown).toBe(1);
         }
         expect(spell.projectile).toBeUndefined();

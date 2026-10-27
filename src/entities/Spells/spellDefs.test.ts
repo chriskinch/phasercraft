@@ -133,6 +133,7 @@ describe("SPELL_DEFS", () => {
             icon_name: "icon_0000_test",
             cost: { rage: 5, mana: 15, energy: 10 },
             cooldown: 5,
+            energyCooldown: 0,
             targetKind: "enemy" as const,
         };
         SPELL_DEFS.Fireball.alternate = alternate;

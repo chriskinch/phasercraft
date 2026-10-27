@@ -43,7 +43,7 @@ describe("RaiseThrall", () => {
             school: "undead",
             targetKind: "none",
             cooldown: 15,
-            cost: { rage: 20, mana: 100, energy: 40 },
+            cost: { rage: 40, mana: 110, energy: 55 },
         });
         expect(SPELL_ASPECTS.RaiseThrall).toEqual(["power", "health"]);
     });

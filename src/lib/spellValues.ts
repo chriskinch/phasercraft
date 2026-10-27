@@ -1,3 +1,4 @@
+import { costResource } from "./spellCost";
 import { levelFactor, scaleEffect } from "./levelScaling";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
@@ -29,7 +30,13 @@ const physical = (base: number): SpellValueOptions => ({ base, key: "attack_powe
 export const SPELL_VALUES = {
     AimedShot: { damage: physical(100) },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
-    BloodFurnace: { duration: 5, interval: 0.5, hpPerTick: 30, manaPerTick: 25 },
+    BloodFurnace: {
+        duration: 5,
+        interval: 0.5,
+        hpPerTick: 18,
+        manaPerTick: 18,
+        resourcePerTick: { rage: 7.5, mana: 18, energy: 4 },
+    },
     Charge: { damage: physical(20), duration: 1 },
     Consecration: {
         damage: magic(3),
@@ -78,19 +85,18 @@ export const SPELL_VALUES = {
     Heal: { healing: magic(150) },
     Invocation: {
         duration: 5,
-        modifiers: { resource_regen_value: (bs: number) => bs * 4, resource_regen_rate: -0.1 },
+        resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
     },
     ManaShield: { shield: magic(130) },
     Multishot: { damage: physical(30), cap: 3 },
     PowerInfusion: {
         duration: 15,
+        resourcePerSecond: { rage: 1, mana: 2, energy: 1 },
         modifiers: {
             critical_chance: 10,
             attack_power: (bs: number) => bs * 0.2,
             magic_power: (bs: number) => bs * 0.2,
             speed: (bs: number) => bs * 0.1,
-            resource_regen_value: (bs: number) => bs * 0.3,
-            resource_regen_rate: -0.1,
         },
     },
     // Ground cloud. poisonPerTick: flat poison damage per second (scaled by level, no stat
@@ -262,6 +268,17 @@ export function spellPreview(
             "Rounded up. Never kills you and ignores shields. No resource cost. Life steal counts weapon, spell and damage-over-time hits."
         );
     }
+    if (spell === "Invocation" || spell === "PowerInfusion") {
+        add(
+            "Resource restored",
+            scale(
+                SPELL_VALUES[spell].resourcePerSecond[costResource(resource)],
+                "resource_regen_value"
+            ),
+            `${resource} per second`
+        );
+        if (spell === "Invocation") notes.push("Restoration stops when the channel ends.");
+    }
     switch (spell) {
         case "Shatter":
             add(
@@ -329,7 +346,10 @@ export function spellPreview(
             );
             add(
                 "Resource restored",
-                scale(SPELL_VALUES.BloodFurnace.manaPerTick, "manaPerTick"),
+                scale(
+                    SPELL_VALUES.BloodFurnace.resourcePerTick[costResource(resource)],
+                    "manaPerTick"
+                ),
                 `${resource} per tick`
             );
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
@@ -424,7 +444,6 @@ export function spellPreview(
         // Falls through to the stat-boon preview.
         case "Enrage":
         case "Focus":
-        case "Invocation":
         case "SanguinePact":
         case "PowerInfusion": {
             const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
