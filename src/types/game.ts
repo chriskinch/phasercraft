@@ -1823,7 +1823,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
                 "Command your beast to attack your target, briefly increasing its attack power and attack speed.",
             icon_name: "icon_0034_command-beast",
             cooldown: 5,
-            energyCooldown: 0,
+            energyCooldown: 5,
             cost: { rage: 10, mana: 20, energy: 15 },
             targetKind: "remote-enemy",
         },

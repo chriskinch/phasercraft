@@ -29,9 +29,9 @@ describe("resource cooldown policy", () => {
         expect(SPELL_DEFS.SnareTrap.cooldown).toBe(7);
         expect(spellCooldown(SPELL_DEFS.SnareTrap, "energy")).toBe(7);
     });
-    it("makes Command resource-limited independently of Summon", () => {
+    it("retains Command cooldown independently of the energy Summon cooldown", () => {
         const command = SPELL_DEFS.SummonBeast.alternate!;
-        expect(spellCooldown(command, "energy")).toBe(0);
+        expect(spellCooldown(command, "energy")).toBe(5);
         expect(spellCooldown(command, "mana")).toBe(5);
     });
 });

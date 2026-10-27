@@ -165,7 +165,8 @@ before starting work; link PRs to the relevant phase issue.
 - **Ability resource balance:** follow [docs/specs/resource-balance.md](docs/specs/resource-balance.md).
   Every new ability/alternate defines `energyCooldown`: zero except slows, roots,
   stuns and energy generation; weaken/displacement alone are exempt. Preserve
-  existing stacking/refresh and health payments. Snare Trap uses 7s universally.
+  existing stacking/refresh and health payments. Snare Trap uses 7s universally;
+  Summon Beast's Command retains 5s for every resource.
 - **New ability = define its level scaling.** Part of the spec for adding any ability:
   list its scalable aspects in `SPELL_ASPECTS` (wire non-`power` ones in the spell's
   `applyLevel()`) and give it a `scaling` entry in `SPELL_DEFS` (`src/types/game.ts`) —

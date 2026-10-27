@@ -30,6 +30,7 @@ Every new `SPELL_DEFS` entry and alternate state must explicitly set `energyCool
   cooldown. This includes hybrid combat/resource buffs such as Power Infusion.
 - Weaken and displacement (pull/push/knockback) alone do **not** require an energy cooldown.
 - Reacting to control without applying it does not require an energy cooldown.
+- **Command exception:** the Summon Beast alternate retains its **5s cooldown for every resource**. Its cost stays 10 Rage / 20 Mana / 15 Energy. This does not change the separate Kill Command proposal.
 - **Snare Trap exception:** 7s for every resource: L1's 6s root plus 1s. Chaining
   at higher levels is intentional, accepted because placement is tricky.
 - Cast times, channels, targeting and existing active-effect/summon state rules
@@ -81,7 +82,7 @@ lifecycle point (for example Rime Aegis after its ward ends, Siphon after channe
 | Rime Aegis (`RimeAegis`)         | 40/100/50  | 15s                | 15s             |
 | Verdict (`Verdict`)              | 35/85/45   | 6s                 | 6s              |
 | Whirlwind (`Whirlwind`)          | 30/75/40   | 2s                 | 0s              |
-| Command (Summon Beast alternate) | 10/20/15   | 5s                 | 0s              |
+| Command (Summon Beast alternate) | 10/20/15   | 5s                 | 5s              |
 
 Mana/rage cooldowns retain their existing values except Snare Trap. Earlier
 suggestions to lengthen buffs solely to prevent energy uptime are withdrawn.

@@ -233,13 +233,17 @@ describe("SummonBeast", () => {
     });
 });
 
-it("energy summon and command have no recovery cooldown, including after pet death", () => {
+it("energy Command retains its cooldown while Summon recovers immediately after pet death", () => {
     const { spell, minion, scene, resource } = make("energy");
     spell.castSpell();
     spell.castSpell({ alive: true, monster: {} } as Enemy);
     expect(resource.adjustValue).toHaveBeenLastCalledWith(-15);
+    expect(spell.checkCooldown()).toBe(false);
+    expect(scene.tweens.addCounter).toHaveBeenCalledWith(
+        expect.objectContaining({ duration: 5000 })
+    );
     minion.emit("minion:dead");
     expect(spell.slotState).toBe("primary");
     expect(spell.checkCooldown()).toBe(true);
-    expect(scene.tweens.addCounter).not.toHaveBeenCalled();
+    expect(scene.tweens.addCounter).toHaveBeenCalledTimes(1);
 });
