@@ -4,6 +4,7 @@ import type { SummonAbilityDef } from "@/types/game";
 import { scaleAbilityForMiniboss } from "@config/enemyAbilities";
 import { attachSummon } from "./summon";
 import type { MinionHost } from "./types";
+import enemyTypes from "@config/enemies.json";
 
 // Constructor-free Enemy on the real prototype, in a fake scene whose clock
 // records the looping timer (fired by hand) and which spawns fake minions.
@@ -17,7 +18,7 @@ const def: SummonAbilityDef = {
 };
 
 interface FakeTimer {
-    config: { delay: number; loop: boolean; callback: () => void };
+    config: { delay: number; startAt: number; loop: boolean; callback: () => void };
     remove: ReturnType<typeof vi.fn>;
 }
 
@@ -52,7 +53,20 @@ describe("summon", () => {
         attachSummon(enemy, def);
 
         expect(timers).toHaveLength(1);
-        expect(timers[0].config).toMatchObject({ delay: 4000, loop: true });
+        expect(timers[0].config).toMatchObject({ delay: 4000, startAt: 0, loop: true });
+    });
+
+    it("keeps the mushroom's first cast at 8s and repeats every 16s, including minibosses", () => {
+        const mushroom = enemyTypes.fungiant.abilities[0] as SummonAbilityDef;
+        for (const ability of [mushroom, scaleAbilityForMiniboss(mushroom)]) {
+            const { enemy, timers } = setup();
+            attachSummon(enemy, ability);
+
+            const { delay, startAt, loop } = timers[0].config;
+            expect(delay - startAt).toBe(8000);
+            expect(delay).toBe(16000);
+            expect(loop).toBe(true);
+        }
     });
 
     it("spawns `count` of its species beside itself while aggroed", () => {

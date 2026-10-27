@@ -24,7 +24,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 | Dependencies  | Minor/patch updates immediately. Major upgrades (ESLint 10, TS 6) land as individual PRs after test coverage exists. Next 16 and Apollo Client 4 both eliminated by earlier phases.                                                                                                                                                                           |
 | Test strategy | Full pyramid: unit + React component tests + Playwright E2E. Smoke E2E on every PR; full E2E nightly.                                                                                                                                                                                                                                                         |
 | Coverage      | Enforced ratcheting threshold in CI (fails on regression below high-water mark; target ~80% on non-Phaser code).                                                                                                                                                                                                                                              |
-| Node          | Node 22 LTS for local dev and CI.                                                                                                                                                                                                                                                                                                                             |
+| Node          | Node 24 LTS for local dev, CI, and Vercel (upgraded 2026-10-26).                                                                                                                                                                                                                                                                                              |
 | Workflow      | Small focused PRs; the maintainer reviews every PR. Agents ask on behavior changes, decide on mechanics. See `AGENTS.md`.                                                                                                                                                                                                                                     |
 
 ### Decisions update (2026-06-21) — Phases 7–8 reworked (non-destructive)
@@ -55,9 +55,9 @@ deleted **only after** the new path is proven.
 
 Do this first so every later PR is protected.
 
-- [x] New `ci.yml` workflow on every PR: `typecheck`, `lint`, `format:check`, `test`, `build` (Node 22)
+- [x] New `ci.yml` workflow on every PR: `typecheck`, `lint`, `format:check`, `test`, `build` (Node 24)
 - [x] Make Pages deploy and Dependabot auto-merge depend on the quality job, not build alone
-- [x] Pin Node 22: `.nvmrc`, `package.json#engines`, CI `node-version`
+- [x] Pin Node 24: `.nvmrc`, `package.json#engines`, CI `node-version`
 - [x] Batch minor/patch dependency updates for the main app; 0 `npm audit` vulnerabilities (postcss override pending Next 16)
 - [ ] Maintainer action: enable branch protection on `main` requiring the CI checks
 

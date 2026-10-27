@@ -14,8 +14,8 @@ before starting work; link PRs to the relevant phase issue.
   touches scenes, timers, events, physics, or game objects, consult the official docs
   at https://docs.phaser.io — do not code Phaser APIs from memory. For v3→v4 migration
   reference: https://github.com/phaserjs/phaser/blob/master/changelog/v4/4.0/MIGRATION-GUIDE.md
-- **Node 22 LTS** for local dev and CI (`.nvmrc`); the Vercel Functions run on the
-  Node runtime Vercel provides.
+- **Node 24 LTS** for local dev, CI (`.nvmrc`), and Vercel builds/Functions
+  (`package.json#engines.node`).
 - Main app: Vite (static export, `dist/`), React 19, Redux Toolkit, Vitest + Testing
   Library, Playwright (Phase 4+). Armory data flows through a typed `fetch` REST client
   to `api/armory/*` (no GraphQL/Apollo).
