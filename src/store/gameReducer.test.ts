@@ -1011,6 +1011,7 @@ describe("starterScrolls", () => {
             ForkedBolt: { 1: 1 },
             GraniteSigil: { 1: 1 },
             Miasma: { 1: 1 },
+            Immolate: { 1: 1 },
             Petrify: { 1: 1 },
             RimeAegis: { 1: 1 },
             RaiseThrall: { 1: 1 },

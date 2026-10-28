@@ -16,6 +16,7 @@ import ForkedBolt from "./ForkedBolt";
 import Frostbolt from "./Frostbolt";
 import GraniteSigil from "./GraniteSigil";
 import Heal from "./Heal";
+import Immolate from "./Immolate";
 import Invocation from "./Invocation";
 import ManaShield from "./ManaShield";
 import Miasma from "./Miasma";
@@ -60,6 +61,7 @@ const classes = {
     Frostbolt,
     GraniteSigil,
     Heal,
+    Immolate,
     Invocation,
     ManaShield,
     Miasma,

@@ -87,6 +87,11 @@ export const SPELL_VALUES = {
     Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
     GraniteSigil: { duration: 8, modifiers: { defence: 500 }, slow: 0.15 },
     Heal: { healing: magic(150) },
+    // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
+    // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
+    // `duration`), so 200 total at L1. The burn jumps once to the nearest enemy within `jumpRange`
+    // px when its target dies burning; a jumped burn never jumps again.
+    Immolate: { damage: magic(20), burn: 20, duration: 5, interval: 0.5, jumpRange: 150 },
     Invocation: {
         duration: 5,
         resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
@@ -235,6 +240,7 @@ export function spellPreview(
             "Entangle",
             "Focus",
             "GraniteSigil",
+            "Immolate",
             "Invocation",
             "Petrify",
             "PowerInfusion",
@@ -323,6 +329,24 @@ export function spellPreview(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
             );
             break;
+        case "Immolate": {
+            const burn = scale(SPELL_VALUES.Immolate.burn, "burnPerTick");
+            add("Burn", burn, "per tick");
+            add(
+                "Total burn",
+                burn *
+                    Math.round(
+                        scale(SPELL_VALUES.Immolate.duration, "duration") /
+                            SPELL_VALUES.Immolate.interval
+                    ),
+                "over its duration"
+            );
+            notes.push(
+                `If the target dies burning, the burn jumps once to the nearest enemy within ${SPELL_VALUES.Immolate.jumpRange} px. A jumped burn does not jump again.`
+            );
+            break;
+        }
+
         case "Miasma":
             add("Poison", scale(SPELL_VALUES.Miasma.poisonPerTick, "poisonPerTick"), "per second");
             notes.push(

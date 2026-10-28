@@ -1337,6 +1337,7 @@ export type SpellType =
     | "Frostbolt"
     | "GraniteSigil"
     | "Heal"
+    | "Immolate"
     | "Invocation"
     | "ManaShield"
     | "Miasma"
@@ -1662,6 +1663,23 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
+    Immolate: {
+        name: "Immolate",
+        description: "Set one enemy ablaze and let it burn.",
+        effect: "A small hit, then a strong burn. If the target dies burning, the burn jumps once to the nearest enemy.",
+        school: "flare",
+        icon_name: "icon_0043_immolate",
+        cooldown: 8,
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 75, energy: 40 },
+        castRange: 250,
+        targetKind: "enemy",
+        scaling: {
+            power: SPELL_LEVEL_POWER,
+            burnPerTick: SPELL_LEVEL_POWER,
+            duration: { 1: 1, 2: 1.2, 3: 1.4 },
+        },
+    },
     Invocation: {
         name: "Invocation",
         description: "Call on deep reserves.",
@@ -1950,6 +1968,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Frostbolt: ["power"],
     GraniteSigil: ["duration", "defence"],
     Heal: ["power"],
+    Immolate: ["power", "duration", "burnPerTick"],
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
     ManaShield: ["power"],
     Miasma: ["lifespan", "poisonPerTick", "duration"],
@@ -2076,6 +2095,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     },
     Frostbolt: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "frost-shard" },
     Heal: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
+    Immolate: {
+        materials: { cloth: 6, ichor: 6, "devil-tail": 2 },
+        coins: 60,
+        special: "infernal-brand",
+    },
     Invocation: { materials: { cloth: 6, ichor: 4 }, coins: 30, special: "void-pearl" },
     ManaShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "frost-shard" },
     Miasma: {
