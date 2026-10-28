@@ -8,9 +8,8 @@ interface AtlasFrame {
 }
 
 // Frame rects of the `atlas-icons` sheet the HUD draws spell buttons from
-// (LoadScene loads the same PNG + JSON into Phaser). The frames are not on a
-// fixed grid (some are 28–30px wide), so offsets come from the atlas data
-// rather than the frame index.
+// (LoadScene loads the same PNG + JSON into Phaser). Use atlas offsets so the
+// renderer stays independent of the packing order.
 const FRAMES: ReadonlyMap<string, AtlasFrame["frame"]> = new Map(
     (iconAtlas.frames as AtlasFrame[]).map((f) => [f.filename, f.frame])
 );
