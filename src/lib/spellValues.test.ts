@@ -54,6 +54,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
     Eruption: { Damage: [210, 283.5, 378] },
+    ForkedBolt: { Damage: [130, 175.5, 234], Jumps: [2, 2, 3] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
         Duration: [8, 10, 12],
@@ -172,6 +173,9 @@ describe("spell previews", () => {
             "Deals 30% more damage against weakened targets."
         );
         expect(spellPreview("Consecration", 1, stats).rows[0].unit).toBe("per target / tick");
+        expect(
+            spellPreview("ForkedBolt", 1, stats).rows.find((r) => r.label === "Jumps")?.unit
+        ).toBe("jumps");
         expect(
             spellPreview("SiphonSoul", 1, stats).rows.find((r) => r.label === "Healing")?.unit
         ).toBe("HP per returning particle");

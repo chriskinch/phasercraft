@@ -12,6 +12,7 @@ import Eruption from "./Eruption";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
+import ForkedBolt from "./ForkedBolt";
 import Frostbolt from "./Frostbolt";
 import GraniteSigil from "./GraniteSigil";
 import Heal from "./Heal";
@@ -55,6 +56,7 @@ const classes = {
     Faith,
     Fireball,
     Focus,
+    ForkedBolt,
     Frostbolt,
     GraniteSigil,
     Heal,

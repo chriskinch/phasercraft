@@ -52,6 +52,7 @@ const ALL_SPELLS: SpellType[] = [
     "Faith",
     "Fireball",
     "Focus",
+    "ForkedBolt",
     "Frostbolt",
     "GraniteSigil",
     "Heal",

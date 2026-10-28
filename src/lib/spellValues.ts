@@ -82,6 +82,8 @@ export const SPELL_VALUES = {
         duration: 6,
         modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
     },
+    // Each jump keeps `falloff` of the last hit.
+    ForkedBolt: { damage: magic(60), jumps: 2, hopRange: 120, falloff: 0.8 },
     Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
     GraniteSigil: { duration: 8, modifiers: { defence: 500 }, slow: 0.15 },
     Heal: { healing: magic(150) },
@@ -303,6 +305,12 @@ export function spellPreview(
             add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
             notes.push(
                 `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
+            );
+            break;
+        case "ForkedBolt":
+            add("Jumps", Math.round(scale(SPELL_VALUES.ForkedBolt.jumps, "jumps")), "jumps");
+            notes.push(
+                `Jumps to the nearest unhit enemy within ${SPELL_VALUES.ForkedBolt.hopRange} px. Each jump deals ${Math.round(SPELL_VALUES.ForkedBolt.falloff * 100)}% of the last hit, with no loss to or from a slowed enemy. Your minions relay the bolt for free.`
             );
             break;
         case "Absolution":
