@@ -39,6 +39,23 @@ afterEach(() => {
 });
 
 describe("Equipment template", () => {
+    it("shows the base class portrait before ascension", () => {
+        renderWithProviders(<Equipment />, {
+            preloadedGame: { character: "Cleric", ascension: null },
+        });
+        expect(screen.getByAltText("This is you!")).toHaveAttribute("src", "UI/player/cleric.gif");
+    });
+
+    it("shows the ascended class portrait after ascension", () => {
+        renderWithProviders(<Equipment />, {
+            preloadedGame: {
+                character: "Cleric",
+                ascension: { class: "priest", second: "Cleric" },
+            },
+        });
+        expect(screen.getByAltText("This is you!")).toHaveAttribute("src", "UI/player/priest.gif");
+    });
+
     it("renders the four equipment slots, the inventory grid, and action buttons", () => {
         seed({ character: "Warrior", inventory: [], stats: { health_max: 100 } as never });
         const { container } = renderWithProviders(<Equipment />, { store });

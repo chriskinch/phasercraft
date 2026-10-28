@@ -18,6 +18,7 @@ import GroupedAttributes from "@components/GroupedAttributes";
 import StatBar from "@components/StatBar";
 import SellValuePopup from "@components/SellValuePopup";
 import { COMPONENT_DEFS, SCROLL_SELL_VALUE } from "@/types/game";
+import { ASCENDED_CLASS_DEFS } from "@/config/classes";
 import { learnToast, scrollStacks, scrollStatus } from "@/lib/scrollStatus";
 import type { RootState } from "@store";
 import theme from "@ui/themes.module.css";
@@ -48,6 +49,9 @@ const Equipment: React.FC = () => {
         abilityLoadout,
         ascension,
     } = useSelector((state: RootState) => state.game);
+    const portrait = ascension
+        ? ASCENDED_CLASS_DEFS[ascension.class].texture
+        : character?.toLowerCase();
 
     const [tab, setTab] = useState<Tab>("gear");
     const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
@@ -101,7 +105,7 @@ const Equipment: React.FC = () => {
             <section className={styles.characterData}>
                 <h2>Level {level.currentLevel}</h2>
                 <div className={styles.characterResources}>
-                    <img src={`UI/player/${character?.toLowerCase()}.gif`} alt="This is you!" />
+                    <img src={`UI/player/${portrait}.gif`} alt="This is you!" />
                     <StatBar type={"health"} label={"HP"} value={stats.health_max || 0} />
                     <StatBar
                         type={resource_type || "mana"}
