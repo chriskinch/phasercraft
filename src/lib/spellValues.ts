@@ -1,3 +1,4 @@
+import { costResource } from "./spellCost";
 import { levelFactor, scaleEffect } from "./levelScaling";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
@@ -29,7 +30,13 @@ const physical = (base: number): SpellValueOptions => ({ base, key: "attack_powe
 export const SPELL_VALUES = {
     AimedShot: { damage: physical(100) },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
-    BloodFurnace: { duration: 5, interval: 0.5, hpPerTick: 30, manaPerTick: 25 },
+    BloodFurnace: {
+        duration: 5,
+        interval: 0.5,
+        hpPerTick: 18,
+        manaPerTick: 18,
+        resourcePerTick: { rage: 7.5, mana: 18, energy: 4 },
+    },
     Charge: { damage: physical(20), duration: 1 },
     Consecration: {
         damage: magic(3),
@@ -83,19 +90,18 @@ export const SPELL_VALUES = {
     Immolate: { damage: magic(20), burn: 20, duration: 5, interval: 0.5, jumpRange: 150 },
     Invocation: {
         duration: 5,
-        modifiers: { resource_regen_value: (bs: number) => bs * 4, resource_regen_rate: -0.1 },
+        resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
     },
     ManaShield: { shield: magic(130) },
     Multishot: { damage: physical(30), cap: 3 },
     PowerInfusion: {
         duration: 15,
+        resourcePerSecond: { rage: 1, mana: 2, energy: 1 },
         modifiers: {
             critical_chance: 10,
             attack_power: (bs: number) => bs * 0.2,
             magic_power: (bs: number) => bs * 0.2,
             speed: (bs: number) => bs * 0.1,
-            resource_regen_value: (bs: number) => bs * 0.3,
-            resource_regen_rate: -0.1,
         },
     },
     // Ground cloud. poisonPerTick: flat poison damage per second (scaled by level, no stat
@@ -111,6 +117,18 @@ export const SPELL_VALUES = {
     },
     Petrify: { duration: 4 },
     Retaliation: { duration: 5, reflect: 0.5 },
+    // Pays `hpCost` of current health on cast (rounded up, never lethal), then
+    // boosts attack and magic power by `power` of the base stat for `duration` s.
+    // lifesteal: share of all damage dealt (weapon, spell, DoT) healed back while active.
+    SanguinePact: {
+        duration: 10,
+        hpCost: 0.2,
+        lifesteal: 0.2,
+        modifiers: {
+            attack_power: (bs: number) => bs * 0.4,
+            magic_power: (bs: number) => bs * 0.4,
+        },
+    },
     // shield: its own pool, added on top of any shield already up (the health-based cap still
     // applies) and spent first; `duration` is the ward and removes only what is left of its own
     // pool. slow/attackSlow/slowDuration are the attacker chill (bosses halve it): attackSlow is
@@ -138,7 +156,7 @@ export const SPELL_VALUES = {
         slow: 0.15,
         weaken: 0.1,
     },
-    RaiseUndead: { duration: 20, cap: 5, statShare: 0.5 },
+    RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(35), cap: 5 },
 } satisfies Record<SpellType, object>;
@@ -249,6 +267,24 @@ export function spellPreview(
                 : def.lifespan,
             "s"
         );
+    if (spell === "SanguinePact") {
+        add("Health cost", SPELL_VALUES.SanguinePact.hpCost * 100, "% of current HP");
+        add("Life steal", SPELL_VALUES.SanguinePact.lifesteal * 100, "% of damage dealt");
+        notes.push(
+            "Rounded up. Never kills you and ignores shields. No resource cost. Life steal counts weapon, spell and damage-over-time hits."
+        );
+    }
+    if (spell === "Invocation" || spell === "PowerInfusion") {
+        add(
+            "Resource restored",
+            scale(
+                SPELL_VALUES[spell].resourcePerSecond[costResource(resource)],
+                "resource_regen_value"
+            ),
+            `${resource} per second`
+        );
+        if (spell === "Invocation") notes.push("Restoration stops when the channel ends.");
+    }
     switch (spell) {
         case "Shatter":
             add(
@@ -334,7 +370,10 @@ export function spellPreview(
             );
             add(
                 "Resource restored",
-                scale(SPELL_VALUES.BloodFurnace.manaPerTick, "manaPerTick"),
+                scale(
+                    SPELL_VALUES.BloodFurnace.resourcePerTick[costResource(resource)],
+                    "manaPerTick"
+                ),
                 `${resource} per tick`
             );
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
@@ -429,7 +468,7 @@ export function spellPreview(
         // Falls through to the stat-boon preview.
         case "Enrage":
         case "Focus":
-        case "Invocation":
+        case "SanguinePact":
         case "PowerInfusion": {
             const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
             for (const [key, modifier] of Object.entries(modifiers)) {

@@ -1,3 +1,5 @@
+import { resourceRestorationTick } from "@/lib/resourceRestoration";
+import { costResource } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
@@ -13,8 +15,6 @@ interface PowerInfusionValue {
     attack_power: (baseAttackPower: number) => number;
     magic_power: (baseMagicPower: number) => number;
     speed: (baseSpeed: number) => number;
-    resource_regen_value: (baseRegenValue: number) => number;
-    resource_regen_rate: number;
 }
 
 class PowerInfusion extends Boon {
@@ -22,6 +22,7 @@ class PowerInfusion extends Boon {
     public duration: number;
     public value: PowerInfusionValue;
     public timer!: Phaser.Time.TimerEvent;
+    public restorationTimer?: Phaser.Time.TimerEvent;
     // L1 values; applyLevel() derives duration/value from them.
     private baseDuration!: number;
     private baseValue!: PowerInfusionValue;
@@ -52,6 +53,19 @@ class PowerInfusion extends Boon {
     }
 
     effect(): void {
+        this.timer?.remove();
+        this.restorationTimer?.remove();
+        this.restorationTimer = this.scene.time.addEvent({
+            delay: 1000,
+            repeat: Math.round(this.duration) - 1,
+            callback: resourceRestorationTick(
+                () =>
+                    SPELL_VALUES.PowerInfusion.resourcePerSecond[
+                        costResource(this.player.resource.name)
+                    ] * levelFactor(this.spellType, "resource_regen_value", this.level),
+                (amount) => this.player.resource.adjustValue(amount)
+            ),
+        });
         this.player.boons.addEffect(this);
         this.player.hero.setTint(0xffff66);
 
@@ -64,7 +78,15 @@ class PowerInfusion extends Boon {
     }
 
     clearEffect(): void {
+        this.restorationTimer?.remove();
+        this.restorationTimer = undefined;
         if (!this.player.boons.contains(this)) this.player.hero.clearTint();
+    }
+
+    cleanup(): void {
+        this.timer?.remove();
+        this.restorationTimer?.remove();
+        super.cleanup();
     }
 
     setAnimation(): void {}

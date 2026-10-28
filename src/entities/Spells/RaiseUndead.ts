@@ -40,8 +40,8 @@ export const UNDEAD_TEMPLATES = {
 /**
  * The minion a corpse becomes (#82): the template creature for the corpse's
  * combat type (sprite, sprite scale, reach, projectile), with `share` of the
- * dead enemy's own attack power and health, its attack interval, and a speed
- * never above the player's.
+ * dead enemy's own attack power and health, its attack interval, and the
+ * player's movement speed.
  */
 export function undeadDefinition(
     context: DeathContext,
@@ -67,7 +67,7 @@ export function undeadDefinition(
             health_regen_rate: stats.health_regen_rate,
             health_regen_value: (stats.health_regen_value ?? 0) * share,
             attack_speed: stats.attack_speed,
-            speed: Math.min(stats.speed, player.speed ?? stats.speed),
+            speed: player.speed ?? 60,
             range: attack.range,
         },
     };

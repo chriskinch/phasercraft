@@ -1,7 +1,9 @@
+import { resourceRestorationTick } from "@/lib/resourceRestoration";
+import { costResource } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
-import { levelFactor, scaleEffect } from "@/lib/levelScaling";
+import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 
@@ -9,8 +11,6 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
 interface InvocationValue {
     [key: string]: EffectValue;
-    resource_regen_value: (baseRegenValue: number) => number;
-    resource_regen_rate: number;
 }
 
 class Invocation extends Boon {
@@ -18,6 +18,7 @@ class Invocation extends Boon {
     public duration!: number;
     public value!: InvocationValue;
     public timer!: Phaser.Time.TimerEvent;
+    public restorationTimer?: Phaser.Time.TimerEvent;
     // L1 values; applyLevel() derives duration/value from them.
     private baseDuration!: number;
     private baseValue!: InvocationValue;
@@ -28,7 +29,7 @@ class Invocation extends Boon {
             ...spellDefDefaults("Invocation"),
             type: "magic",
             duration: SPELL_VALUES.Invocation.duration,
-            value: SPELL_VALUES.Invocation.modifiers,
+            value: {},
         };
 
         super({ ...defaults, ...config });
@@ -46,10 +47,25 @@ class Invocation extends Boon {
     applyLevel(): void {
         this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
         this.channelDuration = this.duration;
-        this.value = scaleEffect(this.spellType, this.baseValue, this.level);
+        this.value = this.baseValue;
     }
 
     effect(): void {
+        this.timer?.remove();
+        this.restorationTimer?.remove();
+        this.restorationTimer = this.scene.time.addEvent({
+            delay: 500,
+            repeat: Math.round(this.duration / 0.5) - 1,
+            callback: resourceRestorationTick(
+                () =>
+                    SPELL_VALUES.Invocation.resourcePerSecond[
+                        costResource(this.player.resource.name)
+                    ] *
+                    0.5 *
+                    levelFactor(this.spellType, "resource_regen_value", this.level),
+                (amount) => this.player.resource.adjustValue(amount)
+            ),
+        });
         this.player.boons.addEffect(this);
         this.player.hero.setTint(0x8bc2f8);
 
@@ -79,6 +95,8 @@ class Invocation extends Boon {
         // channel early leaves it to fire later and force-idle the player
         // mid-action.
         if (this.timer) this.timer.remove();
+        this.restorationTimer?.remove();
+        this.restorationTimer = undefined;
         // End the regen buff now. The boon carries its own duration timer, so
         // an early break must remove it here — otherwise the buff runs to the
         // full duration after the channel is already gone.
@@ -87,6 +105,12 @@ class Invocation extends Boon {
         this.player.hero.clearTint();
         // Set player stats back to normal.
         this.player.body.setMaxVelocity(10000);
+    }
+
+    cleanup(): void {
+        this.timer?.remove();
+        this.restorationTimer?.remove();
+        super.cleanup();
     }
 
     setAnimation(): void {}

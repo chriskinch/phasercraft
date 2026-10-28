@@ -42,7 +42,7 @@ function make(enemies: { x: number; y: number; alive?: boolean }[] = []) {
 
 describe("thrallDefinition", () => {
     it("is a 120 s undead skeleton at the enemy skeleton's size, snapshotted from the player", () => {
-        const stats = { magic_power: 100, health_max: 1000, attack_speed: 1.5 };
+        const stats = { magic_power: 100, health_max: 1000, attack_speed: 1.5, speed: 100 };
         const definition = thrallDefinition(stats, 1.35, 1.8);
         stats.magic_power = 1;
         expect(definition).toMatchObject({
@@ -52,12 +52,20 @@ describe("thrallDefinition", () => {
             duration: 120,
             combat_type: "melee",
             tags: ["undead"],
-            stats: { attack_speed: 1.5, speed: 110, range: 40 },
+            stats: { attack_speed: 1.5, speed: 100, range: 40 },
         });
         expect(definition.stats.attack_power).toBeCloseTo(81);
         expect(definition.stats.health_max).toBeCloseTo(3600);
         expect(definition.sprite_scale).toBeUndefined();
         expect(definition.mode).toBeUndefined();
+    });
+
+    it.each([0, 60, 160])("matches the player's %i movement speed", (speed) => {
+        expect(thrallDefinition({ speed }, 1, 1).stats.speed).toBe(speed);
+    });
+
+    it("uses the player's fallback speed when speed is absent", () => {
+        expect(thrallDefinition({}, 1, 1).stats.speed).toBe(60);
     });
 });
 

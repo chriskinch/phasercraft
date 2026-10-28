@@ -66,13 +66,18 @@ describe("scroll loot table", () => {
     });
 
     it.each(SPELL_TYPES)("can roll %s", (spell) => {
-        const character = ["Shatter", "GraniteSigil", "Petrify", "RaiseThrall", "Miasma"].includes(
-            spell
-        )
+        const character = [
+            "Shatter",
+            "GraniteSigil",
+            "Petrify",
+            "RaiseThrall",
+            "SanguinePact",
+            "Miasma",
+        ].includes(spell)
             ? "Mage"
             : "Cleric";
         const ascension =
-            spell === "RaiseThrall" || spell === "Miasma"
+            spell === "RaiseThrall" || spell === "SanguinePact" || spell === "Miasma"
                 ? ({ class: "warlock", second: "Occultist" } as const)
                 : ["Shatter", "GraniteSigil", "Petrify"].includes(spell)
                   ? ({ class: "wizard", second: "Mage" } as const)

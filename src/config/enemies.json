@@ -726,11 +726,11 @@
     "fungiant": {
         "type": "Melee",
         "tier": 3,
-        "damage": 90,
+        "damage": 65,
         "speed": 25,
         "range": 40,
-        "attack_speed": 1,
-        "health_max": 300,
+        "attack_speed": 1.25,
+        "health_max": 160,
         "health_regen_rate": 0,
         "coin_multiplier": 2,
         "loot_table": [
@@ -790,7 +790,8 @@
                 "kind": "summon",
                 "species": "fungant",
                 "count": 2,
-                "interval": 8,
+                "interval": 16,
+                "initial_delay": 8,
                 "cap": 3
             }
         ]

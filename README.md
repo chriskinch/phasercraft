@@ -88,6 +88,9 @@ This project uses the Phaser-Next.js template with a React-Phaser bridge for sea
 ### Development Setup
 
 ```bash
+# Use Node.js 24 LTS (matches CI and Vercel)
+nvm use
+
 # Install dependencies
 npm install
 

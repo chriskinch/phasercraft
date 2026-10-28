@@ -219,6 +219,21 @@ describe("Granite Sigil school access", () => {
     });
 });
 
+describe("Sanguine Pact school access", () => {
+    it.each([
+        ["Occultist", { class: "death knight", second: "Warrior" }],
+        ["Mage", { class: "warlock", second: "Occultist" }],
+        ["Cleric", { class: "monk", second: "Occultist" }],
+    ] as const)("is learnable by the blood pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "SanguinePact")).toBe(true);
+    });
+    it("rejects base classes and an unrelated ascension", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[])
+            expect(canLearn(character, null, "SanguinePact")).toBe(false);
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "SanguinePact")).toBe(false);
+    });
+});
+
 describe("Miasma school access", () => {
     it.each([
         ["Mage", { class: "warlock", second: "Occultist" }],

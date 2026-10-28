@@ -603,6 +603,8 @@ export interface SummonAbilityDef {
     species: EnemyType;
     count: number;
     interval: number;
+    /** First cast delay in seconds; defaults to interval. Must be in (0, interval]. */
+    initial_delay?: number;
     cap: number;
 }
 //
@@ -1343,6 +1345,7 @@ export type SpellType =
     | "RaiseThrall"
     | "RaiseUndead"
     | "Retaliation"
+    | "SanguinePact"
     | "RimeAegis"
     | "Shatter"
     | "SiphonSoul"
@@ -1394,6 +1397,7 @@ export interface SpellAlternateState {
     icon_name: string;
     cost: SpellCost;
     cooldown: number;
+    energyCooldown: number;
     targetKind: TargetKind;
     castRange?: number;
     castTime?: number;
@@ -1414,6 +1418,8 @@ export interface SpellDef {
     school: AnySchool;
     icon_name: string;
     cooldown: number;
+    // Energy normally has no recovery; CC and generators explicitly retain it.
+    energyCooldown: number;
     cost: SpellCost;
     // Max cast/placement distance in px; undefined = unlimited / not targeted.
     castRange?: number;
@@ -1434,7 +1440,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0029_aimed-shot",
         cooldown: 6,
-        cost: { rage: 40, mana: 60, energy: 50 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 70, energy: 40 },
         castRange: 300,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1446,7 +1453,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0027_battle-stomp",
         cooldown: 6,
-        cost: { rage: 30, mana: 60, energy: 40 },
+        energyCooldown: 6,
+        cost: { rage: 25, mana: 60, energy: 35 },
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1457,9 +1465,10 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "dark",
         icon_name: "icon_0036_blood-furnace",
         cooldown: 15,
+        energyCooldown: 15,
         cost: { rage: 0, mana: 0, energy: 0 },
         targetKind: "self",
-        scaling: { manaPerTick: SPELL_LEVEL_POWER },
+        scaling: { manaPerTick: { 1: 1, 2: 1.2, 3: 1.4 } },
     },
     Charge: {
         name: "Charge",
@@ -1468,7 +1477,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0031_charge",
         cooldown: 8,
-        cost: { rage: 15, mana: 40, energy: 20 },
+        energyCooldown: 8,
+        cost: { rage: 15, mana: 35, energy: 20 },
         castRange: 200,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1480,7 +1490,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "fire",
         icon_name: "icon_0003_decay",
         cooldown: 30,
-        cost: { rage: 60, mana: 100, energy: 70 },
+        energyCooldown: 0,
+        cost: { rage: 40, mana: 100, energy: 50 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1491,7 +1502,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "earth",
         icon_name: "icon_0008_ki",
         cooldown: 10,
-        cost: { rage: 75, mana: 120, energy: 70 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 70, energy: 40 },
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1502,7 +1514,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "fire",
         icon_name: "icon_0019_fire-wall",
         cooldown: 10,
-        cost: { rage: 10, mana: 80, energy: 30 },
+        energyCooldown: 0,
+        cost: { rage: 20, mana: 60, energy: 30 },
         targetKind: "self",
         scaling: {
             critical_chance: SPELL_LEVEL_POWER,
@@ -1517,7 +1530,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "dark",
         icon_name: "icon_0028_enfeeble",
         cooldown: 5,
-        cost: { rage: 10, mana: 15, energy: 10 },
+        energyCooldown: 0,
+        cost: { rage: 25, mana: 60, energy: 35 },
         castRange: 250,
         targetKind: "enemy",
         scaling: { duration: SPELL_LEVEL_POWER },
@@ -1529,7 +1543,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "light",
         icon_name: "icon_0026_regen",
         cooldown: 20,
-        cost: { rage: 15, mana: 30, energy: 20 },
+        energyCooldown: 0,
+        cost: { rage: 15, mana: 35, energy: 20 },
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1540,7 +1555,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "fire",
         icon_name: "icon_0017_fire-ball",
         cooldown: 1,
-        cost: { rage: 30, mana: 50, energy: 40 },
+        energyCooldown: 0,
+        cost: { rage: 20, mana: 50, energy: 30 },
         castRange: 250,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1552,7 +1568,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0030_focus",
         cooldown: 20,
-        cost: { rage: 15, mana: 80, energy: 25 },
+        energyCooldown: 0,
+        cost: { rage: 20, mana: 60, energy: 30 },
         targetKind: "self",
         scaling: { duration: SPELL_LEVEL_POWER, critical_chance: SPELL_LEVEL_POWER },
     },
@@ -1563,7 +1580,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "frost",
         icon_name: "icon_0012_beam",
         cooldown: 1,
-        cost: { rage: 20, mana: 35, energy: 25 },
+        energyCooldown: 1,
+        cost: { rage: 20, mana: 45, energy: 25 },
         castRange: 250,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1575,7 +1593,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "nature",
         icon_name: "icon_0041_entangle",
         cooldown: 12,
-        cost: { rage: 25, mana: 40, energy: 25 },
+        energyCooldown: 12,
+        cost: { rage: 30, mana: 75, energy: 40 },
         castRange: 300,
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, power: SPELL_LEVEL_POWER },
@@ -1587,7 +1606,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "lava",
         icon_name: "icon_0046_eruption",
         cooldown: 20,
-        cost: { rage: 60, mana: 100, energy: 70 },
+        energyCooldown: 0,
+        cost: { rage: 40, mana: 110, energy: 55 },
         castRange: 300,
         targetKind: "ground",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1599,7 +1619,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "fortify",
         icon_name: "icon_0053_granite-sigil",
         cooldown: 20,
-        cost: { rage: 15, mana: 80, energy: 25 },
+        energyCooldown: 0,
+        cost: { rage: 25, mana: 70, energy: 35 },
         targetKind: "self",
         scaling: { defence: SPELL_LEVEL_POWER, duration: { 1: 1, 2: 1.25, 3: 1.5 } },
     },
@@ -1610,7 +1631,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "light",
         icon_name: "icon_0015_heal",
         cooldown: 5,
-        cost: { rage: 25, mana: 40, energy: 30 },
+        energyCooldown: 0,
+        cost: { rage: 20, mana: 45, energy: 25 },
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1621,7 +1643,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "flare",
         icon_name: "icon_0043_immolate",
         cooldown: 8,
-        cost: { rage: 30, mana: 50, energy: 40 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 75, energy: 40 },
         castRange: 250,
         targetKind: "enemy",
         scaling: {
@@ -1637,9 +1660,10 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0014_haste",
         cooldown: 60,
+        energyCooldown: 60,
         cost: { rage: 0, mana: 0, energy: 0 },
         targetKind: "self",
-        scaling: { resource_regen_value: SPELL_LEVEL_POWER },
+        scaling: { resource_regen_value: { 1: 1, 2: 1.2, 3: 1.4 } },
     },
     ManaShield: {
         name: "Barrier",
@@ -1648,7 +1672,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0011_freeze",
         cooldown: 10,
-        cost: { rage: 75, mana: 120, energy: 70 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 70, energy: 40 },
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1659,7 +1684,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "poison",
         icon_name: "icon_0056_miasma",
         cooldown: 12,
-        cost: { rage: 60, mana: 100, energy: 70 },
+        energyCooldown: 0,
+        cost: { rage: 40, mana: 100, energy: 50 },
         castRange: 300,
         targetKind: "ground",
         scaling: {
@@ -1674,7 +1700,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0004_corpse-explode",
         cooldown: 0,
-        cost: { rage: 50, mana: 100, energy: 60 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 75, energy: 40 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1685,7 +1712,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "stone",
         icon_name: "icon_0050_petrify",
         cooldown: 20,
-        cost: { rage: 10, mana: 15, energy: 10 },
+        energyCooldown: 20,
+        cost: { rage: 20, mana: 50, energy: 30 },
         castRange: 250,
         targetKind: "enemy",
         scaling: { duration: SPELL_LEVEL_POWER },
@@ -1697,7 +1725,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "fire",
         icon_name: "icon_0009_blind",
         cooldown: 30,
-        cost: { rage: 20, mana: 100, energy: 40 },
+        energyCooldown: 30,
+        cost: { rage: 40, mana: 100, energy: 50 },
         targetKind: "self",
         scaling: {
             critical_chance: SPELL_LEVEL_POWER,
@@ -1714,9 +1743,22 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "undead",
         icon_name: "icon_0051_raise-thrall",
         cooldown: 15,
-        cost: { rage: 20, mana: 100, energy: 40 },
+        energyCooldown: 15,
+        cost: { rage: 40, mana: 110, energy: 55 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER, health: SPELL_LEVEL_POWER },
+    },
+    SanguinePact: {
+        name: "Sanguine Pact",
+        description: "Pay in blood for a surge of power.",
+        effect: "Costs a share of your current health, never killing you. Boosts attack and magic power and steals life from all damage you deal for a time.",
+        school: "blood",
+        icon_name: "icon_0047_sanguine-pact",
+        cooldown: 20,
+        energyCooldown: 0,
+        cost: { rage: 0, mana: 0, energy: 0 },
+        targetKind: "self",
+        scaling: { attack_power: SPELL_LEVEL_POWER, magic_power: SPELL_LEVEL_POWER },
     },
     Shatter: {
         name: "Shatter",
@@ -1725,7 +1767,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "ice",
         icon_name: "icon_0048_shatter",
         cooldown: 1,
-        cost: { rage: 25, mana: 45, energy: 35 },
+        energyCooldown: 0,
+        cost: { rage: 25, mana: 60, energy: 35 },
         castRange: 250,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER, shatter_bonus: { 1: 1, 2: 1.2, 3: 1.4 } },
@@ -1737,7 +1780,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "dark",
         icon_name: "icon_0035_raise-corpse",
         cooldown: 1,
-        cost: { rage: 40, mana: 40, energy: 40 },
+        energyCooldown: 0,
+        cost: { rage: 20, mana: 50, energy: 30 },
         castRange: 200,
         targetKind: "corpse",
         scaling: { stat_share: { 1: 1, 2: 1.2, 3: 1.4 } },
@@ -1749,7 +1793,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "dark",
         icon_name: "icon_0000_death",
         cooldown: 5,
-        cost: { rage: 60, mana: 100, energy: 60 },
+        energyCooldown: 5,
+        cost: { rage: 30, mana: 80, energy: 40 },
         castRange: 200,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1761,7 +1806,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "light",
         icon_name: "icon_0007_bolt",
         cooldown: 3,
-        cost: { rage: 30, mana: 50, energy: 40 },
+        energyCooldown: 0,
+        cost: { rage: 25, mana: 60, energy: 35 },
         castRange: 300,
         targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
@@ -1772,8 +1818,9 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         effect: "Places a trap that hits and roots an enemy.",
         school: "earth",
         icon_name: "icon_0020_shackle",
-        cooldown: 0,
-        cost: { rage: 20, mana: 30, energy: 20 },
+        cooldown: 7,
+        energyCooldown: 7,
+        cost: { rage: 20, mana: 45, energy: 25 },
         castRange: 300,
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, damage: SPELL_LEVEL_POWER },
@@ -1785,7 +1832,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "earth",
         icon_name: "icon_0021_charm",
         cooldown: 30,
-        cost: { rage: 30, mana: 60, energy: 40 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 75, energy: 40 },
         targetKind: "none",
         alternate: {
             name: "Command",
@@ -1793,7 +1841,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
                 "Command your beast to attack your target, briefly increasing its attack power and attack speed.",
             icon_name: "icon_0034_command-beast",
             cooldown: 5,
-            cost: { rage: 10, mana: 15, energy: 10 },
+            energyCooldown: 5,
+            cost: { rage: 10, mana: 20, energy: 15 },
             targetKind: "remote-enemy",
         },
         scaling: {
@@ -1809,7 +1858,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "fire",
         icon_name: "icon_0032_retaliation",
         cooldown: 20,
-        cost: { rage: 10, mana: 80, energy: 30 },
+        energyCooldown: 0,
+        cost: { rage: 25, mana: 70, energy: 35 },
         targetKind: "self",
         scaling: {
             duration: { 1: 1, 2: 1.25, 3: 1.5 },
@@ -1823,7 +1873,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "cryo",
         icon_name: "icon_0039_rime-aegis",
         cooldown: 15,
-        cost: { rage: 75, mana: 120, energy: 70 },
+        energyCooldown: 15,
+        cost: { rage: 40, mana: 100, energy: 50 },
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER, slow: { 1: 1, 2: 1.15, 3: 1.3 } },
     },
@@ -1834,7 +1885,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "smite",
         icon_name: "icon_0040_verdict",
         cooldown: 6,
-        cost: { rage: 40, mana: 60, energy: 50 },
+        energyCooldown: 6,
+        cost: { rage: 35, mana: 85, energy: 45 },
         castRange: 300,
         targetKind: "enemy",
         scaling: {
@@ -1849,7 +1901,8 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         school: "arcane",
         icon_name: "icon_0005_coil",
         cooldown: 2,
-        cost: { rage: 50, mana: 80, energy: 60 },
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 75, energy: 40 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
     },
@@ -1903,6 +1956,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
         "resource_regen_rate",
     ],
     RaiseThrall: ["power", "health"],
+    SanguinePact: ["attack_power", "magic_power"],
     Shatter: ["power", "shatter_bonus"],
     SiphonSoul: ["power"],
     Smite: ["power"],
@@ -1919,22 +1973,31 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
 // set when the def has one, matching the old per-spell defaults exactly.
 export const spellDefDefaults = (
     type: SpellType
-): Pick<SpellDef, "icon_name" | "cooldown" | "cost" | "targetKind"> & {
+): Pick<SpellDef, "icon_name" | "cooldown" | "energyCooldown" | "cost" | "targetKind"> & {
     castRange?: number;
     spellType: SpellType;
     alternate?: SpellAlternateState;
 } => {
-    const { icon_name, cooldown, cost, targetKind, castRange, alternate } = SPELL_DEFS[type];
+    const { icon_name, cooldown, energyCooldown, cost, targetKind, castRange, alternate } =
+        SPELL_DEFS[type];
     return {
         spellType: type,
         icon_name,
         cooldown,
+        energyCooldown,
         cost: { ...cost },
         targetKind,
         ...(castRange === undefined ? {} : { castRange }),
         ...(alternate === undefined ? {} : { alternate }),
     };
 };
+
+// Shared by runtime and UI; base cooldowns remain the mana/rage values.
+export const spellCooldown = (
+    def: { cooldown: number; energyCooldown?: number },
+    resource: string
+): number =>
+    resource.toLowerCase() === "energy" ? (def.energyCooldown ?? def.cooldown) : def.cooldown;
 
 // --- Abilities (docs/specs/abilities-ui.md → Data model) ---
 
@@ -2016,6 +2079,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { bone: 12, ichor: 4, "grave-dust": 3 },
         coins: 90,
         special: "void-pearl",
+    },
+    SanguinePact: {
+        materials: { bone: 8, ichor: 6, "devil-tail": 2 },
+        coins: 60,
+        special: "ember-core",
     },
     Shatter: {
         materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },

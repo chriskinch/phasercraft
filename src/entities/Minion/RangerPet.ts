@@ -24,7 +24,7 @@ export function rangerPetDefinition(stats: PlayerStats, share: number): MinionSu
             health_regen_rate: stats.health_regen_rate ?? 1,
             health_regen_value: (stats.health_regen_value ?? 0) * 2,
             attack_speed: stats.attack_speed ?? 1,
-            speed: 110,
+            speed: (stats.speed ?? 60) * 1.1,
             range: 40,
         },
     };

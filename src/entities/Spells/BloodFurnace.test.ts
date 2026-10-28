@@ -37,7 +37,11 @@ const setup = (hp = 1000) => {
         getValue: () => health.value,
         adjustValue: vi.fn((a: number) => (health.value += a)),
     };
-    const resource = { value: 0, adjustValue: vi.fn((a: number) => (resource.value += a)) };
+    const resource = {
+        name: "mana",
+        value: 0,
+        adjustValue: vi.fn((a: number) => (resource.value += a)),
+    };
     const player = { alive: true, health, resource };
     const spell = new BloodFurnace({} as SpellOptions);
     Object.assign(spell, { scene, player });
@@ -62,9 +66,9 @@ describe("BloodFurnace", () => {
         expect(tick.repeat).toBe(9);
         fire(tick);
         fire(tick);
-        expect(health.value).toBe(940);
-        expect(resource.value).toBe(50);
-        expect(health.adjustValue).toHaveBeenCalledWith(-30, "physical", false);
+        expect(health.value).toBe(964);
+        expect(resource.value).toBe(36);
+        expect(health.adjustValue).toHaveBeenCalledWith(-18, "physical", false);
     });
 
     it("stops at duration end and releases timers", () => {
@@ -78,7 +82,7 @@ describe("BloodFurnace", () => {
     });
 
     it("never kills the player: stops instead of a lethal tick", () => {
-        const { spell, timers, health, resource, fire } = setup(30);
+        const { spell, timers, health, resource, fire } = setup(18);
         spell.effect();
         fire(timers[0]);
         expect(health.adjustValue).not.toHaveBeenCalled();

@@ -14,8 +14,8 @@ before starting work; link PRs to the relevant phase issue.
   touches scenes, timers, events, physics, or game objects, consult the official docs
   at https://docs.phaser.io — do not code Phaser APIs from memory. For v3→v4 migration
   reference: https://github.com/phaserjs/phaser/blob/master/changelog/v4/4.0/MIGRATION-GUIDE.md
-- **Node 22 LTS** for local dev and CI (`.nvmrc`); the Vercel Functions run on the
-  Node runtime Vercel provides.
+- **Node 24 LTS** for local dev, CI (`.nvmrc`), and Vercel builds/Functions
+  (`package.json#engines.node`).
 - Main app: Vite (static export, `dist/`), React 19, Redux Toolkit, Vitest + Testing
   Library, Playwright (Phase 4+). Armory data flows through a typed `fetch` REST client
   to `api/armory/*` (no GraphQL/Apollo).
@@ -162,6 +162,11 @@ before starting work; link PRs to the relevant phase issue.
   `src/config/creatureSize.ts`); set `sprite_scale` in `enemies.json` only to
   override it, and say so in the issue. `creatureSize.test.ts` enforces this; check
   it on the mobile-landscape screenshot.
+- **Ability resource balance:** follow [docs/specs/resource-balance.md](docs/specs/resource-balance.md).
+  Every new ability/alternate defines `energyCooldown`: zero except slows, roots,
+  stuns and energy generation; weaken/displacement alone are exempt. Preserve
+  existing stacking/refresh and health payments. Snare Trap uses 7s universally;
+  Summon Beast's Command retains 5s for every resource.
 - **New ability = define its level scaling.** Part of the spec for adding any ability:
   list its scalable aspects in `SPELL_ASPECTS` (wire non-`power` ones in the spell's
   `applyLevel()`) and give it a `scaling` entry in `SPELL_DEFS` (`src/types/game.ts`) —

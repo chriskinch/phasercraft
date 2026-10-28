@@ -120,6 +120,12 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
         if (!isPositiveInteger(def.count)) errors.push("summon.count must be a positive integer");
         if (!isFiniteNumber(def.interval) || def.interval <= 0)
             errors.push("summon.interval must be a positive number of seconds");
+        if (
+            def.initial_delay !== undefined &&
+            (!isPositive(def.initial_delay) ||
+                (isFiniteNumber(def.interval) && def.initial_delay > def.interval))
+        )
+            errors.push("summon.initial_delay must be positive and no greater than interval");
         if (!isPositiveInteger(def.cap)) errors.push("summon.cap must be a positive integer");
         return errors;
     },

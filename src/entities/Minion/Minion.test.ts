@@ -331,6 +331,16 @@ describe("Minion lifespan", () => {
 });
 
 describe("Minion targeting", () => {
+    it.each([
+        [275, true],
+        [276, false],
+    ] as const)("auto-acquires an enemy at %i px: %s", (distance, acquired) => {
+        const { minion, scene } = makeMinion({ y: 0 });
+        const enemy = makeEnemy(0, distance);
+        scene.active_enemies.children.add(enemy);
+        expect(minion.pickTarget(scene as never)).toBe(acquired ? enemy : null);
+    });
+
     it("prefers the player's selected enemy", () => {
         const { minion, scene } = makeMinion();
         const near = makeEnemy(0, 60);

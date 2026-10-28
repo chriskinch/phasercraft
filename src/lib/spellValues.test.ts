@@ -19,8 +19,8 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     BattleStomp: { Damage: [48, 64.8, 86.4], Stun: [1.5, 1.5, 1.5] },
     BloodFurnace: {
         Duration: [5, 5, 5],
-        "Health spent": [30, 30, 30],
-        "Resource restored": [25, 33.75, 45],
+        "Health spent": [18, 18, 18],
+        "Resource restored": [18, 21.6, 25.2],
         "Tick interval": [0.5, 0.5, 0.5],
     },
     Charge: { Damage: [50, 67.5, 90], Stun: [1, 1, 1] },
@@ -68,8 +68,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Invocation: {
         Duration: [5, 5, 5],
-        "Resource regen": [40, 54, 72],
-        "Resource regen interval": [-0.1, -0.1, -0.1],
+        "Resource restored": [40, 48, 56],
     },
     ManaShield: { Shield: [270, 364.5, 486] },
     Multishot: { Damage: [70, 94.5, 126] },
@@ -79,11 +78,10 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Attack power": [20, 27, 36],
         "Magic power": [20, 27, 36],
         "Move speed": [10, 13.5, 18],
-        "Resource regen": [3, 4.05, 5.4],
-        "Resource regen interval": [-0.1, -0.1, -0.1],
+        "Resource restored": [2, 2.7, 3.6],
     },
     Petrify: { Stun: [4, 5.4, 7.2] },
-    RaiseUndead: { Duration: [20, 20, 20], "Minion stats": [50, 60, 70] },
+    RaiseUndead: { Duration: [30, 30, 30], "Minion stats": [50, 60, 70] },
     RimeAegis: {
         Shield: [330, 445.5, 594],
         Duration: [10, 10, 10],
@@ -92,6 +90,13 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Slow lasts": [4, 4, 4],
     },
     Retaliation: { Duration: [5, 6.25, 7.5], "Reflect / reduce": [50, 65, 80] },
+    SanguinePact: {
+        Duration: [10, 10, 10],
+        "Health cost": [20, 20, 20],
+        "Life steal": [20, 20, 20],
+        "Attack power": [40, 54, 72],
+        "Magic power": [40, 54, 72],
+    },
     Shatter: { Damage: [90, 121.5, 162], "Control bonus": [50, 60, 70] },
     SiphonSoul: {
         Damage: [5, 6.75, 9],

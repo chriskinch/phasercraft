@@ -43,6 +43,8 @@ export function attachSummon(enemy: Enemy, def: SummonAbilityDef): AbilityHandle
     if (host) {
         timer = scene.time.addEvent({
             delay: def.interval * 1000,
+            // Advance only the first iteration, preserving the full repeat cooldown.
+            startAt: (def.interval - (def.initial_delay ?? def.interval)) * 1000,
             callback: summon,
             loop: true,
         });
