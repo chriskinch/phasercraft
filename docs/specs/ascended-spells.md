@@ -5,6 +5,9 @@
 gating there and the Abilities data model in `docs/specs/abilities-ui.md` (`SPELL_DEFS`,
 `SPELL_ASPECTS`, `scaling`, `SPELL_RECIPES`).
 
+Resource cost/cooldown policy and updated implementation budgets: [resource-balance.md](resource-balance.md).
+Those tables supersede older cost tiers below.
+
 ## Purpose
 
 One new spell per combo school (21 total). Each spell's `school` is its combo school, so
@@ -272,18 +275,20 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 - **Fantasy:** Pay in blood for a surge of power.
 - **Mechanic:** `self`. Costs a share of _current_ health and never kills you, plus
-  little or no resource. Grants a **boon** to `attack_power` and `magic_power` for a
+  no resource. Grants a **boon** to `attack_power` and `magic_power` for a
   duration.
-- **Interactions:** while the pact holds, all healing you receive (heals, **HoTs**,
-  lifesteal) is +50% (reads `player.boons`).
-- **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy). Near-zero cost
-  helps Rage open a fight.
-- **Aspects:** `duration`, `attack_power`, `magic_power`, `hp_cost`. Scaling:
-  `attack_power: P`, `magic_power: P` (_proposed — maintainer balance call_).
-- **Recipe (proposed):** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.
+- **Interactions:** while the pact holds, you heal 20% of the damage you or your minions
+  deal (weapon, spell, minion attacks and DoT hits all count; listens to
+  `PLAYER_DAMAGE_DEALT`, #704).
+- **Resource fit:** Death Knight (Rage), Warlock (Mana), Monk (Energy).
+- **Values (maintainer-approved 2026-10-22):** cost 20% of current HP, rounded up, capped
+  at current HP − 1, bypasses shields; 0 resource; 20 s cooldown; 10 s duration; +40% base
+  attack and magic power (×P: +40/54/72%). Life steal: fixed 20% of damage dealt (maintainer, 2026-10-26); the original +50% healing-received idea is dropped.
+- **Aspects:** `attack_power`, `magic_power`. Scaling: `attack_power: P`, `magic_power: P`.
+- **Recipe:** bone 8, ichor 6, devil-tail 2 · 60 coins · ember-core.
 - **Engine reuse:** `BloodFurnace`'s non-lethal health payment, `PowerInfusion`'s stat
   boon.
-- **New tech:** small: a healing-received modifier on player `Health`.
+- **New tech:** none (reuses the #704 damage hook).
 
 ### 12. Shatter — ice (frost + frost)
 
@@ -475,7 +480,7 @@ root, shields, boons, HoTs); they are not listed here.
 | DoTs (any)              | Immolate, Miasma                                                | Harmony (lifesteal), Searing Ray (refresh), Miasma (+20% inside)         |
 | banes on you (any)      | Granite Sigil (self-slow)                                       | Absolution (clears, +25% heal each), Rewind (removes recent)             |
 | boons                   | Second Dawn, Harmony, Sanguine Pact, Granite Sigil, Veilstep    | Second Dawn (refresh on trigger), Searing Ray (+0.5 s channel each)      |
-| HoTs / healing          | Entangle, Absolution, Harmony (lifesteal), Second Dawn          | Second Dawn (refresh HoTs), Sanguine Pact (+50% healing)                 |
+| HoTs / healing          | Entangle, Absolution, Harmony (lifesteal), Second Dawn          | Second Dawn (refresh HoTs)                                               |
 | shields / absorbs       | Rime Aegis                                                      | Rime Aegis (carries over), Granite Sigil (+20%)                          |
 | minions                 | Raise Thrall                                                    | Forked Bolt (relay)                                                      |
 | turrets / constructs    | Glass Spire                                                     | Forked Bolt (relay)                                                      |
@@ -495,11 +500,14 @@ the maintainer has set.
 
 | Spell        | Duration | Cooldown | Cap | Recast at cap        |
 | ------------ | -------- | -------- | --- | -------------------- |
-| Raise Undead | 20 s     | 1 s      | 5   | replaces the oldest  |
+| Raise Undead | 30 s     | 1 s      | 5   | replaces the oldest  |
 | Raise Thrall | 120 s    | 15 s     | 1   | replaces the old one |
 
 - Minions despawn when their duration expires.
+- Raise Undead costs 20 Rage, 40 Mana or 25 Energy per cast at every spell level.
 - Minions follow the player and trail behind them.
+- Minions inherit the player's base movement speed on summon; the Ranger's beast gets
+  a 10% movement speed bonus. Raised corpses do not retain their former movement speed.
 - Minions collide with the player, each other and enemies.
 - Enemies can attack minions if they see them before the player.
 

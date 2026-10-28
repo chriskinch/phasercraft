@@ -1,10 +1,11 @@
+import { costResource } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 
-// Proposed balance (tuned in PR review): 10 ticks over 5s, 300 HP → 250 Mana.
+// Ten ticks over 5s: 180 HP → 75 Rage / 180 Mana / 40 Energy at L1.
 export const BLOOD_FURNACE_TICK = SPELL_VALUES.BloodFurnace.interval;
 export const BLOOD_FURNACE_HP_PER_TICK = SPELL_VALUES.BloodFurnace.hpPerTick;
 export const BLOOD_FURNACE_MANA_PER_TICK = SPELL_VALUES.BloodFurnace.manaPerTick;
@@ -20,6 +21,8 @@ class BloodFurnace extends Spell {
     public tickTimer: Phaser.Time.TimerEvent | undefined;
     public durationTimer: Phaser.Time.TimerEvent | undefined;
     // L1 values; applyLevel() derives the scaled fields from them.
+    private restorationAccrued = 0;
+    private restorationDelivered = 0;
     private base!: { duration: number; hpPerTick: number; manaPerTick: number };
 
     constructor(config: SpellOptions) {
@@ -49,6 +52,8 @@ class BloodFurnace extends Spell {
 
     effect(): void {
         this.endFurnace();
+        this.restorationAccrued = 0;
+        this.restorationDelivered = 0;
         const ticks = Math.round(this.duration / this.tickInterval);
         this.tickTimer = this.scene.time.addEvent({
             delay: this.tickInterval * 1000,
@@ -72,7 +77,14 @@ class BloodFurnace extends Spell {
             return;
         }
         health.adjustValue(-this.hpPerTick, "physical", false);
-        resource.adjustValue(this.manaPerTick);
+        const ratio =
+            SPELL_VALUES.BloodFurnace.resourcePerTick[costResource(resource.name)] /
+            SPELL_VALUES.BloodFurnace.manaPerTick;
+        this.restorationAccrued += this.manaPerTick * ratio;
+        const whole = Math.floor(this.restorationAccrued + 1e-9);
+        const amount = whole - this.restorationDelivered;
+        this.restorationDelivered = whole;
+        if (amount > 0) resource.adjustValue(amount);
     }
 
     endFurnace(): void {

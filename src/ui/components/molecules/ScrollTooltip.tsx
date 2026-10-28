@@ -1,7 +1,7 @@
 import SpellPreviewDetails from "./SpellPreviewDetails";
 import React from "react";
 import { Tooltip } from "react-tooltip";
-import { SPELL_DEFS } from "@/types/game";
+import { SPELL_DEFS, spellCooldown } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
 import type { SpellLevel } from "@/types/game";
 import { costResource } from "@/lib/spellCost";
@@ -52,7 +52,7 @@ const ScrollTooltip: React.FC<ScrollTooltipProps> = ({
                 </p>
                 <SpellPreviewDetails spell={spell} level={level} resource={resource} />
                 <p className={own.muted}>
-                    Cost {def.cost[costKey]} {costKey} · Cooldown {def.cooldown}s
+                    Cost {def.cost[costKey]} {costKey} · Cooldown {spellCooldown(def, costKey)}s
                 </p>
                 <p
                     className={`${own.hint} ${status.readable ? own.readable : own.blocked}`}

@@ -54,6 +54,7 @@ export function makeWorld() {
         banes.entity = enemy;
         banes.getChildren = () => [];
         const health = Object.create(Health.prototype) as Health;
+        Object.assign(health, { scene });
         health.stats = { max: 100, value: 100, regen_rate: 0, regen_value: 0 };
         health.absorb = null;
         health.setValue = (value: number) => {

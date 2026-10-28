@@ -50,6 +50,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     RaiseThrall: 1,
     RaiseUndead: 1,
     Retaliation: 1,
+    SanguinePact: 1,
     RimeAegis: 1,
     Verdict: 1,
     Whirlwind: 1,

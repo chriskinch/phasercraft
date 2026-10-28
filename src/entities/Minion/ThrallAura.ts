@@ -29,7 +29,7 @@ export function thrallDefinition(stats: PlayerStats, power: number, health: numb
             health_regen_rate: stats.health_regen_rate ?? 1,
             health_regen_value: (stats.health_regen_value ?? 0) * values.healthShare,
             attack_speed: stats.attack_speed ?? 1,
-            speed: 110,
+            speed: stats.speed ?? 60,
             range: 40,
         },
     };
