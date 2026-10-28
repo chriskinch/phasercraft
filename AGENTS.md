@@ -206,9 +206,11 @@ before starting work; link PRs to the relevant phase issue.
   the maintainer explicitly requests otherwise. For new visuals, show the equivalent
   base view without the addition. Include before/after clips for motion or animation
   changes as well. Refresh evidence after pushes that affect the pictured result.
-  Upload images as GitHub attachments or use durable image URLs that render inline;
-  an expiring CI artifact link alone is insufficient. Nonvisual PRs mark visual
-  evidence **Not applicable** and briefly explain why. QA requests changes when
+  Keep PR evidence only on the PR: upload screenshots, clips, and result files as
+  GitHub attachments and put reproduction notes in the PR body. Never commit PR
+  evidence to the repository. An expiring CI artifact link alone is insufficient.
+  Nonvisual PRs mark visual evidence **Not applicable** and briefly explain why.
+  QA requests changes when
   required evidence is missing, stale, or does not show comparable affected views.
 
 ## graphify (codebase knowledge graph)
