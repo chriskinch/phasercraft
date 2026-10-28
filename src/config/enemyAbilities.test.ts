@@ -59,6 +59,8 @@ describe("validateAbility", () => {
     it("accepts a valid enrage, summon and split", () => {
         expect(validateAbility(enrage)).toEqual([]);
         expect(validateAbility(summon)).toEqual([]);
+        expect(validateAbility({ ...summon, initial_delay: 2 })).toEqual([]);
+        expect(validateAbility({ ...summon, initial_delay: summon.interval })).toEqual([]);
         expect(validateAbility(split)).toEqual([]);
     });
 
@@ -111,6 +113,11 @@ describe("validateAbility", () => {
         ["summon count of 0", { ...summon, count: 0 }],
         ["fractional summon count", { ...summon, count: 1.5 }],
         ["zero summon interval", { ...summon, interval: 0 }],
+        ["zero summon initial delay", { ...summon, initial_delay: 0 }],
+        ["negative summon initial delay", { ...summon, initial_delay: -1 }],
+        ["non-numeric summon initial delay", { ...summon, initial_delay: "fast" }],
+        ["non-finite summon initial delay", { ...summon, initial_delay: Infinity }],
+        ["summon initial delay beyond interval", { ...summon, initial_delay: 6 }],
         ["missing summon cap", { ...summon, cap: undefined }],
         ["split of an unknown species", { ...split, species: "dragon" }],
         ["split count of 0", { ...split, count: 0 }],

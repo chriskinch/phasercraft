@@ -56,7 +56,7 @@ export default defineConfig({
         css: false,
         // Load the aliased Phaser bundle natively instead of through Vite's
         // transform + module runner: the 8.8MB file was re-transformed/evaluated
-        // per test file (#785). Node 22 detects its ESM syntax despite the
+        // per test file (#785). Node 24 detects its ESM syntax despite the
         // package having no `"type": "module"`.
         server: { deps: { external: [/node_modules\/phaser\/dist\/phaser\.esm\.js$/] } },
         coverage: {

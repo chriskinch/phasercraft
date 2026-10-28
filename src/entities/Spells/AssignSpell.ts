@@ -29,6 +29,7 @@ import SummonBeast from "./SummonBeast";
 import RaiseThrall from "./RaiseThrall";
 import RaiseUndead from "./RaiseUndead";
 import Retaliation from "./Retaliation";
+import SanguinePact from "./SanguinePact";
 import RimeAegis from "./RimeAegis";
 import Verdict from "./Verdict";
 import Whirlwind from "./Whirlwind";
@@ -71,6 +72,7 @@ const classes = {
     RaiseThrall,
     RaiseUndead,
     Retaliation,
+    SanguinePact,
     RimeAegis,
     Verdict,
     Whirlwind,

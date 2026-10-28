@@ -74,7 +74,7 @@ describe("Verdict", () => {
         expect(spell.castTime).toBe(0.75);
         expect(spell.castRange).toBe(300);
         expect(spell.cooldown).toBe(6);
-        expect(spell.cost).toEqual({ rage: 40, mana: 60, energy: 50 });
+        expect(spell.cost).toEqual({ rage: 35, mana: 85, energy: 45 });
         expect(SPELL_VALUES.Verdict.damage).toEqual({ base: 120, key: "magic_power" });
     });
 

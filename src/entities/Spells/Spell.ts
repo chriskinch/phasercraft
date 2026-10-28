@@ -1,3 +1,4 @@
+import { spellCooldown } from "@/types/game";
 import { GameObjects, Scenes } from "phaser";
 import store from "@store";
 import { setAbilityState } from "@store/runtimeReducer";
@@ -40,6 +41,7 @@ type SlotFields = Pick<
     Spell,
     | "icon_name"
     | "cost"
+    | "energyCooldown"
     | "cooldown"
     | "targetKind"
     | "castRange"
@@ -54,6 +56,7 @@ function alternateFields(state: SpellAlternateState): SlotFields {
         icon_name: state.icon_name,
         cost: { ...state.cost },
         cooldown: state.cooldown,
+        energyCooldown: state.energyCooldown,
         targetKind: state.targetKind,
         castRange: state.castRange,
         castTime: state.castTime,
@@ -73,6 +76,11 @@ class Spell extends GameObjects.Sprite {
     public hasAnimation: boolean;
     public enabled: boolean;
     public cooldown!: number;
+    public energyCooldown?: number;
+
+    get effectiveCooldown(): number {
+        return spellCooldown(this, this.player?.resource?.name ?? "mana");
+    }
     public name!: string;
     public icon_name!: string;
     public hotkey!: string;
@@ -133,7 +141,7 @@ class Spell extends GameObjects.Sprite {
             icon_name: this.icon_name,
             slot: this.slot,
             hotkey: this.hotkey,
-            cooldown: this.cooldown,
+            cooldown: this.effectiveCooldown,
             onPress: () => this.press(),
         });
         // Initial state is assumed to be off so monitor spell.
@@ -188,6 +196,7 @@ class Spell extends GameObjects.Sprite {
     rebindResource(previous: Pick<Phaser.Events.EventEmitter, "off">): void {
         previous.off("change", this.onResourceChangeHandler, this);
         this.typedCost = this.cost[this.player.resource.name];
+        this.showCooldownState();
         if (!this.watchingResource) return;
         this.player.resource.on("change", this.onResourceChangeHandler, this);
         this.onResourceChangeHandler();
@@ -248,6 +257,7 @@ class Spell extends GameObjects.Sprite {
             icon_name: this.icon_name,
             cost: this.cost,
             cooldown: this.cooldown,
+            energyCooldown: this.energyCooldown,
             targetKind: this.targetKind,
             castRange: this.castRange,
             castTime: this.castTime,
@@ -262,7 +272,7 @@ class Spell extends GameObjects.Sprite {
         const timer = this.cooldownTimer;
         if (timer && !this.checkCooldown()) {
             this.button.showCooldown();
-            this.button.setCooldownText(this.cooldown - Math.floor(timer.getValue() ?? 0));
+            this.button.setCooldownText(this.effectiveCooldown - Math.floor(timer.getValue() ?? 0));
         } else {
             this.button.hideCooldown();
         }
@@ -278,11 +288,9 @@ class Spell extends GameObjects.Sprite {
     }
 
     checkCooldown(): boolean {
-        return (
-            !this.cooldownTimer ||
-            !this.cooldownTimer?.getValue() ||
-            this.cooldownTimer.getValue() === this.cooldown
-        );
+        const elapsed = this.cooldownTimer?.getValue();
+        // A retained cooldown blocks from its first frame, including elapsed 0.
+        return this.effectiveCooldown === 0 || elapsed == null || elapsed >= this.effectiveCooldown;
     }
 
     checkReady(): boolean {
@@ -330,24 +338,33 @@ class Spell extends GameObjects.Sprite {
     // A cooldown counter for `state` (default: the live one). The button only
     // follows it while `state` is live, so a parked primary cooldown counts down
     // silently while the alternate shows. Single-state spells are always live.
-    setCooldown(state: SlotState = this.slotState): Phaser.Tweens.Tween {
+    setCooldown(state: SlotState = this.slotState): Phaser.Tweens.Tween | undefined {
         const cooldown =
-            state === this.slotState ? this.cooldown : (this.parkedFields?.cooldown ?? 0);
+            state === this.slotState
+                ? this.effectiveCooldown
+                : spellCooldown(this.parkedFields ?? { cooldown: 0 }, this.player.resource.name);
+        if (cooldown === 0) {
+            if (state === this.slotState) {
+                this.button.hideCooldown();
+                this.onResourceChangeHandler();
+            }
+            return undefined;
+        }
         return this.scene.tweens.addCounter({
             from: 0,
             to: cooldown,
             duration: cooldown * 1000,
             onStart: () => {
-                if (this.slotState !== state) return;
+                if (this.slotState !== state || this.effectiveCooldown === 0) return;
                 this.button.showCooldown();
             },
             onUpdate: (tween: Phaser.Tweens.Tween) => {
-                if (this.slotState !== state) return;
-                const time = this.cooldown - Math.floor(tween.getValue() ?? 0);
+                if (this.slotState !== state || this.effectiveCooldown === 0) return;
+                const time = cooldown - Math.floor(tween.getValue() ?? 0);
                 this.button.setCooldownText(time);
             },
             onComplete: () => {
-                if (this.slotState !== state) return;
+                if (this.slotState !== state || this.effectiveCooldown === 0) return;
                 this.button.hideCooldown();
                 this.onResourceChangeHandler();
             },

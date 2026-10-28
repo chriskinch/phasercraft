@@ -32,7 +32,7 @@ const enemy = () => ({ alive: true }) as Enemy;
 
 describe("RangerPet", () => {
     it("snapshots shared player stats, with defensive unlimited boar configuration", () => {
-        const stats = { attack_power: 100, health_max: 200, attack_speed: 1.5 };
+        const stats = { attack_power: 100, health_max: 200, attack_speed: 1.5, speed: 100 };
         const definition = rangerPetDefinition(stats, 0.5);
         stats.attack_power = 500;
         expect(definition).toMatchObject({
@@ -43,10 +43,19 @@ describe("RangerPet", () => {
             mode: "defend",
             combat_type: "melee",
             sprite_scale: 2,
-            stats: { attack_power: 50, health_max: 400, attack_speed: 1.5, speed: 110, range: 40 },
+            stats: { attack_power: 50, health_max: 400, attack_speed: 1.5, range: 40 },
         });
+        expect(definition.stats.speed).toBeCloseTo(110);
         const { monster } = make();
         expect(monster.setTint).toHaveBeenCalledWith(RANGER_PET_TINT);
+    });
+
+    it.each([0, 60, 160])("moves 10%% faster than a player at %i speed", (speed) => {
+        expect(rangerPetDefinition({ speed }, 0.5).stats.speed).toBeCloseTo(speed * 1.1);
+    });
+
+    it("uses the player's fallback speed when speed is absent", () => {
+        expect(rangerPetDefinition({}, 0.5).stats.speed).toBeCloseTo(66);
     });
 
     it("regenerates twice the ranger's health at the same interval, snapshotted on summon", () => {

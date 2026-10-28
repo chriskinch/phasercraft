@@ -168,10 +168,8 @@ class CastingController {
                 break;
             case "remote-enemy": {
                 const selected = this.scene.selected;
-                // The remote actor owns the chase. Stop an existing player
-                // selection/approach before either commanding or priming.
-                selected?.deselect();
-                this.player.idle();
+                // Only the remote actor receives this order; preserve the
+                // player's attack target and movement when commanding or priming.
                 if (selected?.alive) this.commit(spell, selected);
                 else this.prime(spell);
                 break;

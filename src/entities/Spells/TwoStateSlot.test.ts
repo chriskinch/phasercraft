@@ -19,6 +19,7 @@ const ALTERNATE: SpellAlternateState = {
     icon_name: "icon-command",
     cost: { rage: 5, mana: 10, energy: 5 },
     cooldown: 5,
+    energyCooldown: 0,
     targetKind: "enemy",
     castRange: 400,
 };
@@ -145,6 +146,7 @@ function makeSpell(resourceValue = 100) {
         cost: { rage: 30, mana: 60, energy: 40 },
         typedCost: 60,
         cooldown: 30,
+        energyCooldown: 0,
         targetKind: "none",
         alternate: ALTERNATE,
         slotState: "primary" satisfies SlotState,
@@ -178,6 +180,7 @@ describe("Two-state slot: switching on the spell's signal", () => {
             icon_name: "icon-command",
             typedCost: 10,
             cooldown: 5,
+            energyCooldown: 0,
             targetKind: "enemy",
             castRange: 400,
         });
@@ -189,6 +192,7 @@ describe("Two-state slot: switching on the spell's signal", () => {
             icon_name: "icon-summon",
             typedCost: 60,
             cooldown: 30,
+            energyCooldown: 0,
             targetKind: "none",
             castRange: undefined,
         });

@@ -70,7 +70,7 @@ export const DOT_KINDS = ["burn", "poison", "bleed"] as const;
 export type DotKind = (typeof DOT_KINDS)[number];
 
 /** Who applied a DoT; ticks report it so player-owned damage can be counted (#704). */
-export type DotSource = "player" | "enemy";
+export type DotSource = "player" | "enemy" | "minion";
 
 /**
  * How re-application combines (maintainer-set per kind, #702):

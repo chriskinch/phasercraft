@@ -32,7 +32,7 @@ describe("AbilityCard", () => {
         expect(screen.getByText("Spin into the fray.")).toBeInTheDocument();
         expect(card()).toHaveTextContent("Damage: 35 per target");
         // Cost in the player's resource; no cast range and not self-cast → dash.
-        expect(card()).toHaveTextContent("Cost50 rage");
+        expect(card()).toHaveTextContent("Cost30 rage");
         expect(card()).toHaveTextContent("Cooldown2s");
         expect(card()).toHaveTextContent("Range—");
         expect(card()).toHaveTextContent("Next: L2 · Damage: 47.25 per target");
@@ -65,6 +65,7 @@ describe("AbilityCard", () => {
                 icon_name: "icon_0000_test",
                 cost: { rage: 5, mana: 15, energy: 10 },
                 cooldown: 5,
+                energyCooldown: 0,
                 targetKind: "enemy",
             };
             render(<AbilityCard spell="Fireball" level={1} resourceType="mana" />);

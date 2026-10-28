@@ -26,6 +26,11 @@ These need the Vercel account and can't be done from the repo:
 
 ## Notes
 
+- **Node.js:** `package.json` pins `engines.node` to `24.x`, matching `.nvmrc` and
+  CI. Vercel uses this over its dashboard setting and stays on Node 24 as new majors ship.
 - **Base path:** Vite's `base` is `/` (served from the domain root).
 - **No SPA rewrites** are needed: the app is a single `index.html` with no client-side
   routing.
+- **Bundle warning budget:** `vite.config.ts` sets `chunkSizeWarningLimit: 2000` kB.
+  The already lazy-loaded Phaser game chunk is about 1.6 MB minified; this allows
+  headroom while retaining warnings for growth. It changes diagnostics, not bundle size.

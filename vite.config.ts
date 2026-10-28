@@ -118,6 +118,9 @@ export default defineConfig(({ mode }) => ({
         // that serves `dist/` is unchanged.
         outDir: "dist",
         emptyOutDir: true,
+        // The lazy-loaded Phaser game chunk is ~1.6 MB minified. Allow that
+        // baseline with some headroom, but keep warning on unexpected growth.
+        chunkSizeWarningLimit: 2000,
     },
     server: {
         port: 8080,
