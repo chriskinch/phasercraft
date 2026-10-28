@@ -15,6 +15,7 @@ const stats: PlayerStats = {
 // Independent expected values at 100 power. Each row lists the actual amount
 // at L1/L2/L3, rather than deriving expected results from the production curve.
 const expected: Record<SpellType, Record<string, readonly [number, number, number]>> = {
+    Absolution: { Damage: [130, 175.5, 234], Healing: [370, 499.5, 666] },
     AimedShot: { Damage: [210, 283.5, 378] },
     BattleStomp: { Damage: [48, 64.8, 86.4], Stun: [1.5, 1.5, 1.5] },
     BloodFurnace: {
@@ -53,7 +54,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
     Eruption: { Damage: [210, 283.5, 378] },
-    ForkedBolt: { Damage: [120, 162, 216], Jumps: [2, 2, 3] },
+    ForkedBolt: { Damage: [130, 175.5, 234], Jumps: [2, 2, 3] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
         Duration: [8, 10, 12],

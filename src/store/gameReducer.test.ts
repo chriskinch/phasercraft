@@ -1000,10 +1000,11 @@ describe("grantStarterItems", () => {
 describe("starterScrolls", () => {
     it("covers merge, upgrade and off-class states for the class", () => {
         // Mage kit: Fireball, Frostbolt, …; Blood Furnace (dark) is the first
-        // spell outside the Mage's schools.
+        // base-school spell outside the Mage's schools (ascended spells never qualify).
         expect(starterScrolls("Mage")).toEqual({
             Fireball: { 1: 3, 2: 1 },
             Frostbolt: { 3: 1 },
+            Absolution: { 1: 1 },
             BloodFurnace: { 1: 2 },
             Entangle: { 1: 1 },
             Eruption: { 1: 1 },
@@ -1019,6 +1020,18 @@ describe("starterScrolls", () => {
             Verdict: { 1: 1 },
         });
     });
+
+    it.each(Object.keys(CLASS_KITS) as PlayerName[])(
+        "never uses an ascended-school spell as the 2x off-class example for %s",
+        (character) => {
+            const doubled = Object.entries(starterScrolls(character)).filter(
+                ([, levels]) => levels?.[1] === 2
+            );
+            for (const [spell] of doubled) {
+                expect(ASCENDED_SCHOOLS).not.toContain(SPELL_DEFS[spell as SpellType].school);
+            }
+        }
+    );
 
     it.each(Object.keys(CLASS_KITS) as PlayerName[])(
         "grants one L1 scroll of every scroll-only base-school spell to %s, keeping existing entries",

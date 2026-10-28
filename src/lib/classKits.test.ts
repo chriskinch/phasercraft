@@ -143,6 +143,24 @@ describe("Eruption school access", () => {
     });
 });
 
+describe("Absolution school access", () => {
+    it.each([
+        ["Warrior", { class: "paladin", second: "Cleric" }],
+        ["Cleric", { class: "paladin", second: "Warrior" }],
+        ["Cleric", { class: "priest", second: "Cleric" }],
+        ["Cleric", { class: "elementalist", second: "Mage" }],
+        ["Mage", { class: "elementalist", second: "Cleric" }],
+    ] as const)("is learnable by the holy pairing %s", (character, ascension) => {
+        expect(canLearn(character, ascension, "Absolution")).toBe(true);
+    });
+    it("is unavailable to base classes and pairings without light and fire", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "Absolution")).toBe(false);
+        }
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "Absolution")).toBe(false);
+    });
+});
+
 describe("Rime Aegis school access", () => {
     it.each([
         ["Cleric", { class: "elementalist", second: "Mage" }],
