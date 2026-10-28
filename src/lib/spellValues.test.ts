@@ -15,6 +15,7 @@ const stats: PlayerStats = {
 // Independent expected values at 100 power. Each row lists the actual amount
 // at L1/L2/L3, rather than deriving expected results from the production curve.
 const expected: Record<SpellType, Record<string, readonly [number, number, number]>> = {
+    Absolution: { Damage: [130, 175.5, 234], Healing: [370, 499.5, 666] },
     AimedShot: { Damage: [210, 283.5, 378] },
     BattleStomp: { Damage: [48, 64.8, 86.4], Stun: [1.5, 1.5, 1.5] },
     BloodFurnace: {

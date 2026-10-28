@@ -242,6 +242,104 @@ describe("PlayerBanes.cleanup", () => {
     });
 });
 
+describe("PlayerBanes.activeKinds", () => {
+    it("lists each kind once, in BANE_KINDS order, and is empty with no banes", () => {
+        const { banes } = makeBanes();
+        expect(banes.activeKinds()).toEqual([]);
+
+        banes.apply({ kind: "weaken" });
+        banes.apply({ kind: "poison" });
+        banes.apply({ kind: "poison" });
+
+        expect(banes.activeKinds()).toEqual(
+            BANE_KINDS.filter((k) => k === "poison" || k === "weaken")
+        );
+        banes.cleanup();
+    });
+
+    it("counts an owned (self-inflicted) slow as slow, once alongside a hostile slow", () => {
+        const { banes } = makeBanes();
+        banes.applyOwnedSlow({}, { durationMs: 8000, speed: -20 });
+        expect(banes.activeKinds()).toEqual(["slow"]);
+
+        banes.apply({ kind: "slow" });
+        banes.applyOwnedSlow({}, { durationMs: 8000, speed: -20 });
+
+        expect(banes.activeKinds()).toEqual(["slow"]);
+        banes.cleanup();
+    });
+});
+
+describe("PlayerBanes.clearAll", () => {
+    it("removes every kind incl. owned slows, releases every timer, reverts stats and the mirror", () => {
+        const { banes, entity, created } = makeBanes();
+        banes.apply({ kind: "poison" });
+        banes.apply({ kind: "burn" });
+        banes.apply({ kind: "slow" });
+        banes.apply({ kind: "weaken" });
+        banes.applyOwnedSlow({}, { durationMs: 8000, speed: -30 });
+        banes.applyOwnedSlow({}, { durationMs: 8000, speed: -30 });
+        expect(mirror().length).toBeGreaterThan(0);
+        entity.refreshSpeed.mockClear();
+
+        banes.clearAll();
+
+        expect(banes.activeKinds()).toEqual([]);
+        BANE_KINDS.forEach((kind) => expect(banes.has(kind)).toBe(false));
+        expect(banes.effects.size).toBe(0);
+        expect(banes.timers).toEqual({});
+        created.forEach((timer) => expect(timer.remove).toHaveBeenCalled());
+        expect(banes.modify(entity.stats)).toEqual(entity.stats);
+        expect(modifyBaneStats(entity.stats, currentPlayerBaneModifiers())).toEqual(entity.stats);
+        expect(mirror()).toEqual([]);
+        expect(entity.refreshSpeed).toHaveBeenCalledTimes(1);
+    });
+
+    it("clears a lone owned slow", () => {
+        const { banes, entity } = makeBanes();
+        banes.applyOwnedSlow({}, { durationMs: 8000, speed: -30 });
+        entity.refreshSpeed.mockClear();
+
+        banes.clearAll();
+
+        expect(banes.has("slow")).toBe(false);
+        expect(banes.modify(entity.stats).speed).toBe(100);
+        expect(mirror()).toEqual([]);
+        expect(entity.refreshSpeed).toHaveBeenCalledTimes(1);
+    });
+
+    it("is idempotent, and a no-op with no banes", () => {
+        const { banes, entity, created, time } = makeBanes();
+        banes.clearAll();
+        expect(entity.refreshSpeed).not.toHaveBeenCalled();
+        expect(created).toEqual([]);
+
+        banes.apply({ kind: "burn" });
+        banes.clearAll();
+        entity.refreshSpeed.mockClear();
+        const dispatch = vi.spyOn(store, "dispatch");
+        banes.clearAll();
+
+        created.forEach((timer) => expect(timer.remove).toHaveBeenCalledTimes(1));
+        expect(entity.refreshSpeed).not.toHaveBeenCalled();
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(time.addEvent).toHaveBeenCalledTimes(created.length);
+        dispatch.mockRestore();
+    });
+
+    it("leaves the holder usable: a later apply works again", () => {
+        const { banes } = makeBanes();
+        banes.apply({ kind: "poison" });
+        banes.clearAll();
+
+        banes.apply({ kind: "poison" });
+
+        expect(banes.activeKinds()).toEqual(["poison"]);
+        expect(mirror().map(({ kind }) => kind)).toEqual(["poison"]);
+        banes.cleanup();
+    });
+});
+
 describe("independently owned slows (#763)", () => {
     const selfSlow = { durationMs: 8000, speed: (speed: number) => -speed * 0.15 };
 

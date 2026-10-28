@@ -18,6 +18,7 @@ export const CLASS_KITS: Record<PlayerName, readonly SpellType[]> = {
 // Every spell id the game knows. A Record keyed by SpellType so the compiler
 // flags a spell added to AssignSpell but missing here.
 const KNOWN_SPELLS: Record<SpellType, true> = {
+    Absolution: true,
     AimedShot: true,
     BattleStomp: true,
     BloodFurnace: true,

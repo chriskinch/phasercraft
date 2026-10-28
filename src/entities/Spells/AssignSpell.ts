@@ -1,3 +1,4 @@
+import Absolution from "./Absolution";
 import AimedShot from "./AimedShot";
 import BattleStomp from "./BattleStomp";
 import BloodFurnace from "./BloodFurnace";
@@ -40,6 +41,7 @@ import type { SpellOptions, SpellType } from "@/types/game";
 export type { SpellType };
 
 const classes = {
+    Absolution,
     AimedShot,
     BattleStomp,
     BloodFurnace,
