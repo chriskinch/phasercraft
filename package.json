@@ -41,7 +41,6 @@
         "prepare": "simple-git-hooks",
         "armory:smoke": "tsx scripts/armory-smoke.ts",
         "maps:biomes": "node scripts/generate-biome-maps.mjs",
-        "icons:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-ability-icons.ts",
         "scrolls:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-scroll-icons.ts",
         "fonts:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-pixel-font.ts",
         "players:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-player-sheets.ts",

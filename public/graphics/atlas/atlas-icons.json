@@ -1477,7 +1477,7 @@
         }
     ],
     "meta": {
-        "app": "scripts/build-ability-icons.ts",
+        "app": "Phasercraft ability artwork",
         "version": "1.0",
         "image": "atlas-icons.png",
         "format": "RGBA8888",
