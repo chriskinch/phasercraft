@@ -19,6 +19,7 @@ export const SCROLL_DROP_LEVEL: SpellLevel = 1;
 // the same for now. Keyed by SpellType, so a new spell is a type error
 // until it is added here; scrollDrops.test.ts fails on it too.
 export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
+    Absolution: 1,
     AimedShot: 1,
     BattleStomp: 1,
     BloodFurnace: 1,
@@ -32,6 +33,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     Faith: 1,
     Fireball: 1,
     Focus: 1,
+    ForkedBolt: 1,
     Frostbolt: 1,
     GraniteSigil: 1,
     Heal: 1,

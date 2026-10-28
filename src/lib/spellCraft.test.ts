@@ -357,6 +357,32 @@ describe("Eruption Arcanum access", () => {
     });
 });
 
+describe("Absolution Arcanum access", () => {
+    it("uses the approved recipe and requires ascension for trade and craft", () => {
+        expect(SPELL_RECIPES.Absolution).toEqual({
+            materials: { cloth: 8, scrap: 6, "devil-tail": 2 },
+            coins: 60,
+            special: "elder-spore",
+        });
+        const stocked = ctx({
+            coins: 60,
+            components: [
+                { id: "cloth", type: "cloth", quantity: 8 },
+                { id: "scrap", type: "scrap", quantity: 6 },
+                { id: "tail", type: "devil-tail", quantity: 2 },
+            ],
+            specials: { "elder-spore": 1 },
+            scrolls: { Absolution: { 1: 1 } },
+        });
+        for (const ascension of [null, { class: "priest", second: "Cleric" }] as const) {
+            const context = { ...stocked, ascension };
+            expect(tradeStatus(context, "Absolution", 1).enabled).toBe(ascension !== null);
+            context.spellRecipes = ["Absolution"];
+            expect(craftStatus(context, "Absolution").enabled).toBe(ascension !== null);
+        }
+    });
+});
+
 describe("Miasma Arcanum access", () => {
     it("uses the approved recipe and requires ascension for trade and craft", () => {
         expect(SPELL_RECIPES.Miasma).toEqual({

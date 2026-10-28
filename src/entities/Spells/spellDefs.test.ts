@@ -38,6 +38,7 @@ const baseConfig = (): SpellOptions =>
 // Every spell AssignSpell can build — kept literal so a spell missing from the
 // registry (or vice versa) fails here, not just at the type level.
 const ALL_SPELLS: SpellType[] = [
+    "Absolution",
     "AimedShot",
     "BattleStomp",
     "BloodFurnace",
@@ -51,6 +52,7 @@ const ALL_SPELLS: SpellType[] = [
     "Faith",
     "Fireball",
     "Focus",
+    "ForkedBolt",
     "Frostbolt",
     "GraniteSigil",
     "Heal",

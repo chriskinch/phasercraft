@@ -28,6 +28,8 @@ const physical = (base: number): SpellValueOptions => ({ base, key: "attack_powe
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
 export const SPELL_VALUES = {
+    // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
+    Absolution: { healing: magic(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
     AimedShot: { damage: physical(100) },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
     BloodFurnace: {
@@ -80,6 +82,8 @@ export const SPELL_VALUES = {
         duration: 6,
         modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
     },
+    // Each jump keeps `falloff` of the last hit.
+    ForkedBolt: { damage: magic(60), jumps: 2, hopRange: 120, falloff: 0.8 },
     Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
     GraniteSigil: { duration: 8, modifiers: { defence: 500 }, slow: 0.15 },
     Heal: { healing: magic(150) },
@@ -158,7 +162,7 @@ export const SPELL_VALUES = {
     },
     RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
-    Whirlwind: { damage: physical(35), cap: 5 },
+    Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
 
 export interface SpellPreviewRow {
@@ -205,6 +209,7 @@ export function spellPreview(
         spell === "Whirlwind" ||
         spell === "BattleStomp" ||
         spell === "Multishot" ||
+        spell === "Absolution" ||
         spell === "Eruption";
     if (def.damage !== undefined) {
         add(
@@ -306,6 +311,17 @@ export function spellPreview(
             add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
             notes.push(
                 `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
+            );
+            break;
+        case "ForkedBolt":
+            add("Jumps", Math.round(scale(SPELL_VALUES.ForkedBolt.jumps, "jumps")), "jumps");
+            notes.push(
+                `Jumps to the nearest unhit enemy within ${SPELL_VALUES.ForkedBolt.hopRange} px. Each jump deals ${Math.round(SPELL_VALUES.ForkedBolt.falloff * 100)}% of the last hit, with no loss to or from a slowed enemy. Your minions relay the bolt for free.`
+            );
+            break;
+        case "Absolution":
+            notes.push(
+                `Clears every bane on you. Healing is +${Math.round(SPELL_VALUES.Absolution.baneBonus * 100)}% per kind of bane cleared. Burns enemies within ${SPELL_VALUES.Absolution.radius} px; per-target damage falls above ${SPELL_VALUES.Absolution.cap} targets.`
             );
             break;
         case "Eruption":

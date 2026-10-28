@@ -28,6 +28,7 @@ export const GLYPH_MAX = 5;
  * new SpellType a type error until it gets a scroll glyph.
  */
 export const SPELL_ICON_NAMES: Record<SpellType, string> = {
+    Absolution: "icon_0038_absolution",
     AimedShot: "icon_0029_aimed-shot",
     BattleStomp: "icon_0027_battle-stomp",
     BloodFurnace: "icon_0036_blood-furnace",
@@ -41,6 +42,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Faith: "icon_0026_regen",
     Fireball: "icon_0017_fire-ball",
     Focus: "icon_0030_focus",
+    ForkedBolt: "icon_0052_forked-bolt",
     Frostbolt: "icon_0012_beam",
     GraniteSigil: "icon_0053_granite-sigil",
     Heal: "icon_0015_heal",

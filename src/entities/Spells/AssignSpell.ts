@@ -1,3 +1,4 @@
+import Absolution from "./Absolution";
 import AimedShot from "./AimedShot";
 import BattleStomp from "./BattleStomp";
 import BloodFurnace from "./BloodFurnace";
@@ -11,6 +12,7 @@ import Eruption from "./Eruption";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
+import ForkedBolt from "./ForkedBolt";
 import Frostbolt from "./Frostbolt";
 import GraniteSigil from "./GraniteSigil";
 import Heal from "./Heal";
@@ -41,6 +43,7 @@ import type { SpellOptions, SpellType } from "@/types/game";
 export type { SpellType };
 
 const classes = {
+    Absolution,
     AimedShot,
     BattleStomp,
     BloodFurnace,
@@ -54,6 +57,7 @@ const classes = {
     Faith,
     Fireball,
     Focus,
+    ForkedBolt,
     Frostbolt,
     GraniteSigil,
     Heal,
