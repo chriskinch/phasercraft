@@ -117,7 +117,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Aura weaken": [-10, -10, -10],
     },
     Verdict: { Damage: [250, 337.5, 450], Stun: [1, 1.25, 1.5] },
-    Whirlwind: { Damage: [80, 108, 144] },
+    Whirlwind: { Damage: [74, 99.9, 133.2] },
 };
 
 describe("spell previews", () => {

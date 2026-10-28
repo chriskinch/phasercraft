@@ -30,12 +30,12 @@ describe("AbilityCard", () => {
         expect(screen.getByRole("heading", { name: "Whirlwind" })).toBeInTheDocument();
         expect(card()).toHaveTextContent("Level 1 · Arcane");
         expect(screen.getByText("Spin into the fray.")).toBeInTheDocument();
-        expect(card()).toHaveTextContent("Damage: 35 per target");
+        expect(card()).toHaveTextContent("Damage: 32 per target");
         // Cost in the player's resource; no cast range and not self-cast → dash.
         expect(card()).toHaveTextContent("Cost30 rage");
         expect(card()).toHaveTextContent("Cooldown2s");
         expect(card()).toHaveTextContent("Range—");
-        expect(card()).toHaveTextContent("Next: L2 · Damage: 47.25 per target");
+        expect(card()).toHaveTextContent("Next: L2 · Damage: 43.2 per target");
     });
 
     it("lists every scaled aspect in the next-level preview", () => {

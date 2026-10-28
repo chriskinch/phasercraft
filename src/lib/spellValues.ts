@@ -157,7 +157,7 @@ export const SPELL_VALUES = {
     },
     RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
-    Whirlwind: { damage: physical(35), cap: 5 },
+    Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
 
 export interface SpellPreviewRow {
