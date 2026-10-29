@@ -28,8 +28,8 @@ const warrior = (overrides: Partial<GameState> = {}): GameState => ({
     ...gameReducer(init(), selectCharacter("Warrior")),
     currentArea: "town",
     level: atLevel(50),
-    base_stats: { attack_power: 50, resource_type: "Rage" } as PlayerStats,
-    stats: { attack_power: 50, resource_type: "Rage" } as PlayerStats,
+    base_stats: { attack_power: 50, resource_type: "Rage", range: 40 } as PlayerStats,
+    stats: { attack_power: 50, resource_type: "Rage", range: 40 } as PlayerStats,
     ...overrides,
 });
 
@@ -76,12 +76,36 @@ describe("ascend", () => {
         expect(gameReducer(warrior(), ascend(bad)).ascension).toBeNull();
     });
 
-    it("leaves base stats unchanged and fixes the ascended resource", () => {
+    it("preserves other stats and fixes the ascended resource and range", () => {
         // Warrior × Mage = Enchanter, a Mana class.
         const state = gameReducer(warrior(), ascend("Mage"));
-        expect(state.base_stats).toEqual({ attack_power: 50, resource_type: "Mana" });
-        expect(state.stats).toEqual({ attack_power: 50, resource_type: "Mana" });
+        expect(state.base_stats).toEqual({ attack_power: 50, resource_type: "Mana", range: 80 });
+        expect(state.stats).toEqual({ attack_power: 50, resource_type: "Mana", range: 80 });
     });
+
+    it.each([
+        ["Warrior", "Ranger", 40, 120],
+        ["Ranger", "Warrior", 120, 120],
+        ["Occultist", "Ranger", 80, 40],
+        ["Ranger", "Occultist", 120, 40],
+        ["Cleric", "Cleric", 40, 80],
+        ["Mage", "Warrior", 80, 80],
+        ["Warrior", "Mage", 40, 80],
+    ] as const)(
+        "%s + %s replaces inherited %i with %i px",
+        (character, second, range, expected) => {
+            const before = warrior({
+                character,
+                base_stats: { attack_power: 50, range },
+                stats: { attack_power: 70, range },
+            });
+            const state = gameReducer(before, ascend(second));
+            expect(state.base_stats.range).toBe(expected);
+            expect(state.stats.range).toBe(expected);
+            expect(state.base_stats.attack_power).toBe(50);
+            expect(state.stats.attack_power).toBe(70);
+        }
+    );
 
     it("leaves unseeded stats empty (the Player seeds the ascended resource)", () => {
         const state = gameReducer(
@@ -180,19 +204,25 @@ describe("ascension save migration", () => {
     });
 
     it.each([
-        ["warden", "Ranger", "Energy"],
-        ["paladin", "Cleric", "Mana"],
-    ] as const)("re-applies %s's resource to a save's stats", (className, second, resource) => {
-        const saved = {
-            ...warrior(),
-            ascension: { class: className, second },
-        };
-        const loaded = gameReducer(init(), loadGame(saved));
-        expect(loaded.base_stats.resource_type).toBe(resource);
-        expect(loaded.stats.resource_type).toBe(resource);
-        // The save's own objects are not mutated.
-        expect(saved.base_stats.resource_type).toBe("Rage");
-    });
+        ["warden", "Ranger", "Energy", 120],
+        ["paladin", "Cleric", "Mana", 40],
+    ] as const)(
+        "re-applies %s's resource and range to a save's stats",
+        (className, second, resource, range) => {
+            const saved = {
+                ...warrior(),
+                ascension: { class: className, second },
+            };
+            const loaded = gameReducer(init(), loadGame(saved));
+            expect(loaded.base_stats.resource_type).toBe(resource);
+            expect(loaded.stats.resource_type).toBe(resource);
+            expect(loaded.base_stats.range).toBe(range);
+            expect(loaded.stats.range).toBe(range);
+            expect(saved.base_stats.range).toBe(40);
+            // The save's own objects are not mutated.
+            expect(saved.base_stats.resource_type).toBe("Rage");
+        }
+    );
 
     it.each([
         ["missing", undefined],
@@ -273,11 +303,13 @@ describe("respecAscension", () => {
         expect(state.specials).toEqual({});
     });
 
-    it("re-syncs the ascended resource like ascend", () => {
+    it("re-syncs the ascended resource and range like ascend", () => {
         // Paladin (Mana) -> Warden (Energy).
         const state = gameReducer(paladin(), respecAscension("Ranger"));
         expect(state.base_stats.resource_type).toBe("Energy");
         expect(state.stats.resource_type).toBe("Energy");
+        expect(state.base_stats.range).toBe(120);
+        expect(state.stats.range).toBe(120);
     });
 
     it("unslots spells dormant under the new schools but keeps them learned", () => {
