@@ -73,6 +73,7 @@ const ALL_SPELLS: SpellType[] = [
     "Smite",
     "SnareTrap",
     "SummonBeast",
+    "Veilstep",
     "Verdict",
     "Whirlwind",
 ];

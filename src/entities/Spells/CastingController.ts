@@ -28,6 +28,8 @@ export interface CastableSpell {
     castSpell(target?: TargetType): void;
     // Ability-specific eligibility for targets picked automatically.
     canAutoSelect?(target: { x: number; y: number }): boolean;
+    // Optional automatic ranking; explicit selection/taps retain priority.
+    autoTargetPriority?: "lowest-health";
     // Which corpses a "corpse" spell accepts, auto-picked or tapped (#701).
     canTargetCorpse?(corpse: Corpse): boolean;
     // Visual hooks the owner maps to its button tints.
@@ -85,7 +87,7 @@ interface CastingControllerOptions {
 //
 // - "none"/"self" spells cast immediately on button press.
 // - "enemy" spells cast at the selected enemy; with no live selection they
-//   select the closest enemy within castRange (exactly as a click would) and
+//   select an eligible enemy in range (nearest unless the spell ranks by HP) and
 //   cast at it, and prime (commit on the next enemy tap) when no live enemy
 //   is in range. Taps on the floor/player clear the prime.
 // - "corpse" spells cast at the nearest valid corpse within castRange, else
@@ -184,7 +186,7 @@ class CastingController {
                         ? !banded || this.inBand(spell, selected)
                             ? selected
                             : null
-                        : this.selectClosestEnemy(spell);
+                        : this.selectAutoEnemy(spell);
                 if (target) {
                     this.commit(spell, target);
                 } else {
@@ -380,12 +382,13 @@ class CastingController {
         return distance >= (spell.minCastRange ?? 0) && distance <= (spell.castRange ?? Infinity);
     }
 
-    private selectClosestEnemy(spell: CastableSpell): Enemy | null {
+    private selectAutoEnemy(spell: CastableSpell): Enemy | null {
         const range = spell.castRange ?? Infinity;
         const minRange = spell.minCastRange ?? 0;
         const enemies = (this.scene.enemies?.getChildren() ?? []) as Enemy[];
         let closest: Enemy | null = null;
         let best = Infinity;
+        let bestHealth = Infinity;
         for (const enemy of enemies) {
             if (!enemy.alive) continue;
             const distance = PhaserMath.Distance.Between(
@@ -394,13 +397,17 @@ class CastingController {
                 enemy.x,
                 enemy.y
             );
+            const health =
+                spell.autoTargetPriority === "lowest-health" ? enemy.health.getValue() : 0;
+            const preferred = health < bestHealth || (health === bestHealth && distance < best);
             if (
                 distance >= minRange &&
                 distance <= range &&
-                distance < best &&
+                preferred &&
                 (spell.canAutoSelect?.(enemy) ?? true)
             ) {
                 best = distance;
+                bestHealth = health;
                 closest = enemy;
             }
         }

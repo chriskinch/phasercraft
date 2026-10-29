@@ -33,6 +33,7 @@ import RaiseUndead from "./RaiseUndead";
 import Retaliation from "./Retaliation";
 import SanguinePact from "./SanguinePact";
 import RimeAegis from "./RimeAegis";
+import Veilstep from "./Veilstep";
 import Verdict from "./Verdict";
 import Whirlwind from "./Whirlwind";
 import type Spell from "./Spell";
@@ -78,6 +79,7 @@ const classes = {
     Retaliation,
     SanguinePact,
     RimeAegis,
+    Veilstep,
     Verdict,
     Whirlwind,
 } satisfies Record<SpellType, new (opts: SpellOptions) => Spell>;

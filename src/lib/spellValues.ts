@@ -161,6 +161,7 @@ export const SPELL_VALUES = {
         weaken: 0.1,
     },
     RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
+    Veilstep: { duration: 3, minRange: 80, rearOffset: 30, damageBonus: 0.15 },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
@@ -247,6 +248,7 @@ export function spellPreview(
             "Retaliation",
             "SnareTrap",
             "SummonBeast",
+            "Veilstep",
             "Verdict",
         ].includes(spell);
         add(
@@ -458,6 +460,12 @@ export function spellPreview(
             add("Slow lasts", SPELL_VALUES.RimeAegis.slowDuration, "s");
             notes.push(
                 "Adds its own shield on top of any you have (up to your max health), spent first. When the ward ends only its remaining shield is removed."
+            );
+            break;
+        case "Veilstep":
+            add("Weapon damage", SPELL_VALUES.Veilstep.damageBonus * 100, "%", true);
+            notes.push(
+                "Next weapon attack is a guaranteed critical hit. Minimum range: 80 px. Blocked landings cost nothing."
             );
             break;
         case "Retaliation":

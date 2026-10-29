@@ -53,6 +53,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     Retaliation: true,
     SanguinePact: true,
     RimeAegis: true,
+    Veilstep: true,
     Verdict: true,
     Whirlwind: true,
 };
