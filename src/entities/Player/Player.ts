@@ -599,12 +599,12 @@ class Player extends GameObjects.Container {
         const attack: PlayerWeaponAttack = {
             player: this,
             target,
-            power: attack_power,
+            damageMultiplier: 1,
             crit: this.isCritical(),
         };
         this.scene.events.emit(PLAYER_WEAPON_ATTACK, attack);
-        const { power, crit } = attack;
-        const damage = crit ? power * 1.5 : power;
+        const { damageMultiplier, crit } = attack;
+        const damage = (crit ? attack_power * 1.5 : attack_power) * damageMultiplier;
 
         if (this.attack_projectile) {
             // Ranged basic attack: the hit (and any knockback) lands on

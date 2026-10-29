@@ -4,6 +4,7 @@ import Player from "./Player";
 import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "./events";
 import Projectile from "@entities/Weapons/Projectile";
 import { WEAPON_SOURCE } from "@entities/Enemy/events";
+import Spell from "@entities/Spells/Spell";
 import type Enemy from "@entities/Enemy/Enemy";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
@@ -29,7 +30,7 @@ function attacker(ranged = false, critical = false) {
     return { player, events, target };
 }
 
-describe("Player weapon attack hook (#716 prerequisite)", () => {
+describe("Player weapon attack hook (#766)", () => {
     it.each([false, true])("preserves unmodified attacks (ranged=%s)", (ranged) => {
         const { player, target } = attacker(ranged);
         player.attack(target);
@@ -50,53 +51,77 @@ describe("Player weapon attack hook (#716 prerequisite)", () => {
         expect(target.hit).toHaveBeenCalledWith({ power: 150, crit: true, source: WEAPON_SOURCE });
     });
 
-    it("lets a one-use owner empower only the next weapon launch before damage", () => {
-        const { player, target, events } = attacker();
-        events.once(PLAYER_WEAPON_ATTACK, (attack: PlayerWeaponAttack) => {
+    it.each([false, true])("consumes on existing player:attack timing (ranged=%s)", (ranged) => {
+        const { player, target, events } = attacker(ranged);
+        const empower = vi.fn((attack: PlayerWeaponAttack) => {
             expect(attack.player).toBe(player);
             expect(attack.target).toBe(target);
             expect(target.hit).not.toHaveBeenCalled();
             attack.crit = true;
-            attack.power *= 1.15;
+            attack.damageMultiplier = 1.15;
         });
+        const consume = vi.fn((source: Player) => {
+            expect(source).toBe(player);
+            if (ranged) {
+                expect(Projectile).toHaveBeenCalledOnce();
+                expect(target.hit).not.toHaveBeenCalled();
+            } else {
+                expect(target.hit).toHaveBeenCalledOnce();
+            }
+            events.off(PLAYER_WEAPON_ATTACK, empower);
+        });
+        events.on(PLAYER_WEAPON_ATTACK, empower);
+        events.once("player:attack", consume);
         player.attack(target);
+        expect(consume).toHaveBeenCalledOnce();
+        if (ranged) vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
         expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(172.5);
         expect(vi.mocked(target.hit).mock.calls[0][0].crit).toBe(true);
+        vi.mocked(target.hit).mockClear();
         player.attack(target);
+        if (ranged) vi.mocked(Projectile).mock.calls[1][0].onImpact(target);
         expect(target.hit).toHaveBeenLastCalledWith({
             power: 100,
             crit: false,
             source: WEAPON_SOURCE,
         });
+        expect(empower).toHaveBeenCalledOnce();
         expect(player.stats.attack_power).toBe(100);
     });
 
-    it("consumes a once-listener before a synchronous reentrant attack", () => {
+    it("does not empower or consume on spell damage calculation", () => {
         const { player, target, events } = attacker();
         const empower = vi.fn((attack: PlayerWeaponAttack) => {
             attack.crit = true;
-            attack.power *= 1.15;
-            player.attack(target);
+            attack.damageMultiplier = 1.15;
         });
-        events.once(PLAYER_WEAPON_ATTACK, empower);
+        const consume = vi.fn(() => events.off(PLAYER_WEAPON_ATTACK, empower));
+        events.on(PLAYER_WEAPON_ATTACK, empower);
+        events.once("player:attack", consume);
+        const spell = Object.assign(Object.create(Spell.prototype) as Spell, { player });
+        const before = spell.setValue({ base: 40, key: "magic_power" });
+        expect(empower).not.toHaveBeenCalled();
+        expect(consume).not.toHaveBeenCalled();
+        expect(before.crit).toBe(false);
         player.attack(target);
-        expect(empower).toHaveBeenCalledOnce();
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBe(100);
-        expect(vi.mocked(target.hit).mock.calls[1][0].power).toBeCloseTo(172.5);
+        expect(consume).toHaveBeenCalledOnce();
+        expect(spell.setValue({ base: 40, key: "magic_power" })).toEqual(before);
     });
 
     it("keeps ranged launch snapshots after payload mutation and another attack", () => {
         const { player, target, events } = attacker(true);
         let payload: PlayerWeaponAttack | undefined;
-        events.once(PLAYER_WEAPON_ATTACK, (attack: PlayerWeaponAttack) => {
+        const empower = (attack: PlayerWeaponAttack) => {
             payload = attack;
             attack.crit = true;
-            attack.power *= 1.15;
-        });
+            attack.damageMultiplier *= 1.15;
+        };
+        events.on(PLAYER_WEAPON_ATTACK, empower);
+        events.once("player:attack", () => events.off(PLAYER_WEAPON_ATTACK, empower));
         player.attack(target);
         const empoweredImpact = vi.mocked(Projectile).mock.calls[0][0].onImpact;
         payload!.crit = false;
-        payload!.power = 0;
+        payload!.damageMultiplier = 0;
         player.attack(target);
         const normalImpact = vi.mocked(Projectile).mock.calls[1][0].onImpact;
         normalImpact(target);
@@ -111,7 +136,7 @@ describe("Player weapon attack hook (#716 prerequisite)", () => {
         const empower = vi.fn((attack: PlayerWeaponAttack) => {
             attack.crit = true;
         });
-        events.once(PLAYER_WEAPON_ATTACK, empower);
+        events.on(PLAYER_WEAPON_ATTACK, empower);
         events.off(PLAYER_WEAPON_ATTACK, empower);
         events.off(PLAYER_WEAPON_ATTACK, empower);
         player.attack(target);
