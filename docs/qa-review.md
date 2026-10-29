@@ -85,8 +85,10 @@ viewport, and settings; recorded profile, viewport, reproduction steps, and base
 commit SHAs; and flagship mobile landscape unless the maintainer requested otherwise.
 New visuals show the equivalent base view without the addition. Motion/animation
 changes also require before/after clips. Evidence must reflect the current pictured
-result after subsequent pushes; inline images must use GitHub attachments or durable
-URLs, not only expiring CI artifact links. Missing, stale, or non-comparable required
+result after subsequent pushes. Evidence belongs only on the PR: screenshots, clips,
+and result files must use GitHub attachments, with reproduction notes in the PR body.
+Require removal of any PR evidence committed to the repository. Expiring CI artifact
+links alone are insufficient. Missing, stale, or non-comparable required
 evidence is a REQUEST_CHANGES finding. Nonvisual PRs state "Not applicable" with a
 brief reason; check that claim against the diff.
 

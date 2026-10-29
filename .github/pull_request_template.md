@@ -12,9 +12,10 @@ Tests:
 - [ ] Not applicable: <!-- Briefly explain why this PR has no visual changes. -->
 
 <!-- Select one option. For nonvisual PRs, remove the comparison fields below.
-For visual PRs, repeat the table for each affected view. Upload screenshots as
-GitHub attachments or use durable image URLs that render inline, not only expiring
-CI artifact links. Use the same scene/game state, settings, device/profile and
+For visual PRs, repeat the table for each affected view. Keep evidence only on the
+PR: upload screenshots, clips, and result files as GitHub attachments; put reproduction
+notes in the PR body. Never commit PR evidence to the repository. Expiring CI artifact
+links alone are insufficient. Use the same scene/game state, settings, device/profile and
 viewport on both versions. Default: flagship mobile landscape, unless the maintainer
 explicitly requests otherwise. New visuals show the equivalent base view without
 the addition. Include before/after clips for motion/animation changes. Refresh
