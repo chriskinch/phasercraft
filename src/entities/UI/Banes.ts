@@ -58,7 +58,7 @@ class Banes extends StatusEffects<Enemy> {
             this.markIndicator = createMarkIndicator(this.scene);
             this.entity.add(this.markIndicator);
         }
-        this.markIndicator.setText(count > 1 ? `MARK ×${count}` : "MARK");
+        this.markIndicator.setText(count > 1 ? `MARK x${count}` : "MARK");
     }
 
     cleanup(): void {

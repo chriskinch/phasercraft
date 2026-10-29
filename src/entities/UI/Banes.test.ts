@@ -217,7 +217,7 @@ describe("Banes marks", () => {
         banes.applyMark(request);
         banes.applyMark(request);
         expect(scene.add.bitmapText).toHaveBeenCalledOnce();
-        expect(labels[0].setText).toHaveBeenLastCalledWith("MARK ×2");
+        expect(labels[0].setText).toHaveBeenLastCalledWith("MARK x2");
         timers[0].callback();
         expect(hit).toHaveBeenCalledOnce();
         expect(labels[0].setText).toHaveBeenLastCalledWith("MARK");
