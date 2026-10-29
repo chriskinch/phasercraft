@@ -122,6 +122,78 @@ function fireTimer(controller: ControllerUnderTest, index = -1): void {
     callback.call(context);
 }
 
+describe("automatic target health priority", () => {
+    const candidate = (x: number, hp: number, max = 100) =>
+        Object.assign(makeEnemy(x, 0), { health: { getValue: () => hp, stats: { max } } });
+    const ability = () =>
+        makeSpell("enemy", {
+            minCastRange: 80,
+            castRange: 200,
+            autoTargetPriority: "lowest-health",
+        });
+
+    it("prefers current HP over proximity or health percentage", () => {
+        const controller = makeController();
+        const near = candidate(90, 20, 200);
+        const weak = candidate(180, 10, 10);
+        controller.scene.enemies = { getChildren: () => [near, weak] };
+        const spell = ability();
+        controller.request(spell);
+        expect(spell.castSpell).toHaveBeenCalledWith(weak);
+    });
+
+    it("breaks equal-health ties by distance, then group order", () => {
+        const controller = makeController();
+        const far = candidate(180, 10);
+        const first = candidate(90, 10);
+        const second = candidate(90, 10);
+        controller.scene.enemies = { getChildren: () => [far, first, second] };
+        const spell = ability();
+        controller.request(spell);
+        expect(spell.castSpell).toHaveBeenCalledWith(first);
+    });
+
+    it("excludes dead, too-close, too-far and ineligible lower-health enemies", () => {
+        const controller = makeController();
+        const dead = candidate(100, 1);
+        dead.alive = false;
+        const close = candidate(40, 1);
+        const far = candidate(220, 1);
+        const blocked = candidate(120, 1);
+        const valid = candidate(150, 50);
+        controller.scene.enemies = { getChildren: () => [dead, close, far, blocked, valid] };
+        const spell = ability();
+        spell.canAutoSelect = (enemy) => enemy !== blocked;
+        controller.request(spell);
+        expect(spell.castSpell).toHaveBeenCalledWith(valid);
+    });
+
+    it("keeps explicit selected/tapped targets ahead of health ranking and auto filters", () => {
+        const controller = makeController();
+        const selected = candidate(150, 100);
+        controller.scene.selected = selected;
+        controller.scene.enemies = { getChildren: () => [candidate(100, 1)] };
+        const spell = ability();
+        spell.canAutoSelect = () => false;
+        controller.request(spell);
+        expect(spell.castSpell).toHaveBeenLastCalledWith(selected);
+        controller.scene.selected = null;
+        controller.request(spell);
+        expect(controller.getState()).toBe("primed");
+        controller.onEnemyTap(selected);
+        expect(spell.castSpell).toHaveBeenCalledTimes(2);
+    });
+
+    it("retains nearest-first targeting for spells without health priority", () => {
+        const controller = makeController();
+        const near = candidate(90, 100);
+        controller.scene.enemies = { getChildren: () => [candidate(180, 1), near] };
+        const spell = makeSpell("enemy", { castRange: 200 });
+        controller.request(spell);
+        expect(spell.castSpell).toHaveBeenCalledWith(near);
+    });
+});
+
 describe("CastingController.request — instant target kinds", () => {
     it("casts a self spell immediately at the player", () => {
         const controller = makeController();

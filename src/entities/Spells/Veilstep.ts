@@ -7,10 +7,13 @@ import type Player from "@entities/Player/Player";
 import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "@entities/Player/events";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Boon from "./Boon";
+import { spawnDirection } from "@helpers/spawnGeometry";
+import { SPAWN_CONE_HALF_ANGLE_DEG, SPAWN_MOVING_SPEED } from "@config/area";
 
 class Veilstep extends Boon {
     public duration = SPELL_VALUES.Veilstep.duration;
     public minCastRange = SPELL_VALUES.Veilstep.minRange;
+    public autoTargetPriority = "lowest-health" as const;
     public value: Record<string, EffectValue> = {};
     private expiry?: Phaser.Time.TimerEvent;
     private empowerEvents?: Phaser.Events.EventEmitter;
@@ -35,6 +38,19 @@ class Veilstep extends Boon {
     }
 
     canAutoSelect(target: { x: number; y: number }): boolean {
+        const direction = spawnDirection(
+            this.player.body.velocity ?? { x: 0, y: 0 },
+            SPAWN_MOVING_SPEED
+        );
+        if (direction) {
+            const dx = target.x - this.player.x;
+            const dy = target.y - this.player.y;
+            const angle = Math.atan2(
+                direction.x * dy - direction.y * dx,
+                direction.x * dx + direction.y * dy
+            );
+            if (Math.abs(angle) > (SPAWN_CONE_HALF_ANGLE_DEG * Math.PI) / 180) return false;
+        }
         return this.landing(target as Enemy) !== null;
     }
 

@@ -2,6 +2,7 @@ import { Events } from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Veilstep from "./Veilstep";
 import Spell from "./Spell";
+import CastingController from "./CastingController";
 import Player from "@entities/Player/Player";
 import Projectile from "@entities/Weapons/Projectile";
 import Boons from "@entities/UI/Boons";
@@ -176,6 +177,88 @@ describe("Veilstep landing", () => {
             (spell as unknown as { startCooldown: ReturnType<typeof vi.fn> }).startCooldown
         ).not.toHaveBeenCalled();
         if (kind !== "missing") expect(spell.canAutoSelect(target)).toBe(false);
+    });
+});
+
+describe("Veilstep automatic movement cone", () => {
+    function moving(vx: number, vy: number) {
+        const state = setup();
+        Object.assign(state.player, { x: 300, y: 300 });
+        Object.assign(state.player.body, { velocity: { x: vx, y: vy } });
+        const enemy = (dx: number, dy: number, hp = 100) =>
+            Object.assign({}, state.target, {
+                x: 300 + dx,
+                y: 300 + dy,
+                health: { getValue: () => hp },
+                select: vi.fn(),
+            }) as unknown as Enemy;
+        return { ...state, enemy };
+    }
+
+    it.each([
+        [0, 0],
+        [9.99, 0],
+        [0, -9.99],
+    ])("uses the full circle at velocity (%s,%s)", (vx, vy) => {
+        const { spell, enemy } = moving(vx, vy);
+        for (const [x, y] of [
+            [100, 0],
+            [-100, 0],
+            [0, 100],
+            [0, -100],
+        ])
+            expect(spell.canAutoSelect(enemy(x, y))).toBe(true);
+    });
+
+    it("uses the spawn movement threshold and includes both 45-degree edges", () => {
+        const { spell, enemy } = moving(10, 0);
+        expect(spell.canAutoSelect(enemy(100, 100))).toBe(true);
+        expect(spell.canAutoSelect(enemy(100, -100))).toBe(true);
+        expect(spell.canAutoSelect(enemy(100, 100.01))).toBe(false);
+        expect(spell.canAutoSelect(enemy(100, -100.01))).toBe(false);
+        expect(spell.canAutoSelect(enemy(-100, 0))).toBe(false);
+    });
+
+    it("tracks actual diagonal/reversed velocity, not facing or destination", () => {
+        const { spell, player, enemy } = moving(-20, -20);
+        expect(spell.canAutoSelect(enemy(-100, -100))).toBe(true);
+        expect(spell.canAutoSelect(enemy(100, 100))).toBe(false);
+        Object.assign(player.body, { velocity: { x: 20, y: 20 } });
+        expect(spell.canAutoSelect(enemy(-100, -100))).toBe(false);
+        expect(spell.canAutoSelect(enemy(100, 100))).toBe(true);
+    });
+
+    it("can manually cast behind while moving, with landing checks still enforced", () => {
+        const { spell, player, enemy } = moving(20, 0);
+        const behind = enemy(-100, 0);
+        expect(spell.canAutoSelect(behind)).toBe(false);
+        spell.castSpell(behind);
+        expect(player.body.reset).toHaveBeenCalledWith(170, 300);
+    });
+
+    it("chooses lowest HP within the movement cone; stopping admits a weaker enemy behind", () => {
+        const { spell, player, scene, enemy } = moving(20, 0);
+        const behind = enemy(-100, 0, 1);
+        const near = enemy(90, 0, 100);
+        const weak = enemy(150, 0, 10);
+        Object.assign(scene, {
+            enemies: { getChildren: () => [behind, near, weak] },
+            selected: null,
+        });
+        Object.assign(spell, {
+            targetKind: "enemy",
+            checkReady: () => true,
+            autoTargetPriority: "lowest-health",
+            onPrimeCleared: vi.fn(),
+        });
+        const cast = vi.spyOn(spell, "castSpell").mockImplementation(() => {});
+        const controller = Object.create(CastingController.prototype) as CastingController;
+        Object.assign(controller, { scene, player, primed: null, pending: null, casting: null });
+        controller.request(spell);
+        expect(cast).toHaveBeenLastCalledWith(weak);
+        Object.assign(player.body, { velocity: { x: 0, y: 0 } });
+        controller.request(spell);
+        expect(cast).toHaveBeenLastCalledWith(behind);
     });
 });
 
