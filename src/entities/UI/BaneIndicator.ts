@@ -49,3 +49,11 @@ class BaneIndicator extends GameObjects.Container {
 }
 
 export default BaneIndicator;
+
+/** Enemy mark label only; the general enemy bane HUD is a separate feature (#732). */
+export function createMarkIndicator(scene: Scene): GameObjects.BitmapText {
+    return scene.add
+        .bitmapText(0, -42, FONTS.outline, "MARK", pixelFontSize(1))
+        .setOrigin(0.5, 1)
+        .setTint(0xbb88ff);
+}

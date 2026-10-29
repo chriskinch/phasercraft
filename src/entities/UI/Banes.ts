@@ -1,3 +1,7 @@
+import type { GameObjects } from "phaser";
+import EnemyMarks, { type MarkRequest } from "@entities/Enemy/EnemyMarks";
+import type { MarkSnapshot } from "@entities/Enemy/death";
+import { createMarkIndicator } from "./BaneIndicator";
 import StatusEffects, { EffectValue, StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
 import { DOT_KINDS } from "./baneDefs";
@@ -18,6 +22,51 @@ const isSlowBane = (bane: StatusEffect) => bane.cc === "slow" || bane.kind === "
 const isFrozenBane = (bane: StatusEffect) => bane.frozen === true;
 
 class Banes extends StatusEffects<Enemy> {
+    private markTracker?: EnemyMarks;
+    private markIndicator?: GameObjects.BitmapText;
+
+    applyMark(request: MarkRequest): string | undefined {
+        if (!this.entity.alive) return undefined;
+        this.markTracker ??= new EnemyMarks(this.scene.time, this.entity, () => this.renderMarks());
+        return this.markTracker.apply(request);
+    }
+
+    marks(): MarkSnapshot[] {
+        return this.markTracker?.list() ?? [];
+    }
+
+    resolveMarks(): void {
+        this.markTracker?.resolveAll();
+    }
+
+    clearMark(id: string): void {
+        this.markTracker?.remove(id);
+    }
+
+    clearMarks(): void {
+        this.markTracker?.clear();
+    }
+
+    private renderMarks(): void {
+        const count = this.marks().length;
+        if (!count) {
+            this.markIndicator?.destroy();
+            this.markIndicator = undefined;
+            return;
+        }
+        if (!this.markIndicator) {
+            this.markIndicator = createMarkIndicator(this.scene);
+            this.entity.add(this.markIndicator);
+        }
+        this.markIndicator.setText(count > 1 ? `MARK ×${count}` : "MARK");
+    }
+
+    cleanup(): void {
+        this.clearMarks();
+        this.clearDots();
+        super.cleanup();
+    }
+
     public stunned = false;
     // A frozen bane is active (#698); always also `stunned`.
     public frozen = false;

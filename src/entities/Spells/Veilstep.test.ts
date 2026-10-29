@@ -395,3 +395,56 @@ describe("Veilstep empowerment", () => {
         });
     });
 });
+
+describe("Veilstep mark reaction", () => {
+    it.each([false, true])(
+        "resolves marks at actual impact before weapon damage (ranged=%s)",
+        (ranged) => {
+            const { spell, player, target } = setup(1, ranged);
+            const order: string[] = [];
+            const resolve = vi.fn(() => order.push("mark"));
+            Object.assign(target, {
+                banes: { resolveMarks: resolve },
+                hit: vi.fn(() => order.push("weapon")),
+            });
+            spell.effect(target);
+            player.attack(target);
+            if (ranged) {
+                expect(resolve).not.toHaveBeenCalled();
+                expect(target.hit).not.toHaveBeenCalled();
+                vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+            }
+            expect(order).toEqual(["mark", "weapon"]);
+            expect(resolve).toHaveBeenCalledOnce();
+            // The empower was consumed even if another attack is launched before impact.
+            player.attack(target);
+            if (ranged) vi.mocked(Projectile).mock.calls[1][0].onImpact(target);
+            expect(resolve).toHaveBeenCalledOnce();
+        }
+    );
+
+    it.each([false, true])("does not hit again after a lethal mark (ranged=%s)", (ranged) => {
+        const { spell, player, target } = setup(1, ranged);
+        const resolve = vi.fn(() => {
+            target.alive = false;
+        });
+        Object.assign(target, { banes: { resolveMarks: resolve } });
+        spell.effect(target);
+        player.attack(target);
+        if (ranged) vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+        expect(resolve).toHaveBeenCalledOnce();
+        expect(target.hit).not.toHaveBeenCalled();
+    });
+
+    it("a target dying before projectile impact never resolves its cleared marks", () => {
+        const { spell, player, target } = setup(1, true);
+        const resolve = vi.fn();
+        Object.assign(target, { banes: { resolveMarks: resolve } });
+        spell.effect(target);
+        player.attack(target);
+        target.alive = false;
+        vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+        expect(resolve).not.toHaveBeenCalled();
+        expect(target.hit).not.toHaveBeenCalled();
+    });
+});

@@ -654,8 +654,7 @@ class Enemy extends GameObjects.Container {
             minion: this.minion,
             banes: (this.banes.getChildren() as StatusEffect[]).map(snapshotBane),
             dots: this.banes.dots(),
-            // Enemy marks (#700) do not exist yet.
-            marks: [],
+            marks: this.banes.marks?.() ?? [],
             killer: credit.killer,
             killedBy: credit.tags,
         };
@@ -685,6 +684,7 @@ class Enemy extends GameObjects.Container {
         this.alive = false;
         this.syncFrozenPhysics();
         this.banes.clearDots();
+        this.banes.clearMarks?.();
         // A corpse is not rooted; its body is disabled below, so nothing is freed.
         this.roots?.clear();
         this.active = false;
@@ -758,6 +758,7 @@ class Enemy extends GameObjects.Container {
         // Bane expiry timers live on the scene clock but only touch this enemy.
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
         this.banes?.clearDots();
+        this.banes?.clearMarks?.();
         this.roots?.clear();
         // Destroyed or torn down mid-fade: no longer a corpse anything can claim.
         this.decay?.remove();

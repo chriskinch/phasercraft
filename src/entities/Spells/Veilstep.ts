@@ -1,3 +1,4 @@
+import { resolveMarks } from "@entities/Enemy/EnemyMarks";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults, type SpellOptions, type TargetType } from "@/types/game";
@@ -117,6 +118,7 @@ class Veilstep extends Boon {
 
     private snapshot(attack: PlayerWeaponAttack): void {
         if (attack.player !== this.player || !this.cast) return;
+        (attack.onHit ??= []).push(resolveMarks);
         attack.crit = true;
         attack.damageMultiplier *= 1 + SPELL_VALUES.Veilstep.damageBonus;
     }

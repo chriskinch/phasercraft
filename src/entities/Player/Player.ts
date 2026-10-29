@@ -616,6 +616,7 @@ class Player extends GameObjects.Container {
         };
         this.scene.events.emit(PLAYER_WEAPON_ATTACK, attack);
         const { damageMultiplier, crit } = attack;
+        const onHit = [...(attack.onHit ?? [])];
         const damage = (crit ? attack_power * 1.5 : attack_power) * damageMultiplier;
 
         if (this.attack_projectile) {
@@ -631,13 +632,24 @@ class Player extends GameObjects.Container {
                 target,
                 onImpact: (impacted) => {
                     playSfx("hurt");
-                    (impacted as Enemy).hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
+                    const enemy = impacted as Enemy;
+                    for (const react of onHit) {
+                        if (enemy.alive === false) return;
+                        react(enemy);
+                    }
+                    if (!onHit.length || enemy.alive !== false)
+                        enemy.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
                 },
             });
         } else {
             this.weapon.swoosh();
             this.positionWeapon(target);
-            target.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
+            for (const react of onHit) {
+                if (target.alive === false) break;
+                react(target);
+            }
+            if (!onHit.length || target.alive !== false)
+                target.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
             playSfx("hurt");
         }
 

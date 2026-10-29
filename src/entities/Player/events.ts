@@ -16,4 +16,6 @@ export interface PlayerWeaponAttack {
     readonly target: Enemy;
     damageMultiplier: number;
     crit: boolean;
+    /** Captured at launch, invoked on the actual strike before weapon damage. */
+    onHit?: ((target: Enemy) => void)[];
 }

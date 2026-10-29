@@ -37,10 +37,10 @@ export interface BaneSnapshot {
 }
 
 /**
- * One mark the enemy carried when it died. Enemy marks (#700) do not exist
- * yet: until they land, `DeathContext.marks` is always empty.
+ * One paid mark the enemy carried when it died, including a resolving lethal hit.
  */
 export interface MarkSnapshot {
+    id: string;
     kind: string;
     source: KillerKind;
 }

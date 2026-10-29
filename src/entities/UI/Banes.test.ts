@@ -175,3 +175,57 @@ describe("Banes DoTs (#702)", () => {
         expect(time.addEvent).not.toHaveBeenCalled();
     });
 });
+
+describe("Banes marks", () => {
+    it("renders a shared indicator, tracks independent marks, and releases timer/label on cleanup", () => {
+        const banes = makeBanes();
+        const timers: { callback: () => void; remove: ReturnType<typeof vi.fn> }[] = [];
+        const labels: { destroy: ReturnType<typeof vi.fn>; setText: ReturnType<typeof vi.fn> }[] =
+            [];
+        const scene = {
+            time: {
+                addEvent: (config: { callback: () => void }) => {
+                    const timer = { callback: config.callback, remove: vi.fn() };
+                    timers.push(timer);
+                    return timer;
+                },
+            },
+            add: {
+                bitmapText: vi.fn(() => {
+                    const label = {
+                        setOrigin: vi.fn(),
+                        setTint: vi.fn(),
+                        setText: vi.fn(),
+                        destroy: vi.fn(),
+                    };
+                    label.setOrigin.mockReturnValue(label);
+                    label.setTint.mockReturnValue(label);
+                    labels.push(label);
+                    return label;
+                }),
+            },
+        };
+        Object.assign(banes, { scene, timers: {} });
+        Object.assign(banes.entity, { alive: true, health: { getValue: () => 100 }, add: vi.fn() });
+        const hit = vi.fn();
+        const request = {
+            kind: "death",
+            source: "player" as const,
+            durationMs: 6000,
+            pendingHit: hit,
+        };
+        banes.applyMark(request);
+        banes.applyMark(request);
+        expect(scene.add.bitmapText).toHaveBeenCalledOnce();
+        expect(labels[0].setText).toHaveBeenLastCalledWith("MARK ×2");
+        timers[0].callback();
+        expect(hit).toHaveBeenCalledOnce();
+        expect(labels[0].setText).toHaveBeenLastCalledWith("MARK");
+        banes.cleanup();
+        banes.cleanup();
+        timers[1].callback();
+        expect(hit).toHaveBeenCalledOnce();
+        expect(labels[0].destroy).toHaveBeenCalledOnce();
+        expect(banes.marks()).toEqual([]);
+    });
+});

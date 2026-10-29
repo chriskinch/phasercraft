@@ -242,3 +242,24 @@ describe("Enemy corpse (#701)", () => {
         expect(events.listenerCount(Scenes.Events.SHUTDOWN)).toBe(0);
     });
 });
+
+describe("enemy marked death snapshot", () => {
+    it("emits paid marks before clearing them without firing pending damage", () => {
+        const { scene, events } = makeScene();
+        const enemy = makeEnemy(scene);
+        const marks = [{ id: "paid-1", kind: "death", source: "player" as const }];
+        const clear = vi.fn(() => marks.splice(0));
+        Object.assign(enemy.banes, {
+            marks: () => marks.map((mark) => ({ ...mark })),
+            clearMarks: clear,
+        });
+        let context: DeathContext | undefined;
+        events.on(ENEMY_KILLED, (value: DeathContext) => {
+            context = value;
+        });
+        enemy.death();
+        expect(context?.marks).toEqual([{ id: "paid-1", kind: "death", source: "player" }]);
+        expect(clear).toHaveBeenCalledOnce();
+        expect(marks).toEqual([]);
+    });
+});
