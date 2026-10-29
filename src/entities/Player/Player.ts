@@ -35,6 +35,7 @@ import type {
 } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { WEAPON_SOURCE } from "@entities/Enemy/events";
+import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "./events";
 import type { GameSceneLike } from "@/types/scene";
 import * as converter from "number-to-words";
 
@@ -595,8 +596,15 @@ class Player extends GameObjects.Container {
         const attack_power = this.effectiveStats.attack_power || 0;
         const attack_speed = this.stats.attack_speed || 1;
 
-        const crit = this.isCritical();
-        const damage = crit ? attack_power * 1.5 : attack_power;
+        const attack: PlayerWeaponAttack = {
+            player: this,
+            target,
+            power: attack_power,
+            crit: this.isCritical(),
+        };
+        this.scene.events.emit(PLAYER_WEAPON_ATTACK, attack);
+        const { power, crit } = attack;
+        const damage = crit ? power * 1.5 : power;
 
         if (this.attack_projectile) {
             // Ranged basic attack: the hit (and any knockback) lands on
