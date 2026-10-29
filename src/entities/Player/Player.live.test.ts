@@ -3,6 +3,7 @@ import Player from "./Player";
 import store from "@store";
 import AssignResource from "@entities/Resources/AssignResource";
 import { godModeAscend, loadGame, selectCharacter } from "@store/gameReducer";
+import type { SpellProjectileConfig } from "@/types/game";
 import type { Ascension } from "@/config/classes";
 
 // Ascension changes apply live (maintainer, 2026-10-16): the Player follows
@@ -34,6 +35,8 @@ interface PlayerUnderTest {
     alive: boolean;
     classification: string;
     base_resource_type: string;
+    base_attack_projectile?: SpellProjectileConfig;
+    attack_projectile?: SpellProjectileConfig;
     resource_options: Record<string, unknown>;
     subscriptions: (() => void)[];
     slotted: unknown[];
@@ -117,6 +120,31 @@ describe("Player.applyAscension", () => {
 
         expect(player.createAnimations).toHaveBeenCalledWith("warrior");
         expect(AssignResource).toHaveBeenCalledWith("Rage", expect.anything());
+    });
+
+    it("replaces inherited delivery on ascend and live respec", () => {
+        const player = makePlayer();
+        // Warrior -> Warden must acquire a projectile.
+        player.applyAscension({ class: "warden", second: "Ranger" });
+        expect(player.attack_projectile).toMatchObject({ key: "multishot-effect", speed: 500 });
+        // Warden -> Knight must clear it.
+        player.applyAscension({ class: "knight", second: "Warrior" });
+        expect(player.attack_projectile).toBeUndefined();
+        player.applyAscension({ class: "enchanter", second: "Mage" });
+        expect(player.attack_projectile).toBeDefined();
+    });
+
+    it("clears a Ranger's arrow for Assassin and restores the base attack on reset", () => {
+        const player = makePlayer();
+        const arrow = { key: "multishot-effect", frame: 0, speed: 500 };
+        player.classification = "ranger";
+        player.base_resource_type = "Energy";
+        player.base_attack_projectile = arrow;
+        player.attack_projectile = arrow;
+        player.applyAscension({ class: "assassin", second: "Occultist" });
+        expect(player.attack_projectile).toBeUndefined();
+        player.applyAscension(null);
+        expect(player.attack_projectile).toBe(arrow);
     });
 
     it("does nothing on a destroyed player", () => {

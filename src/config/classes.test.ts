@@ -12,6 +12,7 @@ import {
     ascendedTitle,
     isAscendedClass,
     playerLook,
+    playerAttackProjectile,
     playerSchools,
     schoolParents,
     type AscendedClass,
@@ -136,7 +137,7 @@ describe("ascended class table", () => {
     it.each(SPEC)("%s = %s × %s, %s, sheet %s", (cls, a, b, resource, texture) => {
         expect(ascendedClassFor(a, b)).toBe(cls);
         expect(ascendedClassFor(b, a)).toBe(cls);
-        expect(ASCENDED_CLASS_DEFS[cls]).toEqual({ resource, texture });
+        expect(ASCENDED_CLASS_DEFS[cls]).toMatchObject({ resource, texture });
     });
 
     it("every texture is a committed sheet LoadScene registers (#645)", () => {
@@ -205,5 +206,39 @@ describe("playerLook", () => {
             texture: "warden",
             resource_type: "Energy",
         });
+    });
+});
+
+describe("ascended auto-attacks", () => {
+    it.each([
+        ["knight", "melee", 40],
+        ["paladin", "melee", 40],
+        ["death knight", "melee", 40],
+        ["monk", "melee", 40],
+        ["assassin", "melee", 40],
+        ["enchanter", "ranged", 80],
+        ["priest", "ranged", 80],
+        ["elementalist", "ranged", 80],
+        ["druid", "ranged", 80],
+        ["wizard", "ranged", 80],
+        ["warlock", "ranged", 80],
+        ["conjurer", "ranged", 80],
+        ["necromancer", "ranged", 80],
+        ["warden", "ranged", 120],
+        ["hunter", "ranged", 120],
+    ] as const)("%s explicitly uses %s attacks at %i px", (cls, type, range) => {
+        expect(ASCENDED_CLASS_DEFS[cls].autoAttack).toEqual({ type, range });
+        // Starting with or without a projectile cannot affect ascended delivery.
+        for (const base of [undefined, { key: "base-arrow", speed: 500 }]) {
+            const projectile = playerAttackProjectile(base, { class: cls, second: "Mage" });
+            if (type === "ranged") expect(projectile).toMatchObject({ speed: 500 });
+            else expect(projectile).toBeUndefined();
+        }
+    });
+
+    it("preserves unascended attacks", () => {
+        const arrow = { key: "multishot-effect", frame: 0, speed: 500 };
+        expect(playerAttackProjectile(arrow, null)).toBe(arrow);
+        expect(playerAttackProjectile(undefined, null)).toBeUndefined();
     });
 });
