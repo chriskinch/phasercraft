@@ -77,7 +77,9 @@ Check each of the following. For every failure, write a specific, actionable fin
 | **Storage discipline**   | No direct `localStorage` calls — must go through the typed save/storage service.                                                                                      |
 | **Tests**                | If logic changed, tests are present next to the changed file (`foo.test.ts`).                                                                                         |
 
-**Visual evidence check:** for any change to the game's appearance (including UI,
+### Visual evidence check
+
+For any change to the game's appearance (including UI,
 text, layout, sprites, maps, effects, camera, and animation), require labeled
 Before (PR base) / After (current PR head) screenshots embedded side by side in
 the PR body for each affected view. Require the same scene/game state, device/profile,
