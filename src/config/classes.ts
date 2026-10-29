@@ -1,3 +1,4 @@
+import type { SpellProjectileConfig } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 
 export type ClassType = "warrior" | "cleric" | "mage" | "occultist" | "ranger";
@@ -171,30 +172,59 @@ export const ASCENSION_LEVEL = 50;
 
 export type AscendedResource = "Rage" | "Mana" | "Energy";
 
+export interface AutoAttackProfile {
+    type: "melee" | "ranged";
+    range: number;
+}
+
+// Reuse the existing basic-attack projectile for ascended ranged attacks.
+const AUTO_ATTACK_PROJECTILE: SpellProjectileConfig = {
+    key: "multishot-effect",
+    frame: 0,
+    speed: 500,
+};
+
 export interface AscendedClassDef {
     // Fixed per ascended class, replacing the base class's resource.
     resource: AscendedResource;
     // Spritesheet texture key baked by scripts/build-player-sheets.ts (#645).
     texture: string;
+    autoAttack: AutoAttackProfile;
 }
 
 // Per-ascended-class identity (docs/specs/ascension.md → Ascended classes).
 export const ASCENDED_CLASS_DEFS: Record<AscendedClass, AscendedClassDef> = {
-    knight: { resource: "Rage", texture: "knight" },
-    paladin: { resource: "Mana", texture: "paladin" },
-    "death knight": { resource: "Rage", texture: "death-knight" },
-    enchanter: { resource: "Mana", texture: "enchanter" },
-    warden: { resource: "Energy", texture: "warden" },
-    priest: { resource: "Mana", texture: "priest" },
-    elementalist: { resource: "Mana", texture: "elementalist" },
-    monk: { resource: "Energy", texture: "monk" },
-    druid: { resource: "Mana", texture: "druid" },
-    wizard: { resource: "Mana", texture: "wizard" },
-    warlock: { resource: "Mana", texture: "warlock" },
-    conjurer: { resource: "Mana", texture: "conjurer" },
-    necromancer: { resource: "Mana", texture: "necromancer" },
-    assassin: { resource: "Energy", texture: "assassin" },
-    hunter: { resource: "Energy", texture: "hunter" },
+    knight: { resource: "Rage", texture: "knight", autoAttack: { type: "melee", range: 40 } },
+    paladin: { resource: "Mana", texture: "paladin", autoAttack: { type: "melee", range: 40 } },
+    "death knight": {
+        resource: "Rage",
+        texture: "death-knight",
+        autoAttack: { type: "melee", range: 40 },
+    },
+    enchanter: {
+        resource: "Mana",
+        texture: "enchanter",
+        autoAttack: { type: "ranged", range: 80 },
+    },
+    warden: { resource: "Energy", texture: "warden", autoAttack: { type: "ranged", range: 120 } },
+    priest: { resource: "Mana", texture: "priest", autoAttack: { type: "ranged", range: 80 } },
+    elementalist: {
+        resource: "Mana",
+        texture: "elementalist",
+        autoAttack: { type: "ranged", range: 80 },
+    },
+    monk: { resource: "Energy", texture: "monk", autoAttack: { type: "melee", range: 40 } },
+    druid: { resource: "Mana", texture: "druid", autoAttack: { type: "ranged", range: 80 } },
+    wizard: { resource: "Mana", texture: "wizard", autoAttack: { type: "ranged", range: 80 } },
+    warlock: { resource: "Mana", texture: "warlock", autoAttack: { type: "ranged", range: 80 } },
+    conjurer: { resource: "Mana", texture: "conjurer", autoAttack: { type: "ranged", range: 80 } },
+    necromancer: {
+        resource: "Mana",
+        texture: "necromancer",
+        autoAttack: { type: "ranged", range: 80 },
+    },
+    assassin: { resource: "Energy", texture: "assassin", autoAttack: { type: "melee", range: 40 } },
+    hunter: { resource: "Energy", texture: "hunter", autoAttack: { type: "ranged", range: 120 } },
 };
 
 export const ASCENDED_CLASSES = Object.keys(ASCENDED_CLASS_DEFS) as AscendedClass[];
@@ -243,3 +273,15 @@ export const schoolParents = (school: AnySchool): readonly [SchoolType, SchoolTy
     Object.prototype.hasOwnProperty.call(ascended_schools, school)
         ? ascended_schools[school as AscendedSchoolType]
         : [school as SchoolType, school as SchoolType];
+
+// The ascended class owns its attack delivery, independent of the starting class.
+// Null restores the base attack when leaving ascension.
+export const playerAttackProjectile = (
+    base: SpellProjectileConfig | undefined,
+    ascension: Ascension | null
+): SpellProjectileConfig | undefined => {
+    if (!ascension) return base;
+    return ASCENDED_CLASS_DEFS[ascension.class].autoAttack.type === "ranged"
+        ? AUTO_ATTACK_PROJECTILE
+        : undefined;
+};
