@@ -618,6 +618,8 @@ class Player extends GameObjects.Container {
         const { damageMultiplier, crit } = attack;
         const onHit = [...(attack.onHit ?? [])];
         const damage = (crit ? attack_power * 1.5 : attack_power) * damageMultiplier;
+        const canReact = (enemy: Enemy) =>
+            enemy.alive !== false && (enemy.health?.getValue() ?? 1) > 0;
 
         if (this.attack_projectile) {
             // Ranged basic attack: the hit (and any knockback) lands on
@@ -634,10 +636,10 @@ class Player extends GameObjects.Container {
                     playSfx("hurt");
                     const enemy = impacted as Enemy;
                     for (const react of onHit) {
-                        if (enemy.alive === false) return;
+                        if (!canReact(enemy)) return;
                         react(enemy);
                     }
-                    if (!onHit.length || enemy.alive !== false)
+                    if (!onHit.length || canReact(enemy))
                         enemy.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
                 },
             });
@@ -645,10 +647,10 @@ class Player extends GameObjects.Container {
             this.weapon.swoosh();
             this.positionWeapon(target);
             for (const react of onHit) {
-                if (target.alive === false) break;
+                if (!canReact(target)) break;
                 react(target);
             }
-            if (!onHit.length || target.alive !== false)
+            if (!onHit.length || canReact(target))
                 target.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
             playSfx("hurt");
         }

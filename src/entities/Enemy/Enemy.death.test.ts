@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { Events, Scenes } from "phaser";
 import Enemy from "./Enemy";
+import EnemyMarks from "./EnemyMarks";
 import Miniboss from "./Miniboss";
 import Corpses from "./Corpses";
 import { ENEMY_KILLED } from "./death";
@@ -261,5 +262,49 @@ describe("enemy marked death snapshot", () => {
         expect(context?.marks).toEqual([{ id: "paid-1", kind: "death", source: "player" }]);
         expect(clear).toHaveBeenCalledOnce();
         expect(marks).toEqual([]);
+    });
+});
+
+describe("marked enemy deferred death", () => {
+    it("keeps paid mark ids for the real death snapshot after health drops to zero", () => {
+        const { scene, events } = makeScene();
+        const enemy = makeEnemy(scene);
+        const callbacks: (() => void)[] = [];
+        const clock = {
+            addEvent: (config: { callback: () => void }) => {
+                callbacks.push(config.callback);
+                return { remove: vi.fn() };
+            },
+        };
+        const marks = new EnemyMarks(clock as unknown as Phaser.Time.Clock, enemy, () => {});
+        const hit = vi.fn(() => enemy.health.adjustValue(-100));
+        Object.assign(enemy.banes, { marks: () => marks.list(), clearMarks: () => marks.clear() });
+        const first = marks.apply({
+            kind: "death",
+            source: "player",
+            durationMs: 6000,
+            pendingHit: hit,
+        });
+        const second = marks.apply({
+            kind: "death",
+            source: "player",
+            durationMs: 6000,
+            pendingHit: hit,
+        });
+        callbacks[0]();
+        expect(enemy.alive).toBe(true);
+        expect(enemy.health.getValue()).toBe(0);
+        marks.resolveAll();
+        callbacks[1]();
+        let context: DeathContext | undefined;
+        const killed = vi.fn((value: DeathContext) => {
+            context = value;
+        });
+        events.on(ENEMY_KILLED, killed);
+        enemy.death();
+        expect(context?.marks.map((mark) => mark.id)).toEqual([first, second]);
+        expect(killed).toHaveBeenCalledOnce();
+        expect(hit).toHaveBeenCalledOnce();
+        expect(marks.list()).toEqual([]);
     });
 });

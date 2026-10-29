@@ -82,17 +82,31 @@ export default class EnemyMarks {
         );
     }
 
+    private awaitingDeath(): boolean {
+        // Health reaches zero in hit(); alive changes only in a later update().
+        return (
+            this.target.alive && this.target.active !== false && this.target.health.getValue() <= 0
+        );
+    }
+
     private resolve(id: string): void {
         const entry = this.entries.get(id);
         if (!entry || entry.resolving) return;
+        if (!this.live()) {
+            if (!this.awaitingDeath()) this.remove(id);
+            return;
+        }
         entry.resolving = true;
         entry.timer.remove(false);
         try {
-            // Keep this consumed mark in the death snapshot until its hit returns.
-            if (this.live()) entry.hit();
+            entry.hit();
         } finally {
-            this.entries.delete(id);
-            this.changed();
+            // A lethal hit is observed by Enemy.update on a later frame. Keep
+            // every paid mark until death() snapshots and clears the tracker.
+            if (!this.awaitingDeath()) {
+                this.entries.delete(id);
+                this.changed();
+            }
         }
     }
 }

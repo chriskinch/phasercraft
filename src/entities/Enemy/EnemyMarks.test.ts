@@ -111,3 +111,43 @@ describe("enemy marks", () => {
         expect(marks.list()[0].kind).toBe("death");
     });
 });
+
+describe("deferred mark death", () => {
+    it("retains the lethal resolving mark and every unpaid hit through later death processing", () => {
+        const { marks, hit, timers, target, request } = setup();
+        let health = 100;
+        target.health.getValue = () => health;
+        const first = marks.apply(request);
+        const second = marks.apply(request);
+        hit.mockImplementation(() => {
+            health = 0;
+        });
+        timers[0].fire();
+        marks.resolveAll();
+        timers[1].fire();
+        expect(target.alive).toBe(true);
+        expect(hit).toHaveBeenCalledOnce();
+        expect(marks.list().map((mark) => mark.id)).toEqual([first, second]);
+        const deathSnapshot = marks.list();
+        target.alive = false;
+        marks.clear();
+        timers.forEach((timer) => timer.fire());
+        expect(deathSnapshot).toHaveLength(2);
+        expect(marks.list()).toEqual([]);
+        expect(hit).toHaveBeenCalledOnce();
+    });
+
+    it("does not swallow an exception after a hit reaches zero health", () => {
+        const { marks, hit, timers, target, request } = setup();
+        let health = 100;
+        target.health.getValue = () => health;
+        marks.apply(request);
+        hit.mockImplementation(() => {
+            health = 0;
+            throw new Error("hit failed");
+        });
+        expect(() => timers[0].fire()).toThrow("hit failed");
+        expect(marks.list()).toHaveLength(1);
+        marks.clear();
+    });
+});

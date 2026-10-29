@@ -448,3 +448,46 @@ describe("Veilstep mark reaction", () => {
         expect(target.hit).not.toHaveBeenCalled();
     });
 });
+
+describe("Veilstep deferred enemy death", () => {
+    it.each([false, true])(
+        "suppresses duplicate weapon damage while zero-health enemy is still alive (ranged=%s)",
+        (ranged) => {
+            const { spell, player, target } = setup(1, ranged);
+            let health = 100;
+            const resolve = vi.fn(() => {
+                health = 0;
+            });
+            Object.assign(target, {
+                health: { getValue: () => health },
+                banes: { resolveMarks: resolve },
+            });
+            spell.effect(target);
+            player.attack(target);
+            if (ranged) vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+            expect(target.alive).toBe(true);
+            expect(resolve).toHaveBeenCalledOnce();
+            expect(target.hit).not.toHaveBeenCalled();
+        }
+    );
+
+    it.each([false, true])(
+        "does not resolve marks against a zero-health enemy awaiting update (ranged=%s)",
+        (ranged) => {
+            const { spell, player, target } = setup(1, ranged);
+            let health = 100;
+            const resolve = vi.fn();
+            Object.assign(target, {
+                health: { getValue: () => health },
+                banes: { resolveMarks: resolve },
+            });
+            spell.effect(target);
+            health = 0;
+            player.attack(target);
+            if (ranged) vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+            expect(target.alive).toBe(true);
+            expect(resolve).not.toHaveBeenCalled();
+            expect(target.hit).not.toHaveBeenCalled();
+        }
+    );
+});
