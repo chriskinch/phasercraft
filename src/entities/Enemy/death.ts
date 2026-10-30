@@ -1,4 +1,4 @@
-import type { BaneKind, DotKind } from "@entities/UI/baneDefs";
+import type { EnemyBaneKind, DotKind } from "@entities/UI/baneDefs";
 import type { StatusEffect } from "@entities/UI/StatusEffects";
 import type { ActiveDot } from "./EnemyDots";
 import type { CombatType, EnemyAttributes } from "@/types/game";
@@ -30,15 +30,16 @@ export const PLAYER_CREDIT: KillCredit = Object.freeze({ killer: "player", tags:
 /** One bane (stat/control effect) the enemy carried when it died. */
 export interface BaneSnapshot {
     name: string;
-    kind?: BaneKind;
+    kind?: EnemyBaneKind;
     cc?: StatusEffect["cc"];
     stun: boolean;
     frozen: boolean;
 }
 
 /**
- * One mark the enemy carried when it died. Enemy marks (#700) do not exist
- * yet: until they land, `DeathContext.marks` is always empty.
+ * Reserved legacy mark snapshot shape. The separate marks system (#700) was
+ * superseded; delayed-damage effects such as Doom use `banes` instead.
+ * `DeathContext.marks` remains empty.
  */
 export interface MarkSnapshot {
     kind: string;
@@ -74,7 +75,7 @@ export interface DeathContext {
 }
 
 /** True if the enemy died carrying a bane or DoT of this kind. */
-export function diedWith(context: DeathContext, kind: BaneKind | DotKind): boolean {
+export function diedWith(context: DeathContext, kind: EnemyBaneKind | DotKind): boolean {
     return (
         context.dots.some((dot) => dot.kind === kind) ||
         context.banes.some((bane) => bane.kind === kind)

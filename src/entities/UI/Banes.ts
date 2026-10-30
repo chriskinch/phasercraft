@@ -1,7 +1,7 @@
 import StatusEffects, { EffectValue, StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
 import { DOT_KINDS } from "./baneDefs";
-import type { BaneKind, DotKind, DotSource } from "./baneDefs";
+import type { EnemyBaneKind, DotKind, DotSource } from "./baneDefs";
 import { applyCC } from "@entities/Enemy/applyCC";
 import EnemyDots from "@entities/Enemy/EnemyDots";
 import type { ActiveDot, DotRequest } from "@entities/Enemy/EnemyDots";
@@ -33,7 +33,7 @@ class Banes extends StatusEffects<Enemy> {
         super.addEffect(bane);
     }
 
-    hasKind(kind: BaneKind | DotKind): boolean {
+    hasKind(kind: EnemyBaneKind | DotKind): boolean {
         if (isDotKind(kind) && this.dotTracker?.has(kind)) return true;
         return (this.getChildren() as StatusEffect[]).some((bane) => bane.kind === kind);
     }

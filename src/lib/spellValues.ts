@@ -47,6 +47,7 @@ export const SPELL_VALUES = {
         lifespan: 15,
         interval: 1,
     },
+    Doom: { damage: magic(180), duration: 6 },
     EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
     Enrage: {
         duration: 5,
@@ -348,6 +349,12 @@ export function spellPreview(
         case "Eruption":
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "Doom":
+            add("Mana refund", 40, "Mana");
+            notes.push(
+                "Only base critical chance applies. Consuming this bane cancels its damage. Consumption or death while active refunds half the paid cost, once."
             );
             break;
         case "Immolate": {

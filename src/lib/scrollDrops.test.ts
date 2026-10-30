@@ -66,27 +66,32 @@ describe("scroll loot table", () => {
     });
 
     it.each(SPELL_TYPES)("can roll %s", (spell) => {
-        const character = [
-            "Shatter",
-            "GraniteSigil",
-            "Petrify",
-            "RaiseThrall",
-            "SanguinePact",
-            "Miasma",
-            "Veilstep",
-            "ForkedBolt",
-        ].includes(spell)
-            ? "Mage"
-            : "Cleric";
+        const character =
+            spell === "Doom"
+                ? "Occultist"
+                : [
+                        "Shatter",
+                        "GraniteSigil",
+                        "Petrify",
+                        "RaiseThrall",
+                        "SanguinePact",
+                        "Miasma",
+                        "Veilstep",
+                        "ForkedBolt",
+                    ].includes(spell)
+                  ? "Mage"
+                  : "Cleric";
         const ascension =
-            spell === "RaiseThrall" ||
-            spell === "SanguinePact" ||
-            spell === "Miasma" ||
-            spell === "Veilstep"
-                ? ({ class: "warlock", second: "Occultist" } as const)
-                : ["Shatter", "GraniteSigil", "Petrify", "ForkedBolt"].includes(spell)
-                  ? ({ class: "wizard", second: "Mage" } as const)
-                  : ({ class: "elementalist", second: "Mage" } as const);
+            spell === "Doom"
+                ? ({ class: "necromancer", second: "Occultist" } as const)
+                : spell === "RaiseThrall" ||
+                    spell === "SanguinePact" ||
+                    spell === "Miasma" ||
+                    spell === "Veilstep"
+                  ? ({ class: "warlock", second: "Occultist" } as const)
+                  : ["Shatter", "GraniteSigil", "Petrify", "ForkedBolt"].includes(spell)
+                    ? ({ class: "wizard", second: "Mage" } as const)
+                    : ({ class: "elementalist", second: "Mage" } as const);
         const { from, to } = bands(character, ascension).find((band) => band.spell === spell)!;
         expect(to).toBeGreaterThan(from);
         expect(rollScrollSpell(character, ascension, (from + to) / 2)).toBe(spell);

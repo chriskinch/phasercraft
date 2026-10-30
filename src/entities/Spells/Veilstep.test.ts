@@ -1,6 +1,8 @@
 import { Events } from "phaser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Veilstep from "./Veilstep";
+import Doom from "./Doom";
+import Banes from "@entities/UI/Banes";
 import Spell from "./Spell";
 import CastingController from "./CastingController";
 import Player from "@entities/Player/Player";
@@ -405,6 +407,69 @@ describe("Veilstep empowerment", () => {
 });
 
 describe("Veilstep bane consumption", () => {
+    it.each([false, true])(
+        "counts and consumes a real Doom bane without triggering its damage (ranged=%s)",
+        (ranged) => {
+            const { spell, player, target, scene, timers } = setup(1, ranged);
+            const children = new Set<StatusEffect>();
+            const banes = Object.assign(Object.create(Banes.prototype) as Banes, {
+                scene,
+                entity: target,
+                timers: {},
+                add: (effect: StatusEffect) => children.add(effect),
+                remove: (effect: StatusEffect) => children.delete(effect),
+                contains: (effect: StatusEffect) => children.has(effect),
+                getChildren: () => [...children],
+            });
+            const destroyEvents = new Events.EventEmitter();
+            Object.assign(target, {
+                banes,
+                add: vi.fn(),
+                health: { getValue: () => 10000 },
+                once: destroyEvents.once.bind(destroyEvents),
+                off: destroyEvents.off.bind(destroyEvents),
+            });
+            Object.assign(scene.add, {
+                bitmapText: () => ({
+                    setOrigin() {
+                        return this;
+                    },
+                    setTint() {
+                        return this;
+                    },
+                    destroy: vi.fn(),
+                }),
+            });
+            const doom = Object.create(Doom.prototype) as Doom;
+            Object.assign(doom, {
+                scene,
+                player,
+                typedCost: 80,
+                pending: new Map(),
+            });
+            doom.effect(target);
+            const doomTimer = timers[0];
+            vi.mocked(Math.random).mockReturnValue(0.1999);
+            spell.effect(target);
+            player.attack(target);
+            if (ranged) {
+                expect(banes.hasKind("doom")).toBe(true);
+                expect(player.resource.adjustValue).not.toHaveBeenCalled();
+                vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+            }
+            // Base 10% crit + one bane's 10pp: this roll crits, with 1.5 x 1.5 damage.
+            expect(target.hit).toHaveBeenCalledExactlyOnceWith({
+                power: expect.closeTo(337.5),
+                crit: true,
+                source: WEAPON_SOURCE,
+            });
+            expect(player.resource.adjustValue).toHaveBeenCalledExactlyOnceWith(40);
+            expect(banes.hasKind("doom")).toBe(false);
+            expect(doomTimer.remove).toHaveBeenCalled();
+            doomTimer.fire(); // A stale/queued callback still cannot hit after consumption.
+            expect(target.hit).toHaveBeenCalledOnce();
+        }
+    );
     it.each([false, true])("consumes on a non-critical landed hit (ranged=%s)", (ranged) => {
         const { spell, player, target } = setup(1, ranged);
         vi.mocked(Math.random).mockReturnValue(0.5);

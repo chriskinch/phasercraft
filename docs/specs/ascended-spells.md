@@ -466,10 +466,12 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Interactions:** applies a **bane**; reacts to generic **bane consumption** and
   **on kill** for refunds. A kill leaves a **corpse** for anything that raises corpses.
   No separate marks tracker or early-resolution API is needed (#700 superseded).
-- **Resource fit:** Necromancer only (Mana). Siphon Soul cost tier.
+- **Resource fit:** Necromancer only (Mana). Cost 80 Mana; cooldown 8 s.
+- **Damage (maintainer, 2026-10-30):** base 180 with the normal magic-power formula
+  (370 damage at 100 magic power before crit); power scaling ×1/×1.35/×1.8.
 - **Aspects:** `power`. The 6 s delay is maintainer-set and does not scale. Scaling:
-  `power: P` (_proposed — maintainer balance call_).
-- **Recipe (proposed):** bone 10, ichor 6, grave-dust 3 · 80 coins · void-pearl.
+  `power: P` (maintainer, 2026-10-30).
+- **Recipe (maintainer, 2026-10-30):** bone 10, ichor 6, grave-dust 3 · 80 coins · void-pearl.
 - **Engine reuse:** an enemy `Banes` entry with a timed expiry (`Enfeeble`),
   BaneIndicator for the bane, generic `onConsumed` cleanup, death context and `setValue()`.
 - **New tech:** small: source-owned delayed-hit and once-only refund bookkeeping

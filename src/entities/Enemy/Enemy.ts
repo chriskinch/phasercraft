@@ -654,7 +654,7 @@ class Enemy extends GameObjects.Container {
             minion: this.minion,
             banes: (this.banes.getChildren() as StatusEffect[]).map(snapshotBane),
             dots: this.banes.dots(),
-            // Enemy marks (#700) do not exist yet.
+            // Reserved legacy field; delayed-damage effects use banes (#721).
             marks: [],
             killer: credit.killer,
             killedBy: credit.tags,

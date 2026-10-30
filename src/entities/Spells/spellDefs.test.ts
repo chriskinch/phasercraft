@@ -44,6 +44,7 @@ const ALL_SPELLS: SpellType[] = [
     "BloodFurnace",
     "Charge",
     "Consecration",
+    "Doom",
     "EarthShield",
     "Enrage",
     "Enfeeble",

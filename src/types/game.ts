@@ -1325,6 +1325,7 @@ export type SpellType =
     | "BloodFurnace"
     | "Charge"
     | "Consecration"
+    | "Doom"
     | "EarthShield"
     | "Enrage"
     | "Entangle"
@@ -1508,6 +1509,19 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         energyCooldown: 0,
         cost: { rage: 40, mana: 100, energy: 50 },
         targetKind: "none",
+        scaling: { power: SPELL_LEVEL_POWER },
+    },
+    Doom: {
+        name: "Doom",
+        description: "A death sentence, six seconds away.",
+        effect: "Applies a visible bane that deals damage after 6 seconds using base critical chance only. Consumption cancels its damage. Consumption or death while active refunds half the paid Mana cost, once.",
+        school: "death",
+        icon_name: "icon_0057_doom",
+        cooldown: 8,
+        energyCooldown: 0,
+        cost: { rage: 0, mana: 80, energy: 0 },
+        castRange: 300,
+        targetKind: "enemy",
         scaling: { power: SPELL_LEVEL_POWER },
     },
     EarthShield: {
@@ -1964,6 +1978,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     BloodFurnace: ["duration", "hpPerTick", "manaPerTick"],
     Charge: ["power"],
     Consecration: ["power"],
+    Doom: ["power"],
     EarthShield: ["power"],
     Enrage: [
         "duration",
@@ -2082,6 +2097,7 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     BloodFurnace: { materials: { bone: 8, ichor: 3 }, coins: 30, special: "ember-core" },
     Charge: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "troll-heart" },
     Consecration: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "ember-core" },
+    Doom: { materials: { bone: 10, ichor: 6, "grave-dust": 3 }, coins: 80, special: "void-pearl" },
     EarthShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "troll-heart" },
     Enrage: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "ember-core" },
     Enfeeble: { materials: { bone: 8, ichor: 3 }, coins: 25, special: "frost-shard" },
