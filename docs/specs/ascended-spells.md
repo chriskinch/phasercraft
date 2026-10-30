@@ -22,7 +22,7 @@ code is written.
   There are no variants.
 - **Interactions are emergent.** A spell interacts only through shared tags: banes
   (burn, poison, slow, weaken), boons, HoTs and DoTs, control states (slowed, rooted,
-  stunned, frozen), shields/absorbs, minions, turrets/constructs, marks, "on kill",
+  stunned, frozen), shields/absorbs, minions, turrets/constructs, delayed-damage banes, "on kill",
   corpses and cooldowns.
 - **No named cross-references.** No spell names another spell in its behaviour. Any
   future spell that applies or reacts to a tag joins in automatically, which lets
@@ -406,7 +406,9 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Interactions:** consumes harmful stat/control effects, roots and DoTs. Stacks
   and multiple sources of the same bane type count once; enemy boons are preserved.
   Projectile hits count and consume banes on impact, not launch. A target that dies
-  before impact loses no banes to the missed strike. Pending marks are not resolved.
+  before impact loses no banes to the missed strike. Doom counts as one distinct bane
+  for these bonuses. Consuming it cancels its pending damage and refunds half its paid
+  cost; it never triggers that damage early (maintainer, 2026-10-30).
 - **Resource fit:** Death Knight (Rage), Warlock (Mana), Assassin (Energy). Existing
   costs and cooldowns are unchanged.
 - **Aspects:** `duration` (empower window), `castRange` (not scaled). Per-bane bonuses
@@ -451,27 +453,36 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 21. Doom — death (dark + dark)
 
 - **Fantasy:** Mark a foe for death. When the mark comes due, it pays.
-- **Mechanic:** `enemy`, ranged. Applies a visible **mark** that expires after **6 s**. On
+- **Mechanic:** `enemy`, ranged. Applies a visible **delayed-damage bane** that expires after **6 s**. On
   expiry it deals a flat damage hit that scales with `magic_power` and can crit, rolled on
   the character's **base** crit chance only (`base_stats.critical_chance`, no gear or
   boon bonus). **Maintainer-set**, and the same against every target. **On kill:** if
-  the target dies while marked, you get back half the cost (**maintainer-set**).
-- **Interactions:** applies a **mark**. Reacts to **on kill** (refund). A marked kill
-  leaves a **corpse** for anything that raises corpses.
+  the target dies while the bane is active, you get back half the paid cost.
+  **On consumption:** cancel the pending damage and refund the same half cost
+  (**maintainer-set**, 2026-10-30). At the current 80 Mana cost, the refund is 40 Mana,
+  at most once per paid application across consumption and death. Natural expiry
+  against a surviving target gives no refund; a lethal expiry hit still qualifies.
+  Consumption never triggers the delayed hit, including when consumed by Veilstep.
+- **Interactions:** applies a **bane**; reacts to generic **bane consumption** and
+  **on kill** for refunds. A kill leaves a **corpse** for anything that raises corpses.
+  No separate marks tracker or early-resolution API is needed (#700 superseded).
 - **Resource fit:** Necromancer only (Mana). Siphon Soul cost tier.
 - **Aspects:** `power`. The 6 s delay is maintainer-set and does not scale. Scaling:
   `power: P` (_proposed — maintainer balance call_).
 - **Recipe (proposed):** bone 10, ichor 6, grave-dust 3 · 80 coins · void-pearl.
 - **Engine reuse:** an enemy `Banes` entry with a timed expiry (`Enfeeble`),
-  BaneIndicator for the mark, `setValue()`.
-- **New tech:** small: an on-target-death check (refund via the player resource), released
+  BaneIndicator for the bane, generic `onConsumed` cleanup, death context and `setValue()`.
+- **New tech:** small: source-owned delayed-hit and once-only refund bookkeeping
+  within Doom (#721), plus an on-target-death check (refund via the player resource), released
   in `cleanup()`, and a crit roll against `base_stats` instead of `stats`
   (`Player.isCritical()` reads live stats).
 
 ## Interaction tags
 
 Veilstep consumes any distinct enemy bane (including DoTs and control effects) on
-its next weapon hit; it does not resolve marks.
+its next weapon hit. Doom participates as a bane: it counts once, its pending hit
+is cancelled on consumption, and its owner receives the half-cost refund. There is
+no shared marks system and no early damage resolution.
 
 Each spell lists only tags. A tag works with any spell, existing or future, that applies
 or reacts to it. Existing spells already apply several tags (e.g. slow, weaken, stun,
@@ -493,9 +504,9 @@ root, shields, boons, HoTs); they are not listed here.
 | shields / absorbs       | Rime Aegis                                                      | Rime Aegis (carries over), Granite Sigil (+20%)                          |
 | minions                 | Raise Thrall                                                    | Forked Bolt (relay)                                                      |
 | turrets / constructs    | Glass Spire                                                     | Forked Bolt (relay)                                                      |
-| marks (delayed hits)    | Doom                                                            | —                                                                        |
+| delayed-damage bane     | Doom                                                            | Veilstep (counts and consumes; cancels damage, half-cost refund)         |
 | on kill                 | —                                                               | Immolate (burn spreads), Doom (refund)                                   |
-| corpses                 | Doom (marked kill)                                              | any corpse-raising spell (e.g. #82)                                      |
+| corpses                 | Doom (kill while bane is active)                                | any corpse-raising spell (e.g. #82)                                      |
 | displacement / grouping | Undertow                                                        | any AoE                                                                  |
 
 ## Minion system
@@ -524,7 +535,7 @@ the maintainer has set.
 
 | Role               | Existing spells                                                       | New (distinct by)                                                                                                               |
 | ------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Single-target nuke | Fireball, Frostbolt, Piercing Bolt, Radiant Strike                    | Verdict (wind-up + stun), Shatter (bonus vs control states), Doom (delayed mark)                                                |
+| Single-target nuke | Fireball, Frostbolt, Piercing Bolt, Radiant Strike                    | Verdict (wind-up + stun), Shatter (bonus vs control states), Doom (delayed bane)                                                |
 | DoT / bane         | Frostbolt (slow), Enfeeble (weaken)                                   | Immolate (burn), Miasma (poison zone)                                                                                           |
 | AoE                | Whirlwind, Rupture, Volley, Consecration                              | Eruption (delayed ground burst), Forked Bolt (chain), Searing Ray (line channel), Undertow (pull)                               |
 | Control            | Charge (stun), Rupture (stun), Snare Trap (root)                      | Entangle (ground multi-root + HoT), Petrify (frozen, breaks on hit)                                                             |
