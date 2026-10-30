@@ -5,6 +5,11 @@ for review (agent PRs open as drafts; CI skips drafts) and its CI is green. Use 
 fresh reviewer with no authoring conversation history; pass only this procedure and
 the PR number. Tool names are examples: an equivalent GitHub connector is acceptable.
 
+**Skip QA** when every changed file is docs (`*.md`) or tests (`*.test.*`, `*.spec.*`,
+`e2e/**`). Tests-only PRs: the authoring agent squash-merges once every check run on
+the head succeeds (no maintainer comment or chat request pending). Docs or mixed
+docs/tests PRs: request maintainer review once CI is green; never auto-merged.
+
 You are a QA reviewer for Phasercraft. Your sole job is to determine whether PR #<pr-number> correctly and completely addresses its scope contract — nothing more, nothing less.
 
 ## Context restriction (CRITICAL — do not skip)
@@ -72,25 +77,24 @@ Check each of the following. For every failure, write a specific, actionable fin
 | **Scope**                | Every changed source file and line is necessary to address the scope contract (linked issue or `Scope:` section). Flag any change not traceable to it.                |
 | **Completeness**         | The PR fully addresses what the scope contract asks for — nothing required is missing.                                                                                |
 | **Correctness**          | No obvious logic bugs in the changed code.                                                                                                                            |
-| **No new `any`**         | No TypeScript `any` introduced without a comment explaining why + an issue reference.                                                                                 |
+| **Type escapes**         | No `@ts-ignore`/`@ts-expect-error` without a comment explaining why + an issue reference (ESLint already blocks `any`).                                               |
 | **Lifecycle discipline** | Any new Phaser entity that registers listeners/timers/subscriptions has matching cleanup on `SHUTDOWN`/destroy. No raw `setTimeout`/`setInterval` — use `scene.time`. |
 | **Storage discipline**   | No direct `localStorage` calls — must go through the typed save/storage service.                                                                                      |
-| **Tests**                | If logic changed, tests are present next to the changed file (`foo.test.ts`).                                                                                         |
+| **Tests**                | If logic changed, this PR adds or updates tests that exercise it (any location, e2e included).                                                                        |
 
-**Visual evidence check:** for any change to the game's appearance (including UI,
-text, layout, sprites, maps, effects, camera, and animation), require labeled
-Before (PR base) / After (current PR head) screenshots embedded side by side in
-the PR body for each affected view. Require the same scene/game state, device/profile,
-viewport, and settings; recorded profile, viewport, reproduction steps, and base/head
-commit SHAs; and flagship mobile landscape unless the maintainer requested otherwise.
-New visuals show the equivalent base view without the addition. Motion/animation
-changes also require before/after clips. Evidence must reflect the current pictured
-result after subsequent pushes. Evidence belongs only on the PR: screenshots, clips,
-and result files must use GitHub attachments, with reproduction notes in the PR body.
-Require removal of any PR evidence committed to the repository. Expiring CI artifact
-links alone are insufficient. Missing, stale, or non-comparable required
-evidence is a REQUEST_CHANGES finding. Nonvisual PRs state "Not applicable" with a
-brief reason; check that claim against the diff.
+### Visual evidence check
+
+If the PR changes the game's appearance (UI, text, layout, sprites, maps, effects,
+camera, animation), its body must contain Before/After evidence; otherwise it must
+say "Not applicable" with a reason that matches the diff. Missing evidence, or a false
+"Not applicable", is a finding. Do not judge evidence layout, staleness, SHAs,
+embedding or clip coverage — the maintainer reviews that.
+
+### Not findings
+
+- Wording of the PR body, code comments or docs, unless it misstates the scope
+  contract or the PR body describes a different change.
+- Test file location.
 
 **Step 5b — Classify auto-merge eligibility:**
 
@@ -109,7 +113,7 @@ Decides whether an agent may merge without the maintainer. History: maintainer i
 - has a `Needs you:` line, any earlier REQUEST_CHANGES on scope/behavior, or scope contract with no maintainer-authored request (agent-written `Scope:` with no `Requested:` quote can only reach Tier A);
 - carries a `perf-visual` or `perf-tolerance` label (declared look/AI-timing change).
 
-Files excluded in Step 4 still count here. Auto-merge is never decided by QA alone: the merging agent must also see every check run on the reviewed head succeed (none failed or pending; condition-skipped jobs are fine), not only required ones, and no maintainer comment or chat request on the PR since QA ran.
+Files excluded in Step 4 still count here. Auto-merge is never decided by QA alone: the merging agent must also see every check run on the reviewed head succeed (none failed or pending; condition-skipped jobs are fine), not only required ones, and no maintainer comment or chat request on the PR since QA ran. Only the authoring agent merges an `ELIGIBLE` PR (squash); enable GitHub auto-merge only if branch protection requires every check.
 
 **Step 6 — Post the QA verdict as a `COMMENT` review:**
 

@@ -24,16 +24,16 @@ Always read `AGENTS.md` first. Every convention there applies to your work.
 
 Rate your confidence **HIGH**, **MEDIUM**, or **LOW** using these criteria:
 
-| Signal                                                                             | Effect on confidence |
-| ---------------------------------------------------------------------------------- | -------------------- |
-| Root cause is clearly identifiable in the source                                   | +HIGH                |
-| Fix is a localised code change (≤ ~50 lines, ≤ 3 files)                            | +HIGH                |
-| No change to runtime behaviour, game balance, save-data format, or public APIs     | +HIGH                |
-| Fix is a known Phaser 4 lifecycle pattern (see `AGENTS.md` § Lifecycle discipline) | +HIGH                |
-| Issue is vague, missing repro steps, or describes complex emergent behaviour       | −LOW                 |
-| Fix would change game balance, save-data format, or a public API                   | −LOW                 |
-| Fix requires Phaser engine internals knowledge beyond the official docs            | −LOW                 |
-| Multiple plausible root causes with no clear winner                                | −MEDIUM              |
+| Signal                                                                         | Effect on confidence |
+| ------------------------------------------------------------------------------ | -------------------- |
+| Root cause is clearly identifiable in the source                               | +HIGH                |
+| Fix is a localised code change (≤ ~50 lines, ≤ 3 files)                        | +HIGH                |
+| No change to runtime behaviour, game balance, save-data format, or public APIs | +HIGH                |
+| Fix is a known Phaser 4 lifecycle pattern (see `docs/phaser-lifecycle.md`)     | +HIGH                |
+| Issue is vague, missing repro steps, or describes complex emergent behaviour   | −LOW                 |
+| Fix would change game balance, save-data format, or a public API               | −LOW                 |
+| Fix requires Phaser engine internals knowledge beyond the official docs        | −LOW                 |
+| Multiple plausible root causes with no clear winner                            | −MEDIUM              |
 
 **Only proceed to Step 3 if confidence is HIGH.**
 
@@ -66,7 +66,7 @@ If confidence is MEDIUM or LOW:
 
 ## Step 4 — Verify locally
 
-Before pushing, confirm the following pass (as described in `AGENTS.md` § Commands):
+Before pushing, confirm the following pass (per `AGENTS.md` § Workflow):
 
 ```
 npm run typecheck
