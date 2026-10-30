@@ -85,7 +85,12 @@ export const SPELL_VALUES = {
     // Each jump keeps `falloff` of the last hit.
     ForkedBolt: { damage: magic(60), jumps: 2, hopRange: 120, falloff: 0.8 },
     Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
-    GraniteSigil: { duration: 8, modifiers: { defence: 500 }, slow: 0.15 },
+    GraniteSigil: {
+        duration: 8,
+        modifiers: { defence: 500 },
+        slow: 0.15,
+        shieldGainMultiplier: 1.2,
+    },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
     // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
@@ -126,6 +131,7 @@ export const SPELL_VALUES = {
     // lifesteal: share of all damage dealt (weapon, spell, DoT) healed back while active.
     SanguinePact: {
         duration: 10,
+        healingReceivedMultiplier: 1.5,
         hpCost: 0.2,
         lifesteal: 0.2,
         modifiers: {
@@ -284,6 +290,12 @@ export function spellPreview(
     if (spell === "SanguinePact") {
         add("Health cost", SPELL_VALUES.SanguinePact.hpCost * 100, "% of current HP");
         add("Life steal", SPELL_VALUES.SanguinePact.lifesteal * 100, "% of damage dealt");
+        add(
+            "Healing received",
+            (SPELL_VALUES.SanguinePact.healingReceivedMultiplier - 1) * 100,
+            "%",
+            true
+        );
         notes.push(
             "Rounded up. Never kills you and ignores shields. No resource cost. Life steal counts weapon, spell and damage-over-time hits."
         );
@@ -500,6 +512,12 @@ export function spellPreview(
             );
             break;
         case "GraniteSigil":
+            add(
+                "Shield gain",
+                (SPELL_VALUES.GraniteSigil.shieldGainMultiplier - 1) * 100,
+                "%",
+                true
+            );
             add("Self speed", -SPELL_VALUES.GraniteSigil.slow * 100, "% for duration");
             notes.push("Gains 1% of its starting defence bonus every time you are hit.");
             notes.push("Cleansing the slow keeps the defence boon.");

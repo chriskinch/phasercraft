@@ -57,6 +57,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     ForkedBolt: { Damage: [130, 175.5, 234], Jumps: [2, 2, 3] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
+        "Shield gain": [20, 20, 20],
         Duration: [8, 10, 12],
         Defence: [500, 675, 900],
         "Self speed": [-15, -15, -15],
@@ -93,6 +94,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Retaliation: { Duration: [5, 6.25, 7.5], "Reflect / reduce": [50, 65, 80] },
     SanguinePact: {
+        "Healing received": [50, 50, 50],
         Duration: [10, 10, 10],
         "Health cost": [20, 20, 20],
         "Life steal": [20, 20, 20],

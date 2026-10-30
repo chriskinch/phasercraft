@@ -81,6 +81,10 @@ const ALL_SPELLS: SpellType[] = [
 const build = (type: SpellType): Spell => new AssignSpell(type, baseConfig()) as unknown as Spell;
 
 describe("SPELL_DEFS", () => {
+    it("wires fixed sustain modifiers to their owning boons", () => {
+        expect(build("SanguinePact")).toMatchObject({ healingReceivedMultiplier: 1.5 });
+        expect(build("GraniteSigil")).toMatchObject({ shieldGainMultiplier: 1.2 });
+    });
     it("has a def for every SpellType and nothing else", () => {
         expect([...SPELL_TYPES].sort()).toEqual([...ALL_SPELLS].sort());
     });

@@ -1,5 +1,6 @@
 import Resource from "./Resource";
 import type { ResourceOptions } from "./Resource";
+import type Player from "@entities/Player/Player";
 
 interface ShieldOptions extends ResourceOptions {
     shield_max?: number;
@@ -29,6 +30,13 @@ class Shield extends Resource {
         this.setVisible(toggle);
         this.bars.current.setVisible(toggle);
         this.bars.background.setVisible(toggle);
+    }
+
+    adjustValue(adj: number): void {
+        if (adj > 0 && this.container?.name === "player") {
+            adj *= (this.container as Player).boons?.shieldGainMultiplier ?? 1;
+        }
+        super.adjustValue(adj);
     }
 
     onChangeHandler(): void {

@@ -1,6 +1,7 @@
 import Resource from "./Resource";
 import CombatText from "../UI/CombatText";
 import type { ResourceOptions } from "./Resource";
+import type Player from "@entities/Player/Player";
 
 interface HealthOptions extends ResourceOptions {
     health_max?: number;
@@ -34,6 +35,9 @@ class Health extends Resource {
     adjustValue(adj: number, type?: string, crit?: boolean): void {
         // In-flight effects can resolve after death has destroyed this resource.
         if (!this.scene) return;
+        if (adj > 0 && this.container?.name === "player") {
+            adj *= (this.container as Player).boons?.healingReceivedMultiplier ?? 1;
+        }
         let absorbed = false;
         if (adj < 0 && this.absorb) {
             const through = this.absorb(-adj);
