@@ -549,7 +549,7 @@ Bolt), break-on-damage + `frozen` flag (Petrify), on-death refund + base-crit ro
 
 Every spell PR also adds: a `SpellType` literal, `SPELL_DEFS` (with `scaling`),
 `SPELL_ASPECTS`, `SPELL_RECIPES`, `SPELL_VALUES`, an `AssignSpell` entry, an icon frame,
-the scroll glyph (both from the new icon art), and the `cleanup()` lifecycle tests the AGENTS.md conventions require.
+the scroll glyph (both from the new icon art), and the `cleanup()` lifecycle tests `docs/phaser-lifecycle.md` requires.
 A tag reaction whose tech doesn't exist yet lands when that tech does.
 
 ## Build order
