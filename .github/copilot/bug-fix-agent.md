@@ -66,7 +66,7 @@ If confidence is MEDIUM or LOW:
 
 ## Step 4 — Verify locally
 
-Before pushing, confirm the following pass (as described in `AGENTS.md` § Commands):
+Before pushing, confirm the following pass (per `AGENTS.md` § Workflow):
 
 ```
 npm run typecheck
