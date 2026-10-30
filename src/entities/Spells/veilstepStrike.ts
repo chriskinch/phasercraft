@@ -7,6 +7,8 @@ export function veilstepStrikeModifiers(baseCritChance: number, baneCount: numbe
             100,
             baseCritChance + SPELL_VALUES.Veilstep.critPointsPerBane * baneCount
         ),
-        damageMultiplier: (1 + SPELL_VALUES.Veilstep.damageBonusPerBane) ** baneCount,
+        damageMultiplier:
+            SPELL_VALUES.Veilstep.baseDamageMultiplier *
+            (1 + SPELL_VALUES.Veilstep.damageBonusPerBane) ** baneCount,
     };
 }

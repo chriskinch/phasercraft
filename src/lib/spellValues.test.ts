@@ -123,6 +123,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Aura weaken": [-10, -10, -10],
     },
     Veilstep: {
+        "Base damage": [150, 150, 150],
         Duration: [3, 4.05, 5.4],
         "Damage per bane": [20, 20, 20],
         "Crit chance per bane": [10, 10, 10],

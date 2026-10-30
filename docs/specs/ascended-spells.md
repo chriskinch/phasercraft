@@ -396,11 +396,12 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 - **Fantasy:** Vanish and reappear behind your foe, blade ready.
 - **Mechanic:** `enemy`, `castRange`. Instant teleport behind the target. The next
-  weapon hit within the empower window consumes the target's active banes on a
+  weapon hit within the empower window deals **1.5× attack power** before bane
+  and critical bonuses (maintainer, 2026-10-30), and consumes the target's active banes on a
   landed hit, whether critical or not. Each distinct bane adds **10 percentage
   points** to critical chance (capped at 100%) and multiplies damage by **1.2**.
   These replace the guaranteed critical hit and fixed damage bonus (maintainer,
-  2026-10-30). With 10% base crit and three banes: 40% crit and ×1.728 damage
+  2026-10-30). With 10% base crit and three banes: 40% crit and ×2.592 attack-power damage
   before the usual critical-damage multiplier.
 - **Interactions:** consumes harmful stat/control effects, roots and DoTs. Stacks
   and multiple sources of the same bane type count once; enemy boons are preserved.

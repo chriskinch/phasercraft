@@ -165,6 +165,7 @@ export const SPELL_VALUES = {
         duration: 3,
         minRange: 80,
         rearOffset: 30,
+        baseDamageMultiplier: 1.5,
         damageBonusPerBane: 0.2,
         critPointsPerBane: 10,
     },
@@ -469,6 +470,7 @@ export function spellPreview(
             );
             break;
         case "Veilstep":
+            add("Base damage", SPELL_VALUES.Veilstep.baseDamageMultiplier * 100, "% attack power");
             add("Damage per bane", SPELL_VALUES.Veilstep.damageBonusPerBane * 100, "%", true);
             add(
                 "Crit chance per bane",
