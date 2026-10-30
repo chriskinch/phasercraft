@@ -8,6 +8,7 @@ import Boon from "./Boon";
 // Defence uses the existing Boons stat path. The slow has a separate source
 // identity and clock: cleansing it never removes or re-applies the defence.
 class GraniteSigil extends Boon {
+    public readonly shieldGainMultiplier = SPELL_VALUES.GraniteSigil.shieldGainMultiplier;
     public duration: number;
     public value: { defence: number };
     private cast?: object;

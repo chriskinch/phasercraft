@@ -27,6 +27,7 @@ export const sanguinePactCost = (current: number, share: number): number =>
 // and, while it lasts, lifesteal: heals a share of every player or minion hit's damage
 // (including DoTs; PLAYER_DAMAGE_DEALT `amount`, health actually removed).
 class SanguinePact extends Boon {
+    public readonly healingReceivedMultiplier = SPELL_VALUES.SanguinePact.healingReceivedMultiplier;
     public type: string;
     public duration: number;
     public value: SanguinePactValue;

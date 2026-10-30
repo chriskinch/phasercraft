@@ -1643,7 +1643,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     GraniteSigil: {
         name: "Granite Sigil",
         description: "A glowing rune turns your skin to living rock.",
-        effect: "Raises defence, gaining 1% of its starting bonus each time you are hit, and slows you by 15%. Cleansing the slow keeps the defence.",
+        effect: "Raises defence, gaining 1% of its starting bonus each time you are hit, grants 20% more shield, and slows you by 15%. Cleansing the slow keeps the boon.",
         school: "fortify",
         icon_name: "icon_0053_granite-sigil",
         cooldown: 20,
@@ -1779,7 +1779,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     SanguinePact: {
         name: "Sanguine Pact",
         description: "Pay in blood for a surge of power.",
-        effect: "Costs a share of your current health, never killing you. Boosts attack and magic power and steals life from all damage you deal for a time.",
+        effect: "Costs a share of your current health, never killing you. Boosts attack and magic power, increases healing received by 50%, and steals life from all damage you deal for a time.",
         school: "blood",
         icon_name: "icon_0047_sanguine-pact",
         cooldown: 20,
