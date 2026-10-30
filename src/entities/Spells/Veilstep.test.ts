@@ -291,7 +291,7 @@ describe("Veilstep empowerment", () => {
                 expect(target.hit).not.toHaveBeenCalled();
                 vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
             }
-            expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(388.8);
+            expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(759.375);
             expect(vi.mocked(target.hit).mock.calls[0][0].crit).toBe(true);
             expect(store.getState().game.stats).toEqual(stats);
             expect(otherSpell.setValue({ base: 40, key: "magic_power" })).toEqual(baseline);
@@ -316,7 +316,7 @@ describe("Veilstep empowerment", () => {
         expect(timers).toHaveLength(2);
         timers.forEach((timer) => expect(timer.delay).toBeCloseTo(duration * 1000));
         player.attack(target);
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(388.8);
+        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(759.375);
     });
 
     it("recasting refreshes without stacking and ignores stale expiry callbacks", () => {
@@ -330,7 +330,7 @@ describe("Veilstep empowerment", () => {
         stale.fire();
         expect(scene.events.listenerCount(PLAYER_WEAPON_ATTACK)).toBe(1);
         player.attack(target);
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(388.8);
+        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(759.375);
     });
 
     it("retains an empowered projectile across recast and expiry before impact", () => {
@@ -346,7 +346,7 @@ describe("Veilstep empowerment", () => {
         vi.mocked(Projectile).mock.calls[1][0].onImpact(target);
         impact(target);
         expect(vi.mocked(target.hit).mock.calls[0][0].power).toBe(100);
-        expect(vi.mocked(target.hit).mock.calls[1][0].power).toBeCloseTo(388.8);
+        expect(vi.mocked(target.hit).mock.calls[1][0].power).toBeCloseTo(759.375);
         expect(vi.mocked(target.hit).mock.calls[1][0].crit).toBe(true);
     });
 
@@ -416,7 +416,7 @@ describe("Veilstep bane consumption", () => {
         }
         expect(target.banes.consumeAll).toHaveBeenCalledOnce();
         expect(target.hit).toHaveBeenCalledWith({
-            power: expect.closeTo(259.2),
+            power: expect.closeTo(506.25),
             crit: false,
             source: WEAPON_SOURCE,
         });
@@ -447,7 +447,7 @@ describe("Veilstep bane consumption", () => {
         impact(target);
         expect(target.banes.consumeAll).toHaveBeenCalledOnce();
         expect(target.hit).toHaveBeenCalledExactlyOnceWith({
-            power: expect.closeTo(180),
+            power: expect.closeTo(225),
             crit: false,
             source: WEAPON_SOURCE,
         });

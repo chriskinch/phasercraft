@@ -166,7 +166,7 @@ export const SPELL_VALUES = {
         minRange: 80,
         rearOffset: 30,
         baseDamageMultiplier: 1.5,
-        damageBonusPerBane: 0.2,
+        damageBonusPerBane: 0.5,
         critPointsPerBane: 10,
     },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
