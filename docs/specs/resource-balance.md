@@ -115,21 +115,21 @@ These are implementation budgets, not new abilities added by this PR. Pending
 payloads/cooldowns marked provisional must be validated in their implementation PR.
 A dash means that resource is not currently eligible for the ability's school/class.
 
-| Ability              | Cost R/M/E | Mana/rage cooldown             | Energy cooldown | Notes                                                                       |
-| -------------------- | ---------- | ------------------------------ | --------------- | --------------------------------------------------------------------------- |
-| Veilstep #716        | 20/45/25   | 8s                             | 0s              | Weapon empower; future reactions re-evaluate control/generation exceptions. |
-| Absolution #718      | 40/100/50  | 15s                            | 0s              | Cleanse/heal/AoE.                                                           |
-| Forked Bolt #719     | 35/85/45   | 3s                             | 0s              | Reacts to slow; does not apply it.                                          |
-| Immolate #722        | 30/75/40   | 8s                             | 0s              | Burn plus single spread.                                                    |
-| Doom #721            | —/80/—     | 8s provisional                 | —               | Refund 40 mana once per paid marked kill.                                   |
-| Harmony #724         | —/—/35     | 24s provisional                | 0s              | Lifesteal; final duration/share still require validation.                   |
-| Rewind #725          | 30/80/40   | 30s                            | 0s              | Health/position restoration is not energy generation.                       |
-| Second Dawn #726     | —/80/—     | 60s                            | —               | Priest only.                                                                |
-| Undertow #727        | 35/85/45   | 12s provisional                | 12s provisional | Its slow retains cooldown; displacement alone would not.                    |
-| Searing Ray #728     | 40/100/50  | 10s after channel, provisional | 0s              | DoT refresh does not itself apply control.                                  |
-| Glass Spire #729     | —/100/50   | 15s provisional                | 0s              | Existing one-spire rule remains.                                            |
-| Kill Command #83     | —/—/30     | 6s provisional                 | 0s              | Distinct from pet-buff Command; payload still needs validation.             |
-| Snare Trap bleed #91 | 20/45/25   | 7s                             | 7s              | Modest bleed fits existing budget.                                          |
+| Ability              | Cost R/M/E | Mana/rage cooldown             | Energy cooldown | Notes                                                                                               |
+| -------------------- | ---------- | ------------------------------ | --------------- | --------------------------------------------------------------------------------------------------- |
+| Veilstep #716        | 20/45/25   | 8s                             | 0s              | Weapon empower; future reactions re-evaluate control/generation exceptions.                         |
+| Absolution #718      | 40/100/50  | 15s                            | 0s              | Cleanse/heal/AoE.                                                                                   |
+| Forked Bolt #719     | 35/85/45   | 3s                             | 0s              | Reacts to slow; does not apply it.                                                                  |
+| Immolate #722        | 30/75/40   | 8s                             | 0s              | Burn plus single spread.                                                                            |
+| Doom #721            | —/80/—     | 8s provisional                 | —               | Refund 40 mana once per paid bane on consumption or death while active; consumption cancels damage. |
+| Harmony #724         | —/—/35     | 24s provisional                | 0s              | Lifesteal; final duration/share still require validation.                                           |
+| Rewind #725          | 30/80/40   | 30s                            | 0s              | Health/position restoration is not energy generation.                                               |
+| Second Dawn #726     | —/80/—     | 60s                            | —               | Priest only.                                                                                        |
+| Undertow #727        | 35/85/45   | 12s provisional                | 12s provisional | Its slow retains cooldown; displacement alone would not.                                            |
+| Searing Ray #728     | 40/100/50  | 10s after channel, provisional | 0s              | DoT refresh does not itself apply control.                                                          |
+| Glass Spire #729     | —/100/50   | 15s provisional                | 0s              | Existing one-spire rule remains.                                                                    |
+| Kill Command #83     | —/—/30     | 6s provisional                 | 0s              | Distinct from pet-buff Command; payload still needs validation.                                     |
+| Snare Trap bleed #91 | 20/45/25   | 7s                             | 7s              | Modest bleed fits existing budget.                                                                  |
 
 ## Required review for future abilities
 
