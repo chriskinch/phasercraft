@@ -328,23 +328,24 @@ const unslotDormant = (state: GameState): void => {
     );
 };
 
-// An ascended class's resource is fixed (docs/specs/ascension.md), replacing the
-// base class's in the stored stats the UI reads. Stats not yet seeded by the
-// Player are left empty: it seeds them with the ascended resource itself.
-const syncAscendedResource = (state: GameState): void => {
+// Ascended resource and auto-attack range replace the base class's values,
+// including stale inherited ranges in old saves. Unseeded stats stay empty;
+// the Player seeds them with the ascended values.
+const syncAscendedStats = (state: GameState): void => {
     if (!state.ascension) return;
-    const resource_type = ASCENDED_CLASS_DEFS[state.ascension.class].resource;
+    const definition = ASCENDED_CLASS_DEFS[state.ascension.class];
+    const fixed = { resource_type: definition.resource, range: definition.autoAttack.range };
     // Replaced rather than mutated: on load these are the save's own objects.
     // A partial save may carry neither.
-    if (!isEmpty(state.base_stats)) state.base_stats = { ...state.base_stats, resource_type };
-    if (!isEmpty(state.stats)) state.stats = { ...state.stats, resource_type };
+    if (!isEmpty(state.base_stats)) state.base_stats = { ...state.base_stats, ...fixed };
+    if (!isEmpty(state.stats)) state.stats = { ...state.stats, ...fixed };
 };
 
 // Set the second class and re-derive what follows from it: the ascended
-// resource and dormant-spell unslotting. Shared by ascend and respec.
+// resource, auto-attack range and dormant-spell unslotting. Shared by ascend and respec.
 const setAscension = (state: GameState, character: PlayerName, second: PlayerName): void => {
     state.ascension = { class: ascendedClassFor(character, second), second };
-    syncAscendedResource(state);
+    syncAscendedStats(state);
     unslotDormant(state);
 };
 
@@ -1077,7 +1078,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                     loaded as unknown as Record<string, unknown>
                 ),
             } as GameState;
-            syncAscendedResource(next);
+            syncAscendedStats(next);
             return next;
         })
         .addCase(ascend, (state, action: PayloadAction<{ second: PlayerName }>) => {

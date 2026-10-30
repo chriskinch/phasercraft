@@ -24,7 +24,12 @@ import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
 import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
-import { playerLook, type Ascension } from "@/config/classes";
+import {
+    ASCENDED_CLASS_DEFS,
+    playerAttackProjectile,
+    playerLook,
+    type Ascension,
+} from "@/config/classes";
 import type {
     CombatType,
     PlayerOptions,
@@ -35,6 +40,7 @@ import type {
 } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { WEAPON_SOURCE } from "@entities/Enemy/events";
+import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "./events";
 import type { GameSceneLike } from "@/types/scene";
 import * as converter from "number-to-words";
 
@@ -118,6 +124,7 @@ class Player extends GameObjects.Container {
     private resource_options: Record<string, unknown> = {};
     // Ranged classes set this to fire their basic attack as a homing
     // projectile (damage on impact) instead of an instant melee swing.
+    private base_attack_projectile?: SpellProjectileConfig;
     public attack_projectile?: SpellProjectileConfig;
     public castBar!: CastBar;
 
@@ -136,13 +143,19 @@ class Player extends GameObjects.Container {
         this.classification = classification;
         this.base_resource_type = resource_type;
         this.resource_options = { ...stats };
-        this.attack_projectile = attack_projectile;
+        this.base_attack_projectile = attack_projectile;
+        const ascension = store.getState().game.ascension;
+        this.attack_projectile = playerAttackProjectile(attack_projectile, ascension);
         this.name = "player";
         this.uuid = uuid();
         // Ascended: the ascended class's fixed resource and sprite replace the
-        // base class's (docs/specs/ascension.md). Base stats are unchanged.
-        const look = playerLook(classification, resource_type, store.getState().game.ascension);
-        const base_stats: PlayerStats = { ...stats, resource_type: look.resource_type };
+        // base class's (docs/specs/ascension.md), along with auto-attack reach.
+        const look = playerLook(classification, resource_type, ascension);
+        const base_stats: PlayerStats = {
+            ...stats,
+            resource_type: look.resource_type,
+            ...(ascension ? { range: ASCENDED_CLASS_DEFS[ascension.class].autoAttack.range } : {}),
+        };
         // Adding this in place for when there is a stats state when resuming from gameover or a save.
         if (isEmpty(store.getState().game.base_stats)) store.dispatch(setBaseStats(base_stats));
         if (isEmpty(store.getState().game.stats)) store.dispatch(setStats(base_stats));
@@ -595,8 +608,15 @@ class Player extends GameObjects.Container {
         const attack_power = this.effectiveStats.attack_power || 0;
         const attack_speed = this.stats.attack_speed || 1;
 
-        const crit = this.isCritical();
-        const damage = crit ? attack_power * 1.5 : attack_power;
+        const attack: PlayerWeaponAttack = {
+            player: this,
+            target,
+            damageMultiplier: 1,
+            crit: this.isCritical(),
+        };
+        this.scene.events.emit(PLAYER_WEAPON_ATTACK, attack);
+        const { damageMultiplier, crit } = attack;
+        const damage = (crit ? attack_power * 1.5 : attack_power) * damageMultiplier;
 
         if (this.attack_projectile) {
             // Ranged basic attack: the hit (and any knockback) lands on
@@ -818,6 +838,7 @@ class Player extends GameObjects.Container {
     applyAscension(ascension: Ascension | null): void {
         // Released subscriptions can't call this, but never touch a destroyed player.
         if (!this.scene) return;
+        this.attack_projectile = playerAttackProjectile(this.base_attack_projectile, ascension);
         const look = playerLook(this.classification, this.base_resource_type, ascension);
         this.createAnimations(look.texture);
         // Removing the old animations stopped the hero's; replay it (or idle)

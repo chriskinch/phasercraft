@@ -1354,6 +1354,7 @@ export type SpellType =
     | "Smite"
     | "SnareTrap"
     | "SummonBeast"
+    | "Veilstep"
     | "Verdict"
     | "Whirlwind";
 
@@ -1905,6 +1906,19 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "self",
         scaling: { power: SPELL_LEVEL_POWER, slow: { 1: 1, 2: 1.15, 3: 1.3 } },
     },
+    Veilstep: {
+        name: "Veilstep",
+        description: "Step through shadow to strike from behind.",
+        effect: "Teleports behind an enemy. Your next weapon attack is a guaranteed critical hit and deals 15% more damage.",
+        school: "shadow",
+        icon_name: "icon_0054_veilstep",
+        cooldown: 8,
+        energyCooldown: 0,
+        cost: { rage: 20, mana: 45, energy: 25 },
+        castRange: 200,
+        targetKind: "enemy",
+        scaling: { duration: SPELL_LEVEL_POWER },
+    },
     Verdict: {
         name: "Verdict",
         description: "A hammer of judgement falls on one foe.",
@@ -1993,6 +2007,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     SummonBeast: ["duration", "buff", "stat_share"],
     Retaliation: ["duration", "reflect"],
     RimeAegis: ["power", "duration", "slow"],
+    Veilstep: ["duration", "castRange"],
     Verdict: ["power", "duration"],
     Whirlwind: ["power"],
 };
@@ -2139,6 +2154,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { cloth: 8, ichor: 5, "ice-shuriken": 2 },
         coins: 60,
         special: "frost-shard",
+    },
+    Veilstep: {
+        materials: { cloth: 8, bone: 4, "bandit-sash": 2 },
+        coins: 60,
+        special: "void-pearl",
     },
     Verdict: {
         materials: { scrap: 10, cloth: 4, "rune-shard": 2 },
