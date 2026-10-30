@@ -4,11 +4,6 @@ Read before changing Phaser entity lifecycle code. Every entity that registers
 listeners, timers, store subscriptions or physics colliders must release them
 when it goes away.
 
-Before changing scenes, timers, events, physics or game objects, consult the
-[official Phaser 4.2 docs](https://docs.phaser.io); do not code APIs from memory.
-For v3→v4 migration, use the
-[official migration guide](https://github.com/phaserjs/phaser/blob/master/changelog/v4/4.0/MIGRATION-GUIDE.md).
-
 - **Give the entity a `cleanup()` method** that releases everything it registered, and
   make it **idempotent** — the destroy and shutdown paths below can both fire for the
   same entity.

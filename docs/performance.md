@@ -1,7 +1,7 @@
 # Performance harness
 
 Read before performance work or running the perf harness. For worktree port
-isolation, also read [agent workflow](agent-workflow.md#branches-and-worktrees).
+isolation, also read [agent workflow](agent-workflow.md).
 
 - `npm run perf` — perf harness: `VITE_PERF=1` build + Playwright frame-time matrix → `perf-results/`;
   `npm run perf:compare -- base.json head.json` (#526). Report only; CI runs it on the `perf` PR label + nightly

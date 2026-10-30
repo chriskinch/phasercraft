@@ -9,22 +9,17 @@ Tests use Vitest, Testing Library and Playwright.
 
 ## Required reading by task
 
-Read the linked instructions **before** the applicable work; these are required
-parts of this agreement. Read relevant sections of the roadmap for the task,
-rather than the entire historical plan.
+Read the linked guide **before** the applicable work; each is part of this agreement.
 
-| Before…                                                  | Read…                                                                                                                                                                |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Planning or implementing phased work                     | [Roadmap and decisions](docs/ROADMAP.md); link PRs to the relevant phase issue                                                                                       |
-| Preparing a branch or PR                                 | [Agent workflow](docs/agent-workflow.md)                                                                                                                             |
-| Changing scenes, timers, events, physics or game objects | [Official Phaser docs](https://docs.phaser.io); never code Phaser APIs from memory. For lifecycle changes, also read [cleanup conventions](docs/phaser-lifecycle.md) |
-| Adding or changing creatures or abilities                | [Gameplay conventions](docs/gameplay-conventions.md) and the linked resource balance spec                                                                            |
-| Adding map POIs or changing generated biome maps         | [Map authoring](docs/map-poi.md); never hand-edit `public/graphics/tilesets/biomes/*-map.tmj`. Author POIs in `assets/maps/poi/` and stamp them with the generator   |
-| Performance work or running its harness                  | [Performance guide](docs/performance.md)                                                                                                                             |
-| Codebase orientation or relationship queries             | [Graphify rules](docs/agent-workflow.md#graphify-codebase-knowledge-graph)                                                                                           |
-| Creating or routing implementation issues                | [Model routing](.claude/README.md)                                                                                                                                   |
-| Changing game appearance or preparing visual PR evidence | [Visual evidence checklist](docs/qa-review.md#visual-evidence-check)                                                                                                 |
-| Independent QA after a ready PR's CI passes              | [QA procedure](docs/qa-review.md)                                                                                                                                    |
+- Phased work: relevant sections of [docs/ROADMAP.md](docs/ROADMAP.md); link PRs to the phase issue.
+- Worktrees, branch names, ports: [docs/agent-workflow.md](docs/agent-workflow.md).
+- Scenes, timers, events, physics, game objects: [Phaser docs](https://docs.phaser.io) —
+  never code Phaser APIs from memory; lifecycle code: [docs/phaser-lifecycle.md](docs/phaser-lifecycle.md).
+- Creatures or abilities: [docs/gameplay-conventions.md](docs/gameplay-conventions.md).
+- Map POIs or biome maps: [docs/map-poi.md](docs/map-poi.md); never hand-edit
+  `public/graphics/tilesets/biomes/*-map.tmj`.
+- Perf work or harness: [docs/performance.md](docs/performance.md).
+- QA gate: [docs/qa-review.md](docs/qa-review.md).
 
 ## Commands
 
@@ -39,32 +34,36 @@ rather than the entire historical plan.
 - No preamble, recaps, restating the question, selling the work, or unactionable info.
 - Lead with what the maintainer must do or decide. Questions last, on their own line.
 
-## Workflow safeguards
+## Workflow
 
-- Small, focused PRs: one concern per feature branch. Use an isolated worktree from
-  `origin/main` and `<type>/<short-description>` branch names per the workflow guide.
-  Never push directly to `main`.
-- **Ask on behavior, decide on mechanics.** Changes to runtime behavior, game
-  balance, save-data format or public APIs require asking the maintainer first.
-  Decide naming, file layout, test structure and type modeling; document mechanical
-  choices in the PR description. Preserve suspected gameplay bugs and flag them.
-- Open agent PRs as drafts. Local `typecheck`, `lint`, `test` and `build` must pass
-  before marking ready, and before every subsequent push. Include the maintainer's
-  verbatim `Requested:` quote and a linked issue or `Scope:` section in the PR body.
-- Agent PRs require independent QA after ready CI is green. Resolve findings and
-  obtain `Verdict: APPROVE` before requesting maintainer review. Follow the QA
-  procedure's context restrictions and merge eligibility rules.
-- The maintainer reviews and merges unless the latest `[QA]` review explicitly says
-  `Auto-merge: ELIGIBLE`. The authoring agent may then squash-merge only after all
-  checks on that reviewed head succeed. A later push or maintainer comment/chat
-  request cancels eligibility until QA runs again. Never merge on red/pending checks.
-- Subscribe to every agent PR immediately and monitor until merged or closed, per
-  the workflow guide. **Never use time-based polling** for PRs, CI, deploys or jobs:
-  use event subscriptions or one command that blocks until its condition is true.
-  If neither is available, report the current state once and the missing capability.
-- Agent teams use parallel read-only subagents for exploration, audits and review.
-  Keep one writer per branch/PR; parallel writers need separate worktrees/branches.
-- Dependency majors get individual PRs, never bundled with feature work.
+- Small, focused PRs: one concern per branch, from an isolated worktree off
+  `origin/main`. Never push to `main`. Dependency majors get their own PR.
+- **Ask on behavior, decide on mechanics.** Runtime behavior, game balance,
+  save-data format or public APIs: ask the maintainer first. Naming, file layout,
+  test structure, type modeling: decide, note it in the PR description. Suspected
+  gameplay bugs: preserve behavior and flag. Otherwise open PRs without asking.
+- Open agent PRs as drafts (CI skips drafts). Local `typecheck`, `lint`, `test`
+  and `build` must pass before marking ready and before every later push.
+- PR body follows `.github/pull_request_template.md`: `Requested:` quotes the
+  maintainer's words verbatim (QA treats only that as asked-for); link an issue or
+  write `Scope:`; `Changed`/`Risk`/`Tests` one line each, no narrative. PR comments:
+  one or two lines.
+- Once ready and CI is green, run the QA gate (`/qa-review <PR>` where supported)
+  with a fresh reviewer given only the procedure and PR number. Fix every
+  `REQUEST_CHANGES` finding and rerun; request maintainer review only after
+  `Verdict: APPROVE`. The maintainer merges unless QA says `Auto-merge: ELIGIBLE`;
+  then follow qa-review Step 5b. Never merge on red or pending checks.
+- Subscribe to every agent PR you open (`subscribe_pr_activity`) until merged or
+  closed; fix small, clear review/CI items, ask on ambiguous ones.
+- **Never poll** (no sleep loops, timers or scheduled wake-ups). Wait on event
+  subscriptions or one command that blocks until done; else report state once and
+  say what you'd need to watch it.
+- Parallel read-only subagents for exploration/review; one writer per branch.
+- **Graphify:** for orientation questions, run `graphify query "<q>"` /
+  `path "<A>" "<B>"` / `explain "<concept>"` before grepping or reading whole files
+  (grepping exact strings you'll edit is fine). Run `graphify update .` if
+  `graphify-out/` is missing or stale (install: `uv tool install graphifyy`).
+  `graphify-out/` is gitignored; never commit it.
 
 ## Code conventions
 
@@ -73,7 +72,7 @@ rather than the entire historical plan.
 - **Lifecycle discipline:** Phaser entities must release listeners, timers, store
   subscriptions and physics colliders in idempotent `cleanup()`, wired to the
   applicable destroy/shutdown paths. Use pause-aware `scene.time`, never raw
-  `setTimeout`/`setInterval`. Follow the linked lifecycle guide for implementation.
+  `setTimeout`/`setInterval`. Details: [docs/phaser-lifecycle.md](docs/phaser-lifecycle.md).
 - All `localStorage` access goes through the typed save/storage service; never
   call `JSON.parse(localStorage.getItem(...))` directly.
 - Redux owns game state shared with React. Phaser reads through `mapStateToData`
@@ -85,15 +84,7 @@ rather than the entire historical plan.
 
 ## Mobile and visual evidence
 
-- All feature testing, especially UI changes, must check a flagship mobile device
-  in **landscape**, using a real device or matching browser emulation with mobile
-  viewport and touch input. Record the device/profile; prioritize layout,
-  readability, touch controls and completing the affected flow. Defer tablet,
-  desktop and other larger-format testing/design to a dedicated later pass.
-- Screenshots and visual previews shared with the maintainer default to flagship
-  mobile landscape unless the maintainer explicitly requests otherwise.
-- Appearance changes require comparable, labeled **Before/After** evidence in the
-  PR body before review; follow the linked visual checklist and PR template.
-  Keep screenshots, clips and result files as GitHub attachments on the PR, with
-  reproduction notes in its body. Never commit PR evidence. Nonvisual PRs mark
-  visual evidence **Not applicable** and briefly explain why.
+- Test features and take screenshots on a flagship mobile device in **landscape**
+  (real device or emulation with touch); record the profile. Larger formats later.
+- Appearance changes: fill the PR template's Visual evidence section (Before/After,
+  GitHub attachments only, never committed). Nonvisual PRs: **Not applicable** + why.

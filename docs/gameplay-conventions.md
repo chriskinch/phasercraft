@@ -23,3 +23,6 @@ Ask the maintainer about balance choices.
 - **New ability = define its Arcanum recipe.** Also give it a `SPELL_RECIPES` entry
   (`src/types/game.ts`): components, coins and its one mandatory special item. A test
   fails if any spell lacks one. Values are a balance call: ask the maintainer.
+- **Spell PRs build on existing systems.** Don't add a shared system inside a
+  spell PR; if one is missing, stop and flag it. Shared-system APIs stay small,
+  typed and tag-based (no spell names).

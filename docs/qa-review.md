@@ -111,7 +111,7 @@ Decides whether an agent may merge without the maintainer. History: maintainer i
 - has a `Needs you:` line, any earlier REQUEST_CHANGES on scope/behavior, or scope contract with no maintainer-authored request (agent-written `Scope:` with no `Requested:` quote can only reach Tier A);
 - carries a `perf-visual` or `perf-tolerance` label (declared look/AI-timing change).
 
-Files excluded in Step 4 still count here. Auto-merge is never decided by QA alone: the merging agent must also see every check run on the reviewed head succeed (none failed or pending; condition-skipped jobs are fine), not only required ones, and no maintainer comment or chat request on the PR since QA ran.
+Files excluded in Step 4 still count here. Auto-merge is never decided by QA alone: the merging agent must also see every check run on the reviewed head succeed (none failed or pending; condition-skipped jobs are fine), not only required ones, and no maintainer comment or chat request on the PR since QA ran. Only the authoring agent merges an `ELIGIBLE` PR (squash); enable GitHub auto-merge only if branch protection requires every check.
 
 **Step 6 — Post the QA verdict as a `COMMENT` review:**
 
