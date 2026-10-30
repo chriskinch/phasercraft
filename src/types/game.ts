@@ -1909,7 +1909,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     Veilstep: {
         name: "Veilstep",
         description: "Step through shadow to strike from behind.",
-        effect: "Teleports behind an enemy. Your next weapon hit consumes the target's banes. Each distinct bane adds 10 percentage points of critical chance and multiplies damage by 1.2.",
+        effect: "Teleports behind an enemy. Your next weapon hit consumes the target's banes. Each distinct bane adds 10 percentage points of critical chance and multiplies damage by 1.5.",
         school: "shadow",
         icon_name: "icon_0054_veilstep",
         cooldown: 8,
