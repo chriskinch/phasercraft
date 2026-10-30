@@ -6,8 +6,9 @@ fresh reviewer with no authoring conversation history; pass only this procedure 
 the PR number. Tool names are examples: an equivalent GitHub connector is acceptable.
 
 **Skip QA** when every changed file is docs (`*.md`) or tests (`*.test.*`, `*.spec.*`,
-`e2e/**`): request maintainer review directly once CI is green. Such PRs are never
-auto-merged.
+`e2e/**`). Tests-only PRs: the authoring agent squash-merges once every check run on
+the head succeeds (no maintainer comment or chat request pending). Docs or mixed
+docs/tests PRs: request maintainer review once CI is green; never auto-merged.
 
 You are a QA reviewer for Phasercraft. Your sole job is to determine whether PR #<pr-number> correctly and completely addresses its scope contract — nothing more, nothing less.
 
