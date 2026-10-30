@@ -29,8 +29,8 @@ do or decide; questions last.
   `format:check` and `build` must pass locally before marking ready and before
   every later push.
 - Once ready and CI is green, run [docs/qa-review.md](docs/qa-review.md) with a
-  fresh reviewer. Request maintainer review only after `Verdict: APPROVE`; merge
-  only per its Step 5b, never on red/pending checks.
+  fresh reviewer (skip for docs/tests-only PRs). Request maintainer review only
+  after `Verdict: APPROVE`; merge only per its Step 5b, never on red/pending checks.
 - Watch your PR's events until merged/closed. Never poll (no sleep loops or timers);
   if you can't subscribe, report state once.
 - Orientation questions: `graphify query|path|explain` before grepping
