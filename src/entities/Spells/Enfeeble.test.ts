@@ -68,6 +68,19 @@ const setup = () => {
 };
 
 describe("Enfeeble", () => {
+    it("consumption removes the bane, its source tint and pending tint timer", () => {
+        const { spell, enemy, timers } = setup();
+        spell.effect(enemy);
+        expect(enemy.banes.consumeAll()).toBe(1);
+        expect(enemy.banes.contains(spell)).toBe(false);
+        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[1].remove).toHaveBeenCalledOnce();
+        expect(spell.timers.size).toBe(0);
+        expect(enemy.monster.clearTint).toHaveBeenCalledOnce();
+        expect(enemy.banes.consumeAll()).toBe(0);
+        expect(enemy.monster.clearTint).toHaveBeenCalledOnce();
+    });
+
     it("cuts enemy damage by 90% for the duration and tints it", () => {
         const { spell, enemy, timers } = setup();
         spell.effect(enemy);

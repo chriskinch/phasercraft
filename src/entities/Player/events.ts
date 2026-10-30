@@ -11,9 +11,14 @@ export const PLAYER_WEAPON_ATTACK = "player:weapon-attack";
  * release both listeners in cleanup(). Ranged attacks retain the resulting damage
  * and crit until impact, even after the owner is consumed or expires.
  */
-export interface PlayerWeaponAttack {
-    readonly player: Player;
-    readonly target: Enemy;
+export interface WeaponHit {
     damageMultiplier: number;
     crit: boolean;
+}
+
+export interface PlayerWeaponAttack extends WeaponHit {
+    readonly player: Player;
+    readonly target: Enemy;
+    /** Captured at launch; runs only when a live target is actually hit. */
+    prepareHit?(target: Enemy, hit: WeaponHit): void;
 }

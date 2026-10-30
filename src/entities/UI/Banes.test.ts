@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import Banes from "./Banes";
+import { Events, Time } from "phaser";
+import { rootEnemy } from "@entities/Enemy/EnemyRoots";
 import type { StatusEffect } from "./StatusEffects";
 import type Enemy from "@entities/Enemy/Enemy";
 
@@ -173,5 +175,91 @@ describe("Banes DoTs (#702)", () => {
         Object.assign(banes.entity, { alive: false });
         banes.applyDot({ kind: "poison", source: "player" });
         expect(time.addEvent).not.toHaveBeenCalled();
+    });
+});
+
+describe("consumeAll banes", () => {
+    it("counts distinct DoTs/control/stat banes, frees roots, cancels timers and preserves boons", () => {
+        const banes = makeBanes();
+        const effects = new Set<StatusEffect>();
+        const sys = { events: new Events.EventEmitter(), game: { loop: { time: 0 } } };
+        const clock = new Time.Clock({ sys } as unknown as ConstructorParameters<
+            typeof Time.Clock
+        >[0]);
+        const timers: Phaser.Time.TimerEvent[] = [];
+        const add = clock.addEvent.bind(clock);
+        clock.addEvent = (config) => {
+            const t = add(config);
+            vi.spyOn(t, "remove");
+            timers.push(t);
+            return t;
+        };
+        const scene = { time: clock, events: new Events.EventEmitter() };
+        Object.assign(banes, {
+            scene,
+            timers: {},
+            getChildren: () => [...effects],
+            add: (effect: StatusEffect) => {
+                effects.add(effect);
+                return banes;
+            },
+            remove: (effect: StatusEffect) => {
+                effects.delete(effect);
+                return banes;
+            },
+        });
+        const target = banes.entity;
+        Object.assign(target, {
+            alive: true,
+            cc_duration_mult: 1,
+            health: { getValue: () => 1000 },
+            hit: vi.fn(),
+            body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
+            monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
+            syncFrozenPhysics: vi.fn(),
+        });
+        const slowCleanup = vi.fn(),
+            cleanup = vi.fn();
+        banes.addEffect(
+            bane({
+                name: "slow-a",
+                kind: "slow",
+                value: { speed: -50 },
+                onSlowConsumed: slowCleanup,
+            })
+        );
+        banes.addEffect(bane({ name: "slow-b", cc: "slow" }));
+        banes.addEffect(bane({ name: "weak", kind: "weaken", onConsumed: cleanup }));
+        banes.addEffect(bane({ name: "stone", cc: "frozen", stun: true, frozen: true }));
+        banes.addEffect(bane({ name: "stunned", stun: true }));
+        banes.applyDot({ kind: "burn", source: "player" });
+        banes.applyDot({ kind: "burn", source: "player" });
+        banes.applyDot({ kind: "burn", source: "enemy" });
+        banes.applyDot({ kind: "poison", source: "player" });
+        rootEnemy(target, {}, clock, 10);
+        rootEnemy(target, {}, clock, 10);
+        const boon = {};
+        banes.setBoon(boon, { speed: 20 });
+        expect(banes.consumeAll()).toBe(7);
+        expect(effects.size).toBe(0);
+        expect(banes.dots()).toEqual([]);
+        expect(target.roots?.has()).toBe(false);
+        expect(target.body.checkCollision.none).toBe(false);
+        expect(target.monster.anims.resume).toHaveBeenCalledOnce();
+        expect(banes.frozen).toBe(false);
+        expect(banes.stunned).toBe(false);
+        expect(target.stats.speed).toBe(120);
+        expect(banes.hasBoon(boon)).toBe(true);
+        expect(slowCleanup).toHaveBeenCalledExactlyOnceWith(target);
+        expect(cleanup).toHaveBeenCalledExactlyOnceWith(target);
+        expect(timers.every((t) => vi.mocked(t.remove).mock.calls.length > 0)).toBe(true);
+        for (let now = 50; now <= 12000; now += 50) {
+            clock.preUpdate();
+            clock.update(now, 50);
+        }
+        expect(target.hit).not.toHaveBeenCalled();
+        expect(banes.consumeAll()).toBe(0);
+        expect(slowCleanup).toHaveBeenCalledOnce();
+        expect(cleanup).toHaveBeenCalledOnce();
     });
 });

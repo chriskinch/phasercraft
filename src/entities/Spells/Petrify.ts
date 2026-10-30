@@ -51,6 +51,11 @@ class Petrify extends Spell {
         );
     }
 
+    onConsumed(enemy: Enemy): void {
+        this.timers.get(enemy)?.remove();
+        this.clearEffect(enemy);
+    }
+
     clearEffect(enemy: Enemy): void {
         this.timers.delete(enemy);
         if (!enemy.alive) return;

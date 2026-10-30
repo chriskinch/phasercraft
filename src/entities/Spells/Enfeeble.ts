@@ -64,6 +64,11 @@ class Enfeeble extends Spell {
         this.timers.set(target, timer);
     }
 
+    onConsumed(enemy: Enemy): void {
+        this.timers.get(enemy)?.remove();
+        this.clearEffect(enemy);
+    }
+
     clearEffect(target: Enemy): void {
         this.timers.delete(target);
         // A dead/despawned enemy's banes are torn down with it; leave it alone.

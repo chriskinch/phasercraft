@@ -7,6 +7,7 @@ import type Player from "@entities/Player/Player";
 import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "@entities/Player/events";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Boon from "./Boon";
+import { veilstepStrikeModifiers } from "./veilstepStrike";
 import { spawnDirection } from "@helpers/spawnGeometry";
 import { SPAWN_CONE_HALF_ANGLE_DEG, SPAWN_MOVING_SPEED } from "@config/area";
 
@@ -117,8 +118,15 @@ class Veilstep extends Boon {
 
     private snapshot(attack: PlayerWeaponAttack): void {
         if (attack.player !== this.player || !this.cast) return;
-        attack.crit = true;
-        attack.damageMultiplier *= 1 + SPELL_VALUES.Veilstep.damageBonus;
+        const baseCritChance = this.player.stats.critical_chance ?? 0;
+        // Keep the callback independent of this boon: projectiles may land after
+        // it expires, is consumed at launch, or the player recasts it.
+        attack.prepareHit = (enemy, hit) => {
+            const banes = enemy.banes?.consumeAll() ?? 0;
+            const bonus = veilstepStrikeModifiers(baseCritChance, banes);
+            hit.crit = Math.random() * 100 < bonus.critChance;
+            hit.damageMultiplier *= bonus.damageMultiplier;
+        };
     }
 
     private consume(player: Player): void {

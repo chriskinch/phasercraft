@@ -395,16 +395,21 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 18. Veilstep — shadow (arcane + dark)
 
 - **Fantasy:** Vanish and reappear behind your foe, blade ready.
-- **Mechanic:** `enemy`, `castRange`. Instant teleport to a point behind the target. The
-  next damaging hit within ~3 s is empowered. **Maintainer-set:** the empowered strike is
-  a guaranteed crit **and** deals +15% damage.
-- **Interactions:** the empowered strike makes every pending **mark** (delayed hit) on the
-  target resolve at once (reads the mark's timer).
-- **Resource fit:** Death Knight (Rage), Warlock (Mana), Assassin (Energy). Charge cost
-  tier.
-- **Aspects:** `duration` (empower window), `castRange` (not scaled). The +15% and the
-  crit are maintainer-set and do not scale. Scaling: `duration: P` (_proposed —
-  maintainer balance call_).
+- **Mechanic:** `enemy`, `castRange`. Instant teleport behind the target. The next
+  weapon hit within the empower window consumes the target's active banes on a
+  landed hit, whether critical or not. Each distinct bane adds **10 percentage
+  points** to critical chance (capped at 100%) and multiplies damage by **1.2**.
+  These replace the guaranteed critical hit and fixed damage bonus (maintainer,
+  2026-10-30). With 10% base crit and three banes: 40% crit and ×1.728 damage
+  before the usual critical-damage multiplier.
+- **Interactions:** consumes harmful stat/control effects, roots and DoTs. Stacks
+  and multiple sources of the same bane type count once; enemy boons are preserved.
+  Projectile hits count and consume banes on impact, not launch. A target that dies
+  before impact loses no banes to the missed strike. Pending marks are not resolved.
+- **Resource fit:** Death Knight (Rage), Warlock (Mana), Assassin (Energy). Existing
+  costs and cooldowns are unchanged.
+- **Aspects:** `duration` (empower window), `castRange` (not scaled). Per-bane bonuses
+  do not scale. Scaling: `duration: P`.
 - **Recipe (proposed):** cloth 8, bone 4, bandit-sash 2 · 60 coins · void-pearl.
 - **Engine reuse:** `Charge`'s enemy targeting and min-range gate, `player.setPosition`, a
   short boon carrying the crit and damage modifiers.
@@ -464,6 +469,9 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 ## Interaction tags
 
+Veilstep consumes any distinct enemy bane (including DoTs and control effects) on
+its next weapon hit; it does not resolve marks.
+
 Each spell lists only tags. A tag works with any spell, existing or future, that applies
 or reacts to it. Existing spells already apply several tags (e.g. slow, weaken, stun,
 root, shields, boons, HoTs); they are not listed here.
@@ -484,7 +492,7 @@ root, shields, boons, HoTs); they are not listed here.
 | shields / absorbs       | Rime Aegis                                                      | Rime Aegis (carries over), Granite Sigil (+20%)                          |
 | minions                 | Raise Thrall                                                    | Forked Bolt (relay)                                                      |
 | turrets / constructs    | Glass Spire                                                     | Forked Bolt (relay)                                                      |
-| marks (delayed hits)    | Doom                                                            | Veilstep (resolves them at once)                                         |
+| marks (delayed hits)    | Doom                                                            | —                                                                        |
 | on kill                 | —                                                               | Immolate (burn spreads), Doom (refund)                                   |
 | corpses                 | Doom (marked kill)                                              | any corpse-raising spell (e.g. #82)                                      |
 | displacement / grouping | Undertow                                                        | any AoE                                                                  |

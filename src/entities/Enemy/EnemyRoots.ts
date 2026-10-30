@@ -69,6 +69,11 @@ class EnemyRoots {
         body.checkCollision.none = false;
     }
 
+    /** Consumes roots on a live enemy, restoring movement and animation. */
+    releaseAll(): void {
+        for (const source of [...this.owners.keys()]) this.release(source);
+    }
+
     /**
      * Drops every root and its timer without touching the body: for death,
      * DESTROY and scene SHUTDOWN, where the enemy is not freed. Idempotent.
