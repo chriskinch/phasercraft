@@ -69,6 +69,29 @@ class Banes extends StatusEffects<Enemy> {
         this.dotTracker?.clear(kind, source);
     }
 
+    /** Consume distinct harmful effects, including DoTs and independently held roots. */
+    consumeAll(): number {
+        const effects = this.getChildren() as StatusEffect[];
+        const kinds = new Set(
+            effects.map(
+                (effect) =>
+                    effect.kind ??
+                    effect.cc ??
+                    (effect.frozen ? "frozen" : effect.stun ? "stun" : effect.name)
+            )
+        );
+        for (const dot of this.dots()) kinds.add(dot.kind);
+        if (this.entity.roots?.has()) kinds.add("root");
+        this.clearDots();
+        this.entity.roots?.releaseAll();
+        const removed = this.removeWhere(() => true);
+        for (const effect of removed) {
+            if (effect.onConsumed) effect.onConsumed(this.entity);
+            else if (isSlowBane(effect)) effect.onSlowConsumed?.(this.entity);
+        }
+        return kinds.size;
+    }
+
     hasSlow(): boolean {
         return (this.getChildren() as StatusEffect[]).some(isSlowBane);
     }

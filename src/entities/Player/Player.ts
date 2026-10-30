@@ -615,8 +615,25 @@ class Player extends GameObjects.Container {
             crit: this.isCritical(),
         };
         this.scene.events.emit(PLAYER_WEAPON_ATTACK, attack);
-        const { damageMultiplier, crit } = attack;
-        const damage = (crit ? attack_power * 1.5 : attack_power) * damageMultiplier;
+        const hit = { damageMultiplier: attack.damageMultiplier, crit: attack.crit };
+        const prepareHit = attack.prepareHit;
+        let landed = false;
+        const land = (enemy: Enemy): void => {
+            if (prepareHit) {
+                // A vanished/zero-health target cannot provide or consume banes.
+                if (
+                    landed ||
+                    enemy.alive === false ||
+                    enemy.active === false ||
+                    (enemy.health?.getValue() ?? 1) <= 0
+                )
+                    return;
+                landed = true;
+                prepareHit(enemy, hit);
+            }
+            const damage = (hit.crit ? attack_power * 1.5 : attack_power) * hit.damageMultiplier;
+            enemy.hit({ power: damage, crit: hit.crit, source: WEAPON_SOURCE });
+        };
 
         if (this.attack_projectile) {
             // Ranged basic attack: the hit (and any knockback) lands on
@@ -631,13 +648,13 @@ class Player extends GameObjects.Container {
                 target,
                 onImpact: (impacted) => {
                     playSfx("hurt");
-                    (impacted as Enemy).hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
+                    land(impacted as Enemy);
                 },
             });
         } else {
             this.weapon.swoosh();
             this.positionWeapon(target);
-            target.hit({ power: damage, crit: crit, source: WEAPON_SOURCE });
+            land(target);
             playSfx("hurt");
         }
 

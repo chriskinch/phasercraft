@@ -24,6 +24,8 @@ export interface StatusEffect extends GameObjects.GameObject {
     kind?: BaneKind;
     // Duration resistance only; frozen belongs to the stun family (#108).
     cc?: "slow" | "root" | "stun" | "frozen";
+    // Source-owned cleanup when any enemy bane is consumed early.
+    onConsumed?(enemy: Enemy): void;
     // Optional source-owned visual cleanup when an enemy slow is consumed early.
     onSlowConsumed?(enemy: Enemy): void;
 }

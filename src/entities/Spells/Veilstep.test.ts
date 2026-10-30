@@ -1,5 +1,5 @@
 import { Events } from "phaser";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Veilstep from "./Veilstep";
 import Spell from "./Spell";
 import CastingController from "./CastingController";
@@ -18,6 +18,7 @@ import { canLearn } from "@/lib/classKits";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn() }));
+beforeEach(() => vi.spyOn(Math, "random").mockReturnValue(0));
 afterEach(() => vi.restoreAllMocks());
 
 function setup(level: SpellLevel = 1, ranged = false) {
@@ -70,7 +71,7 @@ function setup(level: SpellLevel = 1, ranged = false) {
         y: 100,
         scene,
         boons,
-        stats: { attack_power: 100, attack_speed: 1 },
+        stats: { attack_power: 100, attack_speed: 1, critical_chance: 10 },
         banes: { modify: <T>(s: T) => s },
         resource: { name: "mana", adjustValue: vi.fn() },
         isCritical: () => false,
@@ -111,7 +112,14 @@ function setup(level: SpellLevel = 1, ranged = false) {
         startCooldown: vi.fn(),
     });
     spell.applyLevel();
-    const target = { x: 200, y: 100, alive: true, active: true, hit: vi.fn() } as unknown as Enemy;
+    const target = {
+        x: 200,
+        y: 100,
+        alive: true,
+        active: true,
+        hit: vi.fn(),
+        banes: { consumeAll: vi.fn(() => 3) },
+    } as unknown as Enemy;
     return { spell, player, scene, target, timers, boons, children };
 }
 
@@ -283,7 +291,7 @@ describe("Veilstep empowerment", () => {
                 expect(target.hit).not.toHaveBeenCalled();
                 vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
             }
-            expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(172.5);
+            expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(759.375);
             expect(vi.mocked(target.hit).mock.calls[0][0].crit).toBe(true);
             expect(store.getState().game.stats).toEqual(stats);
             expect(otherSpell.setValue({ base: 40, key: "magic_power" })).toEqual(baseline);
@@ -308,7 +316,7 @@ describe("Veilstep empowerment", () => {
         expect(timers).toHaveLength(2);
         timers.forEach((timer) => expect(timer.delay).toBeCloseTo(duration * 1000));
         player.attack(target);
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(172.5);
+        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(759.375);
     });
 
     it("recasting refreshes without stacking and ignores stale expiry callbacks", () => {
@@ -322,7 +330,7 @@ describe("Veilstep empowerment", () => {
         stale.fire();
         expect(scene.events.listenerCount(PLAYER_WEAPON_ATTACK)).toBe(1);
         player.attack(target);
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(172.5);
+        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(759.375);
     });
 
     it("retains an empowered projectile across recast and expiry before impact", () => {
@@ -338,7 +346,7 @@ describe("Veilstep empowerment", () => {
         vi.mocked(Projectile).mock.calls[1][0].onImpact(target);
         impact(target);
         expect(vi.mocked(target.hit).mock.calls[0][0].power).toBe(100);
-        expect(vi.mocked(target.hit).mock.calls[1][0].power).toBeCloseTo(172.5);
+        expect(vi.mocked(target.hit).mock.calls[1][0].power).toBeCloseTo(759.375);
         expect(vi.mocked(target.hit).mock.calls[1][0].crit).toBe(true);
     });
 
@@ -393,5 +401,79 @@ describe("Veilstep empowerment", () => {
             cooldown: 8,
             energyCooldown: 0,
         });
+    });
+});
+
+describe("Veilstep bane consumption", () => {
+    it.each([false, true])("consumes on a non-critical landed hit (ranged=%s)", (ranged) => {
+        const { spell, player, target } = setup(1, ranged);
+        vi.mocked(Math.random).mockReturnValue(0.5);
+        spell.effect(target);
+        player.attack(target);
+        if (ranged) {
+            expect(target.banes.consumeAll).not.toHaveBeenCalled();
+            vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+        }
+        expect(target.banes.consumeAll).toHaveBeenCalledOnce();
+        expect(target.hit).toHaveBeenCalledWith({
+            power: expect.closeTo(506.25),
+            crit: false,
+            source: WEAPON_SOURCE,
+        });
+    });
+
+    it("uses additive crit points, not a guaranteed crit or compounded crit chance", () => {
+        const { spell, player, target } = setup();
+        vi.mocked(Math.random).mockReturnValue(0.3999);
+        spell.effect(target);
+        player.attack(target);
+        expect(target.hit).toHaveBeenCalledWith(expect.objectContaining({ crit: true }));
+        player.x = 100;
+        player.y = 100;
+        vi.mocked(Math.random).mockReturnValue(0.4);
+        spell.effect(target);
+        player.attack(target);
+        expect(target.hit).toHaveBeenLastCalledWith(expect.objectContaining({ crit: false }));
+    });
+
+    it("uses the banes present on impact and resolves a projectile only once", () => {
+        const { spell, player, target } = setup(1, true);
+        vi.mocked(Math.random).mockReturnValue(0.9);
+        spell.effect(target);
+        player.attack(target);
+        vi.mocked(target.banes.consumeAll).mockReturnValue(1);
+        const impact = vi.mocked(Projectile).mock.calls[0][0].onImpact;
+        impact(target);
+        impact(target);
+        expect(target.banes.consumeAll).toHaveBeenCalledOnce();
+        expect(target.hit).toHaveBeenCalledExactlyOnceWith({
+            power: expect.closeTo(225),
+            crit: false,
+            source: WEAPON_SOURCE,
+        });
+    });
+
+    it.each(["dead", "inactive", "zero-health"])(
+        "does not consume banes from a %s target",
+        (state) => {
+            const { spell, player, target } = setup(1, true);
+            spell.effect(target);
+            player.attack(target);
+            if (state === "dead") target.alive = false;
+            else if (state === "inactive") target.active = false;
+            else Object.assign(target, { health: { getValue: () => 0 } });
+            vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+            expect(target.banes.consumeAll).not.toHaveBeenCalled();
+            expect(target.hit).not.toHaveBeenCalled();
+        }
+    );
+
+    it("deals 1.5 times attack power when the target has no banes", () => {
+        const { spell, player, target } = setup();
+        vi.mocked(target.banes.consumeAll).mockReturnValue(0);
+        vi.mocked(Math.random).mockReturnValue(0.5);
+        spell.effect(target);
+        player.attack(target);
+        expect(target.hit).toHaveBeenCalledWith({ power: 150, crit: false, source: WEAPON_SOURCE });
     });
 });

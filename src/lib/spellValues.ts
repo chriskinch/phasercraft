@@ -161,7 +161,14 @@ export const SPELL_VALUES = {
         weaken: 0.1,
     },
     RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
-    Veilstep: { duration: 3, minRange: 80, rearOffset: 30, damageBonus: 0.15 },
+    Veilstep: {
+        duration: 3,
+        minRange: 80,
+        rearOffset: 30,
+        baseDamageMultiplier: 1.5,
+        damageBonusPerBane: 0.5,
+        critPointsPerBane: 10,
+    },
     Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
     Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
@@ -463,9 +470,16 @@ export function spellPreview(
             );
             break;
         case "Veilstep":
-            add("Weapon damage", SPELL_VALUES.Veilstep.damageBonus * 100, "%", true);
+            add("Base damage", SPELL_VALUES.Veilstep.baseDamageMultiplier * 100, "% attack power");
+            add("Damage per bane", SPELL_VALUES.Veilstep.damageBonusPerBane * 100, "%", true);
+            add(
+                "Crit chance per bane",
+                SPELL_VALUES.Veilstep.critPointsPerBane,
+                "percentage points",
+                true
+            );
             notes.push(
-                "Next weapon attack is a guaranteed critical hit. Minimum range: 80 px. Blocked landings cost nothing."
+                "Next weapon hit consumes all distinct banes, including DoTs and control effects. Damage compounds per bane; crit points add, capped at 100%. Minimum range: 80 px. Blocked landings cost nothing."
             );
             break;
         case "Retaliation":
