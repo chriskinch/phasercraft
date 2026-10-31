@@ -453,6 +453,13 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 21. Doom — death (dark + dark)
 
 - **Fantasy:** Mark a foe for death. When the mark comes due, it pays.
+- **Targeting (maintainer, 2026-10-31):** button press always primes; it never
+  selects a nearby enemy or casts at the current selection automatically. An enemy
+  tap commits the cast, approaching first if out of range. With no live attack
+  selection, the tapped enemy becomes the auto-attack target after the cast. With
+  an existing attack selection, casting at another enemy preserves that selection;
+  a secondary approach takes priority until the cast finishes, then the original
+  auto-attack resumes.
 - **Mechanic:** `enemy`, ranged. Applies a visible **delayed-damage bane** that expires after **6 s**. On
   expiry it deals a flat damage hit that scales with `magic_power` and can crit, rolled on
   the character's **base** crit chance only (`base_stats.critical_chance`, no gear or

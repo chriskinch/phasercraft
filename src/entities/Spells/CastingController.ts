@@ -30,6 +30,8 @@ export interface CastableSpell {
     canAutoSelect?(target: { x: number; y: number }): boolean;
     // Optional automatic ranking; explicit selection/taps retain priority.
     autoTargetPriority?: "lowest-health";
+    // Enemy spells that always wait for a tap and preserve an existing attack target.
+    manualTarget?: boolean;
     // Which corpses a "corpse" spell accepts, auto-picked or tapped (#701).
     canTargetCorpse?(corpse: Corpse): boolean;
     // Visual hooks the owner maps to its button tints.
@@ -141,6 +143,12 @@ class CastingController {
         return this.casting !== null;
     }
 
+    // A manual secondary cast can approach a different enemy while keeping the
+    // old attack selection. Its approach must win over the auto-attack chase.
+    isControllingMovement(): boolean {
+        return this.isCasting() || this.pending?.spell.manualTarget === true;
+    }
+
     // Entry point from a SpellButton press (or hotkey).
     request(spell: CastableSpell): void {
         // Pressing the button of whatever is in flight is a plain cancel;
@@ -177,6 +185,10 @@ class CastingController {
                 break;
             }
             case "enemy": {
+                if (spell.manualTarget) {
+                    this.prime(spell);
+                    break;
+                }
                 const selected = this.scene.selected;
                 // A spell with a min range only auto-casts at a target inside
                 // its [min, max] band; anything else primes for a tap.
@@ -211,12 +223,25 @@ class CastingController {
     }
 
     // Called at input sources before normal selection/movement events fire.
-    // Only remote targeting consumes these taps; other spells keep their flow.
+    // Remote orders and manual secondary casts must not change attack selection.
     consumeTargetTap(enemy?: CastTarget): boolean {
-        if (this.primed?.targetKind !== "remote-enemy") return false;
-        if (enemy) this.onEnemyTap(enemy);
-        else this.onPlayerTap();
-        return true;
+        if (this.primed?.targetKind === "remote-enemy") {
+            if (enemy) this.onEnemyTap(enemy);
+            else this.onPlayerTap();
+            return true;
+        }
+        if (this.primed?.manualTarget && !enemy) {
+            this.clearPrime();
+            return true;
+        }
+        const manual = this.primed?.manualTarget || this.pending?.spell.manualTarget;
+        if (manual && enemy && this.scene.selected?.alive) {
+            this.onEnemyTap(enemy);
+            return true;
+        }
+        // With no attack selection, let the ordinary tap select the enemy so
+        // auto-attacks begin after the cast (and any walk into cast range).
+        return false;
     }
 
     // World tap routing, delegated from Player.gameDownHandler so exactly one

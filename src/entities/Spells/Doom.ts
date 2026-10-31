@@ -18,6 +18,7 @@ interface PendingDoom {
 
 /** A source-owned delayed hit. Generic bane consumption cancels it and refunds the cost. */
 class Doom extends Spell {
+    public manualTarget = true;
     private pending = new Map<Enemy, PendingDoom>();
 
     constructor(config: SpellOptions) {

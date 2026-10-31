@@ -354,7 +354,7 @@ export function spellPreview(
         case "Doom":
             add("Mana refund", 40, "Mana");
             notes.push(
-                "Only base critical chance applies. Consuming this bane cancels its damage. Consumption or death while active refunds half the paid cost, once."
+                "Tap the ability, then an enemy. Keeps an existing attack target. Only base critical chance applies. Consuming this bane cancels its damage. Consumption or death while active refunds half the paid cost, once."
             );
             break;
         case "Immolate": {

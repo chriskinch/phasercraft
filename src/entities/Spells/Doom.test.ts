@@ -150,6 +150,7 @@ describe("Doom", () => {
     it("pays 80 Mana once and starts its 8s cooldown without dealing immediate damage", () => {
         const f = fixture();
         f.spell.castSpell(f.enemy);
+        expect(f.spell.manualTarget).toBe(true);
         expect(f.mana()).toBe(420);
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.spell.setCooldown).toHaveBeenCalledOnce();
