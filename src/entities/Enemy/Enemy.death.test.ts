@@ -92,6 +92,15 @@ const killed = (events: Events.EventEmitter) => {
 };
 
 describe("Enemy death context (#701)", () => {
+    it("cancels forced movement before creating the corpse", () => {
+        const { scene } = makeScene();
+        const enemy = makeEnemy(scene);
+        const stop = vi.fn();
+        Object.assign(enemy, { displacement: { stop } });
+        enemy.death();
+        expect(stop).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
     it("emits one snapshot holding the banes and DoTs present at death", () => {
         const { scene, events } = makeScene();
         const listener = killed(events);
