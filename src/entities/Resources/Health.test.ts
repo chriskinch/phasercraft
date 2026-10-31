@@ -9,8 +9,11 @@ import Health from "./Health";
 interface Fake {
     stats: { max: number; value: number };
     scene: object | undefined;
-    container: { add: ReturnType<typeof vi.fn> };
+    container: { name?: string; add: ReturnType<typeof vi.fn> };
     absorb: ((d: number) => number) | null;
+    lethalInterceptors: Set<() => void>;
+    registerLethalInterceptor: Health["registerLethalInterceptor"];
+    cleanup: () => void;
     setValue: (v: number) => void;
     fillBar: () => void;
     emit: (event: string, ...args: unknown[]) => boolean;
@@ -23,6 +26,7 @@ function makeHealth(value = 100): Fake {
     h.scene = {};
     h.container = { add: vi.fn() };
     h.absorb = null;
+    h.lethalInterceptors = new Set();
     h.setValue = vi.fn((v: number) => {
         h.stats.value = v;
     });
@@ -124,5 +128,109 @@ describe("Health.adjustValue", () => {
             expect.objectContaining({ value: 20, type: "physical" })
         );
         expect(h.container.add).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("player lethal-damage interception (#706)", () => {
+    function player(value = 100): Fake {
+        const h = makeHealth(value);
+        h.container.name = "player";
+        return h;
+    }
+
+    it("leaves non-lethal damage and healing unchanged without consuming protection", () => {
+        const h = player();
+        const trigger = vi.fn();
+        h.registerLethalInterceptor(trigger);
+        h.adjustValue(-20);
+        h.adjustValue(10);
+        expect(h.stats.value).toBe(90);
+        expect(trigger).not.toHaveBeenCalled();
+        h.adjustValue(-90);
+        expect(h.stats.value).toBe(1);
+        expect(trigger).toHaveBeenCalledOnce();
+    });
+
+    it("prevents the death change event, then lets the owner heal, once", () => {
+        const h = player(10);
+        h.setValue = Health.prototype.setValue;
+        h.fillBar = vi.fn();
+        const values: number[] = [];
+        h.emit = vi.fn(() => {
+            values.push(h.stats.value);
+            return true;
+        });
+        const trigger = vi.fn(() => {
+            expect(h.stats.value).toBe(1);
+            h.adjustValue(30);
+        });
+        h.registerLethalInterceptor(trigger);
+        h.adjustValue(-200);
+        expect(values).toEqual([1, 31]);
+        expect(trigger).toHaveBeenCalledOnce();
+        h.adjustValue(-31);
+        expect(h.stats.value).toBe(0);
+        expect(trigger).toHaveBeenCalledOnce();
+    });
+
+    it("absorbs shields before checking lethality, including full absorption", () => {
+        const h = player(10);
+        const trigger = vi.fn();
+        h.registerLethalInterceptor(trigger);
+        h.absorb = () => 0;
+        h.adjustValue(-100);
+        expect(h.stats.value).toBe(10);
+        h.absorb = (d) => d - 95;
+        h.adjustValue(-100);
+        expect(h.stats.value).toBe(5);
+        expect(trigger).not.toHaveBeenCalled();
+        h.absorb = (d) => d - 90;
+        h.adjustValue(-100);
+        expect(h.stats.value).toBe(1);
+        expect(trigger).toHaveBeenCalledOnce();
+    });
+
+    it("releases only the owning registration and tolerates repeated release", () => {
+        const h = player();
+        const expired = vi.fn();
+        const active = vi.fn();
+        const release = h.registerLethalInterceptor(expired);
+        h.registerLethalInterceptor(active);
+        release();
+        release();
+        h.adjustValue(-100);
+        expect(expired).not.toHaveBeenCalled();
+        expect(active).toHaveBeenCalledOnce();
+    });
+
+    it("consumes protection before a reentrant hit", () => {
+        const h = player();
+        const trigger = vi.fn(() => h.adjustValue(-1));
+        h.registerLethalInterceptor(trigger);
+        h.adjustValue(-100);
+        expect(trigger).toHaveBeenCalledOnce();
+        expect(h.stats.value).toBe(0);
+    });
+
+    it("does not intercept enemies or revive an already dead player", () => {
+        for (const h of [makeHealth(), player(0)]) {
+            const trigger = vi.fn();
+            h.registerLethalInterceptor(trigger);
+            h.adjustValue(-100);
+            expect(trigger).not.toHaveBeenCalled();
+        }
+    });
+
+    it("clears registrations on repeated resource cleanup", () => {
+        const h = player();
+        Object.assign(h, { subscriptions: [], tick: undefined });
+        const trigger = vi.fn();
+        const release = h.registerLethalInterceptor(trigger);
+        h.cleanup();
+        h.cleanup();
+        release();
+        h.adjustValue(-100);
+        expect(trigger).not.toHaveBeenCalled();
+        expect(h.lethalInterceptors.size).toBe(0);
     });
 });

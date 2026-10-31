@@ -19,6 +19,20 @@ class Health extends Resource {
     // first and only what it lets through reaches health. None by default.
     public absorb: DamageAbsorber | null = null;
 
+    private lethalInterceptors = new Set<() => void>();
+
+    // One-shot player death prevention. The owner releases its registration on
+    // expiry/cleanup. On trigger, health is already 1 before owner effects run.
+    registerLethalInterceptor(onIntercept: () => void): () => void {
+        this.lethalInterceptors.add(onIntercept);
+        return () => this.lethalInterceptors.delete(onIntercept);
+    }
+
+    cleanup(): void {
+        this.lethalInterceptors.clear();
+        super.cleanup();
+    }
+
     constructor(config: HealthOptions) {
         const defaults = {
             name: "health",
@@ -44,7 +58,18 @@ class Health extends Resource {
             absorbed = through < -adj;
             adj = -through;
         }
-        this.setValue(this.stats.value + adj);
+        const interceptor =
+            this.container?.name === "player" &&
+            this.stats.value > 0 &&
+            adj < 0 &&
+            this.stats.value + adj <= 0
+                ? this.lethalInterceptors.values().next().value
+                : undefined;
+        // Consume before emitting change: synchronous listeners or the owner's
+        // callback may cause another hit, which must not reuse this protection.
+        if (interceptor) this.lethalInterceptors.delete(interceptor);
+        this.setValue(interceptor ? 1 : this.stats.value + adj);
+        if (interceptor && this.scene) interceptor();
         // The synchronous change event can trigger death and clear this.scene.
         if (!this.scene) return;
         // A hit the shield took whole shows no damage number.
