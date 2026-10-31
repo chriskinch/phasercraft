@@ -16,6 +16,7 @@ import Focus from "./Focus";
 import ForkedBolt from "./ForkedBolt";
 import Frostbolt from "./Frostbolt";
 import GraniteSigil from "./GraniteSigil";
+import Harmony from "./Harmony";
 import Heal from "./Heal";
 import Immolate from "./Immolate";
 import Invocation from "./Invocation";
@@ -63,6 +64,7 @@ const classes = {
     ForkedBolt,
     Frostbolt,
     GraniteSigil,
+    Harmony,
     Heal,
     Immolate,
     Invocation,
