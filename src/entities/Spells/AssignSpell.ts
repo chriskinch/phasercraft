@@ -4,6 +4,7 @@ import BattleStomp from "./BattleStomp";
 import BloodFurnace from "./BloodFurnace";
 import Charge from "./Charge";
 import Consecration from "./Consecration";
+import Doom from "./Doom";
 import EarthShield from "./EarthShield";
 import Enrage from "./Enrage";
 import Enfeeble from "./Enfeeble";
@@ -50,6 +51,7 @@ const classes = {
     BloodFurnace,
     Charge,
     Consecration,
+    Doom,
     EarthShield,
     Enrage,
     Enfeeble,

@@ -1,6 +1,6 @@
 import { GameObjects, Scene, Time } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { BaneKind } from "./baneDefs";
+import type { EnemyBaneKind } from "./baneDefs";
 
 // A stat modifier is either a flat value or a function of the matching base
 // stat (e.g. `(bs) => bs * 0.2`). resolveStats() collapses these against a
@@ -24,7 +24,7 @@ export interface StatusEffect extends GameObjects.GameObject {
     // stunned; reactions can read it (Enemy.isFrozen) or end it early.
     frozen?: boolean;
     // Semantic interaction tag, independent of the source spell name.
-    kind?: BaneKind;
+    kind?: EnemyBaneKind;
     // Duration resistance only; frozen belongs to the stun family (#108).
     cc?: "slow" | "root" | "stun" | "frozen";
     // Source-owned cleanup when any enemy bane is consumed early.

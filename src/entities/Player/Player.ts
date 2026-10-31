@@ -394,7 +394,11 @@ class Player extends GameObjects.Container {
         // Drive any queued walk-into-range cast; wind-ups/channels root the
         // player and pause the auto-attack chase until they resolve.
         this.casting.update();
-        if ((this.scene as GameSceneLike).selected && !this.casting.isCasting() && !this.dashing)
+        if (
+            (this.scene as GameSceneLike).selected &&
+            !this.casting.isControllingMovement() &&
+            !this.dashing
+        )
             this.goToRange();
 
         // Self cast key

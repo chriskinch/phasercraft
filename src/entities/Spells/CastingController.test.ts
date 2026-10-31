@@ -62,6 +62,7 @@ interface ControllerUnderTest {
     pending: { spell: CastableSpell; target: unknown } | null;
     casting: { spell: CastableSpell; phase: string; timer: TimerStub } | null;
     getState(): string;
+    isControllingMovement(): boolean;
     request(spell: CastableSpell): void;
     consumeTargetTap(enemy?: { x: number; y: number; alive: boolean }): boolean;
     onGroundTap(pointer: { x: number; y: number }): boolean;
@@ -1131,4 +1132,111 @@ describe("CastingController remote enemy targeting", () => {
             expect(controller.getState()).toBe("primed");
         }
     );
+});
+
+describe("manual enemy targeting", () => {
+    it.each([false, true])(
+        "always primes, regardless of nearby enemies or selection (selected=%s)",
+        (selected) => {
+            const controller = makeController();
+            const enemy = makeEnemy(50, 0);
+            controller.scene.enemies = { getChildren: () => [enemy] };
+            controller.scene.selected = selected ? enemy : null;
+            const spell = makeSpell("enemy", { manualTarget: true, castRange: 100 });
+            controller.request(spell);
+            expect(controller.getState()).toBe("primed");
+            expect(spell.castSpell).not.toHaveBeenCalled();
+            expect(enemy.select).not.toHaveBeenCalled();
+            expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
+            expect(controller.scene.selected).toBe(selected ? enemy : null);
+            controller.request(spell);
+            expect(controller.getState()).toBe("idle");
+        }
+    );
+
+    it("casts on a tapped secondary enemy without selecting it or interrupting the existing attack", () => {
+        const controller = makeController();
+        const original = makeEnemy(20, 0);
+        const secondary = makeEnemy(80, 0);
+        controller.scene.selected = original;
+        const spell = makeSpell("enemy", { manualTarget: true, castRange: 100 });
+        controller.request(spell);
+        expect(controller.consumeTargetTap(secondary)).toBe(true);
+        expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(secondary);
+        expect(controller.scene.selected).toBe(original);
+        expect(secondary.select).not.toHaveBeenCalled();
+        expect(controller.player.idle).not.toHaveBeenCalled();
+        expect(controller.isControllingMovement()).toBe(false);
+    });
+
+    it("lets a first enemy tap select its target, approaches, then releases movement to auto-attack", () => {
+        const controller = makeController();
+        const target = makeEnemy(500, 0);
+        const spell = makeSpell("enemy", { manualTarget: true, castRange: 100 });
+        controller.request(spell);
+        // Enemy's input handler emits the cast event and then selects the enemy.
+        expect(controller.consumeTargetTap(target)).toBe(false);
+        controller.onEnemyTap(target);
+        controller.scene.selected = target;
+        controller.update();
+        expect(controller.getState()).toBe("approaching");
+        expect(controller.isControllingMovement()).toBe(true);
+        expect(controller.player.moveToWorldPoint).toHaveBeenCalledWith(target, 8);
+        expect(spell.castSpell).not.toHaveBeenCalled();
+        controller.player.x = 400;
+        controller.update();
+        expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(target);
+        expect(controller.scene.selected).toBe(target);
+        expect(controller.isControllingMovement()).toBe(false);
+    });
+
+    it("keeps the original attack target through a secondary approach and retargeted cast", () => {
+        const controller = makeController();
+        const original = makeEnemy(20, 0);
+        const secondary = makeEnemy(500, 0);
+        const third = makeEnemy(600, 0);
+        controller.scene.selected = original;
+        const spell = makeSpell("enemy", { manualTarget: true, castRange: 100 });
+        controller.request(spell);
+        expect(controller.consumeTargetTap(secondary)).toBe(true);
+        controller.update();
+        expect(controller.isControllingMovement()).toBe(true);
+        expect(controller.scene.selected).toBe(original);
+        expect(controller.consumeTargetTap(third)).toBe(true);
+        controller.player.x = 500;
+        controller.update();
+        expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(third);
+        expect(controller.scene.selected).toBe(original);
+        expect(controller.isControllingMovement()).toBe(false);
+    });
+
+    it("cancels a prime on a floor tap while retaining an existing attack selection", () => {
+        const controller = makeController();
+        const original = makeEnemy(20, 0);
+        controller.scene.selected = original;
+        const spell = makeSpell("enemy", { manualTarget: true });
+        controller.request(spell);
+        expect(controller.consumeTargetTap()).toBe(true);
+        expect(controller.scene.selected).toBe(original);
+        expect(controller.getState()).toBe("idle");
+        expect(spell.castSpell).not.toHaveBeenCalled();
+    });
+
+    it("releases movement on a cancelled approach or dead target", () => {
+        for (const cancel of [false, true]) {
+            const controller = makeController();
+            const target = makeEnemy(500, 0);
+            const spell = makeSpell("enemy", { manualTarget: true, castRange: 100 });
+            controller.request(spell);
+            controller.onEnemyTap(target);
+            if (cancel) controller.interruptForMove();
+            else {
+                target.alive = false;
+                controller.update();
+            }
+            expect(controller.isControllingMovement()).toBe(false);
+            expect(controller.getState()).toBe("idle");
+            expect(spell.castSpell).not.toHaveBeenCalled();
+        }
+    });
 });

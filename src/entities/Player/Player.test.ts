@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import Player, { PLAYER_OVERHEAD_Y } from "./Player";
+import CastingController from "@entities/Spells/CastingController";
 import { HERO_SCALE } from "./Hero";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
@@ -30,7 +31,7 @@ describe("Player path integration", () => {
                 setVelocity: vi.fn(),
             },
             hero: { walk: vi.fn(), idle: vi.fn(), root: vi.fn() },
-            casting: { update: vi.fn(), isCasting: () => false },
+            casting: { update: vi.fn(), isControllingMovement: () => false },
             scene: {
                 selected: null,
                 navigation: { findPath },
@@ -44,6 +45,42 @@ describe("Player path integration", () => {
         const update = () => player.update({} as Phaser.Input.Pointer, keys, 0, 1000 / 30);
         return { player, target, moveTo, findPath, update };
     }
+
+    it("lets a manual secondary cast approach before resuming the original auto-attack", () => {
+        const { player, update } = walker();
+        const original = { x: 10, y: 0, alive: true };
+        const secondary = { x: 500, y: 0, alive: true };
+        Object.assign(player.scene, { selected: original, events: { emit: vi.fn() } });
+        const casting = Object.create(CastingController.prototype) as CastingController;
+        Object.assign(casting, {
+            player,
+            scene: player.scene,
+            primed: null,
+            pending: null,
+            casting: null,
+        });
+        player.casting = casting;
+        const chase = vi.spyOn(player, "goToRange").mockImplementation(() => {});
+        const spell = {
+            name: "doom",
+            targetKind: "enemy" as const,
+            manualTarget: true,
+            castRange: 100,
+            checkReady: () => true,
+            castSpell: vi.fn(),
+        };
+        casting.request(spell);
+        expect(casting.consumeTargetTap(secondary)).toBe(true);
+        update();
+        expect(chase).not.toHaveBeenCalled();
+        expect(casting.getState()).toBe("approaching");
+        expect(player.scene).toMatchObject({ selected: original });
+        player.x = 400;
+        update();
+        expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(secondary);
+        expect(chase).toHaveBeenCalledOnce();
+        expect(player.scene).toMatchObject({ selected: original });
+    });
 
     it.each(["chase", "cast"])(
         "preserves the 30fps waypoint cap during a repeated %s approach",

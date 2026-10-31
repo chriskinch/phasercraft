@@ -24,6 +24,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     BloodFurnace: true,
     Charge: true,
     Consecration: true,
+    Doom: true,
     EarthShield: true,
     Enrage: true,
     Enfeeble: true,

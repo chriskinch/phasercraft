@@ -453,6 +453,13 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 21. Doom — death (dark + dark)
 
 - **Fantasy:** Mark a foe for death. When the mark comes due, it pays.
+- **Targeting (maintainer, 2026-10-31):** button press always primes; it never
+  selects a nearby enemy or casts at the current selection automatically. An enemy
+  tap commits the cast, approaching first if out of range. With no live attack
+  selection, the tapped enemy becomes the auto-attack target after the cast. With
+  an existing attack selection, casting at another enemy preserves that selection;
+  a secondary approach takes priority until the cast finishes, then the original
+  auto-attack resumes.
 - **Mechanic:** `enemy`, ranged. Applies a visible **delayed-damage bane** that expires after **6 s**. On
   expiry it deals a flat damage hit that scales with `magic_power` and can crit, rolled on
   the character's **base** crit chance only (`base_stats.critical_chance`, no gear or
@@ -466,10 +473,12 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 - **Interactions:** applies a **bane**; reacts to generic **bane consumption** and
   **on kill** for refunds. A kill leaves a **corpse** for anything that raises corpses.
   No separate marks tracker or early-resolution API is needed (#700 superseded).
-- **Resource fit:** Necromancer only (Mana). Siphon Soul cost tier.
+- **Resource fit:** Necromancer only (Mana). Cost 80 Mana; cooldown 8 s.
+- **Damage (maintainer, 2026-10-30):** base 180 with the normal magic-power formula
+  (370 damage at 100 magic power before crit); power scaling ×1/×1.35/×1.8.
 - **Aspects:** `power`. The 6 s delay is maintainer-set and does not scale. Scaling:
-  `power: P` (_proposed — maintainer balance call_).
-- **Recipe (proposed):** bone 10, ichor 6, grave-dust 3 · 80 coins · void-pearl.
+  `power: P` (maintainer, 2026-10-30).
+- **Recipe (maintainer, 2026-10-30):** bone 10, ichor 6, grave-dust 3 · 80 coins · void-pearl.
 - **Engine reuse:** an enemy `Banes` entry with a timed expiry (`Enfeeble`),
   BaneIndicator for the bane, generic `onConsumed` cleanup, death context and `setValue()`.
 - **New tech:** small: source-owned delayed-hit and once-only refund bookkeeping

@@ -26,6 +26,8 @@ export interface EffectDef<TKind extends string = string> {
 
 export const BANE_KINDS = ["poison", "burn", "slow", "weaken"] as const;
 export type BaneKind = (typeof BANE_KINDS)[number];
+/** Enemy-only interaction kinds do not add player bane defaults. */
+export type EnemyBaneKind = BaneKind | "doom";
 
 export type BaneDef = EffectDef<BaneKind>;
 
