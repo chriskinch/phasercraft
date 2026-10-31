@@ -33,4 +33,6 @@ export interface GameSceneLike extends Scene {
     // The allied minion group (#731). Absent where minions can't be summoned
     // (the town); enemies then only ever target the player.
     allies?: Allies;
+    // Player-owned stationary constructs (#709), separate from living minions.
+    constructs?: GameObjects.Group;
 }
