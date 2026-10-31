@@ -1,6 +1,8 @@
 import { Math as PhaserMath, GameObjects, Scene, Physics, Display } from "phaser";
 import { v4 as uuid } from "uuid";
 import Hero from "./Hero";
+import PlayerStateHistory from "./PlayerStateHistory";
+import type { PlayerStateSample } from "./PlayerStateHistory";
 import MovementPath from "@entities/MovementPath";
 import Weapon from "@entities/Weapon";
 import { playSfx } from "@services/sfx";
@@ -92,6 +94,7 @@ class Player extends GameObjects.Container {
     // SHUTDOWN listener, registered at scene boot and so ahead of anything
     // create() adds, which clears `this.scene` before cleanup() runs.
     private scene_events!: Phaser.Events.EventEmitter;
+    public history?: PlayerStateHistory;
     public hero: Hero;
     public boons: Boons;
     // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
@@ -200,6 +203,13 @@ class Player extends GameObjects.Container {
             ...stats,
         });
         this.add(this.health);
+        this.history = new PlayerStateHistory(scene, () => ({
+            health: this.health.stats.value,
+            x: this.x,
+            y: this.y,
+        }));
+
+        this.once("destroy", this.history.cleanup, this.history);
 
         this.resource = AssignResource(look.resource_type as AssignResourceName, {
             container: this,
@@ -895,7 +905,26 @@ class Player extends GameObjects.Container {
         this.spells.forEach((spell) => spell.rebindResource(previous));
     }
 
+    /** Blink to a recorded position, clamping the full collider to navigable terrain. */
+    restorePosition(sample: Pick<PlayerStateSample, "x" | "y">): void {
+        this.dragging = false;
+        this.destination = { x: null, y: null };
+        this.idle();
+        this.body.updateFromGameObject();
+        const navigation = (this.scene as GameSceneLike).navigation;
+        const path = navigation?.findPath(this, sample, {
+            x: this.body.x - this.x,
+            y: this.body.y - this.y,
+            width: this.body.width,
+            height: this.body.height,
+        });
+        const point = navigation ? path?.at(-1) ?? this : sample;
+        this.setPosition(point.x, point.y);
+        this.body.updateFromGameObject();
+    }
+
     cleanup(): void {
+        this.history?.cleanup();
         this.movement?.cleanup();
         this.subscriptions.forEach((unsubscribe) => unsubscribe());
         this.subscriptions = [];

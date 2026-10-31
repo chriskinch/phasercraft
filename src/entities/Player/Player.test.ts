@@ -251,9 +251,12 @@ describe("Player.cleanup", () => {
         const player = makePlayer();
         const unsubscribe = vi.fn();
         player.subscriptions = [unsubscribe];
+        const cleanupHistory = vi.fn();
+        Object.assign(player, { history: { cleanup: cleanupHistory } });
 
         player.cleanup();
 
+        expect(cleanupHistory).toHaveBeenCalledOnce();
         expect(unsubscribe).toHaveBeenCalled();
         expect(player.subscriptions).toEqual([]);
         expect(player.casting.cleanup).toHaveBeenCalled();
@@ -696,5 +699,44 @@ describe("Player.setExperience level cap", () => {
             currentLevel: MAX_PLAYER_LEVEL,
             xpRemaining: 0,
         });
+    });
+});
+
+describe("Player history restoration", () => {
+    it("cancels movement and clamps a blink using the full collider", () => {
+        const player = Object.create(Player.prototype) as Player;
+        const findPath = vi.fn(() => [{ x: 40, y: 50 }]);
+        const cancel = vi.fn();
+        const setPosition = vi.fn();
+        Object.assign(player, {
+            x: 10,
+            y: 20,
+            dragging: true,
+            destination: { x: 90, y: 90 },
+            movement: { cancel },
+            hero: { idle: vi.fn() },
+            body: {
+                x: 6,
+                y: 18,
+                width: 8,
+                height: 6,
+                setVelocity: vi.fn(),
+                updateFromGameObject: vi.fn(),
+            },
+            scene: { navigation: { findPath } },
+            setPosition,
+        });
+        player.restorePosition({ x: 100, y: 100 });
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(player.body.setVelocity).toHaveBeenCalledWith(0);
+        expect(player.dragging).toBe(false);
+        expect(player.destination).toEqual({ x: null, y: null });
+        expect(findPath).toHaveBeenCalledWith(
+            player,
+            { x: 100, y: 100 },
+            { x: -4, y: -2, width: 8, height: 6 }
+        );
+        expect(setPosition).toHaveBeenCalledWith(40, 50);
+        expect(player.body.updateFromGameObject).toHaveBeenCalledTimes(2);
     });
 });
