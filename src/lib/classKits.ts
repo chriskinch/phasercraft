@@ -36,6 +36,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     ForkedBolt: true,
     Frostbolt: true,
     GraniteSigil: true,
+    Harmony: true,
     Heal: true,
     Immolate: true,
     Invocation: true,
