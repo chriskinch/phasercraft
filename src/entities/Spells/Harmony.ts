@@ -19,6 +19,7 @@ class Harmony extends Boon {
     private expiry?: Phaser.Time.TimerEvent;
     private events?: Phaser.Events.EventEmitter;
     private aura?: Phaser.GameObjects.Graphics;
+    private rearAura?: Phaser.GameObjects.Graphics;
     private orbitPhase = 0;
 
     constructor(config: SpellOptions) {
@@ -53,6 +54,13 @@ class Harmony extends Boon {
         this.aura = this.scene.add
             .graphics({ x: x - this.player.x, y: y - this.player.y })
             .setDepth(1001);
+        this.rearAura = this.scene.add.graphics({
+            x: x - this.player.x,
+            y: y - this.player.y,
+        });
+        // Container child order, rather than depth, places the upper orbit
+        // behind the hero while keeping the lower orbit in front.
+        this.player.addAt(this.rearAura, 0);
         this.player.add(this.aura);
         this.orbitPhase = -Math.PI / 4;
         this.drawOrbit();
@@ -70,9 +78,12 @@ class Harmony extends Boon {
     }
 
     private drawOrbit(): void {
-        const aura = this.aura;
-        if (!aura) return;
-        aura.clear();
+        const front = this.aura;
+        const rear = this.rearAura;
+        if (!front || !rear) return;
+        front.clear();
+        rear.clear();
+        const layerFor = (y: number) => (y < 0 ? rear : front);
         // Match the sprite's chunky pixel edges: discrete shades and snapped
         // clusters, rather than overlapping translucent rectangles.
         const palettes = [
@@ -91,6 +102,7 @@ class Harmony extends Boon {
                 const angle = phase - progress * arcLength;
                 const x = pixel(Math.cos(angle) * ORBIT_RADIUS_X);
                 const y = pixel(Math.sin(angle) * ORBIT_RADIUS_Y) + (step % 9 === 0 ? 1 : 0);
+                const aura = layerFor(y);
                 const shade = progress > 0.2 ? 2 : 3;
                 const tailColour =
                     progress > 0.75
@@ -118,6 +130,7 @@ class Harmony extends Boon {
                 const offset = sparkOffsets[spark];
                 const x = pixel(Math.cos(angle) * (ORBIT_RADIUS_X + offset));
                 const y = Math.max(-15, pixel(Math.sin(angle) * (ORBIT_RADIUS_Y + offset)));
+                const aura = layerFor(y);
                 aura.fillStyle(palette[spark < 2 ? 3 : 2], spark % 2 === 0 ? 0.9 : 0.65);
                 aura.fillRect(x, y, spark % 3 === 0 ? 2 : 1, spark === 0 ? 2 : 1);
             });
@@ -127,6 +140,7 @@ class Harmony extends Boon {
             const phase = this.orbitPhase + index * (Math.PI - 0.35);
             const x = pixel(Math.cos(phase) * ORBIT_RADIUS_X);
             const y = pixel(Math.sin(phase) * ORBIT_RADIUS_Y);
+            const aura = layerFor(y);
             // Crisp stepped light clusters, with a small pixel halo rather
             // than an opaque dark frame around each mote.
             aura.fillStyle(palette[2], 0.1);
@@ -180,6 +194,8 @@ class Harmony extends Boon {
         this.expiry = undefined;
         this.aura?.destroy();
         this.aura = undefined;
+        this.rearAura?.destroy();
+        this.rearAura = undefined;
         if (!this.cast) return;
         this.cast = undefined;
         this.player.boons.timers[this.name]?.remove();

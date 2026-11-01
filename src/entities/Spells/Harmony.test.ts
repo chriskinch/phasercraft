@@ -22,6 +22,12 @@ vi.mock("./Spell", () => ({
     },
 }));
 
+interface DrawnPixel {
+    colour: number;
+    width: number;
+    height: number;
+}
+
 interface TimerConfig {
     delay: number;
     callback: (...args: unknown[]) => void;
@@ -31,13 +37,24 @@ interface TimerConfig {
 function setup(level: SpellLevel = 1) {
     const timers: { remove: ReturnType<typeof vi.fn>; fire(): void; delay: number }[] = [];
     const events = new Events.EventEmitter();
-    const graphics = () => ({
-        clear: vi.fn().mockReturnThis(),
-        fillStyle: vi.fn().mockReturnThis(),
-        fillRect: vi.fn().mockReturnThis(),
-        setDepth: vi.fn().mockReturnThis(),
-        destroy: vi.fn(),
-    });
+    const graphics = () => {
+        let colour = 0;
+        const pixels: DrawnPixel[] = [];
+        return {
+            pixels,
+            clear: vi.fn(() => {
+                pixels.length = 0;
+            }),
+            fillStyle: vi.fn((value: number) => {
+                colour = value;
+            }),
+            fillRect: vi.fn((_x: number, _y: number, width: number, height: number) => {
+                pixels.push({ colour, width, height });
+            }),
+            setDepth: vi.fn().mockReturnThis(),
+            destroy: vi.fn(),
+        };
+    };
     const scene = {
         events,
         add: { graphics: vi.fn(graphics) },
@@ -70,7 +87,15 @@ function setup(level: SpellLevel = 1) {
             hp = Math.min(200, hp + amount);
         }),
     };
-    const player = { boons, health, x: 10, y: 20, centre: () => ({ x: 10, y: 40 }), add: vi.fn() };
+    const player = {
+        boons,
+        health,
+        x: 10,
+        y: 20,
+        centre: () => ({ x: 10, y: 40 }),
+        add: vi.fn(),
+        addAt: vi.fn(),
+    };
     const spell = new Harmony({ level } as SpellOptions);
     Object.assign(spell, { scene, player });
     const emit = (amount: number, kind: DamageSourceKind = "weapon", power = amount) =>
@@ -161,6 +186,7 @@ describe("Harmony", () => {
         expect(scene.events.listenerCount(PLAYER_DAMAGE_DEALT)).toBe(1);
         previous.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
         expect(firstAura.destroy).toHaveBeenCalledOnce();
+        expect(scene.add.graphics.mock.results[1].value.destroy).toHaveBeenCalledOnce();
         previous[1].fire();
         emit(50);
         expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(10, "heal", false);
@@ -185,6 +211,7 @@ describe("Harmony", () => {
             expect(Object.keys(spell.player.boons.timers)).toEqual([]);
             timers.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
             expect(aura.destroy).toHaveBeenCalledOnce();
+            expect(scene.add.graphics.mock.results[1].value.destroy).toHaveBeenCalledOnce();
             emit(50);
             expect(health.adjustValue).not.toHaveBeenCalled();
         }
@@ -221,7 +248,7 @@ describe("Harmony", () => {
         spell.effect();
         spell.effect();
         expect(scene.events.listenerCount("update")).toBe(1);
-        const aura = scene.add.graphics.mock.results[1].value;
+        const aura = scene.add.graphics.mock.results[2].value;
         const before = [...aura.fillRect.mock.calls];
         aura.fillRect.mockClear();
         scene.events.emit("update", 100, 100);
@@ -231,6 +258,30 @@ describe("Harmony", () => {
         expect(aura.destroy).toHaveBeenCalledOnce();
         expect(scene.events.listenerCount("update")).toBe(0);
         expect(scene.events.listenerCount(PLAYER_DAMAGE_DEALT)).toBe(0);
+    });
+
+    it("draws each mote behind the hero at the top and in front at the bottom", () => {
+        const { spell, scene } = setup();
+        spell.effect();
+        const front = scene.add.graphics.mock.results[0].value;
+        const rear = scene.add.graphics.mock.results[1].value;
+        expect(spell.player.addAt).toHaveBeenCalledWith(rear, 0);
+        expect(spell.player.add).toHaveBeenCalledWith(front);
+        const hasCore = (graphics: { pixels: DrawnPixel[] }, colour: number) =>
+            graphics.pixels.some((pixel) => pixel.colour === colour && pixel.width > 1);
+        // Gold at the top, violet at the bottom; then half a revolution later.
+        Object.assign(spell, { orbitPhase: -Math.PI / 2 });
+        scene.events.emit("update", 0, 0);
+        expect(hasCore(rear, 0xfffbea)).toBe(true);
+        expect(hasCore(front, 0xfffbea)).toBe(false);
+        expect(hasCore(front, 0xfff3ff)).toBe(true);
+        expect(hasCore(rear, 0xfff3ff)).toBe(false);
+        Object.assign(spell, { orbitPhase: Math.PI / 2 });
+        scene.events.emit("update", 0, 0);
+        expect(hasCore(front, 0xfffbea)).toBe(true);
+        expect(hasCore(rear, 0xfffbea)).toBe(false);
+        expect(hasCore(rear, 0xfff3ff)).toBe(true);
+        expect(hasCore(front, 0xfff3ff)).toBe(false);
     });
 
     it("gates Harmony learning, trade and craft through existing school/ascension rules", () => {
