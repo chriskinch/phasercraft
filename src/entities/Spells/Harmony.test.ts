@@ -32,8 +32,9 @@ function setup(level: SpellLevel = 1) {
     const timers: { remove: ReturnType<typeof vi.fn>; fire(): void; delay: number }[] = [];
     const events = new Events.EventEmitter();
     const graphics = () => ({
-        lineStyle: vi.fn().mockReturnThis(),
-        strokeCircle: vi.fn().mockReturnThis(),
+        clear: vi.fn().mockReturnThis(),
+        fillStyle: vi.fn().mockReturnThis(),
+        fillRect: vi.fn().mockReturnThis(),
         setDepth: vi.fn().mockReturnThis(),
         destroy: vi.fn(),
     });
@@ -179,6 +180,7 @@ describe("Harmony", () => {
             spell.cleanup();
             expect(scene.events.listenerCount(PLAYER_DAMAGE_DEALT)).toBe(0);
             expect(scene.events.listenerCount("player:dead")).toBe(0);
+            expect(scene.events.listenerCount("update")).toBe(0);
             expect(children.has(spell)).toBe(false);
             expect(Object.keys(spell.player.boons.timers)).toEqual([]);
             timers.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
@@ -214,6 +216,23 @@ describe("Harmony", () => {
             special: "void-pearl",
         });
     });
+    it("animates paired motes, refreshes a single update listener, and stops when removed", () => {
+        const { spell, scene, boons } = setup();
+        spell.effect();
+        spell.effect();
+        expect(scene.events.listenerCount("update")).toBe(1);
+        const aura = scene.add.graphics.mock.results[1].value;
+        const before = [...aura.fillRect.mock.calls];
+        aura.fillRect.mockClear();
+        scene.events.emit("update", 100, 100);
+        expect(aura.fillRect.mock.calls).not.toEqual(before);
+        boons.removeEffect(spell);
+        scene.events.emit("update", 200, 100);
+        expect(aura.destroy).toHaveBeenCalledOnce();
+        expect(scene.events.listenerCount("update")).toBe(0);
+        expect(scene.events.listenerCount(PLAYER_DAMAGE_DEALT)).toBe(0);
+    });
+
     it("gates Harmony learning, trade and craft through existing school/ascension rules", () => {
         const recipe = SPELL_RECIPES.Harmony;
         const state = {
