@@ -7,6 +7,10 @@ import type { PlayerDamageEvent } from "@entities/Enemy/events";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Boon from "./Boon";
 
+// Approved compact oval: motes sit close beside the shoulders and hips.
+const ORBIT_RADIUS_X = 22;
+const ORBIT_RADIUS_Y = 14;
+
 class Harmony extends Boon {
     public duration = SPELL_VALUES.Harmony.duration;
     public lifesteal = SPELL_VALUES.Harmony.lifesteal;
@@ -80,34 +84,40 @@ class Harmony extends Boon {
             const phase = this.orbitPhase + index * (Math.PI - 0.35);
             // Complementary arcs meet at the other mote, as in the mockup.
             const arcLength = index === 0 ? Math.PI + 0.35 : Math.PI - 0.35;
-            for (let step = 52; step >= 0; step--) {
-                if (step > 12 && step % 11 === 0) continue;
-                const angle = phase - (step / 52) * arcLength;
-                const x = pixel(Math.cos(angle) * 46);
-                const y = pixel(Math.sin(angle) * 28) + (step % 9 === 0 ? 1 : 0);
-                const shade = step > 10 ? 2 : 3;
+            const trailSteps = 28;
+            for (let step = trailSteps; step >= 0; step--) {
+                const progress = step / trailSteps;
+                if (step > 6 && step % 7 === 0) continue;
+                const angle = phase - progress * arcLength;
+                const x = pixel(Math.cos(angle) * ORBIT_RADIUS_X);
+                const y = pixel(Math.sin(angle) * ORBIT_RADIUS_Y) + (step % 9 === 0 ? 1 : 0);
+                const shade = progress > 0.2 ? 2 : 3;
                 const tailColour =
-                    step > 39 ? palettes[1 - index][2] : step > 31 ? 0xc6a3c8 : palette[shade];
+                    progress > 0.75
+                        ? palettes[1 - index][2]
+                        : progress > 0.6
+                          ? 0xc6a3c8
+                          : palette[shade];
                 // A faint coloured fringe sits behind sharp, irregular chips.
-                aura.fillStyle(tailColour, step > 39 ? 0.04 : 0.08);
+                aura.fillStyle(tailColour, progress > 0.75 ? 0.04 : 0.08);
                 aura.fillRect(x - 1, y - 1, 4, 3);
-                aura.fillStyle(tailColour, step > 43 ? 0.65 : 1);
+                aura.fillStyle(tailColour, progress > 0.83 ? 0.65 : 1);
                 aura.fillRect(x, y, step % 5 === 0 ? 3 : 2, step % 13 === 0 ? 2 : 1);
                 aura.fillStyle(tailColour, 0.35);
                 aura.fillRect(x, y + 1, 2, 1);
-                if (step < 20 && step % 3 !== 0) {
+                if (progress < 0.39 && step % 3 !== 0) {
                     aura.fillStyle(palette[4], 1);
                     aura.fillRect(x + 1, y, 1, 1);
                 }
             }
             // Detached rectangular chips follow the reference's uneven scatter.
             const sparkAngles = [0.1, 0.45, 0.9, 1.55, 2.15, 2.75];
-            const sparkOffsets = [7, -6, 8, -4, 7, 4];
+            const sparkOffsets = [3, -3, 4, -2, 3, 2];
             sparkAngles.forEach((lag, spark) => {
                 const angle = phase - lag;
                 const offset = sparkOffsets[spark];
-                const x = pixel(Math.cos(angle) * (46 + offset));
-                const y = Math.max(-29, pixel(Math.sin(angle) * (28 + offset)));
+                const x = pixel(Math.cos(angle) * (ORBIT_RADIUS_X + offset));
+                const y = Math.max(-15, pixel(Math.sin(angle) * (ORBIT_RADIUS_Y + offset)));
                 aura.fillStyle(palette[spark < 2 ? 3 : 2], spark % 2 === 0 ? 0.9 : 0.65);
                 aura.fillRect(x, y, spark % 3 === 0 ? 2 : 1, spark === 0 ? 2 : 1);
             });
@@ -115,8 +125,8 @@ class Harmony extends Boon {
         // Render both cores last: neither orbiting trail should cut through one.
         palettes.forEach((palette, index) => {
             const phase = this.orbitPhase + index * (Math.PI - 0.35);
-            const x = pixel(Math.cos(phase) * 46);
-            const y = pixel(Math.sin(phase) * 28);
+            const x = pixel(Math.cos(phase) * ORBIT_RADIUS_X);
+            const y = pixel(Math.sin(phase) * ORBIT_RADIUS_Y);
             // Crisp stepped light clusters, with a small pixel halo rather
             // than an opaque dark frame around each mote.
             aura.fillStyle(palette[2], 0.1);
