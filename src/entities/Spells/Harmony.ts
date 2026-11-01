@@ -69,31 +69,47 @@ class Harmony extends Boon {
         const aura = this.aura;
         if (!aura) return;
         aura.clear();
-        const colours = [0xffdf86, 0xae83ef];
-        colours.forEach((colour, index) => {
+        // Match the sprite's chunky pixel edges: discrete shades and snapped
+        // clusters, rather than overlapping translucent rectangles.
+        const palettes = [
+            [0xa27c3e, 0xdab15e, 0xffd57d, 0xfff0b4, 0xfffbea],
+            [0x62417f, 0x9260bf, 0xbf85ef, 0xe0b8ff, 0xfff3ff],
+        ];
+        const pixel = (value: number) => Math.round(value);
+        palettes.forEach((palette, index) => {
             const phase = this.orbitPhase + index * Math.PI;
-            // Separate fading half-arcs leave the character's centre clear.
-            for (let step = 22; step >= 0; step--) {
-                const angle = phase - step * 0.11;
-                const x = Math.round(Math.cos(angle) * 28);
-                const y = Math.round(Math.sin(angle) * 15);
-                const alpha = (1 - step / 23) * 0.7;
-                aura.fillStyle(colour, alpha * 0.2);
-                aura.fillRect(x - 2, y - 2, 5, 5);
-                aura.fillStyle(colour, alpha);
-                aura.fillRect(x, y, 1, 1);
+            for (let step = 55; step >= 0; step--) {
+                const angle = phase - step * 0.05;
+                const x = pixel(Math.cos(angle) * 46);
+                const y = pixel(Math.sin(angle) * 27);
+                const shade = step > 42 ? 0 : step > 27 ? 1 : step > 13 ? 2 : 3;
+                aura.fillStyle(palette[shade], 1);
+                // Broken, stepped ribbons retain visible individual pixels.
+                aura.fillRect(x, y, step % 4 === 0 ? 3 : 2, 1);
             }
-            const x = Math.round(Math.cos(phase) * 28);
-            const y = Math.round(Math.sin(phase) * 15);
-            aura.fillStyle(colour, 0.12);
-            aura.fillRect(x - 5, y - 5, 11, 11);
-            aura.fillStyle(colour, 0.28);
-            aura.fillRect(x - 3, y - 3, 7, 7);
-            aura.fillStyle(colour, 1);
-            aura.fillRect(x - 2, y - 1, 5, 3);
-            aura.fillRect(x - 1, y - 2, 3, 5);
-            aura.fillStyle(index === 0 ? 0xfff9de : 0xeee2ff, 1);
-            aura.fillRect(x - 1, y - 1, 2, 2);
+            // Sparse detached sparks echo the mockup without obscuring the Monk.
+            for (let spark = 0; spark < 5; spark++) {
+                const angle = phase - 0.4 - spark * 0.51;
+                const offset = spark % 2 === 0 ? 7 : -6;
+                const x = pixel(Math.cos(angle) * (46 + offset));
+                const y = pixel(Math.sin(angle) * (27 + offset));
+                aura.fillStyle(palette[spark % 2 === 0 ? 2 : 3], 1);
+                aura.fillRect(x, y, spark % 2 === 0 ? 1 : 2, 1);
+            }
+            const x = pixel(Math.cos(phase) * 46);
+            const y = pixel(Math.sin(phase) * 27);
+            // Hard-edged stepped silhouette, coloured rim, bright ivory core.
+            aura.fillStyle(palette[0], 1);
+            aura.fillRect(x - 6, y - 4, 12, 8);
+            aura.fillRect(x - 4, y - 6, 8, 12);
+            aura.fillStyle(palette[2], 1);
+            aura.fillRect(x - 4, y - 3, 8, 6);
+            aura.fillRect(x - 3, y - 4, 6, 8);
+            aura.fillStyle(palette[3], 1);
+            aura.fillRect(x - 3, y - 2, 6, 4);
+            aura.fillRect(x - 2, y - 3, 4, 6);
+            aura.fillStyle(palette[4], 1);
+            aura.fillRect(x - 2, y - 2, 4, 4);
         });
     }
 
