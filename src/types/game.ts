@@ -1337,6 +1337,7 @@ export type SpellType =
     | "ForkedBolt"
     | "Frostbolt"
     | "GraniteSigil"
+    | "Harmony"
     | "Heal"
     | "Immolate"
     | "Invocation"
@@ -1665,6 +1666,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 25, mana: 70, energy: 35 },
         targetKind: "self",
         scaling: { defence: SPELL_LEVEL_POWER, duration: { 1: 1, 2: 1.25, 3: 1.5 } },
+    },
+    Harmony: {
+        name: "Harmony",
+        description: "Balance light and shadow with every blow.",
+        effect: "For 10 seconds, a share of all damage you deal restores your health, including damage over time. Recasting refreshes the boon.",
+        school: "ki",
+        icon_name: "icon_0042_harmony",
+        cooldown: 24,
+        energyCooldown: 0,
+        cost: { rage: 0, mana: 0, energy: 35 },
+        targetKind: "self",
+        scaling: { lifesteal: SPELL_LEVEL_POWER },
     },
     Heal: {
         name: "Heal",
@@ -1996,6 +2009,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     ForkedBolt: ["power", "jumps"],
     Frostbolt: ["power"],
     GraniteSigil: ["duration", "defence"],
+    Harmony: ["duration", "lifesteal"],
     Heal: ["power"],
     Immolate: ["power", "duration", "burnPerTick"],
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
@@ -2125,6 +2139,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         special: "void-pearl",
     },
     Frostbolt: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "frost-shard" },
+    Harmony: {
+        materials: { cloth: 8, bone: 6, "bandit-sash": 2 },
+        coins: 70,
+        special: "void-pearl",
+    },
     Heal: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
     Immolate: {
         materials: { cloth: 6, ichor: 6, "devil-tail": 2 },

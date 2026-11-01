@@ -122,7 +122,7 @@ A dash means that resource is not currently eligible for the ability's school/cl
 | Forked Bolt #719     | 35/85/45   | 3s                             | 0s              | Reacts to slow; does not apply it.                                                                  |
 | Immolate #722        | 30/75/40   | 8s                             | 0s              | Burn plus single spread.                                                                            |
 | Doom #721            | —/80/—     | 8s provisional                 | —               | Refund 40 mana once per paid bane on consumption or death while active; consumption cancels damage. |
-| Harmony #724         | —/—/35     | 24s provisional                | 0s              | Lifesteal; final duration/share still require validation.                                           |
+| Harmony #724         | —/—/35     | 24s provisional                | 0s              | 10s; 20%/27%/36% lifesteal at L1–L3 (maintainer, 2026-10-31).                                       |
 | Rewind #725          | 30/80/40   | 30s                            | 0s              | Health/position restoration is not energy generation.                                               |
 | Second Dawn #726     | —/80/—     | 60s                            | —               | Priest only.                                                                                        |
 | Undertow #727        | 35/85/45   | 12s provisional                | 12s provisional | Its slow retains cooldown; displacement alone would not.                                            |

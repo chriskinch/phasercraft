@@ -194,14 +194,17 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
   heals you.
 - **Interactions:** your **DoT** ticks count as damage dealt, so every DoT you own
   lifesteals too (T1 + T4).
-- **Resource fit:** Monk only (Energy). Focus cost tier.
-- **Aspects:** `duration`, `lifesteal`. Scaling: `lifesteal: P` (_proposed — maintainer
-  balance call_).
-- **Recipe (proposed):** cloth 8, bone 6, bandit-sash 2 · 70 coins · void-pearl.
+- **Resource fit:** Monk only (Energy); 35 Energy.
+- **Values (maintainer, 2026-10-31):** 10 s duration; 20% / 27% / 36% lifesteal at
+  L1–L3. Cost: 35 Energy; energy cooldown: 0 s; metadata cooldown: 24 s. Recasts
+  refresh rather than stack. Lifesteal uses actual health removed, including owned
+  DoT ticks and minion damage.
+- **Aspects:** `duration`, `lifesteal`. Scaling: `lifesteal: P`; duration stays fixed.
+- **Recipe (maintainer, 2026-10-31):** cloth 8, bone 6, bandit-sash 2 · 70 coins · void-pearl.
 - **Engine reuse:** `Boon` on `player.boons`, `Focus`'s duration pattern.
-- **New tech:** T4 outgoing-damage hook. `player:attack` fires only for weapon swings, and
-  spells call `health.adjustValue` on enemies directly, so the player has no "damage
-  dealt" event yet.
+- **Shared systems:** T4 (`#704`) is implemented: `PLAYER_DAMAGE_DEALT` reports actual
+  health removed for weapon, spell, owned DoT and minion hits. Harmony listens while
+  its boon is present and routes healing through the normal health/sustain path.
 
 ### 7. Immolate — flare (fire + fire)
 
