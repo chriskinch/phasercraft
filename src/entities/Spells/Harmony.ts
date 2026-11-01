@@ -60,7 +60,7 @@ class Harmony extends Boon {
             this.endHarmony();
             return;
         }
-        // One revolution every 2.4s. Opposite phases keep light/shadow balanced.
+        // One revolution every 2.4s. Paired phases keep light/shadow separated.
         this.orbitPhase = (this.orbitPhase + (delta * Math.PI * 2) / 2400) % (Math.PI * 2);
         this.drawOrbit();
     }
@@ -77,39 +77,80 @@ class Harmony extends Boon {
         ];
         const pixel = (value: number) => Math.round(value);
         palettes.forEach((palette, index) => {
-            const phase = this.orbitPhase + index * Math.PI;
-            for (let step = 55; step >= 0; step--) {
-                const angle = phase - step * 0.05;
+            const phase = this.orbitPhase + index * (Math.PI - 0.35);
+            // Complementary arcs meet at the other mote, as in the mockup.
+            const arcLength = index === 0 ? Math.PI + 0.35 : Math.PI - 0.35;
+            for (let step = 52; step >= 0; step--) {
+                if (step > 12 && step % 11 === 0) continue;
+                const angle = phase - (step / 52) * arcLength;
                 const x = pixel(Math.cos(angle) * 46);
-                const y = pixel(Math.sin(angle) * 27);
-                const shade = step > 42 ? 0 : step > 27 ? 1 : step > 13 ? 2 : 3;
-                aura.fillStyle(palette[shade], 1);
-                // Broken, stepped ribbons retain visible individual pixels.
-                aura.fillRect(x, y, step % 4 === 0 ? 3 : 2, 1);
+                const y = pixel(Math.sin(angle) * 28) + (step % 9 === 0 ? 1 : 0);
+                const shade = step > 10 ? 2 : 3;
+                const tailColour =
+                    step > 39 ? palettes[1 - index][2] : step > 31 ? 0xc6a3c8 : palette[shade];
+                // A faint coloured fringe sits behind sharp, irregular chips.
+                aura.fillStyle(tailColour, step > 39 ? 0.04 : 0.08);
+                aura.fillRect(x - 1, y - 1, 4, 3);
+                aura.fillStyle(tailColour, step > 43 ? 0.65 : 1);
+                aura.fillRect(x, y, step % 5 === 0 ? 3 : 2, step % 13 === 0 ? 2 : 1);
+                aura.fillStyle(tailColour, 0.35);
+                aura.fillRect(x, y + 1, 2, 1);
+                if (step < 20 && step % 3 !== 0) {
+                    aura.fillStyle(palette[4], 1);
+                    aura.fillRect(x + 1, y, 1, 1);
+                }
             }
-            // Sparse detached sparks echo the mockup without obscuring the Monk.
-            for (let spark = 0; spark < 5; spark++) {
-                const angle = phase - 0.4 - spark * 0.51;
-                const offset = spark % 2 === 0 ? 7 : -6;
+            // Detached rectangular chips follow the reference's uneven scatter.
+            const sparkAngles = [0.1, 0.45, 0.9, 1.55, 2.15, 2.75];
+            const sparkOffsets = [7, -6, 8, -4, 7, 4];
+            sparkAngles.forEach((lag, spark) => {
+                const angle = phase - lag;
+                const offset = sparkOffsets[spark];
                 const x = pixel(Math.cos(angle) * (46 + offset));
-                const y = pixel(Math.sin(angle) * (27 + offset));
-                aura.fillStyle(palette[spark % 2 === 0 ? 2 : 3], 1);
-                aura.fillRect(x, y, spark % 2 === 0 ? 1 : 2, 1);
-            }
+                const y = Math.max(-29, pixel(Math.sin(angle) * (28 + offset)));
+                aura.fillStyle(palette[spark < 2 ? 3 : 2], spark % 2 === 0 ? 0.9 : 0.65);
+                aura.fillRect(x, y, spark % 3 === 0 ? 2 : 1, spark === 0 ? 2 : 1);
+            });
+        });
+        // Render both cores last: neither orbiting trail should cut through one.
+        palettes.forEach((palette, index) => {
+            const phase = this.orbitPhase + index * (Math.PI - 0.35);
             const x = pixel(Math.cos(phase) * 46);
-            const y = pixel(Math.sin(phase) * 27);
-            // Hard-edged stepped silhouette, coloured rim, bright ivory core.
-            aura.fillStyle(palette[0], 1);
+            const y = pixel(Math.sin(phase) * 28);
+            // Crisp stepped light clusters, with a small pixel halo rather
+            // than an opaque dark frame around each mote.
+            aura.fillStyle(palette[2], 0.1);
+            aura.fillRect(x - 7, y - 5, 14, 10);
+            aura.fillRect(x - 5, y - 7, 10, 14);
+            aura.fillStyle(palette[2], 0.22);
             aura.fillRect(x - 6, y - 4, 12, 8);
             aura.fillRect(x - 4, y - 6, 8, 12);
-            aura.fillStyle(palette[2], 1);
-            aura.fillRect(x - 4, y - 3, 8, 6);
-            aura.fillRect(x - 3, y - 4, 6, 8);
+            aura.fillStyle(palette[2], 0.5);
+            aura.fillRect(x - 5, y - 3, 10, 6);
+            aura.fillRect(x - 3, y - 5, 6, 10);
+            // Unequal stepped tips give the lights the reference's angular
+            // diamond silhouette instead of a circular, symmetric badge.
+            aura.fillStyle(palette[2], 0.6);
+            if (index === 0) {
+                aura.fillRect(x - 2, y - 9, 3, 3);
+                aura.fillRect(x - 6, y + 4, 3, 3);
+            } else {
+                aura.fillRect(x + 4, y - 7, 3, 3);
+                aura.fillRect(x - 6, y + 4, 3, 3);
+            }
             aura.fillStyle(palette[3], 1);
-            aura.fillRect(x - 3, y - 2, 6, 4);
-            aura.fillRect(x - 2, y - 3, 4, 6);
+            aura.fillRect(x - 1, y - 5, 2, 1);
+            aura.fillRect(x - 2, y - 4, 4, 1);
+            aura.fillRect(x - 3, y - 3, 6, 1);
+            aura.fillRect(x - 4, y - 2, 8, 4);
+            aura.fillRect(x - 3, y + 2, 6, 1);
+            aura.fillRect(x - 2, y + 3, 4, 1);
+            aura.fillRect(x - 1, y + 4, 2, 1);
             aura.fillStyle(palette[4], 1);
-            aura.fillRect(x - 2, y - 2, 4, 4);
+            aura.fillRect(x, y - 2, 2, 1);
+            aura.fillRect(x - 1, y - 1, 4, 1);
+            aura.fillRect(x - 2, y, 5, 2);
+            aura.fillRect(x - 1, y + 2, 3, 1);
         });
     }
 
