@@ -11,7 +11,7 @@ function setup() {
         events,
         time: {
             addEvent: vi.fn((options: Types.Time.TimerEventConfig) => {
-                callback = options.callback!;
+                callback = () => options.callback!();
                 return { remove };
             }),
         },

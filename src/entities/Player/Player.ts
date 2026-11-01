@@ -918,7 +918,7 @@ class Player extends GameObjects.Container {
             width: this.body.width,
             height: this.body.height,
         });
-        const point = navigation ? path?.at(-1) ?? this : sample;
+        const point = navigation ? (path?.at(-1) ?? this) : sample;
         this.setPosition(point.x, point.y);
         this.body.updateFromGameObject();
     }
