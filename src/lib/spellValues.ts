@@ -92,6 +92,7 @@ export const SPELL_VALUES = {
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
+    Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
     // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
@@ -349,6 +350,16 @@ export function spellPreview(
         case "Eruption":
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "Harmony":
+            add(
+                "Life steal",
+                scale(SPELL_VALUES.Harmony.lifesteal, "lifesteal") * 100,
+                "% of damage dealt"
+            );
+            notes.push(
+                "Includes your damage over time and minion damage. Recasting refreshes the boon rather than stacking it."
             );
             break;
         case "Doom":
