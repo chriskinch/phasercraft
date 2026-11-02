@@ -28,6 +28,7 @@ class Entangle extends Spell {
     public duration: number;
     // Per-root, per-tick heal multiplier for the learned level (the `power` aspect).
     public healFactor = 1;
+    private releaseHot?: () => void;
     public hotTimer?: Phaser.Time.TimerEvent;
     public vfx: Phaser.GameObjects.Graphics[] = [];
     public vfxTweens: Phaser.Tweens.Tween[] = [];
@@ -100,14 +101,26 @@ class Entangle extends Spell {
         this.clearHot();
         const { hot, hotTicks, hotInterval } = SPELL_VALUES.Entangle;
         const perTick = contributors * scaledSpellValue(hot, stats, this.spellType, this.level);
-        this.hotTimer = this.scene.time.addEvent({
-            delay: hotInterval * 1000,
-            repeat: hotTicks - 1,
-            callback: () => this.player.health.adjustValue(perTick, "heal", false),
-        });
+        let remaining = hotTicks;
+        const start = () => {
+            this.hotTimer?.remove();
+            remaining = hotTicks;
+            this.hotTimer = this.scene.time.addEvent({
+                delay: hotInterval * 1000,
+                repeat: hotTicks - 1,
+                callback: () => {
+                    this.player.health.adjustValue(perTick, "heal", false);
+                    if (--remaining === 0) this.clearHot();
+                },
+            });
+        };
+        start();
+        this.releaseHot = this.player.boons.registerHot(start);
     }
 
     clearHot(): void {
+        this.releaseHot?.();
+        this.releaseHot = undefined;
         this.hotTimer?.remove();
         this.hotTimer = undefined;
     }

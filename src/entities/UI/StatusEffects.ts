@@ -14,6 +14,7 @@ export interface StatusEffect extends GameObjects.GameObject {
     name: string;
     duration: number;
     value: Record<string, EffectValue>;
+    refreshDuration?(): void;
     // Player boons: incoming sustain only; never written into global stats.
     healingReceivedMultiplier?: number;
     shieldGainMultiplier?: number;

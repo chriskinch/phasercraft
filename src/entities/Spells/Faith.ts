@@ -5,6 +5,7 @@ import type { SpellOptions } from "@/types/game";
 import type Player from "@entities/Player/Player";
 
 class Faith extends Spell {
+    private hotCasts?: Map<Phaser.Time.TimerEvent, () => void>;
     public frequency: number;
     public duration: number;
     public type: string;
@@ -29,14 +30,31 @@ class Faith extends Spell {
     }
 
     effect(target: Player): void {
-        const timer_config = {
-            delay: this.frequency * 1000,
-            repeat: Math.round(this.duration / this.frequency) - 1,
-            callback: this.overTimeEffect,
-            args: [target],
-            callbackScope: this,
+        const casts = (this.hotCasts ??= new Map());
+        let timer: Phaser.Time.TimerEvent;
+        let release = () => {};
+        const start = () => {
+            if (timer) {
+                timer.remove();
+                casts.delete(timer);
+            }
+            let remaining = Math.round(this.duration / this.frequency);
+            timer = this.scene.time.addEvent({
+                delay: this.frequency * 1000,
+                repeat: remaining - 1,
+                callback: () => {
+                    this.overTimeEffect(target);
+                    if (--remaining === 0) {
+                        release();
+                        casts.delete(timer);
+                    }
+                },
+            });
+            this.timer = timer;
+            casts.set(timer, () => release());
         };
-        this.timer = this.scene.time.addEvent(timer_config);
+        start();
+        release = target.boons.registerHot(start);
         const value = this.setValue(SPELL_VALUES.Faith.healing);
         target.health.adjustValue(value.amount, this.type, false);
     }
@@ -47,7 +65,18 @@ class Faith extends Spell {
     }
 
     clearEffect(): void {
-        if (this.timer) this.timer.remove();
+        this.hotCasts?.forEach((release, timer) => {
+            release();
+            timer.remove();
+        });
+        this.hotCasts?.clear();
+        this.timer?.remove();
+    }
+
+    cleanup(): void {
+        this.clearEffect();
+        this.scene?.events.off("player:dead", this.clearEffect, this);
+        super.cleanup();
     }
 
     animationUpdate(): void {

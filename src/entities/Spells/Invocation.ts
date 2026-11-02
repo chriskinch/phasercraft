@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { resourceRestorationTick } from "@/lib/resourceRestoration";
 import { costResource } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
@@ -48,6 +49,11 @@ class Invocation extends Boon {
         this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
         this.channelDuration = this.duration;
         this.value = this.baseValue;
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.timer);
+        restartEffectTimer(this.restorationTimer);
     }
 
     effect(): void {
