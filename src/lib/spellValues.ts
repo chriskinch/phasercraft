@@ -81,7 +81,7 @@ export const SPELL_VALUES = {
     Eruption: {
         damage: magic(100),
         radius: 80,
-        telegraph: 1,
+        telegraph: 1.5,
         cap: 5,
         controlledMultiplier: 1.25,
     },

@@ -1663,7 +1663,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     Eruption: {
         name: "Eruption",
         description: "The ground splits and molten rock bursts up.",
-        effect: "After a 1 second warning, a burst of lava damages every enemy in the area, with less damage per enemy above 5. Deals 25% more to rooted, stunned or frozen enemies.",
+        effect: "After a 1.5 second warning, a burst of lava damages every enemy in the area, with less damage per enemy above 5. Deals 25% more to rooted, stunned or frozen enemies.",
         school: "lava",
         icon_name: "icon_0046_eruption",
         cooldown: 20,

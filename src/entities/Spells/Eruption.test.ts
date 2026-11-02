@@ -102,12 +102,12 @@ const at = (x: number, y: number) => ({ x, y });
 const hitOf = (enemy: Enemy) => (enemy.hit as ReturnType<typeof vi.fn>).mock.calls;
 
 describe("Eruption telegraph", () => {
-    it("is a 1 s scene.time delay that deals nothing until it lands", () => {
+    it("is a 1.5 s scene.time delay that deals nothing until it lands", () => {
         const { spell, scene, timers, addEnemy } = setup();
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
         expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
-        expect(timers[0].delay).toBe(1000);
+        expect(timers[0].delay).toBe(1500);
         expect(hitOf(enemy)).toHaveLength(0);
         timers[0].fire();
         expect(hitOf(enemy)).toHaveLength(1);
@@ -155,7 +155,7 @@ describe("Eruption damage", () => {
 
     it("uses the 80 px radius from the approved package", () => {
         expect(SPELL_VALUES.Eruption.radius).toBe(80);
-        expect(SPELL_VALUES.Eruption.telegraph).toBe(1);
+        expect(SPELL_VALUES.Eruption.telegraph).toBe(1.5);
         expect(SPELL_VALUES.Eruption.controlledMultiplier).toBe(1.25);
     });
 
