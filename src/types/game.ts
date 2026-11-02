@@ -1326,6 +1326,7 @@ export type SpellType =
     | "Charge"
     | "Consecration"
     | "Doom"
+    | "Rewind"
     | "EarthShield"
     | "Enrage"
     | "Entangle"
@@ -1511,6 +1512,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 40, mana: 100, energy: 50 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
+    },
+    Rewind: {
+        name: "Rewind",
+        description: "Step back before the wounds landed.",
+        effect: "Restores your position and health from a few seconds ago, never lowering health. Removes banes applied inside that window.",
+        school: "time",
+        icon_name: "icon_0049_rewind",
+        cooldown: 30,
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 80, energy: 40 },
+        targetKind: "self",
+        scaling: { window: { 1: 1, 2: 1.33, 3: 1.67 } },
     },
     Doom: {
         name: "Doom",
@@ -1992,6 +2005,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Charge: ["power"],
     Consecration: ["power"],
     Doom: ["power"],
+    Rewind: ["window"],
     EarthShield: ["power"],
     Enrage: [
         "duration",
@@ -2111,6 +2125,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     BloodFurnace: { materials: { bone: 8, ichor: 3 }, coins: 30, special: "ember-core" },
     Charge: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "troll-heart" },
     Consecration: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "ember-core" },
+    Rewind: {
+        materials: { cloth: 8, ichor: 6, "rune-shard": 2 },
+        coins: 80,
+        special: "void-pearl",
+    },
     Doom: { materials: { bone: 10, ichor: 6, "grave-dust": 3 }, coins: 80, special: "void-pearl" },
     EarthShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "troll-heart" },
     Enrage: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "ember-core" },

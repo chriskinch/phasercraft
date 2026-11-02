@@ -48,6 +48,7 @@ export const SPELL_VALUES = {
         interval: 1,
     },
     Doom: { damage: magic(180), duration: 6 },
+    Rewind: { window: 3 },
     EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
     Enrage: {
         duration: 5,
@@ -192,6 +193,7 @@ export interface SpellPreview {
     notes: string[];
 }
 interface Effects {
+    window?: number;
     damage?: SpellValueOptions | number;
     healing?: SpellValueOptions;
     shield?: SpellValueOptions;
@@ -360,6 +362,12 @@ export function spellPreview(
             );
             notes.push(
                 "Includes your damage over time and minion damage. Recasting refreshes the boon rather than stacking it."
+            );
+            break;
+        case "Rewind":
+            add("Rewind window", scale(SPELL_VALUES.Rewind.window, "window"), "s");
+            notes.push(
+                "Restores health without lowering it, blinks to a walkable position, and removes banes applied inside the window."
             );
             break;
         case "Doom":
