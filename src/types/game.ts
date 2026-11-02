@@ -1652,7 +1652,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cooldown: 12,
         energyCooldown: 12,
         cost: { rage: 35, mana: 85, energy: 45 },
-        castRange: 300,
+        castRange: 250,
         targetKind: "ground",
         scaling: {
             power: SPELL_LEVEL_POWER,
@@ -1669,7 +1669,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cooldown: 20,
         energyCooldown: 0,
         cost: { rage: 40, mana: 110, energy: 55 },
-        castRange: 300,
+        castRange: 250,
         targetKind: "ground",
         scaling: { power: SPELL_LEVEL_POWER },
     },
