@@ -1351,6 +1351,7 @@ export type SpellType =
     | "Retaliation"
     | "SanguinePact"
     | "RimeAegis"
+    | "SecondDawn"
     | "Shatter"
     | "SiphonSoul"
     | "Smite"
@@ -1666,6 +1667,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 25, mana: 70, energy: 35 },
         targetKind: "self",
         scaling: { defence: SPELL_LEVEL_POWER, duration: { 1: 1, 2: 1.25, 3: 1.5 } },
+    },
+    SecondDawn: {
+        name: "Second Dawn",
+        description: "The light refuses to let you fall.",
+        effect: "The next lethal hit leaves you at 1 HP and heals a share of maximum health. Consumed on trigger; refreshes all active boons and healing over time.",
+        school: "divine",
+        icon_name: "icon_0037_second-dawn",
+        cooldown: 60,
+        energyCooldown: 0,
+        cost: { rage: 80, mana: 80, energy: 80 },
+        targetKind: "self",
+        scaling: { duration: SPELL_LEVEL_POWER, heal_pct: SPELL_LEVEL_POWER },
     },
     Harmony: {
         name: "Harmony",
@@ -2009,6 +2022,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     ForkedBolt: ["power", "jumps"],
     Frostbolt: ["power"],
     GraniteSigil: ["duration", "defence"],
+    SecondDawn: ["duration", "heal_pct"],
     Harmony: ["duration", "lifesteal"],
     Heal: ["power"],
     Immolate: ["power", "duration", "burnPerTick"],
@@ -2139,6 +2153,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         special: "void-pearl",
     },
     Frostbolt: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "frost-shard" },
+    SecondDawn: {
+        materials: { cloth: 10, ichor: 6, "fairy-dust": 2 },
+        coins: 80,
+        special: "troll-heart",
+    },
     Harmony: {
         materials: { cloth: 8, bone: 6, "bandit-sash": 2 },
         coins: 70,

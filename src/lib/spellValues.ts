@@ -92,6 +92,7 @@ export const SPELL_VALUES = {
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
+    SecondDawn: { duration: 10, heal_pct: 0.3 },
     Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
@@ -256,6 +257,7 @@ export function spellPreview(
             "Entangle",
             "Focus",
             "GraniteSigil",
+            "SecondDawn",
             "Immolate",
             "Invocation",
             "Petrify",
@@ -350,6 +352,13 @@ export function spellPreview(
         case "Eruption":
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "SecondDawn":
+            add(
+                "Healing",
+                scale(SPELL_VALUES.SecondDawn.heal_pct, "heal_pct") * 100,
+                "% maximum health"
             );
             break;
         case "Harmony":

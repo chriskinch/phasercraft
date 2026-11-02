@@ -63,6 +63,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         Defence: [500, 675, 900],
         "Self speed": [-15, -15, -15],
     },
+    SecondDawn: { Duration: [10, 13.5, 18], Healing: [30, 40.5, 54] },
     Harmony: { Duration: [10, 10, 10], "Life steal": [20, 27, 36] },
     Heal: { Healing: [310, 418.5, 558] },
     Immolate: {
