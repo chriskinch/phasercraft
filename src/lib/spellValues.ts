@@ -70,6 +70,14 @@ export const SPELL_VALUES = {
         hotInterval: 1,
     },
     // damage: (100 + 1.1 x magic power) x level; hit once, divided across packs above `cap`.
+    Undertow: {
+        damage: magic(20),
+        radius: 120,
+        duration: 3,
+        slow: 0.4,
+        steamRadius: 60,
+        pullMs: 400,
+    },
     Eruption: {
         damage: magic(100),
         radius: 80,
@@ -226,7 +234,8 @@ export function spellPreview(
         spell === "BattleStomp" ||
         spell === "Multishot" ||
         spell === "Absolution" ||
-        spell === "Eruption";
+        spell === "Eruption" ||
+        spell === "Undertow";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -253,6 +262,7 @@ export function spellPreview(
             "BloodFurnace",
             "Enrage",
             "Enfeeble",
+            "Undertow",
             "Entangle",
             "Focus",
             "GraniteSigil",
@@ -345,6 +355,13 @@ export function spellPreview(
         case "Absolution":
             notes.push(
                 `Clears every bane on you. Healing is +${Math.round(SPELL_VALUES.Absolution.baneBonus * 100)}% per kind of bane cleared. Burns enemies within ${SPELL_VALUES.Absolution.radius} px; per-target damage falls above ${SPELL_VALUES.Absolution.cap} targets.`
+            );
+            break;
+        case "Undertow":
+            add("Radius", scale(SPELL_VALUES.Undertow.radius, "radius"), "px");
+            add("Slow", SPELL_VALUES.Undertow.slow * 100, "%");
+            notes.push(
+                "Pulls over 0.4 s. Quenches burns into steam dealing their remaining damage within 60 px; steam does not scale again."
             );
             break;
         case "Eruption":

@@ -1330,6 +1330,7 @@ export type SpellType =
     | "Enrage"
     | "Entangle"
     | "Enfeeble"
+    | "Undertow"
     | "Eruption"
     | "Faith"
     | "Fireball"
@@ -1641,6 +1642,23 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         castRange: 300,
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, power: SPELL_LEVEL_POWER },
+    },
+    Undertow: {
+        name: "Undertow",
+        description: "A scalding tide drags enemies together.",
+        effect: "Pulls enemies toward the centre, dealing light magic damage and slowing them. Quenches burns into steam bursts dealing their remaining damage nearby.",
+        school: "water",
+        icon_name: "icon_0044_undertow",
+        cooldown: 12,
+        energyCooldown: 12,
+        cost: { rage: 35, mana: 85, energy: 45 },
+        castRange: 300,
+        targetKind: "ground",
+        scaling: {
+            power: SPELL_LEVEL_POWER,
+            duration: SPELL_LEVEL_POWER,
+            radius: { 1: 1, 2: 1.15, 3: 1.3 },
+        },
     },
     Eruption: {
         name: "Eruption",
@@ -2002,6 +2020,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     ],
     Enfeeble: ["duration", "damage"],
     Entangle: ["duration", "power"],
+    Undertow: ["power", "duration", "radius"],
     Eruption: ["power"],
     Faith: ["power"],
     Fireball: ["power"],
@@ -2121,6 +2140,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { cloth: 8, bone: 4, "mycelium-heart": 2 },
         coins: 60,
         special: "troll-heart",
+    },
+    Undertow: {
+        materials: { cloth: 8, ichor: 6, "gel-core": 2 },
+        coins: 70,
+        special: "frost-shard",
     },
     Eruption: {
         materials: { scrap: 10, bone: 6, "dino-scale": 2 },
