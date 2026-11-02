@@ -1663,7 +1663,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     Eruption: {
         name: "Eruption",
         description: "The ground splits and molten rock bursts up.",
-        effect: "After a 1.5 second warning, a burst of lava damages every enemy in the area, with less damage per enemy above 5. Deals 25% more to rooted, stunned or frozen enemies.",
+        effect: "After a 1.5 second warning, a burst of lava damages every enemy in the area, with less direct damage per enemy above 5. Applies a minor burn for 2 seconds, replacing your existing burn. The direct hit deals 25% more to rooted, stunned or frozen enemies.",
         school: "lava",
         icon_name: "icon_0046_eruption",
         cooldown: 20,
@@ -1671,7 +1671,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 40, mana: 110, energy: 55 },
         castRange: 250,
         targetKind: "ground",
-        scaling: { power: SPELL_LEVEL_POWER },
+        scaling: { power: SPELL_LEVEL_POWER, burnPerTick: SPELL_LEVEL_POWER },
     },
     GraniteSigil: {
         name: "Granite Sigil",
@@ -2021,7 +2021,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Enfeeble: ["duration", "damage"],
     Entangle: ["duration", "power"],
     Undertow: ["power", "duration", "radius"],
-    Eruption: ["power"],
+    Eruption: ["power", "burnPerTick"],
     Faith: ["power"],
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],

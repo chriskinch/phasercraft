@@ -69,7 +69,6 @@ export const SPELL_VALUES = {
         hotTicks: 4,
         hotInterval: 1,
     },
-    // damage: (100 + 1.1 x magic power) x level; hit once, divided across packs above `cap`.
     Undertow: {
         damage: magic(20),
         radius: 120,
@@ -79,7 +78,9 @@ export const SPELL_VALUES = {
         pullMs: 400,
     },
     Eruption: {
-        damage: magic(100),
+        damage: magic(80),
+        burn: 5,
+        burnDuration: 2,
         radius: 80,
         telegraph: 1.5,
         cap: 5,
@@ -365,8 +366,10 @@ export function spellPreview(
             );
             break;
         case "Eruption":
+            add("Burn", scale(SPELL_VALUES.Eruption.burn, "burnPerTick"), "per 0.5 s");
+            add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
             notes.push(
-                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
             );
             break;
         case "Harmony":

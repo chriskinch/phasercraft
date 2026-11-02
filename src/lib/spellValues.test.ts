@@ -60,7 +60,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         Radius: [120, 138, 156],
         Slow: [40, 40, 40],
     },
-    Eruption: { Damage: [210, 283.5, 378] },
+    Eruption: { Damage: [170, 229.5, 306], Burn: [5, 6.75, 9], "Burn duration": [2, 2, 2] },
     ForkedBolt: { Damage: [130, 175.5, 234], Jumps: [2, 2, 3] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
