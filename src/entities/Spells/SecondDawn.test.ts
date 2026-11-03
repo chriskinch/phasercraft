@@ -1,3 +1,9 @@
+vi.mock("./SecondDawnVfx", () => ({
+    default: class {
+        cleanup() {}
+        trigger() {}
+    },
+}));
 import { describe, it, expect, vi } from "vitest";
 vi.mock("./Boon", () => ({
     default: class {
