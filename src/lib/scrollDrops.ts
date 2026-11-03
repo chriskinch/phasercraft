@@ -31,6 +31,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     Enfeeble: 1,
     Entangle: 1,
     Eruption: 1,
+    Undertow: 1,
     Faith: 1,
     Fireball: 1,
     Focus: 1,
