@@ -18,6 +18,11 @@ vi.mock("./ChanneledBeam", () => ({
         interrupt = seam.interrupt;
     },
 }));
+vi.mock("./SearingRayVisual", () => ({
+    default: class {
+        cleanup() {}
+    },
+}));
 vi.mock("./Spell", () => ({
     default: class {
         constructor(config: object) {

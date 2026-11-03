@@ -6,10 +6,12 @@ import { spellSource } from "@entities/Enemy/events";
 import type { GameSceneLike } from "@/types/scene";
 import ChanneledBeam from "./ChanneledBeam";
 import Spell from "./Spell";
+import SearingRayVisual from "./SearingRayVisual";
 
 class SearingRay extends Spell {
     public duration = SPELL_VALUES.SearingRay.duration;
     private beam?: ChanneledBeam<Enemy>;
+    private beamVisual?: SearingRayVisual;
 
     constructor(config: SpellOptions) {
         super({
@@ -39,6 +41,14 @@ class SearingRay extends Spell {
 
     effect(target: Enemy): void {
         this.beam?.cleanup();
+        this.beamVisual?.cleanup();
+        this.beamVisual = new SearingRayVisual(
+            this.scene,
+            () => this.player.centre(),
+            () => target.body?.center ?? { x: target.x, y: target.y },
+            () => (this.scene as GameSceneLike).enemies.getChildren() as Enemy[],
+            SPELL_VALUES.SearingRay.maxLength
+        );
         this.beam = new ChanneledBeam({
             scene: this.scene,
             owner: this,
@@ -48,7 +58,7 @@ class SearingRay extends Spell {
             maxLength: SPELL_VALUES.SearingRay.maxLength,
             duration: this.channelDuration ?? this.duration,
             interval: SPELL_VALUES.SearingRay.interval,
-            visual: { width: 6, color: 0xff8800, coreColor: 0xffeaff, depth: 1000 },
+            visual: { width: 2, color: 0xff8b08, coreColor: 0xfff3ba, depth: 1000 },
             onTouch: (enemy) => {
                 enemy.banes.refreshDots();
                 const value = this.setValue(SPELL_VALUES.SearingRay.damage);
@@ -60,6 +70,8 @@ class SearingRay extends Spell {
                 });
             },
             onEnd: () => {
+                this.beamVisual?.cleanup();
+                this.beamVisual = undefined;
                 this.beam = undefined;
                 this.cooldownTimer = this.setCooldown();
                 this.scene.events.emit("spell:enableall", this);
@@ -72,6 +84,8 @@ class SearingRay extends Spell {
     }
 
     cleanup(): void {
+        this.beamVisual?.cleanup();
+        this.beamVisual = undefined;
         this.beam?.cleanup();
         this.beam = undefined;
         this.cooldownTimer?.stop();
