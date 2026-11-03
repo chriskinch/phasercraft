@@ -12,6 +12,7 @@ function setup() {
             lineBetween: vi.fn(),
             fillStyle: vi.fn(),
             fillRect: vi.fn(),
+            fillTriangle: vi.fn(),
             destroy: vi.fn(),
         };
         for (const method of [
@@ -21,6 +22,7 @@ function setup() {
             g.lineBetween,
             g.fillStyle,
             g.fillRect,
+            g.fillTriangle,
         ])
             method.mockReturnValue(g);
         return g;

@@ -44,10 +44,11 @@ export default class SecondDawnVfx {
         g.lineStyle(2, GOLD, alpha);
         const rx = 32 + expansion,
             ry = 10 + expansion * 0.25;
-        for (let i = 0; i < 64; i++) {
-            if (broken && i % 16 > 9) continue;
-            const a = (i / 64) * Math.PI * 2,
-                b = ((i + 1) / 64) * Math.PI * 2;
+        const steps = broken ? 96 : 64;
+        for (let i = 0; i < steps; i++) {
+            if (broken && i % 16 > 8) continue;
+            const a = (i / steps) * Math.PI * 2,
+                b = ((i + 1) / steps) * Math.PI * 2;
             g.lineBetween(
                 Math.round(Math.cos(a) * rx),
                 30 + Math.round(Math.sin(a) * ry),
@@ -59,17 +60,21 @@ export default class SecondDawnVfx {
 
     private drawArmed(): void {
         if (this.stopped) return;
-        const a = 0.4 + this.state.cast * 0.6;
+        const t = this.state.cast;
+        const a = 0.15 + t * 0.85;
+        const haloY = -43 + Math.round((1 - t) * 6);
+        const haloOpacity = Math.max(0, (t - 0.25) / 0.75);
         this.back
             .clear()
-            .lineStyle(1, GOLD, 0.3 * a)
+            .lineStyle(1, GOLD, 0.3 * Math.max(0, (t - 0.2) / 0.8))
             .strokeEllipse(0, 5, 58, 65);
         this.front.clear();
-        this.ring(this.front, 0.75 * a);
+        const expansion = -8 * (1 - t);
+        this.ring(this.front, 0.75 * a, false, expansion);
         for (const [x, y] of [
-            [0, 40],
-            [-32, 30],
-            [32, 30],
+            [0, 40 + expansion * 0.25],
+            [-32 - expansion, 30],
+            [32 + expansion, 30],
         ]) {
             this.front.lineStyle(1, IVORY, a);
             this.front.lineBetween(x, y - 3, x + 3, y);
@@ -78,27 +83,27 @@ export default class SecondDawnVfx {
             this.front.lineBetween(x - 3, y, x, y - 3);
         }
         // Tiny sunrise over the health bars, separate from the hero's hat.
-        this.front.lineStyle(2, GOLD, a);
+        this.front.lineStyle(2, GOLD, haloOpacity);
         for (let i = 0; i < 12; i++) {
             const x = -12 + i * 2,
                 next = x + 2;
             this.front.lineBetween(
                 x,
-                -43 - Math.sqrt(Math.max(0, 144 - x * x)),
+                Math.round(haloY - Math.sqrt(Math.max(0, 144 - x * x))),
                 next,
-                -43 - Math.sqrt(Math.max(0, 144 - next * next))
+                Math.round(haloY - Math.sqrt(Math.max(0, 144 - next * next)))
             );
         }
         for (let i = 0; i < 5; i++) {
             const a = Math.PI + (i * Math.PI) / 4;
             this.front.lineBetween(
                 Math.cos(a) * 17,
-                -43 + Math.sin(a) * 17,
+                haloY + Math.sin(a) * 17,
                 Math.cos(a) * 22,
-                -43 + Math.sin(a) * 22
+                haloY + Math.sin(a) * 22
             );
         }
-        this.motes(this.front, a * 0.7, 0);
+        this.motes(this.front, Math.max(0, (t - 0.5) * 2) * 0.7, 0);
     }
 
     trigger(healPct = 0.3): void {
@@ -123,10 +128,11 @@ export default class SecondDawnVfx {
         if (this.stopped) return;
         const t = this.state.burst;
         const opacity = t < 0.15 ? t / 0.15 : t < 0.45 ? 1 : (1 - t) / 0.55;
+        const labelOpacity = t < 0.15 ? t / 0.15 : t < 0.7 ? 1 : (1 - t) / 0.3;
         this.label
-            .setVisible(opacity > 0)
-            .setAlpha(opacity)
-            .setY(-72 - t * 6);
+            .setVisible(labelOpacity > 0)
+            .setAlpha(labelOpacity)
+            .setY(Math.round(-72 - t * 6));
         this.back.clear();
         // Quantised radial falloff: the full lower ellipse curves inward and
         // fades behind the torso. No horizontal clipping plane or tail.
@@ -141,13 +147,32 @@ export default class SecondDawnVfx {
         }
         this.front.clear().lineStyle(2, IVORY, opacity);
         for (let i = 0; i < 7; i++) {
-            const a = Math.PI + (i * Math.PI) / 6;
-            this.front.lineBetween(
-                Math.cos(a) * 48,
-                3 + Math.sin(a) * 37,
-                Math.cos(a) * (58 + (i % 2 ? 0 : 6)),
-                3 + Math.sin(a) * 50
-            );
+            const angle =
+                i === 1 ? Math.PI * 1.25 : i === 5 ? Math.PI * 1.75 : Math.PI + (i * Math.PI) / 6;
+            const major = i === 1 || i === 3 || i === 5;
+            const drift = t * 4;
+            const x = Math.cos(angle) * (48 + drift);
+            const y = 3 + Math.sin(angle) * (37 + drift);
+            const tipX = Math.cos(angle) * (major ? 69 + drift : 58 + drift);
+            const tipY = 3 + Math.sin(angle) * (major ? 58 + drift : 47 + drift);
+            if (major) {
+                this.front.fillStyle(IVORY, opacity);
+                this.front.fillTriangle(
+                    Math.round(x - Math.sin(angle) * 2),
+                    Math.round(y + Math.cos(angle) * 2),
+                    Math.round(x + Math.sin(angle) * 2),
+                    Math.round(y - Math.cos(angle) * 2),
+                    Math.round(tipX),
+                    Math.round(tipY)
+                );
+            } else {
+                this.front.lineBetween(
+                    Math.round(x),
+                    Math.round(y),
+                    Math.round(tipX),
+                    Math.round(tipY)
+                );
+            }
         }
         this.ring(this.front, opacity, true, t * 12);
         this.motes(this.front, opacity, t * 15);
