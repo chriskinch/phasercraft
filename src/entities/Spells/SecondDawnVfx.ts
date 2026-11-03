@@ -5,6 +5,29 @@ import type Player from "@entities/Player/Player";
 const GOLD = 0xffd36b;
 const IVORY = 0xfff5c8;
 
+// Fixed pixel geometry and radial colour interpolation are prepared once.
+// Only opacity changes during playback, retaining the approved bright core,
+// 88px width and curved lower contour without rebuilding the mesh each frame.
+const SUN_PIXELS = (() => {
+    const pixels: { x: number; y: number; colour: number; alpha: number }[] = [];
+    for (let y = -28; y <= 34; y += 2) {
+        for (let x = -44; x <= 44; x += 2) {
+            const d = Math.hypot(x / 44, (y - 3) / 30);
+            if (d >= 1) continue;
+            const mix = Math.max(0, Math.min(1, (d - 0.5) / 0.35));
+            const green = Math.round(245 - 34 * mix);
+            const blue = Math.round(200 - 93 * mix);
+            pixels.push({
+                x,
+                y,
+                colour: 0xff0000 | (green << 8) | blue,
+                alpha: Math.min(1, (1 - d) / 0.28),
+            });
+        }
+    }
+    return pixels;
+})();
+
 // Owned by SecondDawn, which propagates destroy/shutdown/death cleanup.
 // Both layers move with the player. The sun sits behind the unchanged hero.
 export default class SecondDawnVfx {
@@ -134,16 +157,10 @@ export default class SecondDawnVfx {
             .setAlpha(labelOpacity)
             .setY(Math.round(-72 - t * 6));
         this.back.clear();
-        // Quantised radial falloff: the full lower ellipse curves inward and
-        // fades behind the torso. No horizontal clipping plane or tail.
-        for (let y = -28; y <= 34; y += 2) {
-            for (let x = -44; x <= 44; x += 2) {
-                const d = Math.hypot(x / 44, (y - 3) / 30);
-                if (d >= 1) continue;
-                const fade = Math.min(1, (1 - d) / 0.28);
-                this.back.fillStyle(d < 0.65 ? IVORY : GOLD, opacity * fade);
-                this.back.fillRect(x, y, 2, 2);
-            }
+        // No horizontal clipping plane: the transparent lower arc wraps the torso.
+        for (const pixel of SUN_PIXELS) {
+            this.back.fillStyle(pixel.colour, opacity * pixel.alpha);
+            this.back.fillRect(pixel.x, pixel.y, 2, 2);
         }
         this.front.clear().lineStyle(2, IVORY, opacity);
         for (let i = 0; i < 7; i++) {
@@ -174,17 +191,36 @@ export default class SecondDawnVfx {
                 );
             }
         }
+        // Carry the consumed halo into the first flash as separating pieces,
+        // rather than erasing the armed silhouette in a single frame.
+        const haloFade = Math.max(0, 1 - t / 0.25);
+        this.front.lineStyle(2, GOLD, haloFade);
+        for (let i = 0; i < 6; i++) {
+            const angle = Math.PI + (i * Math.PI) / 5;
+            const radius = 12 + t * 28;
+            const end = angle + 0.16;
+            this.front.lineBetween(
+                Math.round(Math.cos(angle) * radius),
+                Math.round(-43 + Math.sin(angle) * radius),
+                Math.round(Math.cos(end) * radius),
+                Math.round(-43 + Math.sin(end) * radius)
+            );
+        }
         this.ring(this.front, opacity, true, t * 12);
-        this.motes(this.front, opacity, t * 15);
+        this.motes(this.front, opacity, t * 15, t);
     }
 
-    private motes(g: GameObjects.Graphics, alpha: number, expansion: number): void {
-        g.fillStyle(GOLD, alpha);
+    private motes(g: GameObjects.Graphics, alpha: number, expansion: number, burst?: number): void {
         for (let i = 0; i < 8; i++) {
             const a = (i * Math.PI) / 4;
+            const fadeStart = 0.45 + (i % 3) * 0.12;
+            const fade =
+                burst === undefined || burst <= fadeStart ? 1 : (1 - burst) / (1 - fadeStart);
+            const rise = burst === undefined ? 0 : Math.round(burst * (i % 2 ? 8 : 5));
+            g.fillStyle(GOLD, alpha * fade);
             g.fillRect(
                 Math.round(Math.cos(a) * (36 + expansion)),
-                Math.round(5 + Math.sin(a) * (30 + expansion)),
+                Math.round(5 + Math.sin(a) * (30 + expansion)) - rise,
                 2,
                 2
             );
