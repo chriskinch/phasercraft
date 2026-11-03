@@ -78,7 +78,7 @@ export const SPELL_VALUES = {
         pullMs: 400,
     },
     Eruption: {
-        damage: magic(80),
+        damage: magic(60),
         burn: 5,
         burnDuration: 2,
         radius: 80,

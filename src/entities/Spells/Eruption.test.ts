@@ -4,7 +4,7 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SpellOptions } from "@/types/game";
 
-// Magic power 100: base damage = 80 + 80 + 10 = 170 at L1.
+// Magic power 100: base damage = 60 + 60 + 10 = 130 at L1.
 vi.mock("@store", () => ({
     default: { getState: () => ({ game: { stats: { magic_power: 100 } } }), dispatch: vi.fn() },
 }));
@@ -147,7 +147,7 @@ describe("Eruption damage", () => {
         expect(hitOf(inside)).toHaveLength(1);
         for (const enemy of [walksOut, outside, dead]) expect(hitOf(enemy)).toHaveLength(0);
         expect(hitOf(inside)[0][0]).toEqual({
-            power: 170,
+            power: 130,
             type: "magic",
             crit: false,
             source: { kind: "spell", id: "Eruption" },
@@ -166,7 +166,7 @@ describe("Eruption damage", () => {
         spell.effect(at(0, 0));
         timers[0].fire();
         expect(hitOf(enemy)[0][0]).toEqual({
-            power: 255,
+            power: 195,
             type: "magic",
             crit: true,
             source: { kind: "spell", id: "Eruption" },
@@ -178,13 +178,13 @@ describe("Eruption damage", () => {
         const fiveEnemies = [0, 1, 2, 3, 4].map((x) => five.addEnemy(x));
         five.spell.effect(at(0, 0));
         five.timers[0].fire();
-        fiveEnemies.forEach((e) => expect(hitOf(e)[0][0].power).toBe(170));
+        fiveEnemies.forEach((e) => expect(hitOf(e)[0][0].power).toBe(130));
 
         const ten = setup();
         const tenEnemies = Array.from({ length: 10 }, (_, i) => ten.addEnemy(i));
         ten.spell.effect(at(0, 0));
         ten.timers[0].fire();
-        tenEnemies.forEach((e) => expect(hitOf(e)[0][0].power).toBe(85));
+        tenEnemies.forEach((e) => expect(hitOf(e)[0][0].power).toBe(65));
     });
 
     it("counts only enemies in range toward the cap", () => {
@@ -193,7 +193,7 @@ describe("Eruption damage", () => {
         for (let i = 0; i < 8; i++) addEnemy(500 + i);
         spell.effect(at(0, 0));
         timers[0].fire();
-        expect(hitOf(near)[0][0].power).toBe(170);
+        expect(hitOf(near)[0][0].power).toBe(130);
     });
 });
 
@@ -208,8 +208,8 @@ describe("Eruption control reaction", () => {
         const free = addEnemy(1);
         spell.effect(at(0, 0));
         timers[0].fire();
-        expect(hitOf(controlled)[0][0].power).toBe(212.5);
-        expect(hitOf(free)[0][0].power).toBe(170);
+        expect(hitOf(controlled)[0][0].power).toBe(162.5);
+        expect(hitOf(free)[0][0].power).toBe(130);
     });
 
     it("applies the bonus once when an enemy is in several control states", () => {
@@ -221,7 +221,7 @@ describe("Eruption control reaction", () => {
         });
         spell.effect(at(0, 0));
         timers[0].fire();
-        expect(hitOf(enemy)[0][0].power).toBe(212.5);
+        expect(hitOf(enemy)[0][0].power).toBe(162.5);
     });
 
     it("stacks the bonus on top of the pack cap", () => {
@@ -230,7 +230,7 @@ describe("Eruption control reaction", () => {
         for (let i = 1; i < 10; i++) addEnemy(i);
         spell.effect(at(0, 0));
         timers[0].fire();
-        expect(hitOf(controlled)[0][0].power).toBe(106.25);
+        expect(hitOf(controlled)[0][0].power).toBe(81.25);
     });
 });
 
@@ -308,7 +308,7 @@ describe("Eruption burn", () => {
         spell.effect(at(0, 0));
         timers[0].fire();
         for (const e of enemies) {
-            expect(hitOf(e)[0][0].power).toBe(159.375); // 170 × 1.5 crit × 0.5 cap × 1.25 control
+            expect(hitOf(e)[0][0].power).toBe(121.875); // 130 × 1.5 crit × 0.5 cap × 1.25 control
             expect(e.banes.applyDot).toHaveBeenCalledWith({
                 kind: "burn",
                 source: "player",
