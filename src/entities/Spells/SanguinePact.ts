@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
@@ -62,6 +63,10 @@ class SanguinePact extends Boon {
     applyLevel(): void {
         this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.timer);
     }
 
     effect(): void {

@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
@@ -37,6 +38,10 @@ class GraniteSigil extends Boon {
             this.level
         );
         this.value = { ...baseValue, defence: baseValue.defence + this.accumulatedDefence };
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.expiry);
     }
 
     effect(): void {

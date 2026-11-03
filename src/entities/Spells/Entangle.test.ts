@@ -76,6 +76,7 @@ function setup(level: SpellLevel = 1) {
         enemies: { getChildren: () => enemies },
     };
     const player = {
+        boons: { registerHot: vi.fn((_refresh: () => void) => vi.fn()) },
         health: { adjustValue: vi.fn() },
         banes: { modify: (stats: unknown) => stats },
     };
@@ -308,4 +309,20 @@ describe("Entangle lifecycle", () => {
         tufts[0].fire();
         expect(graphics[1].destroy).toHaveBeenCalledTimes(1);
     });
+});
+
+it("refreshes the active HoT snapshot and releases its registration on expiry", () => {
+    const { spell, player, addEnemy, ticks } = setup();
+    addEnemy(10);
+    spell.effect(at(0, 0));
+    const refresh = player.boons.registerHot.mock.calls[0][0] as unknown as () => void;
+    const release = player.boons.registerHot.mock.results[0].value;
+    ticks()[0].fire();
+    const heal = player.health.adjustValue.mock.calls[0];
+    refresh();
+    expect(ticks()[0].remove).toHaveBeenCalled();
+    expect(player.health.adjustValue).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 4; i++) ticks()[1].fire();
+    expect(player.health.adjustValue.mock.calls[4]).toEqual(heal);
+    expect(release).toHaveBeenCalledOnce();
 });

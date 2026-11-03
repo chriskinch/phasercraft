@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
@@ -45,6 +46,10 @@ class Focus extends Boon {
     applyLevel(): void {
         this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
         this.value = scaleEffect(this.spellType, FOCUS_VALUE, this.level);
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.timer);
     }
 
     effect(): void {
