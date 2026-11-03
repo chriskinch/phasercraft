@@ -1352,6 +1352,7 @@ export type SpellType =
     | "SanguinePact"
     | "RimeAegis"
     | "Shatter"
+    | "SearingRay"
     | "SiphonSoul"
     | "Smite"
     | "SnareTrap"
@@ -1841,6 +1842,19 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "corpse",
         scaling: { stat_share: { 1: 1, 2: 1.2, 3: 1.4 } },
     },
+    SearingRay: {
+        name: "Searing Ray",
+        description: "A channelled lance of arcane fire cuts through a line of foes.",
+        effect: "Damages enemies along a beam and refreshes every damage-over-time effect it touches. Each active boon at cast start adds 0.5 seconds, up to 1 second. Movement or a non-ranged hit interrupts the channel.",
+        school: "beam",
+        icon_name: "icon_0045_searing-ray",
+        cooldown: 10,
+        energyCooldown: 0,
+        cost: { rage: 40, mana: 100, energy: 50 },
+        targetKind: "enemy",
+        castRange: 230,
+        scaling: { power: SPELL_LEVEL_POWER },
+    },
     SiphonSoul: {
         name: "Siphon Soul",
         description: "Drain the life from a foe.",
@@ -2030,6 +2044,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     RaiseThrall: ["power", "health"],
     SanguinePact: ["attack_power", "magic_power"],
     Shatter: ["power", "shatter_bonus"],
+    SearingRay: ["power", "duration"],
     SiphonSoul: ["power"],
     Smite: ["power"],
     SnareTrap: ["duration", "damage", "lifespan"],
@@ -2178,6 +2193,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },
         coins: 60,
         special: "frost-shard",
+    },
+    SearingRay: {
+        materials: { cloth: 8, scrap: 6, "rune-shard": 2 },
+        coins: 80,
+        special: "ember-core",
     },
     SiphonSoul: { materials: { bone: 8, ichor: 4 }, coins: 30, special: "void-pearl" },
     Smite: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "ember-core" },

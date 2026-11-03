@@ -10,6 +10,16 @@ import {
 import type { PlayerName } from "@entities/Player/AssignClass";
 
 describe("canLearn", () => {
+    it("gates Searing Ray to ascended beam-school characters", () => {
+        for (const character of Object.keys(CLASS_KITS) as PlayerName[]) {
+            expect(canLearn(character, null, "SearingRay")).toBe(false);
+        }
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "SearingRay")).toBe(true);
+        expect(canLearn("Cleric", { class: "monk", second: "Occultist" }, "SearingRay")).toBe(
+            false
+        );
+    });
+
     it.each(Object.keys(CLASS_KITS) as PlayerName[])("%s can learn its whole kit", (character) => {
         CLASS_KITS[character].forEach((spell) =>
             expect(canLearn(character, null, spell)).toBe(true)

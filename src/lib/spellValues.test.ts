@@ -63,6 +63,12 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         Defence: [500, 675, 900],
         "Self speed": [-15, -15, -15],
     },
+    SearingRay: {
+        Damage: [50, 67.5, 90],
+        Duration: [3, 3, 3],
+        "Tick interval": [0.5, 0.5, 0.5],
+        "Beam length": [230, 230, 230],
+    },
     Harmony: { Duration: [10, 10, 10], "Life steal": [20, 27, 36] },
     Heal: { Healing: [310, 418.5, 558] },
     Immolate: {

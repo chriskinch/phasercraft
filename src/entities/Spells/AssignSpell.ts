@@ -26,6 +26,7 @@ import Multishot from "./Multishot";
 import Petrify from "./Petrify";
 import PowerInfusion from "./PowerInfusion";
 import Shatter from "./Shatter";
+import SearingRay from "./SearingRay";
 import SiphonSoul from "./SiphonSoul";
 import Smite from "./Smite";
 import SnareTrap from "./SnareTrap";
@@ -74,6 +75,7 @@ const classes = {
     Petrify,
     PowerInfusion,
     Shatter,
+    SearingRay,
     SiphonSoul,
     Smite,
     SnareTrap,

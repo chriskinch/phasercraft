@@ -244,6 +244,12 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 ### 9. Searing Ray — beam (fire + arcane)
 
+Implementation values confirmed 2026-11-03 for #728: 20 base magic damage per
+0.5 s tick, 3 s base channel, 230 px beam. Power scales with `SPELL_LEVEL_POWER`;
+base duration and length stay fixed. Resource costs: 40 Rage / 100 Mana / 50 Energy;
+10 s mana/rage cooldown after channel end, 0 s energy cooldown. Existing channel
+interruption rules are preserved, including the ranged-hit exemption.
+
 - **Fantasy:** A channelled lance of arcane fire cuts through a line of foes.
 - **Mechanic:** `enemy` (aim direction), channelled. Every tick, damages all enemies on a
   line from you toward the target, up to a max length. Moving or getting hit breaks it.
