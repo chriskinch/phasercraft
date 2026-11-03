@@ -244,18 +244,24 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 ### 9. Searing Ray — beam (fire + arcane)
 
-Targeting: always prime on ability press; cast only after an explicit enemy click
-or tap, even when an enemy is already selected.
+Targeting: cast immediately at a live selected enemy. With no selection, prime
+for an explicit enemy click/tap; never auto-select a target.
+
+Channel interruption: enemy stuns, explicit interrupts, and player movement stop
+it. Ordinary hits (including melee), roots, slows and initial-target death do not.
+Target death leaves the beam aimed at its last live aim point. Deliberate player
+cancellation and caster death still end the cast. The scene notifications
+`player:stun` and `player:interrupt` use the controller cancellation path; the
+current player bane roster has no stun effect yet.
 
 Implementation values confirmed 2026-11-03 for #728: 20 base magic damage per
 0.5 s tick, 3 s base channel, 230 px beam. Power scales with `SPELL_LEVEL_POWER`;
 base duration and length stay fixed. Resource costs: 40 Rage / 100 Mana / 50 Energy;
-10 s mana/rage cooldown after channel end, 0 s energy cooldown. Existing channel
-interruption rules are preserved, including the ranged-hit exemption.
+10 s mana/rage cooldown after channel end, 0 s energy cooldown. The channel interruption policy above applies.
 
 - **Fantasy:** A channelled lance of arcane fire cuts through a line of foes.
 - **Mechanic:** `enemy` (aim direction), channelled. Every tick, damages all enemies on a
-  line from you toward the target, up to a max length. Moving or getting hit breaks it.
+  line from you toward the target, up to a max length. Movement, stuns or explicit interrupts break it.
 - **Interactions:** refreshes the duration of every **DoT** on enemies it touches. +0.5 s
   channel per active **boon** on you when it starts (max +1 s; reads `player.boons`).
 - **Resource fit:** the widest school (8 classes): Knight, Paladin (Rage); Enchanter,

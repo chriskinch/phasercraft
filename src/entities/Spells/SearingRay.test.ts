@@ -23,6 +23,11 @@ vi.mock("./SearingRayVisual", () => ({
         cleanup() {}
     },
 }));
+vi.mock("@entities/UI/TargetReticle", () => ({
+    default: class {
+        cleanup() {}
+    },
+}));
 vi.mock("./Spell", () => ({
     default: class {
         constructor(config: object) {
@@ -63,40 +68,100 @@ function fixture(boons = 0) {
     };
 }
 
+function castingFixture(selected = true) {
+    const f = fixture();
+    const enemy = Object.assign(f.enemy, { x: 60, y: 0 });
+    const events = new Events.EventEmitter();
+    Object.assign(f.scene, {
+        events,
+        selected: selected ? enemy : null,
+        enemies: { getChildren: () => [enemy] },
+        time: { delayedCall: vi.fn(() => ({ remove: vi.fn() })) },
+    });
+    const controller = new CastingController({
+        scene: f.scene as unknown as ConstructorParameters<typeof CastingController>[0]["scene"],
+        player: { x: 0, y: 0, alive: true, idle: vi.fn(), moveToWorldPoint: vi.fn() },
+    });
+    f.spell.checkReady = vi.fn(() => true);
+    f.spell.castSpell = vi.fn();
+    f.spell.onPrimed = vi.fn();
+    f.spell.interruptChannel = vi.fn();
+    return { ...f, enemy, events, controller };
+}
+
 describe("Searing Ray", () => {
-    it.each([true, false])(
-        "primes instead of auto-casting, with a selected enemy: %s",
-        (selected) => {
-            const f = fixture();
-            const enemy = Object.assign(f.enemy, { x: 60, y: 0 });
-            Object.assign(f.scene.events, { off: vi.fn() });
-            Object.assign(f.scene, {
-                selected: selected ? enemy : null,
-                enemies: { getChildren: () => [enemy] },
-                time: { delayedCall: vi.fn(() => ({ remove: vi.fn() })) },
-            });
-            const player = { x: 0, y: 0, alive: true, idle: vi.fn() };
-            const controller = Object.create(CastingController.prototype) as CastingController;
-            Object.assign(controller, {
-                scene: f.scene,
-                player,
-                primed: null,
-                pending: null,
-                casting: null,
-            });
-            f.spell.checkReady = vi.fn(() => true);
-            f.spell.castSpell = vi.fn();
-            f.spell.onPrimed = vi.fn();
-            controller.request(f.spell);
-            expect(controller.getState()).toBe("primed");
-            expect(f.spell.castSpell).not.toHaveBeenCalled();
-            expect(player.idle).not.toHaveBeenCalled();
-            controller.onEnemyTap(enemy);
-            expect(f.spell.castSpell).toHaveBeenCalledExactlyOnceWith(enemy);
-            expect(controller.getState()).toBe("casting");
-            controller.cleanup();
+    it("casts immediately at a live selected target", () => {
+        const f = castingFixture();
+        f.controller.request(f.spell);
+        expect(f.spell.castSpell).toHaveBeenCalledExactlyOnceWith(f.enemy);
+        expect(f.controller.getState()).toBe("casting");
+        f.controller.cleanup();
+    });
+
+    it("primes with no selection even when an eligible enemy is nearby", () => {
+        const f = castingFixture(false);
+        f.controller.request(f.spell);
+        expect(f.controller.getState()).toBe("primed");
+        expect(f.spell.castSpell).not.toHaveBeenCalled();
+        f.controller.onEnemyTap(f.enemy);
+        expect(f.spell.castSpell).toHaveBeenCalledExactlyOnceWith(f.enemy);
+        f.controller.cleanup();
+    });
+
+    it.each(["melee", "ranged", "healer", undefined] as const)(
+        "keeps channeling through %s hits",
+        (type) => {
+            const f = castingFixture();
+            f.controller.request(f.spell);
+            f.controller.onHit(undefined, type);
+            expect(f.controller.getState()).toBe("casting");
+            expect(f.spell.interruptChannel).not.toHaveBeenCalled();
+            f.controller.cleanup();
         }
     );
+
+    it.each(["player:stun", "player:interrupt", "player:dead"])(
+        "ends the channel on %s and releases listeners",
+        (event) => {
+            const f = castingFixture();
+            f.controller.request(f.spell);
+            f.events.emit(event);
+            expect(f.controller.getState()).toBe("idle");
+            expect(f.spell.interruptChannel).toHaveBeenCalledOnce();
+            f.controller.cleanup();
+            for (const name of ["player:stun", "player:interrupt", "player:dead"])
+                expect(f.events.listenerCount(name)).toBe(0);
+        }
+    );
+
+    it("ends the channel on player movement", () => {
+        const f = castingFixture();
+        f.controller.request(f.spell);
+        f.controller.interruptForMove();
+        expect(f.controller.getState()).toBe("idle");
+        expect(f.spell.interruptChannel).toHaveBeenCalledOnce();
+        f.controller.cleanup();
+    });
+
+    it("continues the directional channel when the initial target dies", () => {
+        const f = castingFixture();
+        f.controller.request(f.spell);
+        f.enemy.alive = false;
+        f.controller.update();
+        expect(f.controller.getState()).toBe("casting");
+        expect(f.spell.interruptChannel).not.toHaveBeenCalled();
+        f.controller.cleanup();
+    });
+
+    it("freezes the last live aim point after target death", () => {
+        const f = fixture();
+        f.cast();
+        f.enemy.body.center.x = 100;
+        expect(seam.options?.aim()).toEqual({ x: 100, y: 0 });
+        f.enemy.alive = false;
+        f.enemy.body.center.x = 200;
+        expect(seam.options?.aim()).toEqual({ x: 100, y: 0 });
+    });
 
     it.each([
         [0, 3],

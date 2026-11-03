@@ -357,7 +357,7 @@ export function spellPreview(
             add("Tick interval", SPELL_VALUES.SearingRay.interval, "s");
             add("Beam length", SPELL_VALUES.SearingRay.maxLength, "px");
             notes.push(
-                "Prime, then click or tap an enemy. Refreshes every DoT touched. Each boon at cast start adds 0.5 s, capped at 1 s. Movement, non-ranged hits, target death or another cast interrupt the channel. Cooldown starts after the channel ends."
+                "Uses your selected target; otherwise prime, then click or tap an enemy. Never auto-selects a target. Refreshes every DoT touched. Each boon at cast start adds 0.5 s, capped at 1 s. Stuns, explicit interrupts and player movement interrupt the channel. Ordinary hits, roots, slows and target death do not. You can still cancel the cast. Cooldown starts after the channel ends."
             );
             break;
         case "Harmony":

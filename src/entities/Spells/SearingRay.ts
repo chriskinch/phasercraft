@@ -9,7 +9,8 @@ import Spell from "./Spell";
 import SearingRayVisual from "./SearingRayVisual";
 
 class SearingRay extends Spell {
-    public manualTarget = true;
+    public channelInterruptOnHit = false;
+    public channelRequiresTarget = false;
     public duration = SPELL_VALUES.SearingRay.duration;
     private beam?: ChanneledBeam<Enemy>;
     private beamVisual?: SearingRayVisual;
@@ -23,6 +24,11 @@ class SearingRay extends Spell {
         });
         this.hasAnimation = false;
         this.applyLevel();
+    }
+
+    // Use an explicit selection, or prime; never choose an enemy automatically.
+    canAutoSelect(): boolean {
+        return false;
     }
 
     applyLevel(): void {
@@ -43,10 +49,15 @@ class SearingRay extends Spell {
     effect(target: Enemy): void {
         this.beam?.cleanup();
         this.beamVisual?.cleanup();
+        let lastAim = { ...(target.body?.center ?? { x: target.x, y: target.y }) };
+        const aim = () => {
+            if (target.alive && target.body) lastAim = { ...target.body.center };
+            return lastAim;
+        };
         this.beamVisual = new SearingRayVisual(
             this.scene,
             () => this.player.centre(),
-            () => target.body?.center ?? { x: target.x, y: target.y },
+            aim,
             () => (this.scene as GameSceneLike).enemies.getChildren() as Enemy[],
             SPELL_VALUES.SearingRay.maxLength
         );
@@ -54,7 +65,7 @@ class SearingRay extends Spell {
             scene: this.scene,
             owner: this,
             caster: this.player,
-            aim: () => target.body?.center ?? { x: target.x, y: target.y },
+            aim,
             targets: () => (this.scene as GameSceneLike).enemies.getChildren() as Enemy[],
             maxLength: SPELL_VALUES.SearingRay.maxLength,
             duration: this.channelDuration ?? this.duration,
