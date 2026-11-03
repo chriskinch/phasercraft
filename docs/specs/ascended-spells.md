@@ -244,6 +244,9 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 ### 9. Searing Ray — beam (fire + arcane)
 
+Targeting: always prime on ability press; cast only after an explicit enemy click
+or tap, even when an enemy is already selected.
+
 Implementation values confirmed 2026-11-03 for #728: 20 base magic damage per
 0.5 s tick, 3 s base channel, 230 px beam. Power scales with `SPELL_LEVEL_POWER`;
 base duration and length stay fixed. Resource costs: 40 Rage / 100 Mana / 50 Energy;

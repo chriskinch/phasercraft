@@ -33,6 +33,7 @@ vi.mock("./Spell", () => ({
     },
 }));
 import SearingRay from "./SearingRay";
+import CastingController from "./CastingController";
 
 function fixture(boons = 0) {
     let activeBoons = Array.from({ length: boons }, () => ({}));
@@ -63,6 +64,40 @@ function fixture(boons = 0) {
 }
 
 describe("Searing Ray", () => {
+    it.each([true, false])(
+        "primes instead of auto-casting, with a selected enemy: %s",
+        (selected) => {
+            const f = fixture();
+            const enemy = Object.assign(f.enemy, { x: 60, y: 0 });
+            Object.assign(f.scene.events, { off: vi.fn() });
+            Object.assign(f.scene, {
+                selected: selected ? enemy : null,
+                enemies: { getChildren: () => [enemy] },
+                time: { delayedCall: vi.fn(() => ({ remove: vi.fn() })) },
+            });
+            const player = { x: 0, y: 0, alive: true, idle: vi.fn() };
+            const controller = Object.create(CastingController.prototype) as CastingController;
+            Object.assign(controller, {
+                scene: f.scene,
+                player,
+                primed: null,
+                pending: null,
+                casting: null,
+            });
+            f.spell.checkReady = vi.fn(() => true);
+            f.spell.castSpell = vi.fn();
+            f.spell.onPrimed = vi.fn();
+            controller.request(f.spell);
+            expect(controller.getState()).toBe("primed");
+            expect(f.spell.castSpell).not.toHaveBeenCalled();
+            expect(player.idle).not.toHaveBeenCalled();
+            controller.onEnemyTap(enemy);
+            expect(f.spell.castSpell).toHaveBeenCalledExactlyOnceWith(enemy);
+            expect(controller.getState()).toBe("casting");
+            controller.cleanup();
+        }
+    );
+
     it.each([
         [0, 3],
         [1, 3.5],

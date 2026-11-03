@@ -9,6 +9,7 @@ import Spell from "./Spell";
 import SearingRayVisual from "./SearingRayVisual";
 
 class SearingRay extends Spell {
+    public manualTarget = true;
     public duration = SPELL_VALUES.SearingRay.duration;
     private beam?: ChanneledBeam<Enemy>;
     private beamVisual?: SearingRayVisual;

@@ -1845,7 +1845,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     SearingRay: {
         name: "Searing Ray",
         description: "A channelled lance of arcane fire cuts through a line of foes.",
-        effect: "Damages enemies along a beam and refreshes every damage-over-time effect it touches. Each active boon at cast start adds 0.5 seconds, up to 1 second. Movement or a non-ranged hit interrupts the channel.",
+        effect: "Prime the ability, then click or tap an enemy. Damages enemies along a beam and refreshes every damage-over-time effect it touches. Each active boon at cast start adds 0.5 seconds, up to 1 second. Movement or a non-ranged hit interrupts the channel.",
         school: "beam",
         icon_name: "icon_0045_searing-ray",
         cooldown: 10,
