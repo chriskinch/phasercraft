@@ -50,6 +50,7 @@ const ALL_SPELLS: SpellType[] = [
     "Enfeeble",
     "Entangle",
     "Eruption",
+    "Undertow",
     "Faith",
     "Fireball",
     "Focus",

@@ -1,3 +1,4 @@
+import { levelFactor } from "@/lib/levelScaling";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
@@ -26,11 +27,13 @@ interface Pending {
 
 /**
  * Ground burst: a ring marks the point for `telegraph` seconds, then every enemy
- * still inside it takes one hit (pack-capped, +25% against controlled enemies).
+ * still inside it takes one hit (pack-capped, +25% against controlled enemies)
+ * and survivors receive a minor burn through the shared DoT system.
  * Enemies are checked when it lands, so they can walk out.
  */
 class Eruption extends Spell {
     public type = "magic";
+    public burnPerTick = SPELL_VALUES.Eruption.burn;
     public radius: number = SPELL_VALUES.Eruption.radius;
     public cap: number = SPELL_VALUES.Eruption.cap;
     public pending: Pending[] = [];
@@ -45,6 +48,12 @@ class Eruption extends Spell {
             ...config,
         });
         this.hasAnimation = false;
+        this.applyLevel();
+    }
+
+    applyLevel(): void {
+        this.burnPerTick =
+            SPELL_VALUES.Eruption.burn * levelFactor(this.spellType, "burnPerTick", this.level);
     }
 
     effect(target: TargetType | undefined): void {
@@ -106,6 +115,13 @@ class Eruption extends Spell {
                 crit: value.crit,
                 source: spellSource(this.spellType),
             });
+            if (enemy.alive)
+                enemy.banes.applyDot({
+                    kind: "burn",
+                    source: "player",
+                    damage: this.burnPerTick,
+                    durationMs: SPELL_VALUES.Eruption.burnDuration * 1000,
+                });
         }
     }
 

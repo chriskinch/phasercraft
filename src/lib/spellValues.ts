@@ -69,11 +69,20 @@ export const SPELL_VALUES = {
         hotTicks: 4,
         hotInterval: 1,
     },
-    // damage: (100 + 1.1 x magic power) x level; hit once, divided across packs above `cap`.
+    Undertow: {
+        damage: magic(20),
+        radius: 120,
+        duration: 3,
+        slow: 0.4,
+        steamRadius: 60,
+        pullMs: 400,
+    },
     Eruption: {
-        damage: magic(100),
+        damage: magic(60),
+        burn: 5,
+        burnDuration: 2,
         radius: 80,
-        telegraph: 1,
+        telegraph: 1.5,
         cap: 5,
         controlledMultiplier: 1.25,
     },
@@ -227,7 +236,8 @@ export function spellPreview(
         spell === "BattleStomp" ||
         spell === "Multishot" ||
         spell === "Absolution" ||
-        spell === "Eruption";
+        spell === "Eruption" ||
+        spell === "Undertow";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -254,6 +264,7 @@ export function spellPreview(
             "BloodFurnace",
             "Enrage",
             "Enfeeble",
+            "Undertow",
             "Entangle",
             "Focus",
             "GraniteSigil",
@@ -349,9 +360,18 @@ export function spellPreview(
                 `Clears every bane on you. Healing is +${Math.round(SPELL_VALUES.Absolution.baneBonus * 100)}% per kind of bane cleared. Burns enemies within ${SPELL_VALUES.Absolution.radius} px; per-target damage falls above ${SPELL_VALUES.Absolution.cap} targets.`
             );
             break;
-        case "Eruption":
+        case "Undertow":
+            add("Radius", scale(SPELL_VALUES.Undertow.radius, "radius"), "px");
+            add("Slow", SPELL_VALUES.Undertow.slow * 100, "%");
             notes.push(
-                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+                "Pulls over 0.4 s. Quenches burns into steam dealing their remaining damage within 60 px; steam does not scale again."
+            );
+            break;
+        case "Eruption":
+            add("Burn", scale(SPELL_VALUES.Eruption.burn, "burnPerTick"), "per 0.5 s");
+            add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
+            notes.push(
+                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
             );
             break;
         case "SecondDawn":

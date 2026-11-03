@@ -1330,6 +1330,7 @@ export type SpellType =
     | "Enrage"
     | "Entangle"
     | "Enfeeble"
+    | "Undertow"
     | "Eruption"
     | "Faith"
     | "Fireball"
@@ -1643,18 +1644,35 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, power: SPELL_LEVEL_POWER },
     },
+    Undertow: {
+        name: "Undertow",
+        description: "A scalding tide drags enemies together.",
+        effect: "Pulls enemies toward the centre, dealing light magic damage and slowing them. Quenches burns into steam bursts dealing their remaining damage nearby.",
+        school: "water",
+        icon_name: "icon_0044_undertow",
+        cooldown: 12,
+        energyCooldown: 12,
+        cost: { rage: 35, mana: 85, energy: 45 },
+        castRange: 250,
+        targetKind: "ground",
+        scaling: {
+            power: SPELL_LEVEL_POWER,
+            duration: SPELL_LEVEL_POWER,
+            radius: { 1: 1, 2: 1.15, 3: 1.3 },
+        },
+    },
     Eruption: {
         name: "Eruption",
         description: "The ground splits and molten rock bursts up.",
-        effect: "After a 1 second warning, a burst of lava damages every enemy in the area, with less damage per enemy above 5. Deals 25% more to rooted, stunned or frozen enemies.",
+        effect: "After a 1.5 second warning, a burst of lava damages every enemy in the area, with less direct damage per enemy above 5. Applies a minor burn for 2 seconds, replacing your existing burn. The direct hit deals 25% more to rooted, stunned or frozen enemies.",
         school: "lava",
         icon_name: "icon_0046_eruption",
         cooldown: 20,
         energyCooldown: 0,
         cost: { rage: 40, mana: 110, energy: 55 },
-        castRange: 300,
+        castRange: 250,
         targetKind: "ground",
-        scaling: { power: SPELL_LEVEL_POWER },
+        scaling: { power: SPELL_LEVEL_POWER, burnPerTick: SPELL_LEVEL_POWER },
     },
     GraniteSigil: {
         name: "Granite Sigil",
@@ -2015,7 +2033,8 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     ],
     Enfeeble: ["duration", "damage"],
     Entangle: ["duration", "power"],
-    Eruption: ["power"],
+    Undertow: ["power", "duration", "radius"],
+    Eruption: ["power", "burnPerTick"],
     Faith: ["power"],
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],
@@ -2135,6 +2154,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { cloth: 8, bone: 4, "mycelium-heart": 2 },
         coins: 60,
         special: "troll-heart",
+    },
+    Undertow: {
+        materials: { cloth: 8, ichor: 6, "gel-core": 2 },
+        coins: 70,
+        special: "frost-shard",
     },
     Eruption: {
         materials: { scrap: 10, bone: 6, "dino-scale": 2 },
