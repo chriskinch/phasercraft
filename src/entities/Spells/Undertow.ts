@@ -7,6 +7,7 @@ import type { GameSceneLike } from "@/types/scene";
 import type Enemy from "@entities/Enemy/Enemy";
 import { spellSource } from "@entities/Enemy/events";
 import Spell from "./Spell";
+import { drawUndertowFrame, UNDERTOW_FRAME_COUNT } from "./undertowVfx";
 
 class Undertow extends Spell {
     public type = "magic";
@@ -96,19 +97,26 @@ class Undertow extends Spell {
     }
 
     showTide(x: number, y: number, radius: number, steam = false): void {
-        const graphic = this.scene.add.graphics({ x, y }).setDepth(990);
-        graphic.lineStyle(3, steam ? 0xe9faff : 0x58cddd, 0.9);
-        graphic.strokeEllipse(0, 0, radius * 2, radius);
-        graphic.fillStyle(steam ? 0xe9faff : 0x58cddd, 0.18);
-        graphic.fillEllipse(0, 0, radius * 2, radius);
+        const graphic = this.scene.add.graphics({ x, y }).setDepth(steam ? y + 40 : y - 2);
         this.vfx.push(graphic);
-        const tween = this.scene.tweens.add({
-            targets: graphic,
-            scaleX: 0.15,
-            scaleY: 0.15,
-            alpha: 0,
+        let frame = 0;
+        drawUndertowFrame(graphic, frame, radius, steam);
+        const tween = this.scene.tweens.addCounter({
+            from: 0,
+            to: UNDERTOW_FRAME_COUNT,
             duration: SPELL_VALUES.Undertow.pullMs,
+            onUpdate: (animation: Tweens.Tween) => {
+                if (!this.vfx.includes(graphic)) return;
+                const next = Math.min(
+                    UNDERTOW_FRAME_COUNT - 1,
+                    Math.floor(animation.getValue() ?? 0)
+                );
+                if (next === frame) return;
+                frame = next;
+                drawUndertowFrame(graphic, frame, radius, steam);
+            },
             onComplete: () => {
+                if (!this.vfx.includes(graphic)) return;
                 graphic.destroy();
                 this.vfx = this.vfx.filter((g) => g !== graphic);
                 this.vfxTweens = this.vfxTweens.filter((t) => t !== tween);

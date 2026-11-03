@@ -20,12 +20,21 @@ vi.mock("./Spell", () => ({
     },
 }));
 
+interface AnimationConfig {
+    duration: number;
+    to: number;
+    onComplete(): void;
+    onUpdate(animation: { getValue(): number }): void;
+}
+
 function setup() {
     const enemies: Enemy[] = [];
     const graphics: ReturnType<typeof graphic>[] = [];
     function graphic() {
         const g = {
             setDepth: () => g,
+            clear: vi.fn(),
+            fillRect: vi.fn(),
             lineStyle: vi.fn(),
             strokeEllipse: vi.fn(),
             fillStyle: vi.fn(),
@@ -34,7 +43,7 @@ function setup() {
         };
         return g;
     }
-    const tweens: { remove: ReturnType<typeof vi.fn>; config: { onComplete(): void } }[] = [];
+    const tweens: { remove: ReturnType<typeof vi.fn>; config: AnimationConfig }[] = [];
     const scene = {
         enemies: { getChildren: () => enemies },
         add: {
@@ -45,7 +54,7 @@ function setup() {
             },
         },
         tweens: {
-            add: (config: { onComplete(): void }) => {
+            addCounter: (config: AnimationConfig) => {
                 const t = { config, remove: vi.fn() };
                 tweens.push(t);
                 return t;
@@ -164,6 +173,23 @@ describe("Undertow", () => {
         spell.cleanup();
         expect(graphics[0].destroy).toHaveBeenCalledOnce();
         expect(spell.vfxTweens).toEqual([]);
+    });
+    it("renders five discrete frames over the pull duration and ignores removed callbacks", () => {
+        const { spell, graphics, tweens } = setup();
+        spell.showTide(0, 0, 120);
+        const { config } = tweens[0];
+        expect(config.duration).toBe(400);
+        expect(config.to).toBe(5);
+        expect(graphics[0].clear).toHaveBeenCalledTimes(1);
+        config.onUpdate({ getValue: () => 0.5 });
+        expect(graphics[0].clear).toHaveBeenCalledTimes(1);
+        for (const value of [1, 2, 3, 4]) config.onUpdate({ getValue: () => value });
+        expect(graphics[0].clear).toHaveBeenCalledTimes(5);
+        spell.cleanup();
+        config.onUpdate({ getValue: () => 5 });
+        config.onComplete();
+        expect(graphics[0].clear).toHaveBeenCalledTimes(5);
+        expect(graphics[0].destroy).toHaveBeenCalledOnce();
     });
     it("registers water-only access and the proposed recipe and resource budget", () => {
         expect(canLearn("Mage", null, "Undertow")).toBe(false);
