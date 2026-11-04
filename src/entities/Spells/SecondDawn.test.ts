@@ -115,15 +115,14 @@ function setup(magicPower = 0) {
 
 describe("Second Dawn", () => {
     it.each([
-        [1, 10, 0.3],
-        [2, 13.5, 0.405],
-        [3, 18, 0.54],
-    ])("scales duration and healing at L%s", (level, duration, heal) => {
+        [1, 10],
+        [2, 13.5],
+        [3, 18],
+    ])("scales duration at L%s", (level, duration) => {
         const { spell } = setup();
         spell.level = level as 1 | 2 | 3;
         spell.applyLevel();
         expect(spell.duration).toBeCloseTo(duration);
-        expect(spell.healPct).toBeCloseTo(heal);
     });
     it("arms without healing, consumes before refresh, then heals maximum-health share once", () => {
         const { spell, health, boons, release, trigger } = setup();

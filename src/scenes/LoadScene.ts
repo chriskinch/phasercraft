@@ -1,4 +1,3 @@
-import { SECOND_DAWN_FRAME_SIZE, SECOND_DAWN_LAYERS } from "@config/secondDawnVfx";
 import { Scene, GameObjects } from "phaser";
 import createAnimations from "../config/animations";
 import { BESTIARY_ATLAS } from "../config/bestiaryAnimations";
@@ -133,13 +132,13 @@ export default class LoadScene extends Scene {
         for (const quality of SCHEMATIC_QUALITIES) {
             this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);
         }
-        for (const layer of SECOND_DAWN_LAYERS) {
+        for (const layer of ["back", "front"]) {
             this.load.spritesheet(
                 `second-dawn-${layer}`,
                 `spritesheets/spells/second-dawn-${layer}.png`,
                 {
-                    frameWidth: SECOND_DAWN_FRAME_SIZE,
-                    frameHeight: SECOND_DAWN_FRAME_SIZE,
+                    frameWidth: 240,
+                    frameHeight: 240,
                 }
             );
         }

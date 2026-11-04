@@ -7,11 +7,11 @@ function setup() {
     const images = Array.from({ length: 2 }, () => {
         const image = {
             setFrame: vi.fn(),
-            setOrigin: vi.fn(),
+            setDisplayOrigin: vi.fn(),
             destroy: vi.fn(),
         };
         image.setFrame.mockReturnValue(image);
-        image.setOrigin.mockReturnValue(image);
+        image.setDisplayOrigin.mockReturnValue(image);
         return image;
     });
     const label = {

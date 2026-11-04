@@ -1,4 +1,3 @@
-import { SECOND_DAWN_FRAME_SIZE } from "@config/secondDawnVfx";
 import type { GameSceneLike } from "@/types/scene";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import type { GameObjects, Scene, Tweens } from "phaser";
@@ -12,7 +11,7 @@ export default class SecondDawnVfx {
     private back: GameObjects.Image;
     private front: GameObjects.Image;
     private label: GameObjects.BitmapText;
-    private tweens: Tweens.Tween[] = [];
+    private tween?: Tweens.Tween;
     private stopped = false;
     private labelBelow = false;
     private frame = -1;
@@ -22,12 +21,8 @@ export default class SecondDawnVfx {
         private scene: Scene,
         private player: Player
     ) {
-        this.back = scene.add
-            .image(0, 10, "second-dawn-back", 0)
-            .setOrigin(0.5, 136 / SECOND_DAWN_FRAME_SIZE);
-        this.front = scene.add
-            .image(0, 10, "second-dawn-front", 0)
-            .setOrigin(0.5, 136 / SECOND_DAWN_FRAME_SIZE);
+        this.back = scene.add.image(0, 10, "second-dawn-back", 0).setDisplayOrigin(120, 136);
+        this.front = scene.add.image(0, 10, "second-dawn-front", 0).setDisplayOrigin(120, 136);
         player.addAt(this.back, 0);
         player.add(this.front);
         this.label = scene.add
@@ -36,14 +31,12 @@ export default class SecondDawnVfx {
             .setTint(0x8fef70)
             .setVisible(false)
             .setDepth((scene as GameSceneLike).depth_group.UI - 1);
-        this.tweens.push(
-            scene.tweens.add({
-                targets: this.state,
-                cast: 1,
-                duration: 300,
-                onUpdate: () => this.drawArmed(),
-            })
-        );
+        this.tween = scene.tweens.add({
+            targets: this.state,
+            cast: 1,
+            duration: 300,
+            onUpdate: () => this.drawArmed(),
+        });
         this.drawArmed();
     }
 
@@ -65,18 +58,15 @@ export default class SecondDawnVfx {
         // Hold the selected side for the full animation, preserving status-bar clearance.
         this.labelBelow =
             this.player.y - 72 - this.label.height / 2 < this.scene.cameras.main.worldView.top + 8;
-        this.tweens.forEach((tween) => tween.remove());
-        this.tweens = [];
+        this.tween?.remove();
         this.state.burst = 0;
-        this.tweens.push(
-            this.scene.tweens.add({
-                targets: this.state,
-                burst: 1,
-                duration: 800,
-                onUpdate: () => this.drawBurst(),
-                onComplete: () => this.cleanup(),
-            })
-        );
+        this.tween = this.scene.tweens.add({
+            targets: this.state,
+            burst: 1,
+            duration: 800,
+            onUpdate: () => this.drawBurst(),
+            onComplete: () => this.cleanup(),
+        });
         this.drawBurst();
     }
 
@@ -109,8 +99,8 @@ export default class SecondDawnVfx {
     cleanup(): void {
         if (this.stopped) return;
         this.stopped = true;
-        this.tweens.forEach((tween) => tween.remove());
-        this.tweens = [];
+        this.tween?.remove();
+        this.tween = undefined;
         this.back.destroy();
         this.front.destroy();
         this.label.destroy();

@@ -11,7 +11,6 @@ import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 
 class SecondDawn extends Boon {
     public duration = SPELL_VALUES.SecondDawn.duration;
-    public healPct = SPELL_VALUES.SecondDawn.heal_pct;
     public value = {};
     private expiry?: Phaser.Time.TimerEvent;
     private vfx?: SecondDawnVfx;
@@ -32,8 +31,6 @@ class SecondDawn extends Boon {
     applyLevel(): void {
         this.duration =
             SPELL_VALUES.SecondDawn.duration * levelFactor(this.spellType, "duration", this.level);
-        this.healPct =
-            SPELL_VALUES.SecondDawn.heal_pct * levelFactor(this.spellType, "heal_pct", this.level);
     }
 
     checkReady(): boolean {
@@ -122,6 +119,5 @@ class SecondDawn extends Boon {
         super.cleanup();
     }
     setAnimation(): void {}
-    animationUpdate(): void {}
 }
 export default SecondDawn;
