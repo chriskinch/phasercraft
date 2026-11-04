@@ -57,6 +57,7 @@ const ALL_SPELLS: SpellType[] = [
     "ForkedBolt",
     "Frostbolt",
     "GraniteSigil",
+    "SecondDawn",
     "Harmony",
     "Heal",
     "Immolate",

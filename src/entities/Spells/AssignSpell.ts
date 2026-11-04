@@ -1,3 +1,4 @@
+import SecondDawn from "./SecondDawn";
 import Absolution from "./Absolution";
 import AimedShot from "./AimedShot";
 import BattleStomp from "./BattleStomp";
@@ -68,6 +69,7 @@ const classes = {
     Frostbolt,
     GraniteSigil,
     Harmony,
+    SecondDawn,
     Heal,
     Immolate,
     Invocation,

@@ -101,6 +101,13 @@ export const SPELL_VALUES = {
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
+    SecondDawn: {
+        duration: 10,
+        heal_pct: 0.3,
+        healingPerMagicPower: 0.5,
+        damage: magic(20),
+        radius: 60,
+    },
     SearingRay: { damage: magic(20), duration: 3, interval: 0.5, maxLength: 230 },
     Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
@@ -191,6 +198,17 @@ export const SPELL_VALUES = {
     Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
 
+// Shared by combat and the ability preview. Apply the heal's level curve once
+// to both components; the damage's separate `power` curve must not multiply it again.
+export const secondDawnHealing = (
+    maxHealth: number,
+    magicPower: number,
+    level: SpellLevel
+): number =>
+    (maxHealth * SPELL_VALUES.SecondDawn.heal_pct +
+        magicPower * SPELL_VALUES.SecondDawn.healingPerMagicPower) *
+    levelFactor("SecondDawn", "heal_pct", level);
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -237,7 +255,8 @@ export function spellPreview(
         spell === "Multishot" ||
         spell === "Absolution" ||
         spell === "Eruption" ||
-        spell === "Undertow";
+        spell === "Undertow" ||
+        spell === "SecondDawn";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -268,6 +287,7 @@ export function spellPreview(
             "Entangle",
             "Focus",
             "GraniteSigil",
+            "SecondDawn",
             "Immolate",
             "Invocation",
             "Petrify",
@@ -371,6 +391,17 @@ export function spellPreview(
             add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "SecondDawn":
+            add(
+                "Healing",
+                secondDawnHealing(stats.health_max ?? 0, stats.magic_power ?? 0, level),
+                "HP"
+            );
+            add("Radius", SPELL_VALUES.SecondDawn.radius, "px");
+            notes.push(
+                "Detonates on the next lethal hit or on expiry, healing you and damaging nearby enemies. A lethal hit leaves you at 1 HP before healing. Consumed before refreshing active boons and healing over time. Healing cannot critically strike. The 30-second cooldown starts on detonation."
             );
             break;
         case "SearingRay":
