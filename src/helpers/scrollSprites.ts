@@ -57,6 +57,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Petrify: "icon_0050_petrify",
     PowerInfusion: "icon_0009_blind",
     Shatter: "icon_0048_shatter",
+    SearingRay: "icon_0045_searing-ray",
     SiphonSoul: "icon_0000_death",
     Smite: "icon_0007_bolt",
     SnareTrap: "icon_0020_shackle",

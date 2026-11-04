@@ -1008,6 +1008,7 @@ describe("starterScrolls", () => {
             BloodFurnace: { 1: 2 },
             Doom: { 1: 1 },
             Harmony: { 1: 1 },
+            SearingRay: { 1: 1 },
             Entangle: { 1: 1 },
             Eruption: { 1: 1 },
             Undertow: { 1: 1 },

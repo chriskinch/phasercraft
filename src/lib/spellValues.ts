@@ -101,6 +101,7 @@ export const SPELL_VALUES = {
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
+    SearingRay: { damage: magic(20), duration: 3, interval: 0.5, maxLength: 230 },
     Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
@@ -228,7 +229,7 @@ export function spellPreview(
         const scaled = scaledSpellValue(value, stats, spell, level);
         return value.reducer ? value.reducer(scaled) : scaled;
     };
-    const tick = spell === "Consecration" || spell === "Faith";
+    const tick = spell === "Consecration" || spell === "Faith" || spell === "SearingRay";
     const particle = spell === "SiphonSoul";
     const area =
         spell === "Whirlwind" ||
@@ -370,6 +371,13 @@ export function spellPreview(
             add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "SearingRay":
+            add("Tick interval", SPELL_VALUES.SearingRay.interval, "s");
+            add("Beam length", SPELL_VALUES.SearingRay.maxLength, "px");
+            notes.push(
+                "Uses your selected target; otherwise prime, then click or tap an enemy. Never auto-selects a target. Refreshes every DoT touched. Each boon at cast start adds 0.5 s, capped at 1 s. Stuns, explicit interrupts and player movement interrupt the channel. Ordinary hits, roots, slows and target death do not. You can still cancel the cast. Cooldown starts after the channel ends."
             );
             break;
         case "Harmony":

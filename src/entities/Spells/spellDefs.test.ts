@@ -72,6 +72,7 @@ const ALL_SPELLS: SpellType[] = [
     "SanguinePact",
     "RimeAegis",
     "Shatter",
+    "SearingRay",
     "SiphonSoul",
     "Smite",
     "SnareTrap",
