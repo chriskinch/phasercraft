@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { resourceRestorationTick } from "@/lib/resourceRestoration";
 import { costResource } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
@@ -50,6 +51,11 @@ class PowerInfusion extends Boon {
     applyLevel(): void {
         this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.timer);
+        restartEffectTimer(this.restorationTimer);
     }
 
     effect(): void {

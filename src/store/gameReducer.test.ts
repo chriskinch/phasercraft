@@ -1011,6 +1011,7 @@ describe("starterScrolls", () => {
             SearingRay: { 1: 1 },
             Entangle: { 1: 1 },
             Eruption: { 1: 1 },
+            Undertow: { 1: 1 },
             ForkedBolt: { 1: 1 },
             GraniteSigil: { 1: 1 },
             Miasma: { 1: 1 },

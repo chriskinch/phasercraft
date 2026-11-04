@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "./restartEffectTimer";
 import StatusEffects, { StatusEffect } from "./StatusEffects";
 import store from "@store";
 import { setStats, updateStats } from "@store/gameReducer";
@@ -5,6 +6,25 @@ import type Player from "@entities/Player/Player";
 
 class Boons extends StatusEffects<Player> {
     private sustainStopped = false;
+    private hotRefreshers?: Set<() => void>;
+
+    registerHot(refresh: () => void): () => void {
+        if (this.sustainStopped) return () => {};
+        const callbacks = (this.hotRefreshers ??= new Set());
+        callbacks.add(refresh);
+        return () => {
+            callbacks.delete(refresh);
+        };
+    }
+
+    refreshActive(): void {
+        if (this.sustainStopped) return;
+        for (const boon of this.getChildren() as StatusEffect[]) {
+            restartEffectTimer(this.timers[boon.name]);
+            boon.refreshDuration?.();
+        }
+        for (const refresh of [...(this.hotRefreshers ?? [])]) refresh();
+    }
 
     get healingReceivedMultiplier(): number {
         return this.sustainMultiplier("healingReceivedMultiplier");
@@ -38,6 +58,7 @@ class Boons extends StatusEffects<Player> {
 
     cleanup(): void {
         this.sustainStopped = true;
+        this.hotRefreshers?.clear();
         super.cleanup();
     }
 }

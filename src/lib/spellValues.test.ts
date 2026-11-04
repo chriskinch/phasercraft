@@ -54,7 +54,13 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Attack interval": [-0.5, -0.5, -0.5],
     },
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
-    Eruption: { Damage: [210, 283.5, 378] },
+    Undertow: {
+        Damage: [50, 67.5, 90],
+        Duration: [3, 4.05, 5.4],
+        Radius: [120, 138, 156],
+        Slow: [40, 40, 40],
+    },
+    Eruption: { Damage: [130, 175.5, 234], Burn: [5, 6.75, 9], "Burn duration": [2, 2, 2] },
     ForkedBolt: { Damage: [130, 175.5, 234], Jumps: [2, 2, 3] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {

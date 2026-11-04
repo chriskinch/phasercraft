@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults, type SpellOptions, type TargetType } from "@/types/game";
@@ -87,6 +88,10 @@ class Veilstep extends Boon {
             navigation.firstHit(this.player, point, footprint) === 1
             ? point
             : null;
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.expiry);
     }
 
     effect(target: TargetType | undefined): void {

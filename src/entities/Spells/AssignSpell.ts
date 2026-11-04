@@ -10,6 +10,7 @@ import Enrage from "./Enrage";
 import Enfeeble from "./Enfeeble";
 import Entangle from "./Entangle";
 import Eruption from "./Eruption";
+import Undertow from "./Undertow";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
@@ -59,6 +60,7 @@ const classes = {
     Enfeeble,
     Entangle,
     Eruption,
+    Undertow,
     Faith,
     Fireball,
     Focus,
