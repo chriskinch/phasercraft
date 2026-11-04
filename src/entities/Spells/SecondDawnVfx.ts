@@ -29,6 +29,19 @@ const SUN_PIXELS = (() => {
     return pixels;
 })();
 
+const CAST_GROUND = (() => {
+    const pixels: { x: number; y: number; alpha: number }[] = [];
+    for (let y = -16; y <= 16; y += 2) {
+        for (let x = -42; x <= 42; x += 2) {
+            const d = Math.hypot(x / 40, y / 15);
+            const alpha =
+                Math.max(0, 1 - d) * 0.06 + Math.max(0, 1 - Math.abs(d - 0.75) / 0.25) * 0.14;
+            if (alpha > 0.005) pixels.push({ x, y, alpha });
+        }
+    }
+    return pixels;
+})();
+
 // Owned by SecondDawn, which propagates destroy/shutdown/death cleanup.
 // Both layers move with the player. The sun sits behind the unchanged hero.
 export default class SecondDawnVfx {
@@ -70,19 +83,25 @@ export default class SecondDawnVfx {
             this.shatteredRing(alpha, expansion / 12);
             return;
         }
-        g.lineStyle(2, GOLD, alpha);
         const rx = 32 + expansion,
             ry = 10 + expansion * 0.25;
         const steps = 64;
         for (let i = 0; i < steps; i++) {
             const a = (i / steps) * Math.PI * 2,
                 b = ((i + 1) / steps) * Math.PI * 2;
-            g.lineBetween(
-                Math.round(Math.cos(a) * rx),
-                30 + Math.round(Math.sin(a) * ry),
-                Math.round(Math.cos(b) * rx),
-                30 + Math.round(Math.sin(b) * ry)
-            );
+            const layer = Math.sin((a + b) / 2) < 0 ? this.back : g;
+            for (const [width, colour, strength] of [
+                [4, GOLD, 0.25],
+                [1, IVORY, 1],
+            ]) {
+                layer.lineStyle(width, colour, alpha * strength);
+                layer.lineBetween(
+                    Math.round(Math.cos(a) * rx),
+                    30 + Math.round(Math.sin(a) * ry),
+                    Math.round(Math.cos(b) * rx),
+                    30 + Math.round(Math.sin(b) * ry)
+                );
+            }
         }
     }
 
@@ -146,28 +165,57 @@ export default class SecondDawnVfx {
     private drawArmed(): void {
         if (this.stopped) return;
         const t = this.state.cast;
-        const a = 0.15 + t * 0.85;
+        // Establish the floor first, then resolve the runes and upper protection.
+        const groundT = Math.min(1, t / 0.4);
+        const groundAlpha = 0.15 + groundT * 0.85;
+        const runeAlpha = Math.max(0, Math.min(1, (t - 0.2) / 0.35));
         const haloY = -43 + Math.round((1 - t) * 6);
         const haloOpacity = Math.max(0, (t - 0.25) / 0.75);
-        this.back
-            .clear()
-            .lineStyle(1, GOLD, 0.3 * Math.max(0, (t - 0.2) / 0.8))
-            .strokeEllipse(0, 5, 58, 65);
+        this.back.clear();
         this.front.clear();
-        const expansion = -8 * (1 - t);
-        this.ring(this.front, 0.75 * a, false, expansion);
-        for (const [x, y] of [
-            [0, 40 + expansion * 0.25],
-            [-32 - expansion, 30],
-            [32 + expansion, 30],
+        const groundScale = 0.8 + groundT * 0.2;
+        for (const pixel of CAST_GROUND) {
+            this.back.fillStyle(GOLD, pixel.alpha * groundAlpha);
+            this.back.fillRect(
+                Math.round(pixel.x * groundScale),
+                30 + Math.round(pixel.y * groundScale),
+                2,
+                2
+            );
+        }
+        // The protective dome ends at the ground plane; no second oval underfoot.
+        this.back.lineStyle(1, GOLD, 0.3 * Math.max(0, Math.min(1, (t - 0.35) / 0.5)));
+        for (let i = 0; i < 24; i++) {
+            const start = Math.PI + (i * Math.PI) / 24,
+                end = start + Math.PI / 24;
+            this.back.lineBetween(
+                Math.round(Math.cos(start) * 29),
+                30 + Math.round(Math.sin(start) * 44),
+                Math.round(Math.cos(end) * 29),
+                30 + Math.round(Math.sin(end) * 44)
+            );
+        }
+        const expansion = -8 * (1 - groundT);
+        this.ring(this.front, 0.75 * groundAlpha, false, expansion);
+        for (const [x, y, rear] of [
+            [0, 20 - expansion * 0.25, 1],
+            [0, 40 + expansion * 0.25, 0],
+            [-32 - expansion, 30, 0],
+            [32 + expansion, 30, 0],
         ]) {
             const px = Math.round(x),
-                py = Math.round(y);
-            this.front.lineStyle(1, IVORY, a);
-            this.front.lineBetween(px, py - 3, px + 3, py);
-            this.front.lineBetween(px + 3, py, px, py + 3);
-            this.front.lineBetween(px, py + 3, px - 3, py);
-            this.front.lineBetween(px - 3, py, px, py - 3);
+                py = Math.round(y),
+                layer = rear ? this.back : this.front;
+            layer.lineStyle(3, GOLD, runeAlpha * 0.3);
+            layer.lineBetween(px - 5, py, px + 5, py);
+            layer.lineBetween(px, py - 4, px, py + 4);
+            layer.lineStyle(1, IVORY, runeAlpha);
+            layer.lineBetween(px, py - 3, px + 3, py);
+            layer.lineBetween(px + 3, py, px, py + 3);
+            layer.lineBetween(px, py + 3, px - 3, py);
+            layer.lineBetween(px - 3, py, px, py - 3);
+            layer.fillStyle(IVORY, runeAlpha);
+            layer.fillRect(px - 1, py - 1, 2, 2);
         }
         // Tiny sunrise over the health bars, separate from the hero's hat.
         this.front.lineStyle(2, GOLD, haloOpacity);
