@@ -101,7 +101,13 @@ export const SPELL_VALUES = {
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
-    SecondDawn: { duration: 10, heal_pct: 0.3 },
+    SecondDawn: {
+        duration: 10,
+        heal_pct: 0.3,
+        healingPerMagicPower: 0.5,
+        damage: magic(20),
+        radius: 60,
+    },
     Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
@@ -191,6 +197,17 @@ export const SPELL_VALUES = {
     Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
 
+// Shared by combat and the ability preview. Apply the heal's level curve once
+// to both components; the damage's separate `power` curve must not multiply it again.
+export const secondDawnHealing = (
+    maxHealth: number,
+    magicPower: number,
+    level: SpellLevel
+): number =>
+    (maxHealth * SPELL_VALUES.SecondDawn.heal_pct +
+        magicPower * SPELL_VALUES.SecondDawn.healingPerMagicPower) *
+    levelFactor("SecondDawn", "heal_pct", level);
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -237,7 +254,8 @@ export function spellPreview(
         spell === "Multishot" ||
         spell === "Absolution" ||
         spell === "Eruption" ||
-        spell === "Undertow";
+        spell === "Undertow" ||
+        spell === "SecondDawn";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -377,8 +395,12 @@ export function spellPreview(
         case "SecondDawn":
             add(
                 "Healing",
-                scale(SPELL_VALUES.SecondDawn.heal_pct, "heal_pct") * 100,
-                "% maximum health"
+                secondDawnHealing(stats.health_max ?? 0, stats.magic_power ?? 0, level),
+                "HP"
+            );
+            add("Radius", SPELL_VALUES.SecondDawn.radius, "px");
+            notes.push(
+                "Detonates on the next lethal hit or on expiry, healing you and damaging nearby enemies. A lethal hit leaves you at 1 HP before healing. Consumed before refreshing active boons and healing over time. Healing cannot critically strike."
             );
             break;
         case "Harmony":

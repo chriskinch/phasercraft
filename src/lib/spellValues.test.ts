@@ -69,7 +69,12 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         Defence: [500, 675, 900],
         "Self speed": [-15, -15, -15],
     },
-    SecondDawn: { Duration: [10, 13.5, 18], Healing: [30, 40.5, 54] },
+    SecondDawn: {
+        Duration: [10, 13.5, 18],
+        Healing: [350, 472.5, 630],
+        Damage: [50, 67.5, 90],
+        Radius: [60, 60, 60],
+    },
     Harmony: { Duration: [10, 10, 10], "Life steal": [20, 27, 36] },
     Heal: { Healing: [310, 418.5, 558] },
     Immolate: {
@@ -223,4 +228,22 @@ describe("spell previews", () => {
         const current = spellPreview("Fireball", 1, stats);
         expect(nextPreviewRows(current, current)).toEqual([]);
     });
+});
+
+it("shows Second Dawn's complete heal, damage, radius and both detonation triggers", () => {
+    const preview = spellPreview("SecondDawn", 1, stats);
+    expect(preview.rows).toContainEqual({
+        label: "Healing",
+        value: 350,
+        unit: "HP",
+        signed: false,
+    });
+    expect(preview.rows).toContainEqual({
+        label: "Damage",
+        value: 50,
+        unit: "per target",
+        signed: false,
+    });
+    expect(preview.rows).toContainEqual({ label: "Radius", value: 60, unit: "px", signed: false });
+    expect(preview.notes.join(" ")).toMatch(/lethal hit or on expiry/);
 });
