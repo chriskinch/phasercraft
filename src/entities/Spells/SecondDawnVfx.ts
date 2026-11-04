@@ -6,23 +6,23 @@ import type Player from "@entities/Player/Player";
 const GOLD = 0xffd36b;
 const IVORY = 0xfff5c8;
 
-// Fixed pixel geometry and radial colour interpolation are prepared once.
-// Only opacity changes during playback, retaining the approved bright core,
-// 88px width and curved lower contour without rebuilding the mesh each frame.
+// Layered pixel light: a full, bright upper sun with a rounded translucent
+// lower arc. A faint amber fringe adds volume without a flat base or tail.
 const SUN_PIXELS = (() => {
     const pixels: { x: number; y: number; colour: number; alpha: number }[] = [];
-    for (let y = -28; y <= 34; y += 2) {
-        for (let x = -44; x <= 44; x += 2) {
-            const d = Math.hypot(x / 44, (y - 3) / 30);
-            if (d >= 1) continue;
+    for (let y = -42; y <= 38; y += 2) {
+        for (let x = -54; x <= 54; x += 2) {
+            const d = Math.hypot(x / 44, y / (y < 0 ? 34 : 30));
+            const halo = Math.max(0, 1 - Math.hypot(x / 54, y / (y < 0 ? 42 : 38)));
+            const body = Math.max(0, Math.min(1, (1 - d) / 0.24));
+            const alpha = body + halo * halo * 0.28 * (1 - body);
+            if (alpha < 0.005) continue;
             const mix = Math.max(0, Math.min(1, (d - 0.5) / 0.35));
-            const green = Math.round(245 - 34 * mix);
-            const blue = Math.round(200 - 93 * mix);
             pixels.push({
                 x,
                 y,
-                colour: 0xff0000 | (green << 8) | blue,
-                alpha: Math.min(1, (1 - d) / 0.28),
+                colour: 0xff0000 | (Math.round(245 - 34 * mix) << 8) | Math.round(200 - 93 * mix),
+                alpha,
             });
         }
     }
@@ -49,7 +49,7 @@ export default class SecondDawnVfx {
         player.addAt(this.back, 0);
         player.add(this.front);
         this.label = scene.add
-            .bitmapText(0, -72, FONTS.outline, "", pixelFontSize(2))
+            .bitmapText(0, -56, FONTS.outline, "", pixelFontSize(2))
             .setOrigin(0.5)
             .setTint(0x8fef70)
             .setVisible(false)
@@ -66,12 +66,15 @@ export default class SecondDawnVfx {
     }
 
     private ring(g: GameObjects.Graphics, alpha: number, broken = false, expansion = 0): void {
+        if (broken) {
+            this.shatteredRing(alpha, expansion / 12);
+            return;
+        }
         g.lineStyle(2, GOLD, alpha);
         const rx = 32 + expansion,
             ry = 10 + expansion * 0.25;
-        const steps = broken ? 96 : 64;
+        const steps = 64;
         for (let i = 0; i < steps; i++) {
-            if (broken && i % 16 > 8) continue;
             const a = (i / steps) * Math.PI * 2,
                 b = ((i + 1) / steps) * Math.PI * 2;
             g.lineBetween(
@@ -80,6 +83,63 @@ export default class SecondDawnVfx {
                 Math.round(Math.cos(b) * rx),
                 30 + Math.round(Math.sin(b) * ry)
             );
+        }
+    }
+
+    private shatteredRing(alpha: number, t: number): void {
+        const pieces = [
+            [0.08, 0.65, 0],
+            [0.95, 1.5, 3],
+            [1.9, 2.26, -1],
+            [2.72, 3.2, 2],
+            [3.6, 4.02, 0],
+            [4.4, 4.85, 4],
+            [5.25, 5.78, 1],
+        ];
+        pieces.forEach(([start, end, offset], i) => {
+            const g = Math.sin((start + end) / 2) < 0 ? this.back : this.front;
+            const rx = 33 + offset + t * (9 + (i % 3) * 3);
+            const ry = 11 + t * 3;
+            for (const [width, colour, strength] of [
+                [5, GOLD, 0.22],
+                [2, IVORY, 1],
+            ]) {
+                g.lineStyle(width, colour, alpha * strength);
+                for (let step = 0; step < 7; step++) {
+                    const a = start + ((end - start) * step) / 7 + (i % 2 ? 1 : -1) * t * 0.08;
+                    const b = a + (end - start) / 7;
+                    const lift = t * (i % 2 ? 5 : 1);
+                    g.lineBetween(
+                        Math.round(Math.cos(a) * rx),
+                        Math.round(30 + Math.sin(a) * ry - lift),
+                        Math.round(Math.cos(b) * rx),
+                        Math.round(30 + Math.sin(b) * ry - lift)
+                    );
+                }
+            }
+        });
+        // Detached shoulder-height pieces carry the protective shell outward.
+        for (const side of [-1, 1]) {
+            for (const [width, colour, strength] of [
+                [5, GOLD, 0.25],
+                [2, IVORY, 1],
+            ]) {
+                this.front.lineStyle(width, colour, alpha * strength);
+                const x = side * (42 + t * 9),
+                    y = -12 - t * 4;
+                this.front.lineBetween(
+                    Math.round(x - side * 6),
+                    Math.round(y - 6),
+                    Math.round(x),
+                    Math.round(y - 3)
+                );
+                this.front.lineBetween(
+                    Math.round(x),
+                    Math.round(y - 3),
+                    Math.round(x + side * 2),
+                    Math.round(y + 3)
+                );
+            }
         }
     }
 
@@ -136,7 +196,8 @@ export default class SecondDawnVfx {
     trigger(healPct = 0.3): void {
         if (this.stopped) return;
         this.label.setText(`+${Math.round(healPct * 100)}% HP`);
-        // Pick one side for the complete flash so camera movement cannot make
+        // Reserve the status-bar clearance and pick one side for the complete flash
+        // so camera movement cannot make
         // the cue jump between above/below the character mid-animation.
         this.labelBelow =
             this.player.y - 72 - this.label.height / 2 < this.scene.cameras.main.worldView.top + 8;
@@ -167,7 +228,7 @@ export default class SecondDawnVfx {
             view.left + halfWidth + 8,
             Math.min(view.right - halfWidth - 8, this.player.x)
         );
-        const desiredY = this.player.y + (this.labelBelow ? 52 : -72) - t * 6;
+        const desiredY = this.player.y + (this.labelBelow ? 52 : -56) - t * 6;
         const labelY = Math.max(
             view.top + halfHeight + 8,
             Math.min(view.bottom - halfHeight - 8, desiredY)
@@ -184,33 +245,30 @@ export default class SecondDawnVfx {
             this.back.fillRect(pixel.x, pixel.y, 2, 2);
         }
         this.front.clear().lineStyle(2, IVORY, opacity);
-        for (let i = 0; i < 7; i++) {
-            const angle =
-                i === 1 ? Math.PI * 1.25 : i === 5 ? Math.PI * 1.75 : Math.PI + (i * Math.PI) / 6;
-            const major = i === 1 || i === 3 || i === 5;
-            const drift = t * 4;
-            const x = Math.cos(angle) * (48 + drift);
-            const y = 3 + Math.sin(angle) * (37 + drift);
-            const tipX = Math.cos(angle) * (major ? 69 + drift : 58 + drift);
-            const tipY = 3 + Math.sin(angle) * (major ? 58 + drift : 47 + drift);
-            if (major) {
-                this.front.fillStyle(IVORY, opacity);
-                this.front.fillTriangle(
-                    Math.round(x - Math.sin(angle) * 2),
-                    Math.round(y + Math.cos(angle) * 2),
-                    Math.round(x + Math.sin(angle) * 2),
-                    Math.round(y - Math.cos(angle) * 2),
-                    Math.round(tipX),
-                    Math.round(tipY)
-                );
-            } else {
-                this.front.lineBetween(
-                    Math.round(x),
-                    Math.round(y),
-                    Math.round(tipX),
-                    Math.round(tipY)
-                );
-            }
+        // Three detached sunrise flares frame the healing cue; shorter rays
+        // stay close to the sun instead of repeating one uniform spoke shape.
+        const drift = t * 3;
+        this.ray(-50 - drift, -58 - drift, -66 - drift, -82 - drift, 3, opacity);
+        this.ray(0, -78 - drift, 0, -104 - drift, 3.5, opacity);
+        this.ray(50 + drift, -58 - drift, 66 + drift, -82 - drift, 3, opacity);
+        for (const [angle, length, width] of [
+            [190, 8, 1.5],
+            [215, 7, 1.5],
+            [243, 6, 1],
+            [270, 8, 1.5],
+            [297, 6, 1],
+            [325, 7, 1.5],
+            [350, 8, 1.5],
+        ]) {
+            const a = (angle * Math.PI) / 180;
+            this.ray(
+                Math.cos(a) * 48,
+                Math.sin(a) * 39,
+                Math.cos(a) * (48 + length),
+                Math.sin(a) * (39 + length),
+                width,
+                opacity
+            );
         }
         // Carry the consumed halo into the first flash as separating pieces,
         // rather than erasing the armed silhouette in a single frame.
@@ -228,24 +286,77 @@ export default class SecondDawnVfx {
             );
         }
         this.ring(this.front, opacity, true, t * 12);
-        this.motes(this.front, opacity, t * 15, t);
+        this.burstMotes(opacity, t);
     }
 
-    private motes(g: GameObjects.Graphics, alpha: number, expansion: number, burst?: number): void {
+    private ray(
+        x: number,
+        y: number,
+        tipX: number,
+        tipY: number,
+        width: number,
+        alpha: number
+    ): void {
+        const length = Math.hypot(tipX - x, tipY - y);
+        const px = -(tipY - y) / length,
+            py = (tipX - x) / length;
+        const mx = (x + tipX) / 2,
+            my = (y + tipY) / 2;
+        for (const [colour, size] of [
+            [GOLD, width],
+            [IVORY, width * 0.35],
+        ]) {
+            this.front.fillStyle(colour, alpha);
+            for (const [ax, ay] of [
+                [x, y],
+                [tipX, tipY],
+            ]) {
+                this.front.fillTriangle(
+                    Math.round(ax),
+                    Math.round(ay),
+                    Math.round(mx + px * size),
+                    Math.round(my + py * size),
+                    Math.round(mx - px * size),
+                    Math.round(my - py * size)
+                );
+            }
+        }
+    }
+
+    private motes(g: GameObjects.Graphics, alpha: number, expansion: number): void {
+        g.fillStyle(GOLD, alpha);
         for (let i = 0; i < 8; i++) {
             const a = (i * Math.PI) / 4;
-            const fadeStart = 0.45 + (i % 3) * 0.12;
-            const fade =
-                burst === undefined || burst <= fadeStart ? 1 : (1 - burst) / (1 - fadeStart);
-            const rise = burst === undefined ? 0 : Math.round(burst * (i % 2 ? 8 : 5));
-            g.fillStyle(GOLD, alpha * fade);
             g.fillRect(
                 Math.round(Math.cos(a) * (36 + expansion)),
-                Math.round(5 + Math.sin(a) * (30 + expansion)) - rise,
+                Math.round(5 + Math.sin(a) * (30 + expansion)),
                 2,
                 2
             );
         }
+    }
+
+    private burstMotes(alpha: number, t: number): void {
+        const seeds = [
+            [-49, 14, 2, -9, -9],
+            [-44, 39, 1, -8, 5],
+            [-21, 49, 2, -3, 5],
+            [8, 52, 1, 0, 7],
+            [36, 45, 2, 7, 6],
+            [49, 21, 2, 10, -2],
+            [54, -8, 1, 8, -6],
+            [-54, -12, 1, -8, -6],
+            [-29, -29, 1, -5, -8],
+            [26, -34, 1, 5, -8],
+            [-38, 9, 1, -5, 1],
+            [31, 24, 1, 6, 2],
+        ];
+        seeds.forEach(([x, y, size, dx, dy], i) => {
+            const fadeStart = 0.4 + (i % 3) * 0.12;
+            const fade = t <= fadeStart ? 1 : (1 - t) / (1 - fadeStart);
+            this.front.fillStyle(i % 4 ? GOLD : IVORY, alpha * fade * (0.65 + (i % 3) * 0.175));
+            this.front.fillRect(Math.round(x + t * dx), Math.round(y + t * dy), size, size);
+        });
     }
 
     cleanup(): void {
