@@ -48,6 +48,7 @@ const KNOWN_SPELLS: Record<SpellType, true> = {
     Petrify: true,
     PowerInfusion: true,
     Shatter: true,
+    SearingRay: true,
     SiphonSoul: true,
     Smite: true,
     SnareTrap: true,

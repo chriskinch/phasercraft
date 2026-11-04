@@ -78,6 +78,7 @@ describe("scroll loot table", () => {
                         "Miasma",
                         "Veilstep",
                         "ForkedBolt",
+                        "SearingRay",
                     ].includes(spell)
                   ? "Mage"
                   : "Cleric";
@@ -93,7 +94,9 @@ describe("scroll loot table", () => {
                         spell === "Miasma" ||
                         spell === "Veilstep"
                       ? ({ class: "warlock", second: "Occultist" } as const)
-                      : ["Shatter", "GraniteSigil", "Petrify", "ForkedBolt"].includes(spell)
+                      : ["Shatter", "GraniteSigil", "Petrify", "ForkedBolt", "SearingRay"].includes(
+                              spell
+                          )
                         ? ({ class: "wizard", second: "Mage" } as const)
                         : ({ class: "elementalist", second: "Mage" } as const);
         const { from, to } = bands(character, ascension).find((band) => band.spell === spell)!;

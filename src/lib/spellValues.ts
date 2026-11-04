@@ -108,6 +108,7 @@ export const SPELL_VALUES = {
         damage: magic(20),
         radius: 60,
     },
+    SearingRay: { damage: magic(20), duration: 3, interval: 0.5, maxLength: 230 },
     Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
@@ -246,7 +247,7 @@ export function spellPreview(
         const scaled = scaledSpellValue(value, stats, spell, level);
         return value.reducer ? value.reducer(scaled) : scaled;
     };
-    const tick = spell === "Consecration" || spell === "Faith";
+    const tick = spell === "Consecration" || spell === "Faith" || spell === "SearingRay";
     const particle = spell === "SiphonSoul";
     const area =
         spell === "Whirlwind" ||
@@ -401,6 +402,13 @@ export function spellPreview(
             add("Radius", SPELL_VALUES.SecondDawn.radius, "px");
             notes.push(
                 "Detonates on the next lethal hit or on expiry, healing you and damaging nearby enemies. A lethal hit leaves you at 1 HP before healing. Consumed before refreshing active boons and healing over time. Healing cannot critically strike. The 30-second cooldown starts on detonation."
+            );
+            break;
+        case "SearingRay":
+            add("Tick interval", SPELL_VALUES.SearingRay.interval, "s");
+            add("Beam length", SPELL_VALUES.SearingRay.maxLength, "px");
+            notes.push(
+                "Uses your selected target; otherwise prime, then click or tap an enemy. Never auto-selects a target. Refreshes every DoT touched. Each boon at cast start adds 0.5 s, capped at 1 s. Stuns, explicit interrupts and player movement interrupt the channel. Ordinary hits, roots, slows and target death do not. You can still cancel the cast. Cooldown starts after the channel ends."
             );
             break;
         case "Harmony":
