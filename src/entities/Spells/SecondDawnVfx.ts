@@ -1,3 +1,4 @@
+import type { GameSceneLike } from "@/types/scene";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import type { GameObjects, Scene, Tweens } from "phaser";
 import type Player from "@entities/Player/Player";
@@ -36,11 +37,12 @@ export default class SecondDawnVfx {
     private label: GameObjects.BitmapText;
     private tweens: Tweens.Tween[] = [];
     private stopped = false;
+    private labelBelow = false;
     private state = { cast: 0, burst: 0 };
 
     constructor(
         private scene: Scene,
-        player: Player
+        private player: Player
     ) {
         this.back = scene.add.graphics();
         this.front = scene.add.graphics();
@@ -50,8 +52,8 @@ export default class SecondDawnVfx {
             .bitmapText(0, -72, FONTS.outline, "", pixelFontSize(2))
             .setOrigin(0.5)
             .setTint(0x8fef70)
-            .setVisible(false);
-        player.add(this.label);
+            .setVisible(false)
+            .setDepth((scene as GameSceneLike).depth_group.UI - 1);
         this.tweens.push(
             scene.tweens.add({
                 targets: this.state,
@@ -99,11 +101,13 @@ export default class SecondDawnVfx {
             [-32 - expansion, 30],
             [32 + expansion, 30],
         ]) {
+            const px = Math.round(x),
+                py = Math.round(y);
             this.front.lineStyle(1, IVORY, a);
-            this.front.lineBetween(x, y - 3, x + 3, y);
-            this.front.lineBetween(x + 3, y, x, y + 3);
-            this.front.lineBetween(x, y + 3, x - 3, y);
-            this.front.lineBetween(x - 3, y, x, y - 3);
+            this.front.lineBetween(px, py - 3, px + 3, py);
+            this.front.lineBetween(px + 3, py, px, py + 3);
+            this.front.lineBetween(px, py + 3, px - 3, py);
+            this.front.lineBetween(px - 3, py, px, py - 3);
         }
         // Tiny sunrise over the health bars, separate from the hero's hat.
         this.front.lineStyle(2, GOLD, haloOpacity);
@@ -120,10 +124,10 @@ export default class SecondDawnVfx {
         for (let i = 0; i < 5; i++) {
             const a = Math.PI + (i * Math.PI) / 4;
             this.front.lineBetween(
-                Math.cos(a) * 17,
-                haloY + Math.sin(a) * 17,
-                Math.cos(a) * 22,
-                haloY + Math.sin(a) * 22
+                Math.round(Math.cos(a) * 17),
+                Math.round(haloY + Math.sin(a) * 17),
+                Math.round(Math.cos(a) * 22),
+                Math.round(haloY + Math.sin(a) * 22)
             );
         }
         this.motes(this.front, Math.max(0, (t - 0.5) * 2) * 0.7, 0);
@@ -132,6 +136,10 @@ export default class SecondDawnVfx {
     trigger(healPct = 0.3): void {
         if (this.stopped) return;
         this.label.setText(`+${Math.round(healPct * 100)}% HP`);
+        // Pick one side for the complete flash so camera movement cannot make
+        // the cue jump between above/below the character mid-animation.
+        this.labelBelow =
+            this.player.y - 72 - this.label.height / 2 < this.scene.cameras.main.worldView.top + 8;
         this.tweens.forEach((tween) => tween.remove());
         this.tweens = [];
         this.state.burst = 0;
@@ -152,10 +160,23 @@ export default class SecondDawnVfx {
         const t = this.state.burst;
         const opacity = t < 0.15 ? t / 0.15 : t < 0.45 ? 1 : (1 - t) / 0.55;
         const labelOpacity = t < 0.15 ? t / 0.15 : t < 0.7 ? 1 : (1 - t) / 0.3;
+        const view = this.scene.cameras.main.worldView;
+        const halfHeight = this.label.height / 2;
+        const halfWidth = this.label.width / 2;
+        const labelX = Math.max(
+            view.left + halfWidth + 8,
+            Math.min(view.right - halfWidth - 8, this.player.x)
+        );
+        const desiredY = this.player.y + (this.labelBelow ? 52 : -72) - t * 6;
+        const labelY = Math.max(
+            view.top + halfHeight + 8,
+            Math.min(view.bottom - halfHeight - 8, desiredY)
+        );
         this.label
             .setVisible(labelOpacity > 0)
             .setAlpha(labelOpacity)
-            .setY(Math.round(-72 - t * 6));
+            .setX(Math.round(labelX))
+            .setY(Math.round(labelY));
         this.back.clear();
         // No horizontal clipping plane: the transparent lower arc wraps the torso.
         for (const pixel of SUN_PIXELS) {

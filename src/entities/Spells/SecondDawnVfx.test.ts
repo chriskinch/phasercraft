@@ -28,21 +28,38 @@ function setup() {
         return g;
     });
     const label = {
+        width: 80,
+        height: 16,
         setOrigin: vi.fn(),
         setTint: vi.fn(),
         setVisible: vi.fn(),
         setText: vi.fn(),
         setAlpha: vi.fn(),
         setY: vi.fn(),
+        setX: vi.fn(),
+        setDepth: vi.fn(),
         destroy: vi.fn(),
     };
-    for (const method of Object.values(label)) method.mockReturnValue(label);
+    for (const method of [
+        label.setOrigin,
+        label.setTint,
+        label.setVisible,
+        label.setText,
+        label.setAlpha,
+        label.setY,
+        label.setX,
+        label.setDepth,
+        label.destroy,
+    ])
+        method.mockReturnValue(label);
     let index = 0;
     const tweens: {
         config: { onUpdate(): void; onComplete?(): void };
         remove: ReturnType<typeof vi.fn>;
     }[] = [];
     const scene = {
+        depth_group: { UI: 1000 },
+        cameras: { main: { worldView: { top: 0, bottom: 412, left: 0, right: 915 } } },
         add: { graphics: () => graphics[index++], bitmapText: () => label },
         tweens: {
             add: (config: { onUpdate(): void; onComplete?(): void }) => {
@@ -52,15 +69,17 @@ function setup() {
             },
         },
     } as unknown as Scene;
-    const player = { addAt: vi.fn(), add: vi.fn() } as unknown as Player;
+    const player = { x: 336, y: 187, addAt: vi.fn(), add: vi.fn() } as unknown as Player;
     return { vfx: new SecondDawnVfx(scene, player), graphics, tweens, player, label };
 }
 
 describe("Second Dawn visual lifecycle", () => {
     it("keeps the sun behind the hero and releases both layers and the cast tween on expiry", () => {
-        const { vfx, graphics, tweens, player } = setup();
+        const { vfx, graphics, tweens, player, label } = setup();
         expect(player.addAt).toHaveBeenCalledWith(graphics[0], 0);
         expect(player.add).toHaveBeenCalledWith(graphics[1]);
+        expect(player.add).not.toHaveBeenCalledWith(label);
+        expect(label.setDepth).toHaveBeenCalledWith(999);
         vfx.cleanup();
         vfx.cleanup();
         expect(tweens[0].remove).toHaveBeenCalledOnce();
@@ -81,4 +100,23 @@ describe("Second Dawn visual lifecycle", () => {
         expect(label.destroy).toHaveBeenCalledOnce();
         for (const g of graphics) expect(g.destroy).toHaveBeenCalledOnce();
     });
+});
+
+it("keeps a top-edge healing cue visible below the player instead of clipping above the screen", () => {
+    const { vfx, player, label } = setup();
+    player.y = 32;
+    vfx.trigger();
+    const y = label.setY.mock.lastCall![0];
+    expect(y - label.height / 2).toBeGreaterThanOrEqual(8);
+    expect(y + label.height / 2).toBeLessThanOrEqual(412 - 8);
+    expect(y).toBeGreaterThan(player.y + 40);
+});
+
+it.each([16, 899])("keeps the complete healing label onscreen at horizontal edge x=%s", (x) => {
+    const { vfx, player, label } = setup();
+    player.x = x;
+    vfx.trigger();
+    const centre = label.setX.mock.lastCall![0];
+    expect(centre - label.width / 2).toBeGreaterThanOrEqual(8);
+    expect(centre + label.width / 2).toBeLessThanOrEqual(915 - 8);
 });
