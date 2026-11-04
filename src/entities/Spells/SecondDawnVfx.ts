@@ -5,6 +5,19 @@ import type Player from "@entities/Player/Player";
 
 const GOLD = 0xffd36b;
 const IVORY = 0xfff5c8;
+const CAST_HALO_Y = -33;
+const CAST_HALO_RADIUS = 9;
+const CAST_RING_GAPS = new Set([7, 20, 36, 49, 58]);
+const CAST_RUNE_POINTS = [
+    [0, -4],
+    [1, -1],
+    [4, 0],
+    [1, 1],
+    [0, 4],
+    [-1, 1],
+    [-4, 0],
+    [-1, -1],
+] as const;
 
 // Layered pixel light: a full, bright upper sun with a rounded translucent
 // lower arc. A faint amber fringe adds volume without a flat base or tail.
@@ -34,8 +47,11 @@ const CAST_GROUND = (() => {
     for (let y = -16; y <= 16; y += 2) {
         for (let x = -42; x <= 42; x += 2) {
             const d = Math.hypot(x / 40, y / 15);
+            // Stable pixel variation keeps the floor light from reading as a smooth decal.
+            const texture = 0.7 + ((((x * 73) ^ (y * 151)) >>> 0) % 7) * 0.1;
             const alpha =
-                Math.max(0, 1 - d) * 0.06 + Math.max(0, 1 - Math.abs(d - 0.75) / 0.25) * 0.14;
+                (Math.max(0, 1 - d) * 0.06 + Math.max(0, 1 - Math.abs(d - 0.75) / 0.25) * 0.14) *
+                texture;
             if (alpha > 0.005) pixels.push({ x, y, alpha });
         }
     }
@@ -94,6 +110,8 @@ export default class SecondDawnVfx {
                 [4, GOLD, 0.25],
                 [1, IVORY, 1],
             ]) {
+                // Leave irregular breaks in the bright core; the warm rim stays continuous.
+                if (colour === IVORY && CAST_RING_GAPS.has(i)) continue;
                 layer.lineStyle(width, colour, alpha * strength);
                 layer.lineBetween(
                     Math.round(Math.cos(a) * rx),
@@ -169,7 +187,7 @@ export default class SecondDawnVfx {
         const groundT = Math.min(1, t / 0.4);
         const groundAlpha = 0.15 + groundT * 0.85;
         const runeAlpha = Math.max(0, Math.min(1, (t - 0.2) / 0.35));
-        const haloY = -43 + Math.round((1 - t) * 6);
+        const haloY = CAST_HALO_Y + Math.round((1 - t) * 6);
         const haloOpacity = Math.max(0, (t - 0.25) / 0.75);
         this.back.clear();
         this.front.clear();
@@ -206,36 +224,36 @@ export default class SecondDawnVfx {
             const px = Math.round(x),
                 py = Math.round(y),
                 layer = rear ? this.back : this.front;
-            layer.lineStyle(3, GOLD, runeAlpha * 0.3);
+            layer.lineStyle(3, GOLD, runeAlpha * 0.15);
             layer.lineBetween(px - 5, py, px + 5, py);
-            layer.lineBetween(px, py - 4, px, py + 4);
+            layer.lineBetween(px, py - 5, px, py + 5);
             layer.lineStyle(1, IVORY, runeAlpha);
-            layer.lineBetween(px, py - 3, px + 3, py);
-            layer.lineBetween(px + 3, py, px, py + 3);
-            layer.lineBetween(px, py + 3, px - 3, py);
-            layer.lineBetween(px - 3, py, px, py - 3);
-            layer.fillStyle(IVORY, runeAlpha);
-            layer.fillRect(px - 1, py - 1, 2, 2);
+            CAST_RUNE_POINTS.forEach(([dx, dy], i) => {
+                const [nx, ny] = CAST_RUNE_POINTS[(i + 1) % CAST_RUNE_POINTS.length];
+                layer.lineBetween(px + dx, py + dy, px + nx, py + ny);
+            });
+            layer.fillStyle(GOLD, runeAlpha);
+            layer.fillRect(px, py, 1, 1);
         }
         // Tiny sunrise over the health bars, separate from the hero's hat.
         this.front.lineStyle(2, GOLD, haloOpacity);
-        for (let i = 0; i < 12; i++) {
-            const x = -12 + i * 2,
+        for (let i = 0; i < CAST_HALO_RADIUS; i++) {
+            const x = -CAST_HALO_RADIUS + i * 2,
                 next = x + 2;
             this.front.lineBetween(
                 x,
-                Math.round(haloY - Math.sqrt(Math.max(0, 144 - x * x))),
+                Math.round(haloY - Math.sqrt(Math.max(0, CAST_HALO_RADIUS ** 2 - x * x))),
                 next,
-                Math.round(haloY - Math.sqrt(Math.max(0, 144 - next * next)))
+                Math.round(haloY - Math.sqrt(Math.max(0, CAST_HALO_RADIUS ** 2 - next * next)))
             );
         }
         for (let i = 0; i < 5; i++) {
             const a = Math.PI + (i * Math.PI) / 4;
             this.front.lineBetween(
+                Math.round(Math.cos(a) * 13),
+                Math.round(haloY + Math.sin(a) * 13),
                 Math.round(Math.cos(a) * 17),
-                Math.round(haloY + Math.sin(a) * 17),
-                Math.round(Math.cos(a) * 22),
-                Math.round(haloY + Math.sin(a) * 22)
+                Math.round(haloY + Math.sin(a) * 17)
             );
         }
         this.motes(this.front, Math.max(0, (t - 0.5) * 2) * 0.7, 0);
@@ -324,13 +342,13 @@ export default class SecondDawnVfx {
         this.front.lineStyle(2, GOLD, haloFade);
         for (let i = 0; i < 6; i++) {
             const angle = Math.PI + (i * Math.PI) / 5;
-            const radius = 12 + t * 28;
+            const radius = CAST_HALO_RADIUS + t * 28;
             const end = angle + 0.16;
             this.front.lineBetween(
                 Math.round(Math.cos(angle) * radius),
-                Math.round(-43 + Math.sin(angle) * radius),
+                Math.round(CAST_HALO_Y + Math.sin(angle) * radius),
                 Math.round(Math.cos(end) * radius),
-                Math.round(-43 + Math.sin(end) * radius)
+                Math.round(CAST_HALO_Y + Math.sin(end) * radius)
             );
         }
         this.ring(this.front, opacity, true, t * 12);
