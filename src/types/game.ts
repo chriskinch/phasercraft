@@ -1689,10 +1689,10 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     SecondDawn: {
         name: "Second Dawn",
         description: "The light refuses to let you fall.",
-        effect: "Detonates on the next lethal hit or on expiry, healing you for a share of maximum health plus magic power and dealing magic damage nearby. A lethal hit leaves you at 1 HP before healing. Consumed on detonation; refreshes active boons and healing over time.",
+        effect: "Detonates on the next lethal hit or on expiry, healing you for a share of maximum health plus magic power and dealing magic damage nearby. A lethal hit leaves you at 1 HP before healing. Consumed on detonation; refreshes active boons and healing over time. Its 30-second cooldown starts on detonation.",
         school: "divine",
         icon_name: "icon_0037_second-dawn",
-        cooldown: 60,
+        cooldown: 30,
         energyCooldown: 0,
         cost: { rage: 80, mana: 80, energy: 80 },
         targetKind: "self",

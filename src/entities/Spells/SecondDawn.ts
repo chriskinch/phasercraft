@@ -19,7 +19,12 @@ class SecondDawn extends Boon {
     private release?: () => void;
 
     constructor(config: SpellOptions) {
-        super({ name: "seconddawn", ...spellDefDefaults("SecondDawn"), ...config });
+        super({
+            name: "seconddawn",
+            ...spellDefDefaults("SecondDawn"),
+            cooldownDelay: true,
+            ...config,
+        });
         this.hasAnimation = false;
         this.applyLevel();
     }
@@ -29,6 +34,12 @@ class SecondDawn extends Boon {
             SPELL_VALUES.SecondDawn.duration * levelFactor(this.spellType, "duration", this.level);
         this.healPct =
             SPELL_VALUES.SecondDawn.heal_pct * levelFactor(this.spellType, "heal_pct", this.level);
+    }
+
+    checkReady(): boolean {
+        // Global spell re-enabling/resource changes must not allow a second
+        // armed protection while the detonation cooldown is still deferred.
+        return !this.vfx && super.checkReady();
     }
 
     effect(): void {
@@ -52,6 +63,8 @@ class SecondDawn extends Boon {
         if (this.vfx !== visual) return;
         this.vfx = undefined;
         this.endEffect();
+        this.cooldownTimer = this.setCooldown();
+        this.monitorSpell();
         this.burst = visual;
         // Consume before refresh so the protection cannot refresh itself.
         this.player.boons.refreshActive();

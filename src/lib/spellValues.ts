@@ -400,7 +400,7 @@ export function spellPreview(
             );
             add("Radius", SPELL_VALUES.SecondDawn.radius, "px");
             notes.push(
-                "Detonates on the next lethal hit or on expiry, healing you and damaging nearby enemies. A lethal hit leaves you at 1 HP before healing. Consumed before refreshing active boons and healing over time. Healing cannot critically strike."
+                "Detonates on the next lethal hit or on expiry, healing you and damaging nearby enemies. A lethal hit leaves you at 1 HP before healing. Consumed before refreshing active boons and healing over time. Healing cannot critically strike. The 30-second cooldown starts on detonation."
             );
             break;
         case "Harmony":

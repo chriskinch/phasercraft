@@ -1,6 +1,7 @@
-const { stats, visualTrigger } = vi.hoisted(() => ({
+const { stats, visualTrigger, baseReady } = vi.hoisted(() => ({
     stats: { magic_power: 0 },
     visualTrigger: vi.fn(),
+    baseReady: vi.fn(() => true),
 }));
 vi.mock("@store", () => ({
     default: { getState: () => ({ game: { stats } }) },
@@ -16,6 +17,9 @@ vi.mock("./SecondDawnVfx", () => ({
 import { describe, it, expect, vi } from "vitest";
 vi.mock("./Boon", () => ({
     default: class {
+        checkReady() {
+            return baseReady();
+        }
         cleanup() {}
     },
 }));
@@ -24,6 +28,7 @@ import SecondDawn from "./SecondDawn";
 function setup(magicPower = 0) {
     stats.magic_power = magicPower;
     visualTrigger.mockClear();
+    baseReady.mockReturnValue(true);
     let intercept: (() => void) | undefined;
     let present = false;
     const release = vi.fn(() => {
@@ -61,12 +66,17 @@ function setup(magicPower = 0) {
     }[] = [];
     const banes = { modify: vi.fn((value: { magic_power: number }) => value) };
     const setValue = vi.fn().mockReturnValue({ amount: 50, crit: false });
+    const cooldown = { getValue: vi.fn(() => 0) };
+    const setCooldown = vi.fn(() => cooldown);
+    const monitorSpell = vi.fn();
     const spell = Object.assign(Object.create(SecondDawn.prototype) as SecondDawn, {
         name: "seconddawn",
         spellType: "SecondDawn",
         level: 1,
         player: { health, boons, banes, x: 100, y: 200 },
         setValue,
+        setCooldown,
+        monitorSpell,
         scene: {
             time: { delayedCall },
             enemies: { getChildren: () => enemies },
@@ -81,6 +91,9 @@ function setup(magicPower = 0) {
         release,
         timer,
         banes,
+        cooldown,
+        setCooldown,
+        monitorSpell,
         setValue,
         addEnemy: (dx: number, dy = 0, flags = {}) => {
             const enemy = {
@@ -269,4 +282,48 @@ it("still detonates when the status UI timer removes the boon before its own exp
     expiry()();
     expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(350, "heal", false);
     expect(boons.refreshActive).toHaveBeenCalledOnce();
+});
+
+it.each(["lethal", "expiry"])(
+    "defers cooldown until %s detonation and starts it only once",
+    (path) => {
+        const { spell, trigger, expiry, pendingLethal, setCooldown, monitorSpell, cooldown } =
+            setup();
+        spell.effect();
+        expect(setCooldown).not.toHaveBeenCalled();
+        expect(spell.cooldownTimer).toBeUndefined();
+        expect(spell.checkReady()).toBe(false);
+        const timeout = expiry();
+        const lethal = pendingLethal();
+        if (path === "expiry") timeout();
+        else trigger();
+        expect(setCooldown).toHaveBeenCalledOnce();
+        expect(spell.cooldownTimer).toBe(cooldown);
+        expect(monitorSpell).toHaveBeenCalledOnce();
+        timeout();
+        lethal();
+        expect(setCooldown).toHaveBeenCalledOnce();
+    }
+);
+
+it("defers readiness to normal resource/cooldown checks once protection is gone", () => {
+    const { spell, trigger } = setup();
+    expect(spell.checkReady()).toBe(true);
+    spell.effect();
+    expect(spell.checkReady()).toBe(false);
+    trigger();
+    baseReady.mockReturnValue(false);
+    expect(spell.checkReady()).toBe(false);
+    baseReady.mockReturnValue(true);
+    expect(spell.checkReady()).toBe(true);
+});
+
+it("does not start a cooldown for cancelled or replaced protection", () => {
+    const { spell, expiry, setCooldown } = setup();
+    spell.effect();
+    const stale = expiry();
+    spell.effect();
+    stale();
+    spell.cleanup();
+    expect(setCooldown).not.toHaveBeenCalled();
 });
