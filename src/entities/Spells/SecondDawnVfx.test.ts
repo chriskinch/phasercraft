@@ -4,28 +4,15 @@ import type Player from "@entities/Player/Player";
 import SecondDawnVfx from "./SecondDawnVfx";
 
 function setup() {
-    const graphics = Array.from({ length: 2 }, () => {
-        const g = {
-            clear: vi.fn(),
-            lineStyle: vi.fn(),
-            strokeEllipse: vi.fn(),
-            lineBetween: vi.fn(),
-            fillStyle: vi.fn(),
-            fillRect: vi.fn(),
-            fillTriangle: vi.fn(),
+    const images = Array.from({ length: 2 }, () => {
+        const image = {
+            setFrame: vi.fn(),
+            setOrigin: vi.fn(),
             destroy: vi.fn(),
         };
-        for (const method of [
-            g.clear,
-            g.lineStyle,
-            g.strokeEllipse,
-            g.lineBetween,
-            g.fillStyle,
-            g.fillRect,
-            g.fillTriangle,
-        ])
-            method.mockReturnValue(g);
-        return g;
+        image.setFrame.mockReturnValue(image);
+        image.setOrigin.mockReturnValue(image);
+        return image;
     });
     const label = {
         width: 80,
@@ -54,15 +41,19 @@ function setup() {
         method.mockReturnValue(label);
     let index = 0;
     const tweens: {
-        config: { onUpdate(): void; onComplete?(): void };
+        config: { targets: { cast: number; burst: number }; onUpdate(): void; onComplete?(): void };
         remove: ReturnType<typeof vi.fn>;
     }[] = [];
     const scene = {
         depth_group: { UI: 1000 },
         cameras: { main: { worldView: { top: 0, bottom: 412, left: 0, right: 915 } } },
-        add: { graphics: () => graphics[index++], bitmapText: () => label },
+        add: { image: () => images[index++], bitmapText: () => label },
         tweens: {
-            add: (config: { onUpdate(): void; onComplete?(): void }) => {
+            add: (config: {
+                targets: { cast: number; burst: number };
+                onUpdate(): void;
+                onComplete?(): void;
+            }) => {
                 const tween = { config, remove: vi.fn() };
                 tweens.push(tween);
                 return tween;
@@ -70,26 +61,27 @@ function setup() {
         },
     } as unknown as Scene;
     const player = { x: 336, y: 187, addAt: vi.fn(), add: vi.fn() } as unknown as Player;
-    return { vfx: new SecondDawnVfx(scene, player), graphics, tweens, player, label };
+    return { vfx: new SecondDawnVfx(scene, player), images, tweens, player, label };
 }
 
 describe("Second Dawn visual lifecycle", () => {
     it("keeps the sun behind the hero and releases both layers and the cast tween on expiry", () => {
-        const { vfx, graphics, tweens, player, label } = setup();
-        expect(player.addAt).toHaveBeenCalledWith(graphics[0], 0);
-        expect(player.add).toHaveBeenCalledWith(graphics[1]);
+        const { vfx, images, tweens, player, label } = setup();
+        expect(player.addAt).toHaveBeenCalledWith(images[0], 0);
+        expect(player.add).toHaveBeenCalledWith(images[1]);
         expect(player.add).not.toHaveBeenCalledWith(label);
         expect(label.setDepth).toHaveBeenCalledWith(999);
         vfx.cleanup();
         vfx.cleanup();
         expect(tweens[0].remove).toHaveBeenCalledOnce();
-        for (const g of graphics) expect(g.destroy).toHaveBeenCalledOnce();
-        const draws = graphics[0].clear.mock.calls.length;
+        for (const g of images) expect(g.destroy).toHaveBeenCalledOnce();
+        const draws = images[0].setFrame.mock.calls.length;
+        tweens[0].config.targets.cast = 0.8;
         tweens[0].config.onUpdate();
-        expect(graphics[0].clear).toHaveBeenCalledTimes(draws);
+        expect(images[0].setFrame).toHaveBeenCalledTimes(draws);
     });
     it("replaces the cast tween on trigger and cleans itself at animation completion", () => {
-        const { vfx, graphics, tweens, label } = setup();
+        const { vfx, images, tweens, label } = setup();
         vfx.trigger(0.54);
         expect(label.setText).toHaveBeenCalledWith("+54% HP");
         expect(tweens[0].remove).toHaveBeenCalledOnce();
@@ -98,7 +90,7 @@ describe("Second Dawn visual lifecycle", () => {
         vfx.cleanup();
         expect(tweens[1].remove).toHaveBeenCalledOnce();
         expect(label.destroy).toHaveBeenCalledOnce();
-        for (const g of graphics) expect(g.destroy).toHaveBeenCalledOnce();
+        for (const g of images) expect(g.destroy).toHaveBeenCalledOnce();
     });
 });
 
@@ -119,4 +111,30 @@ it.each([16, 899])("keeps the complete healing label onscreen at horizontal edge
     const centre = label.setX.mock.lastCall![0];
     expect(centre - label.width / 2).toBeGreaterThanOrEqual(8);
     expect(centre + label.width / 2).toBeLessThanOrEqual(915 - 8);
+});
+
+it("holds the armed pose, then plays all five trigger poses without wrapping or leaving text on the clear frame", () => {
+    const { vfx, images, tweens, label } = setup();
+    const cast = tweens[0].config;
+    for (const progress of [0, 0.2, 0.4, 0.6, 0.8, 1, 1]) {
+        cast.targets.cast = progress;
+        cast.onUpdate();
+    }
+    for (const image of images)
+        expect(image.setFrame.mock.calls.map(([frame]) => frame)).toEqual([0, 1, 2, 3, 4]);
+    vfx.trigger();
+    expect(label.setVisible).toHaveBeenLastCalledWith(false);
+    const burst = tweens[1].config;
+    burst.targets.burst = 0.25;
+    burst.onUpdate();
+    expect(label.setVisible).toHaveBeenLastCalledWith(true);
+    for (const progress of [0.4, 0.7, 0.9, 1]) {
+        burst.targets.burst = progress;
+        burst.onUpdate();
+    }
+    for (const image of images)
+        expect(image.setFrame.mock.calls.map(([frame]) => frame)).toEqual([
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+        ]);
+    expect(label.setVisible).toHaveBeenLastCalledWith(false);
 });

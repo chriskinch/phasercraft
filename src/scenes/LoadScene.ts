@@ -1,3 +1,4 @@
+import { SECOND_DAWN_FRAME_SIZE, SECOND_DAWN_LAYERS } from "@config/secondDawnVfx";
 import { Scene, GameObjects } from "phaser";
 import createAnimations from "../config/animations";
 import { BESTIARY_ATLAS } from "../config/bestiaryAnimations";
@@ -131,6 +132,16 @@ export default class LoadScene extends Scene {
         this.load.image(SCROLL_TEXTURE, `images/${DROP_IMAGE}`);
         for (const quality of SCHEMATIC_QUALITIES) {
             this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);
+        }
+        for (const layer of SECOND_DAWN_LAYERS) {
+            this.load.spritesheet(
+                `second-dawn-${layer}`,
+                `spritesheets/spells/second-dawn-${layer}.png`,
+                {
+                    frameWidth: SECOND_DAWN_FRAME_SIZE,
+                    frameHeight: SECOND_DAWN_FRAME_SIZE,
+                }
+            );
         }
         this.load.spritesheet("heal-effect", "spritesheets/spells/heal.png", {
             frameWidth: 192,
