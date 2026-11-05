@@ -6,7 +6,7 @@ export interface PlayerStateSample {
     y: number;
 }
 
-// Six seconds covers Rewind's largest proposed window (3 × 1.67 seconds).
+// Retain six seconds plus the newest sample, covering the L3 health restore.
 const INTERVAL_MS = 100;
 const CAPACITY = 61;
 

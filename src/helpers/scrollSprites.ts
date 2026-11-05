@@ -35,6 +35,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Charge: "icon_0031_charge",
     Consecration: "icon_0003_decay",
     Doom: "icon_0057_doom",
+    Rewind: "icon_0049_rewind",
     EarthShield: "icon_0008_ki",
     Enfeeble: "icon_0028_enfeeble",
     Enrage: "icon_0019_fire-wall",

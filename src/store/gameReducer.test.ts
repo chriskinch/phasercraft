@@ -1007,6 +1007,7 @@ describe("starterScrolls", () => {
             Absolution: { 1: 1 },
             BloodFurnace: { 1: 2 },
             Doom: { 1: 1 },
+            Rewind: { 1: 1 },
             Harmony: { 1: 1 },
             SecondDawn: { 1: 1 },
             SearingRay: { 1: 1 },

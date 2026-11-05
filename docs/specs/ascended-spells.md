@@ -326,17 +326,20 @@ base duration and length stay fixed. Resource costs: 40 Rage / 100 Mana / 50 Ene
 ### 13. Rewind — time (frost + arcane)
 
 - **Fantasy:** Step back a few seconds, before the wounds landed.
-- **Mechanic:** `self`, instant. Sets your health **and position** back to what they
-  were ~3 s ago (**maintainer-set**). Never lowers health. The position restore is a
-  short blink back to the recorded point (no dash), clamped to a walkable spot.
-- **Interactions:** also removes every **bane** applied to you inside the rewind window.
-  The applied time is derived from `ActiveBane.expiresAt − durationMs`.
+- **Mechanic:** `self`, instant. Restores health and position from 4/5/6 seconds
+  ago at L1/L2/L3. L2 adds 25% of current max health; L3 adds 50%. Never lowers
+  current health or exceeds current max health. Position is a short blink, clamped
+  to a walkable spot.
+- **Interactions:** removes every debuff on the player, regardless of application time.
 - **Resource fit:** Death Knight (Rage); Enchanter, Wizard, Warlock, Conjurer (Mana);
   Assassin (Energy). Heal cost tier, long cooldown (~30 s).
-- **Aspects:** `window` (seconds rewound). Scaling: `window: {1: 1, 2: 1.33, 3: 1.67}`
-  (_proposed — maintainer balance call_).
+- **Aspects:** `window` (4/5/6 seconds), `maxHealthBonus` (0%/25%/50% of max HP).
+  Maintainer-set; health and position use the same snapshot.
+- **Damage buff:** for six seconds, adds 5%/7.5%/10% of combined **base** attack
+  power and magic power to both powers. Recasting refreshes rather than stacks.
+  The duration is fixed; `damageBuff` scales with level.
 - **Recipe (proposed):** cloth 8, ichor 6, rune-shard 2 · 80 coins · void-pearl.
-- **Engine reuse:** player `Health.adjustValue` ("heal"), `PlayerBanes`,
+- **Engine reuse:** player `Health.setValue` (exact restoration), `PlayerBanes.clearAll`,
   `player.setPosition`.
 - **New tech:** T6 player state history: a pause-aware ring buffer of health and position
   sampled on `scene.time`, cleaned up per the lifecycle rules. Restoring position also

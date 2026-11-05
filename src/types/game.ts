@@ -1326,6 +1326,7 @@ export type SpellType =
     | "Charge"
     | "Consecration"
     | "Doom"
+    | "Rewind"
     | "EarthShield"
     | "Enrage"
     | "Entangle"
@@ -1514,6 +1515,22 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 40, mana: 100, energy: 50 },
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
+    },
+    Rewind: {
+        name: "Rewind",
+        description: "Step back before the wounds landed.",
+        effect: "Restores health from 4/5/6 seconds ago at L1/L2/L3, plus 0%/25%/50% of max health, never lowering health or exceeding max health. Restores position from the same time and removes all debuffs. For 6 seconds, adds 5%/7.5%/10% of combined base attack and magic power to both powers. Recasting refreshes the buff.",
+        school: "time",
+        icon_name: "icon_0049_rewind",
+        cooldown: 30,
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 80, energy: 40 },
+        targetKind: "self",
+        scaling: {
+            window: { 1: 1, 2: 1.25, 3: 1.5 },
+            maxHealthBonus: { 1: 0, 2: 1, 3: 2 },
+            damageBuff: { 1: 1, 2: 1.5, 3: 2 },
+        },
     },
     Doom: {
         name: "Doom",
@@ -2041,6 +2058,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Charge: ["power"],
     Consecration: ["power"],
     Doom: ["power"],
+    Rewind: ["window", "maxHealthBonus", "damageBuff"],
     EarthShield: ["power"],
     Enrage: [
         "duration",
@@ -2163,6 +2181,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     BloodFurnace: { materials: { bone: 8, ichor: 3 }, coins: 30, special: "ember-core" },
     Charge: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "troll-heart" },
     Consecration: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "ember-core" },
+    Rewind: {
+        materials: { cloth: 8, ichor: 6, "rune-shard": 2 },
+        coins: 80,
+        special: "void-pearl",
+    },
     Doom: { materials: { bone: 10, ichor: 6, "grave-dust": 3 }, coins: 80, special: "void-pearl" },
     EarthShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "troll-heart" },
     Enrage: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "ember-core" },

@@ -211,7 +211,7 @@ describe("composition", () => {
         expect(Buffer.from(a.image.data).equals(Buffer.from(b.image.data))).toBe(true);
         expect(a.json).toEqual(b.json);
         expect(createHash("sha256").update(a.image.data).digest("hex")).toMatchInlineSnapshot(
-            `"07f7e8cb9742b7ca8ad901e981910f0a9b6f9a76519571d438c9ea6d76b9a437"`
+            `"b6b3ef7043e53f1d970d34f37d33cf2fbae1c60e64d824e3abd0569be896c079"`
         );
     });
 });
