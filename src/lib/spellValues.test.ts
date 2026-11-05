@@ -15,7 +15,13 @@ const stats: PlayerStats = {
 // Independent expected values at 100 power. Each row lists the actual amount
 // at L1/L2/L3, rather than deriving expected results from the production curve.
 const expected: Record<SpellType, Record<string, readonly [number, number, number]>> = {
-    Rewind: { "Rewind window": [3, 3.99, 5.01] },
+    Rewind: {
+        "Rewind window": [4, 5, 6],
+        Duration: [6, 6, 6],
+        "Bonus attack power": [10, 15, 20],
+        "Bonus magic power": [10, 15, 20],
+        "Bonus health": [0, 25, 50],
+    },
     Absolution: { Damage: [130, 175.5, 234], Healing: [370, 499.5, 666] },
     AimedShot: { Damage: [210, 283.5, 378] },
     BattleStomp: { Damage: [48, 64.8, 86.4], Stun: [1.5, 1.5, 1.5] },

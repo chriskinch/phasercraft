@@ -133,17 +133,6 @@ class TimedBanes<TEntity extends BaneHolder = BaneHolder> extends StatusEffects<
         else if (entry) this.changed(entry.def);
     }
 
-    /** Remove recent applications independently, including source-owned slows. */
-    removeAppliedSince(since: number): void {
-        for (const [kind, entry] of this.effects) {
-            if (entry.expiresAt - entry.def.durationMs < since) continue;
-            this.expireLegacy(kind, entry);
-        }
-        for (const [source, entry] of this.ownedSlows ?? []) {
-            if (entry.expiresAt - entry.def.durationMs >= since) this.removeOwnedSlow(source);
-        }
-    }
-
     tick(tick: DotTick): void {
         if (!this.entity.alive) return;
         this.entity.takeDamage(tick.damage, tick.type);

@@ -48,7 +48,7 @@ export const SPELL_VALUES = {
         interval: 1,
     },
     Doom: { damage: magic(180), duration: 6 },
-    Rewind: { window: 3 },
+    Rewind: { window: 4, maxHealthBonus: 0.25, damageBuff: 0.05, duration: 6 },
     EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
     Enrage: {
         duration: 5,
@@ -364,12 +364,23 @@ export function spellPreview(
                 "Includes your damage over time and minion damage. Recasting refreshes the boon rather than stacking it."
             );
             break;
-        case "Rewind":
+        case "Rewind": {
             add("Rewind window", scale(SPELL_VALUES.Rewind.window, "window"), "s");
+            add(
+                "Bonus health",
+                scale(SPELL_VALUES.Rewind.maxHealthBonus, "maxHealthBonus") * 100,
+                "% max HP"
+            );
+            const bonus =
+                ((baseStats.attack_power ?? 0) + (baseStats.magic_power ?? 0)) *
+                scale(SPELL_VALUES.Rewind.damageBuff, "damageBuff");
+            add("Bonus attack power", bonus, "AP");
+            add("Bonus magic power", bonus, "MP");
             notes.push(
-                "Restores health without lowering it, blinks to a walkable position, and removes banes applied inside the window."
+                "Restores recorded health plus the level bonus, never lowering health or exceeding max HP. Blinks to a walkable position from the same time and removes all debuffs. Power bonuses use combined base attack and magic power; recasting refreshes the six-second buff."
             );
             break;
+        }
         case "Doom":
             add("Mana refund", 40, "Mana");
             notes.push(

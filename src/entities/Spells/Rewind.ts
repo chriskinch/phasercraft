@@ -1,11 +1,17 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults, type SpellOptions } from "@/types/game";
+import store from "@store";
+import type { EffectValue } from "@entities/UI/StatusEffects";
 import Spell from "./Spell";
 
-/** Instant self-cast: restore a snapshot and remove only recent bane applications. */
+/** Instant self-cast: restore a snapshot and cleanse all player banes. */
 export default class Rewind extends Spell {
     public window = SPELL_VALUES.Rewind.window;
+    public maxHealthBonus = 0;
+    public duration = SPELL_VALUES.Rewind.duration;
+    public value: Record<string, EffectValue> = {};
+    private buffTimer?: Phaser.Time.TimerEvent;
     private flashes: Phaser.GameObjects.Graphics[] = [];
     private flashTweens: Phaser.Tweens.Tween[] = [];
 
@@ -18,6 +24,18 @@ export default class Rewind extends Spell {
     applyLevel(): void {
         this.window =
             SPELL_VALUES.Rewind.window * levelFactor(this.spellType, "window", this.level);
+        this.maxHealthBonus =
+            SPELL_VALUES.Rewind.maxHealthBonus *
+            levelFactor(this.spellType, "maxHealthBonus", this.level);
+        // Read unbuffed power when Boons recalculates: recasts and other stat
+        // effects cannot feed this bonus back into itself.
+        const factor =
+            SPELL_VALUES.Rewind.damageBuff * levelFactor(this.spellType, "damageBuff", this.level);
+        const bonus = () => {
+            const base = store.getState().game.base_stats;
+            return ((base.attack_power ?? 0) + (base.magic_power ?? 0)) * factor;
+        };
+        this.value = { attack_power: bonus, magic_power: bonus };
     }
 
     effect(): void {
@@ -27,11 +45,18 @@ export default class Rewind extends Spell {
         const sample = player.history?.sampleAt(msAgo);
         if (!sample) return;
         const departure = { x: player.x, y: player.y };
-        player.banes.removeAppliedSince(this.scene.time.now - msAgo);
+        player.banes.clearAll();
         // This is a state restore, so healing bonuses and critical chance cannot
         // change the recorded value. Resource.setValue clamps to current max HP.
-        player.health.setValue(Math.max(player.health.getValue(), sample.health));
+        player.health.setValue(
+            Math.max(
+                player.health.getValue(),
+                sample.health + player.health.stats.max * this.maxHealthBonus
+            )
+        );
         player.restorePosition(sample);
+        player.boons.addEffect(this);
+        this.buffTimer = player.boons.timers[this.name];
         this.flash(departure.x, departure.y);
         this.flash(player.x, player.y);
     }
@@ -62,6 +87,12 @@ export default class Rewind extends Spell {
     animationUpdate(): void {}
 
     cleanup(): void {
+        this.buffTimer?.remove();
+        if (this.buffTimer && this.player.boons.timers[this.name] === this.buffTimer)
+            delete this.player.boons.timers[this.name];
+        this.buffTimer = undefined;
+        if (this.player.boons.contains(this)) this.player.boons.removeEffect(this);
+
         this.flashTweens.forEach((tween) => tween.remove());
         this.flashTweens = [];
         this.flashes.forEach((graphic) => graphic.destroy());

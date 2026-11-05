@@ -1516,14 +1516,18 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     Rewind: {
         name: "Rewind",
         description: "Step back before the wounds landed.",
-        effect: "Restores your position and health from a few seconds ago, never lowering health. Removes banes applied inside that window.",
+        effect: "Restores health from 4/5/6 seconds ago at L1/L2/L3, plus 0%/25%/50% of max health, never lowering health or exceeding max health. Restores position from the same time and removes all debuffs. For 6 seconds, adds 5%/7.5%/10% of combined base attack and magic power to both powers. Recasting refreshes the buff.",
         school: "time",
         icon_name: "icon_0049_rewind",
         cooldown: 30,
         energyCooldown: 0,
         cost: { rage: 30, mana: 80, energy: 40 },
         targetKind: "self",
-        scaling: { window: { 1: 1, 2: 1.33, 3: 1.67 } },
+        scaling: {
+            window: { 1: 1, 2: 1.25, 3: 1.5 },
+            maxHealthBonus: { 1: 0, 2: 1, 3: 2 },
+            damageBuff: { 1: 1, 2: 1.5, 3: 2 },
+        },
     },
     Doom: {
         name: "Doom",
@@ -2005,7 +2009,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Charge: ["power"],
     Consecration: ["power"],
     Doom: ["power"],
-    Rewind: ["window"],
+    Rewind: ["window", "maxHealthBonus", "damageBuff"],
     EarthShield: ["power"],
     Enrage: [
         "duration",
