@@ -91,6 +91,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     // The player's minions (#731). Inert until something summons one; released
     // in shutdown().
     public allies?: Allies;
+    public constructs?: GameObjects.Group;
     // Written by Enemy.select()/deselect(), read by Player. Per-run: cleared in
     // shutdown() because the scene instance is reused (#768).
     public selected: Enemy | null | undefined;
@@ -265,6 +266,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         // members added later, but only if the group is registered up front.
         this.setupMapCollisions();
         this.enemy_collider = this.physics.add.collider(this.active_enemies, this.active_enemies);
+        this.constructs = this.add.group();
         this.allies = new Allies({
             scene: this,
             player: () => this.player.hero,
@@ -875,6 +877,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.physics.pause();
         this.enemies.runChildUpdate = false;
         this.allies?.halt();
+        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
         this.time.delayedCall(
             1500,
             () => {
@@ -1163,6 +1166,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.enemy_collider = undefined;
         this.allies?.cleanup();
         this.allies = undefined;
+        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
+        this.constructs = undefined;
         this.collision_layers = [];
         this.shore = undefined;
         this.cliff_edges = undefined;

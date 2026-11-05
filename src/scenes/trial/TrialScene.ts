@@ -43,6 +43,7 @@ export default class TrialScene extends Scene {
     public boss?: AscensionBoss;
     // The player's minions (#731); inert until one is summoned.
     public allies?: Allies;
+    public constructs?: GameObjects.Group;
     public zone!: GameObjects.Zone;
     public UI!: UI;
     public selected: Enemy | null | undefined;
@@ -126,6 +127,7 @@ export default class TrialScene extends Scene {
             active_group: this.active_enemies,
         });
         this.enemies.add(this.boss);
+        this.constructs = this.add.group();
         this.allies = new Allies({
             scene: this,
             player: () => this.player.hero,
@@ -182,6 +184,7 @@ export default class TrialScene extends Scene {
         this.physics.pause();
         this.enemies.runChildUpdate = false;
         this.allies?.halt();
+        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
         this.finish("lost", ["DEFEATED"]);
     }
 
@@ -231,6 +234,8 @@ export default class TrialScene extends Scene {
         this.boss = undefined;
         this.allies?.cleanup();
         this.allies = undefined;
+        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
+        this.constructs = undefined;
 
         this.travel_subscription?.();
         this.travel_subscription = undefined;
