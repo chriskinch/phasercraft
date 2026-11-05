@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
@@ -33,6 +34,10 @@ class Harmony extends Boon {
             SPELL_VALUES.Harmony.duration * levelFactor(this.spellType, "duration", this.level);
         this.lifesteal =
             SPELL_VALUES.Harmony.lifesteal * levelFactor(this.spellType, "lifesteal", this.level);
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.expiry);
     }
 
     effect(): void {

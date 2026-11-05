@@ -1,3 +1,4 @@
+import SecondDawn from "./SecondDawn";
 import Absolution from "./Absolution";
 import AimedShot from "./AimedShot";
 import BattleStomp from "./BattleStomp";
@@ -11,6 +12,7 @@ import Enrage from "./Enrage";
 import Enfeeble from "./Enfeeble";
 import Entangle from "./Entangle";
 import Eruption from "./Eruption";
+import Undertow from "./Undertow";
 import Faith from "./Faith";
 import Fireball from "./Fireball";
 import Focus from "./Focus";
@@ -27,6 +29,7 @@ import Multishot from "./Multishot";
 import Petrify from "./Petrify";
 import PowerInfusion from "./PowerInfusion";
 import Shatter from "./Shatter";
+import SearingRay from "./SearingRay";
 import SiphonSoul from "./SiphonSoul";
 import Smite from "./Smite";
 import SnareTrap from "./SnareTrap";
@@ -60,6 +63,7 @@ const classes = {
     Enfeeble,
     Entangle,
     Eruption,
+    Undertow,
     Faith,
     Fireball,
     Focus,
@@ -67,6 +71,7 @@ const classes = {
     Frostbolt,
     GraniteSigil,
     Harmony,
+    SecondDawn,
     Heal,
     Immolate,
     Invocation,
@@ -76,6 +81,7 @@ const classes = {
     Petrify,
     PowerInfusion,
     Shatter,
+    SearingRay,
     SiphonSoul,
     Smite,
     SnareTrap,

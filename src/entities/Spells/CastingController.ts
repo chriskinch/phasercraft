@@ -21,6 +21,10 @@ export interface CastableSpell {
     minCastRange?: number;
     castTime?: number;
     channelDuration?: number;
+    // Defaults retain legacy channels: non-ranged damage interrupts them.
+    channelInterruptOnHit?: boolean;
+    // Directional channels can continue after their initial aim target dies.
+    channelRequiresTarget?: boolean;
     aoeRadius?: number;
     // Skip the placement ring while primed; it shows only once a point/enemy is tapped.
     hidePrimeRing?: boolean;
@@ -123,6 +127,10 @@ class CastingController {
         // Actual damage (shield absorbs don't emit player:hit) breaks casts;
         // the hit carries its combat type so channels can ignore ranged ones.
         this.scene.events.on("player:hit", this.onHit, this);
+        // Explicit control notifications are separate from damage and stat changes.
+        this.scene.events.on("player:stun", this.cancelAll, this);
+        this.scene.events.on("player:interrupt", this.cancelAll, this);
+        this.scene.events.on("player:dead", this.cancelAll, this);
         // The controller is not a GameObject, so SHUTDOWN is its only
         // lifecycle signal; Player.cleanup() also calls cleanup() (idempotent).
         this.scene.events.once(Scenes.Events.SHUTDOWN, this.cleanup, this);
@@ -332,11 +340,15 @@ class CastingController {
         this.interruptCast();
     }
 
-    // Taking actual damage breaks wind-ups and channels (approach is fine).
-    // Channelled spells are the exception: they shrug off ranged attacks, so
-    // only movement, another cast, or a melee/other hit break them.
+    // Wind-ups break on damage. Channels retain the legacy ranged exemption;
+    // an explicit opt-out also keeps them running through other damage types.
+    // Stuns and explicit interrupts always use their separate notification path.
     onHit(_player?: unknown, attackType?: CombatType): void {
-        if (this.casting?.phase === "channel" && attackType === "ranged") return;
+        if (
+            this.casting?.phase === "channel" &&
+            (this.casting.spell.channelInterruptOnHit === false || attackType === "ranged")
+        )
+            return;
         this.interruptCast();
     }
 
@@ -368,7 +380,11 @@ class CastingController {
     // Drives the approach; called from Player.update every frame.
     update(): void {
         // Channels must release their effects and cast bar when the target dies.
-        if (this.casting?.phase === "channel" && isGone(this.casting.target)) {
+        if (
+            this.casting?.phase === "channel" &&
+            this.casting.spell.channelRequiresTarget !== false &&
+            isGone(this.casting.target)
+        ) {
             this.interruptCast();
         }
         if (!this.pending) return;
@@ -576,6 +592,9 @@ class CastingController {
         this.scene.events.off("pointerdown:player", this.onPlayerTap, this);
         this.scene.events.off("keypress:esc", this.cancelAll, this);
         this.scene.events.off("player:hit", this.onHit, this);
+        this.scene.events.off("player:stun", this.cancelAll, this);
+        this.scene.events.off("player:interrupt", this.cancelAll, this);
+        this.scene.events.off("player:dead", this.cancelAll, this);
         this.scene.events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
         if (this.casting) {
             this.casting.timer.remove(false);

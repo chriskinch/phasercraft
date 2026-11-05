@@ -132,6 +132,16 @@ export default class LoadScene extends Scene {
         for (const quality of SCHEMATIC_QUALITIES) {
             this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);
         }
+        for (const layer of ["back", "front"]) {
+            this.load.spritesheet(
+                `second-dawn-${layer}`,
+                `spritesheets/spells/second-dawn-${layer}.png`,
+                {
+                    frameWidth: 240,
+                    frameHeight: 240,
+                }
+            );
+        }
         this.load.spritesheet("heal-effect", "spritesheets/spells/heal.png", {
             frameWidth: 192,
             frameHeight: 192,

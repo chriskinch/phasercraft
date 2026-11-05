@@ -70,11 +70,20 @@ export const SPELL_VALUES = {
         hotTicks: 4,
         hotInterval: 1,
     },
-    // damage: (100 + 1.1 x magic power) x level; hit once, divided across packs above `cap`.
+    Undertow: {
+        damage: magic(20),
+        radius: 120,
+        duration: 3,
+        slow: 0.4,
+        steamRadius: 60,
+        pullMs: 400,
+    },
     Eruption: {
-        damage: magic(100),
+        damage: magic(60),
+        burn: 5,
+        burnDuration: 2,
         radius: 80,
-        telegraph: 1,
+        telegraph: 1.5,
         cap: 5,
         controlledMultiplier: 1.25,
     },
@@ -93,6 +102,14 @@ export const SPELL_VALUES = {
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
+    SecondDawn: {
+        duration: 10,
+        heal_pct: 0.3,
+        healingPerMagicPower: 0.5,
+        damage: magic(20),
+        radius: 60,
+    },
+    SearingRay: { damage: magic(20), duration: 3, interval: 0.5, maxLength: 230 },
     Harmony: { duration: 10, lifesteal: 0.2 },
     Heal: { healing: magic(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
@@ -182,6 +199,17 @@ export const SPELL_VALUES = {
     Whirlwind: { damage: physical(32), cap: 5 },
 } satisfies Record<SpellType, object>;
 
+// Shared by combat and the ability preview. Apply the heal's level curve once
+// to both components; the damage's separate `power` curve must not multiply it again.
+export const secondDawnHealing = (
+    maxHealth: number,
+    magicPower: number,
+    level: SpellLevel
+): number =>
+    (maxHealth * SPELL_VALUES.SecondDawn.heal_pct +
+        magicPower * SPELL_VALUES.SecondDawn.healingPerMagicPower) *
+    levelFactor("SecondDawn", "heal_pct", level);
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -221,14 +249,16 @@ export function spellPreview(
         const scaled = scaledSpellValue(value, stats, spell, level);
         return value.reducer ? value.reducer(scaled) : scaled;
     };
-    const tick = spell === "Consecration" || spell === "Faith";
+    const tick = spell === "Consecration" || spell === "Faith" || spell === "SearingRay";
     const particle = spell === "SiphonSoul";
     const area =
         spell === "Whirlwind" ||
         spell === "BattleStomp" ||
         spell === "Multishot" ||
         spell === "Absolution" ||
-        spell === "Eruption";
+        spell === "Eruption" ||
+        spell === "Undertow" ||
+        spell === "SecondDawn";
     if (def.damage !== undefined) {
         add(
             "Damage",
@@ -255,9 +285,11 @@ export function spellPreview(
             "BloodFurnace",
             "Enrage",
             "Enfeeble",
+            "Undertow",
             "Entangle",
             "Focus",
             "GraniteSigil",
+            "SecondDawn",
             "Immolate",
             "Invocation",
             "Petrify",
@@ -349,9 +381,36 @@ export function spellPreview(
                 `Clears every bane on you. Healing is +${Math.round(SPELL_VALUES.Absolution.baneBonus * 100)}% per kind of bane cleared. Burns enemies within ${SPELL_VALUES.Absolution.radius} px; per-target damage falls above ${SPELL_VALUES.Absolution.cap} targets.`
             );
             break;
-        case "Eruption":
+        case "Undertow":
+            add("Radius", scale(SPELL_VALUES.Undertow.radius, "radius"), "px");
+            add("Slow", SPELL_VALUES.Undertow.slow * 100, "%");
             notes.push(
-                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Per-target damage falls above ${SPELL_VALUES.Eruption.cap} targets. Deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+                "Pulls over 0.4 s. Quenches burns into steam dealing their remaining damage within 60 px; steam does not scale again."
+            );
+            break;
+        case "Eruption":
+            add("Burn", scale(SPELL_VALUES.Eruption.burn, "burnPerTick"), "per 0.5 s");
+            add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
+            notes.push(
+                `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
+            );
+            break;
+        case "SecondDawn":
+            add(
+                "Healing",
+                secondDawnHealing(stats.health_max ?? 0, stats.magic_power ?? 0, level),
+                "HP"
+            );
+            add("Radius", SPELL_VALUES.SecondDawn.radius, "px");
+            notes.push(
+                "Detonates on the next lethal hit or on expiry, healing you and damaging nearby enemies. A lethal hit leaves you at 1 HP before healing. Consumed before refreshing active boons and healing over time. Healing cannot critically strike. The 30-second cooldown starts on detonation."
+            );
+            break;
+        case "SearingRay":
+            add("Tick interval", SPELL_VALUES.SearingRay.interval, "s");
+            add("Beam length", SPELL_VALUES.SearingRay.maxLength, "px");
+            notes.push(
+                "Uses your selected target; otherwise prime, then click or tap an enemy. Never auto-selects a target. Refreshes every DoT touched. Each boon at cast start adds 0.5 s, capped at 1 s. Stuns, explicit interrupts and player movement interrupt the channel. Ordinary hits, roots, slows and target death do not. You can still cancel the cast. Cooldown starts after the channel ends."
             );
             break;
         case "Harmony":

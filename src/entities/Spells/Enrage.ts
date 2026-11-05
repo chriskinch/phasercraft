@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
@@ -49,6 +50,10 @@ class Enrage extends Boon {
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
     }
 
+    refreshDuration(): void {
+        restartEffectTimer(this.timer);
+    }
+
     effect(): void {
         this.player.boons.addEffect(this);
         this.player.hero.setTint(0xff3333);
@@ -63,6 +68,11 @@ class Enrage extends Boon {
 
     clearEffect(): void {
         if (!this.player.boons.contains(this)) this.player.hero.clearTint();
+    }
+
+    cleanup(): void {
+        this.timer?.remove();
+        super.cleanup();
     }
 
     setAnimation(): void {}

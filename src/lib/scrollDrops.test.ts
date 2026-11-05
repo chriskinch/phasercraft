@@ -79,22 +79,32 @@ describe("scroll loot table", () => {
                         "Miasma",
                         "Veilstep",
                         "ForkedBolt",
+                        "SearingRay",
                     ].includes(spell)
                   ? "Mage"
                   : "Cleric";
         const ascension =
-            spell === "Harmony"
-                ? ({ class: "monk", second: "Occultist" } as const)
-                : spell === "Doom"
-                  ? ({ class: "necromancer", second: "Occultist" } as const)
-                  : spell === "RaiseThrall" ||
-                      spell === "SanguinePact" ||
-                      spell === "Miasma" ||
-                      spell === "Veilstep"
-                    ? ({ class: "warlock", second: "Occultist" } as const)
-                    : ["Rewind", "Shatter", "GraniteSigil", "Petrify", "ForkedBolt"].includes(spell)
-                      ? ({ class: "wizard", second: "Mage" } as const)
-                      : ({ class: "elementalist", second: "Mage" } as const);
+            spell === "SecondDawn"
+                ? ({ class: "priest", second: "Cleric" } as const)
+                : spell === "Harmony"
+                  ? ({ class: "monk", second: "Occultist" } as const)
+                  : spell === "Doom"
+                    ? ({ class: "necromancer", second: "Occultist" } as const)
+                    : spell === "RaiseThrall" ||
+                        spell === "SanguinePact" ||
+                        spell === "Miasma" ||
+                        spell === "Veilstep"
+                      ? ({ class: "warlock", second: "Occultist" } as const)
+                      : [
+                              "Rewind",
+                              "Shatter",
+                              "GraniteSigil",
+                              "Petrify",
+                              "ForkedBolt",
+                              "SearingRay",
+                          ].includes(spell)
+                        ? ({ class: "wizard", second: "Mage" } as const)
+                        : ({ class: "elementalist", second: "Mage" } as const);
         const { from, to } = bands(character, ascension).find((band) => band.spell === spell)!;
         expect(to).toBeGreaterThan(from);
         expect(rollScrollSpell(character, ascension, (from + to) / 2)).toBe(spell);

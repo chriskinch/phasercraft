@@ -1,3 +1,4 @@
+import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
@@ -43,6 +44,10 @@ class Retaliation extends Boon {
     applyLevel(): void {
         this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
         this.reflect = BASE_REFLECT * levelFactor(this.spellType, "reflect", this.level);
+    }
+
+    refreshDuration(): void {
+        restartEffectTimer(this.timer);
     }
 
     effect(): void {

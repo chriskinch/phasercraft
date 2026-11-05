@@ -22,8 +22,10 @@ function setup(currentHealth = 100, recordedHealth = 300) {
     const timers: {
         config: Phaser.Types.Time.TimerEventConfig;
         remove: ReturnType<typeof vi.fn>;
+        reset: ReturnType<typeof vi.fn>;
         fire(): void;
     }[] = [];
+    const tintTimers: typeof timers = [];
     const graphics: { destroy: ReturnType<typeof vi.fn> }[] = [];
     const tweens: { remove: ReturnType<typeof vi.fn>; onComplete: () => void }[] = [];
     const scene = {
@@ -31,11 +33,13 @@ function setup(currentHealth = 100, recordedHealth = 300) {
             now: 10000,
             addEvent: vi.fn((config: Phaser.Types.Time.TimerEventConfig) => {
                 const timer = {
+                    ...config,
                     config,
                     remove: vi.fn(),
+                    reset: vi.fn(),
                     fire: () => config.callback!.apply(config.callbackScope, config.args ?? []),
                 };
-                timers.push(timer);
+                (config.callbackScope === boons ? timers : tintTimers).push(timer);
                 return timer;
             }),
         },
@@ -84,13 +88,35 @@ function setup(currentHealth = 100, recordedHealth = 300) {
         history: { sampleAt: vi.fn((_msAgo: number) => snapshot) },
         banes: { clearAll: vi.fn() },
         boons,
+        hero: {
+            tintTopLeft: 0xffffff,
+            tintTopRight: 0xffffff,
+            tintBottomLeft: 0xffffff,
+            tintBottomRight: 0xffffff,
+            setTint: vi.fn((tint: number) => {
+                const hero = player.hero;
+                hero.tintTopLeft =
+                    hero.tintTopRight =
+                    hero.tintBottomLeft =
+                    hero.tintBottomRight =
+                        tint;
+            }),
+            clearTint: vi.fn(() => {
+                const hero = player.hero;
+                hero.tintTopLeft =
+                    hero.tintTopRight =
+                    hero.tintBottomLeft =
+                    hero.tintBottomRight =
+                        0xffffff;
+            }),
+        },
         restorePosition: vi.fn(() => {
             player.x = 40;
             player.y = 50;
         }),
     };
     const spell = new Rewind({ scene, player } as unknown as SpellOptions);
-    return { spell, player, scene, snapshot, graphics, tweens, timers };
+    return { spell, player, scene, snapshot, graphics, tweens, timers, tintTimers };
 }
 
 describe("Rewind", () => {
@@ -177,6 +203,58 @@ describe("Rewind", () => {
         expect(player.boons.timers[spell.name]).toBeUndefined();
         expect(store.getState().game.stats.attack_power).toBe(100);
         expect(store.getState().game.stats.magic_power).toBe(50);
+    });
+
+    it("keeps a lighter red tint until the damage buff expires", () => {
+        const { spell, player, timers, tintTimers } = setup();
+        spell.effect();
+        expect(player.hero.setTint).toHaveBeenCalledWith(0xff7777);
+        expect(player.hero.clearTint).not.toHaveBeenCalled();
+        expect(tintTimers[0].config.delay).toBe(6001);
+        timers[0].fire();
+        tintTimers[0].fire();
+        expect(player.hero.clearTint).toHaveBeenCalledOnce();
+        expect(player.hero.tintTopLeft).toBe(0xffffff);
+    });
+
+    it("refreshes tint on recast and rejects an old clear callback while active", () => {
+        const { spell, player, timers, tintTimers } = setup();
+        spell.effect();
+        spell.effect();
+        expect(tintTimers[0].remove).toHaveBeenCalledOnce();
+        tintTimers[0].fire();
+        expect(player.hero.clearTint).not.toHaveBeenCalled();
+        timers[1].fire();
+        tintTimers[1].fire();
+        expect(player.hero.clearTint).toHaveBeenCalledOnce();
+    });
+
+    it("refreshes the tint clock alongside a shared boon refresh", () => {
+        const { spell, player, timers, tintTimers } = setup();
+        spell.effect();
+        player.boons.refreshActive();
+        expect(timers[0].reset).toHaveBeenCalledOnce();
+        expect(tintTimers[0].reset).toHaveBeenCalledWith(expect.objectContaining({ delay: 6001 }));
+    });
+
+    it("clears its tint and timer idempotently on cleanup", () => {
+        const { spell, player, tintTimers } = setup();
+        spell.effect();
+        spell.cleanup();
+        spell.cleanup();
+        expect(tintTimers[0].remove).toHaveBeenCalledOnce();
+        expect(player.hero.clearTint).toHaveBeenCalledOnce();
+    });
+
+    it("preserves a later effect's tint on expiry and cleanup", () => {
+        const { spell, player, timers, tintTimers } = setup();
+        spell.effect();
+        player.hero.setTint(0xff3333);
+        timers[0].fire();
+        tintTimers[0].fire();
+        spell.cleanup();
+        expect(player.hero.clearTint).not.toHaveBeenCalled();
+        expect(player.hero.tintTopLeft).toBe(0xff3333);
     });
 
     it("does nothing if no snapshot is available", () => {

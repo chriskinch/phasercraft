@@ -61,7 +61,13 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Attack interval": [-0.5, -0.5, -0.5],
     },
     Frostbolt: { Damage: [80, 108, 144], Duration: [7, 7, 7], "Target speed": [-50, -50, -50] },
-    Eruption: { Damage: [210, 283.5, 378] },
+    Undertow: {
+        Damage: [50, 67.5, 90],
+        Duration: [3, 4.05, 5.4],
+        Radius: [120, 138, 156],
+        Slow: [40, 40, 40],
+    },
+    Eruption: { Damage: [130, 175.5, 234], Burn: [5, 6.75, 9], "Burn duration": [2, 2, 2] },
     ForkedBolt: { Damage: [130, 175.5, 234], Jumps: [2, 2, 3] },
     Entangle: { Damage: [30, 30, 30], Root: [3, 4.05, 5.4], Healing: [16, 21.6, 28.8] },
     GraniteSigil: {
@@ -69,6 +75,18 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         Duration: [8, 10, 12],
         Defence: [500, 675, 900],
         "Self speed": [-15, -15, -15],
+    },
+    SecondDawn: {
+        Duration: [10, 13.5, 18],
+        Healing: [350, 472.5, 630],
+        Damage: [50, 67.5, 90],
+        Radius: [60, 60, 60],
+    },
+    SearingRay: {
+        Damage: [50, 67.5, 90],
+        Duration: [3, 3, 3],
+        "Tick interval": [0.5, 0.5, 0.5],
+        "Beam length": [230, 230, 230],
     },
     Harmony: { Duration: [10, 10, 10], "Life steal": [20, 27, 36] },
     Heal: { Healing: [310, 418.5, 558] },
@@ -223,4 +241,22 @@ describe("spell previews", () => {
         const current = spellPreview("Fireball", 1, stats);
         expect(nextPreviewRows(current, current)).toEqual([]);
     });
+});
+
+it("shows Second Dawn's complete heal, damage, radius and both detonation triggers", () => {
+    const preview = spellPreview("SecondDawn", 1, stats);
+    expect(preview.rows).toContainEqual({
+        label: "Healing",
+        value: 350,
+        unit: "HP",
+        signed: false,
+    });
+    expect(preview.rows).toContainEqual({
+        label: "Damage",
+        value: 50,
+        unit: "per target",
+        signed: false,
+    });
+    expect(preview.rows).toContainEqual({ label: "Radius", value: 60, unit: "px", signed: false });
+    expect(preview.notes.join(" ")).toMatch(/lethal hit or on expiry/);
 });
