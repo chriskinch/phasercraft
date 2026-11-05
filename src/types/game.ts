@@ -1326,10 +1326,12 @@ export type SpellType =
     | "Charge"
     | "Consecration"
     | "Doom"
+    | "Rewind"
     | "EarthShield"
     | "Enrage"
     | "Entangle"
     | "Enfeeble"
+    | "Undertow"
     | "Eruption"
     | "Faith"
     | "Fireball"
@@ -1337,6 +1339,7 @@ export type SpellType =
     | "ForkedBolt"
     | "Frostbolt"
     | "GraniteSigil"
+    | "Harmony"
     | "Heal"
     | "Immolate"
     | "Invocation"
@@ -1350,7 +1353,9 @@ export type SpellType =
     | "Retaliation"
     | "SanguinePact"
     | "RimeAegis"
+    | "SecondDawn"
     | "Shatter"
+    | "SearingRay"
     | "SiphonSoul"
     | "Smite"
     | "SnareTrap"
@@ -1511,6 +1516,22 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "none",
         scaling: { power: SPELL_LEVEL_POWER },
     },
+    Rewind: {
+        name: "Rewind",
+        description: "Step back before the wounds landed.",
+        effect: "Restores health from 4/5/6 seconds ago at L1/L2/L3, plus 0%/25%/50% of max health, never lowering health or exceeding max health. Restores position from the same time and removes all debuffs. For 6 seconds, adds 5%/7.5%/10% of combined base attack and magic power to both powers. Recasting refreshes the buff.",
+        school: "time",
+        icon_name: "icon_0049_rewind",
+        cooldown: 30,
+        energyCooldown: 0,
+        cost: { rage: 30, mana: 80, energy: 40 },
+        targetKind: "self",
+        scaling: {
+            window: { 1: 1, 2: 1.25, 3: 1.5 },
+            maxHealthBonus: { 1: 0, 2: 1, 3: 2 },
+            damageBuff: { 1: 1, 2: 1.5, 3: 2 },
+        },
+    },
     Doom: {
         name: "Doom",
         description: "A death sentence, six seconds away.",
@@ -1641,18 +1662,35 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "ground",
         scaling: { duration: SPELL_LEVEL_POWER, power: SPELL_LEVEL_POWER },
     },
+    Undertow: {
+        name: "Undertow",
+        description: "A scalding tide drags enemies together.",
+        effect: "Pulls enemies toward the centre, dealing light magic damage and slowing them. Quenches burns into steam bursts dealing their remaining damage nearby.",
+        school: "water",
+        icon_name: "icon_0044_undertow",
+        cooldown: 12,
+        energyCooldown: 12,
+        cost: { rage: 35, mana: 85, energy: 45 },
+        castRange: 250,
+        targetKind: "ground",
+        scaling: {
+            power: SPELL_LEVEL_POWER,
+            duration: SPELL_LEVEL_POWER,
+            radius: { 1: 1, 2: 1.15, 3: 1.3 },
+        },
+    },
     Eruption: {
         name: "Eruption",
         description: "The ground splits and molten rock bursts up.",
-        effect: "After a 1 second warning, a burst of lava damages every enemy in the area, with less damage per enemy above 5. Deals 25% more to rooted, stunned or frozen enemies.",
+        effect: "After a 1.5 second warning, a burst of lava damages every enemy in the area, with less direct damage per enemy above 5. Applies a minor burn for 2 seconds, replacing your existing burn. The direct hit deals 25% more to rooted, stunned or frozen enemies.",
         school: "lava",
         icon_name: "icon_0046_eruption",
         cooldown: 20,
         energyCooldown: 0,
         cost: { rage: 40, mana: 110, energy: 55 },
-        castRange: 300,
+        castRange: 250,
         targetKind: "ground",
-        scaling: { power: SPELL_LEVEL_POWER },
+        scaling: { power: SPELL_LEVEL_POWER, burnPerTick: SPELL_LEVEL_POWER },
     },
     GraniteSigil: {
         name: "Granite Sigil",
@@ -1665,6 +1703,34 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         cost: { rage: 25, mana: 70, energy: 35 },
         targetKind: "self",
         scaling: { defence: SPELL_LEVEL_POWER, duration: { 1: 1, 2: 1.25, 3: 1.5 } },
+    },
+    SecondDawn: {
+        name: "Second Dawn",
+        description: "The light refuses to let you fall.",
+        effect: "Detonates on the next lethal hit or on expiry, healing you for a share of maximum health plus magic power and dealing magic damage nearby. A lethal hit leaves you at 1 HP before healing. Consumed on detonation; refreshes active boons and healing over time. Its 30-second cooldown starts on detonation.",
+        school: "divine",
+        icon_name: "icon_0037_second-dawn",
+        cooldown: 30,
+        energyCooldown: 0,
+        cost: { rage: 80, mana: 80, energy: 80 },
+        targetKind: "self",
+        scaling: {
+            duration: SPELL_LEVEL_POWER,
+            heal_pct: SPELL_LEVEL_POWER,
+            power: SPELL_LEVEL_POWER,
+        },
+    },
+    Harmony: {
+        name: "Harmony",
+        description: "Balance light and shadow with every blow.",
+        effect: "For 10 seconds, a share of all damage you deal restores your health, including damage over time. Recasting refreshes the boon.",
+        school: "ki",
+        icon_name: "icon_0042_harmony",
+        cooldown: 24,
+        energyCooldown: 0,
+        cost: { rage: 0, mana: 0, energy: 35 },
+        targetKind: "self",
+        scaling: { lifesteal: SPELL_LEVEL_POWER },
     },
     Heal: {
         name: "Heal",
@@ -1828,6 +1894,19 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         targetKind: "corpse",
         scaling: { stat_share: { 1: 1, 2: 1.2, 3: 1.4 } },
     },
+    SearingRay: {
+        name: "Searing Ray",
+        description: "A channelled lance of arcane fire cuts through a line of foes.",
+        effect: "Cast at your selected enemy, or prime and click or tap an enemy. Never automatically chooses a target. Damages enemies along a beam and refreshes every damage-over-time effect it touches. Each active boon at cast start adds 0.5 seconds, up to 1 second. Stuns, explicit interrupts, or your movement end the channel; ordinary hits, roots and slows do not.",
+        school: "beam",
+        icon_name: "icon_0045_searing-ray",
+        cooldown: 10,
+        energyCooldown: 0,
+        cost: { rage: 40, mana: 100, energy: 50 },
+        targetKind: "enemy",
+        castRange: 230,
+        scaling: { power: SPELL_LEVEL_POWER },
+    },
     SiphonSoul: {
         name: "Siphon Soul",
         description: "Drain the life from a foe.",
@@ -1979,6 +2058,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Charge: ["power"],
     Consecration: ["power"],
     Doom: ["power"],
+    Rewind: ["window", "maxHealthBonus", "damageBuff"],
     EarthShield: ["power"],
     Enrage: [
         "duration",
@@ -1989,13 +2069,16 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     ],
     Enfeeble: ["duration", "damage"],
     Entangle: ["duration", "power"],
-    Eruption: ["power"],
+    Undertow: ["power", "duration", "radius"],
+    Eruption: ["power", "burnPerTick"],
     Faith: ["power"],
     Fireball: ["power"],
     Focus: ["duration", "critical_chance", "attack_speed"],
     ForkedBolt: ["power", "jumps"],
     Frostbolt: ["power"],
     GraniteSigil: ["duration", "defence"],
+    SecondDawn: ["duration", "heal_pct", "power"],
+    Harmony: ["duration", "lifesteal"],
     Heal: ["power"],
     Immolate: ["power", "duration", "burnPerTick"],
     Invocation: ["duration", "resource_regen_value", "resource_regen_rate"],
@@ -2016,6 +2099,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     RaiseThrall: ["power", "health"],
     SanguinePact: ["attack_power", "magic_power"],
     Shatter: ["power", "shatter_bonus"],
+    SearingRay: ["power", "duration"],
     SiphonSoul: ["power"],
     Smite: ["power"],
     SnareTrap: ["duration", "damage", "lifespan"],
@@ -2097,6 +2181,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
     BloodFurnace: { materials: { bone: 8, ichor: 3 }, coins: 30, special: "ember-core" },
     Charge: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "troll-heart" },
     Consecration: { materials: { cloth: 8, scrap: 4 }, coins: 30, special: "ember-core" },
+    Rewind: {
+        materials: { cloth: 8, ichor: 6, "rune-shard": 2 },
+        coins: 80,
+        special: "void-pearl",
+    },
     Doom: { materials: { bone: 10, ichor: 6, "grave-dust": 3 }, coins: 80, special: "void-pearl" },
     EarthShield: { materials: { cloth: 6, ichor: 3 }, coins: 30, special: "troll-heart" },
     Enrage: { materials: { scrap: 10, bone: 5 }, coins: 25, special: "ember-core" },
@@ -2107,6 +2196,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { cloth: 8, bone: 4, "mycelium-heart": 2 },
         coins: 60,
         special: "troll-heart",
+    },
+    Undertow: {
+        materials: { cloth: 8, ichor: 6, "gel-core": 2 },
+        coins: 70,
+        special: "frost-shard",
     },
     Eruption: {
         materials: { scrap: 10, bone: 6, "dino-scale": 2 },
@@ -2125,6 +2219,16 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         special: "void-pearl",
     },
     Frostbolt: { materials: { cloth: 6, ichor: 3 }, coins: 25, special: "frost-shard" },
+    SecondDawn: {
+        materials: { cloth: 10, ichor: 6, "fairy-dust": 2 },
+        coins: 80,
+        special: "troll-heart",
+    },
+    Harmony: {
+        materials: { cloth: 8, bone: 6, "bandit-sash": 2 },
+        coins: 70,
+        special: "void-pearl",
+    },
     Heal: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "troll-heart" },
     Immolate: {
         materials: { cloth: 6, ichor: 6, "devil-tail": 2 },
@@ -2159,6 +2263,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { cloth: 6, ichor: 4, "ice-shuriken": 2 },
         coins: 60,
         special: "frost-shard",
+    },
+    SearingRay: {
+        materials: { cloth: 8, scrap: 6, "rune-shard": 2 },
+        coins: 80,
+        special: "ember-core",
     },
     SiphonSoul: { materials: { bone: 8, ichor: 4 }, coins: 30, special: "void-pearl" },
     Smite: { materials: { cloth: 8, scrap: 4 }, coins: 25, special: "ember-core" },

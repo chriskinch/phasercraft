@@ -194,14 +194,17 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
   heals you.
 - **Interactions:** your **DoT** ticks count as damage dealt, so every DoT you own
   lifesteals too (T1 + T4).
-- **Resource fit:** Monk only (Energy). Focus cost tier.
-- **Aspects:** `duration`, `lifesteal`. Scaling: `lifesteal: P` (_proposed — maintainer
-  balance call_).
-- **Recipe (proposed):** cloth 8, bone 6, bandit-sash 2 · 70 coins · void-pearl.
+- **Resource fit:** Monk only (Energy); 35 Energy.
+- **Values (maintainer, 2026-10-31):** 10 s duration; 20% / 27% / 36% lifesteal at
+  L1–L3. Cost: 35 Energy; energy cooldown: 0 s; metadata cooldown: 24 s. Recasts
+  refresh rather than stack. Lifesteal uses actual health removed, including owned
+  DoT ticks and minion damage.
+- **Aspects:** `duration`, `lifesteal`. Scaling: `lifesteal: P`; duration stays fixed.
+- **Recipe (maintainer, 2026-10-31):** cloth 8, bone 6, bandit-sash 2 · 70 coins · void-pearl.
 - **Engine reuse:** `Boon` on `player.boons`, `Focus`'s duration pattern.
-- **New tech:** T4 outgoing-damage hook. `player:attack` fires only for weapon swings, and
-  spells call `health.adjustValue` on enemies directly, so the player has no "damage
-  dealt" event yet.
+- **Shared systems:** T4 (`#704`) is implemented: `PLAYER_DAMAGE_DEALT` reports actual
+  health removed for weapon, spell, owned DoT and minion hits. Harmony listens while
+  its boon is present and routes healing through the normal health/sustain path.
 
 ### 7. Immolate — flare (fire + fire)
 
@@ -241,9 +244,24 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 ### 9. Searing Ray — beam (fire + arcane)
 
+Targeting: cast immediately at a live selected enemy. With no selection, prime
+for an explicit enemy click/tap; never auto-select a target.
+
+Channel interruption: enemy stuns, explicit interrupts, and player movement stop
+it. Ordinary hits (including melee), roots, slows and initial-target death do not.
+Target death leaves the beam aimed at its last live aim point. Deliberate player
+cancellation and caster death still end the cast. The scene notifications
+`player:stun` and `player:interrupt` use the controller cancellation path; the
+current player bane roster has no stun effect yet.
+
+Implementation values confirmed 2026-11-03 for #728: 20 base magic damage per
+0.5 s tick, 3 s base channel, 230 px beam. Power scales with `SPELL_LEVEL_POWER`;
+base duration and length stay fixed. Resource costs: 40 Rage / 100 Mana / 50 Energy;
+10 s mana/rage cooldown after channel end, 0 s energy cooldown. The channel interruption policy above applies.
+
 - **Fantasy:** A channelled lance of arcane fire cuts through a line of foes.
 - **Mechanic:** `enemy` (aim direction), channelled. Every tick, damages all enemies on a
-  line from you toward the target, up to a max length. Moving or getting hit breaks it.
+  line from you toward the target, up to a max length. Movement, stuns or explicit interrupts break it.
 - **Interactions:** refreshes the duration of every **DoT** on enemies it touches. +0.5 s
   channel per active **boon** on you when it starts (max +1 s; reads `player.boons`).
 - **Resource fit:** the widest school (8 classes): Knight, Paladin (Rage); Enchanter,
@@ -308,17 +326,20 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 ### 13. Rewind — time (frost + arcane)
 
 - **Fantasy:** Step back a few seconds, before the wounds landed.
-- **Mechanic:** `self`, instant. Sets your health **and position** back to what they
-  were ~3 s ago (**maintainer-set**). Never lowers health. The position restore is a
-  short blink back to the recorded point (no dash), clamped to a walkable spot.
-- **Interactions:** also removes every **bane** applied to you inside the rewind window.
-  The applied time is derived from `ActiveBane.expiresAt − durationMs`.
+- **Mechanic:** `self`, instant. Restores health and position from 4/5/6 seconds
+  ago at L1/L2/L3. L2 adds 25% of current max health; L3 adds 50%. Never lowers
+  current health or exceeds current max health. Position is a short blink, clamped
+  to a walkable spot.
+- **Interactions:** removes every debuff on the player, regardless of application time.
 - **Resource fit:** Death Knight (Rage); Enchanter, Wizard, Warlock, Conjurer (Mana);
   Assassin (Energy). Heal cost tier, long cooldown (~30 s).
-- **Aspects:** `window` (seconds rewound). Scaling: `window: {1: 1, 2: 1.33, 3: 1.67}`
-  (_proposed — maintainer balance call_).
+- **Aspects:** `window` (4/5/6 seconds), `maxHealthBonus` (0%/25%/50% of max HP).
+  Maintainer-set; health and position use the same snapshot.
+- **Damage buff:** for six seconds, adds 5%/7.5%/10% of combined **base** attack
+  power and magic power to both powers. Recasting refreshes rather than stacks.
+  The duration is fixed; `damageBuff` scales with level.
 - **Recipe (proposed):** cloth 8, ichor 6, rune-shard 2 · 80 coins · void-pearl.
-- **Engine reuse:** player `Health.adjustValue` ("heal"), `PlayerBanes`,
+- **Engine reuse:** player `Health.setValue` (exact restoration), `PlayerBanes.clearAll`,
   `player.setPosition`.
 - **New tech:** T6 player state history: a pause-aware ring buffer of health and position
   sampled on `scene.time`, cleaned up per the lifecycle rules. Restoring position also

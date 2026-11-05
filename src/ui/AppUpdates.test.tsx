@@ -171,7 +171,7 @@ describe("manual update checks", () => {
             worker.state = "redundant";
             worker.dispatchEvent(new Event("statechange"));
         });
-        expect(screen.getByTestId("update-status")).toHaveTextContent("error");
+        await waitFor(() => expect(screen.getByTestId("update-status")).toHaveTextContent("error"));
         expect(checkButton()).toBeEnabled();
         expect(removeListener).toHaveBeenCalledWith("statechange", expect.any(Function));
     });

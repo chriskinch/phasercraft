@@ -17,6 +17,8 @@ import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
 import type EnemyRoots from "./EnemyRoots";
+import EnemyDisplacement from "./EnemyDisplacement";
+import type { Point } from "@helpers/spawnGeometry";
 import { animationKeys } from "./animationKeys";
 import { attachAbilities, releaseAbilities } from "./abilities/registry";
 import type { AbilityHandle } from "./abilities/types";
@@ -136,6 +138,7 @@ class Enemy extends GameObjects.Container {
     public distance_to_player!: number;
     public destination!: PhaserMath.Vector2 | null;
     private movement?: MovementPath;
+    private displacement?: EnemyDisplacement;
     private movementBias = 1;
     public caution!: number;
     public circling!: Phaser.Tweens.Tween | null;
@@ -282,6 +285,11 @@ class Enemy extends GameObjects.Container {
         // death() pins the corpse's.
         if (this.state === "spawned") {
             this.health.update(this);
+
+            if (this.isDisplaced()) {
+                if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
+                return;
+            }
 
             this.distance_to_player = PhaserMath.Distance.BetweenPoints(
                 this,
@@ -465,8 +473,20 @@ class Enemy extends GameObjects.Container {
         this.banes?.endFrozen();
     }
 
+    /** Forced movement preserves control effects and ignores boss CC resistance (#707). */
+    displaceTo(destination: Point, duration = 400): void {
+        if (!this.alive || !this.body) return;
+        this.movement?.cancel();
+        this.displacement ??= new EnemyDisplacement(this);
+        this.displacement.pull(this.scene.tweens, destination, duration);
+    }
+
+    isDisplaced(): boolean {
+        return this.displacement?.active ?? false;
+    }
+
     move({ target = this.target, bias = 1 }: MoveOptions = {}): void {
-        if (!target || this.isStunned()) return;
+        if (!target || this.isStunned() || this.isDisplaced()) return;
         if (
             !("x" in target) ||
             !("y" in target) ||
@@ -662,6 +682,7 @@ class Enemy extends GameObjects.Container {
     }
 
     death(): void {
+        this.displacement?.stop(false);
         this.movement?.cancel();
         // The corpse leaves the feet sort (BiomeScene.sortCharactersByFeet
         // skips inactive enemies), so pin it where it has always decomposed:
@@ -747,6 +768,7 @@ class Enemy extends GameObjects.Container {
      * Listeners on the enemy's own emitter go with destroy().
      */
     cleanup(): void {
+        this.displacement?.stop(false);
         this.syncFrozenPhysics(true);
         this.movement?.cleanup();
         this.wandering_looped_timer?.remove();

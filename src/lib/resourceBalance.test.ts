@@ -3,6 +3,7 @@ import { SPELL_DEFS, SPELL_TYPES, spellCooldown } from "@/types/game";
 
 // Explicit gameplay exceptions: weakening/displacement alone are intentionally absent.
 const exceptions = [
+    "Undertow",
     "BattleStomp",
     "BloodFurnace",
     "Charge",
