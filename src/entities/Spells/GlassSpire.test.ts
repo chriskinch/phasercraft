@@ -1,0 +1,149 @@
+import { describe, it, expect, vi } from "vitest";
+import GlassSpire from "./GlassSpire";
+import Turret, { type TurretOptions } from "@entities/Construct/Turret";
+import { SPELL_DEFS, SPELL_RECIPES, type SpellOptions } from "@/types/game";
+import { scaledSpellValue } from "@/lib/spellValues";
+import { canLearn } from "@/lib/classKits";
+
+vi.mock("./Spell", () => ({
+    default: class {
+        level = 1;
+        spellType = "GlassSpire" as const;
+        constructor(config: Record<string, unknown>) {
+            Object.assign(this, config);
+        }
+        setValue(value: Parameters<typeof scaledSpellValue>[0]) {
+            return {
+                amount: scaledSpellValue(
+                    value,
+                    { magic_power: 100 },
+                    this.spellType,
+                    this.level as 1 | 2 | 3
+                ),
+                crit: false,
+            };
+        }
+        cleanup() {}
+    },
+}));
+vi.mock("@entities/Construct/Turret", () => ({
+    default: vi.fn(function () {
+        return { destroy: vi.fn(), setOrigin: vi.fn() };
+    }),
+}));
+function setup() {
+    vi.mocked(Turret).mockClear();
+    const scene = { constructs: {}, enemies: {}, textures: { exists: () => true } };
+    const player = {};
+    const spell = new GlassSpire({ scene, player } as unknown as SpellOptions);
+    return { spell, scene, player };
+}
+
+describe("Glass Spire", () => {
+    it("places a shared player-owned turret at the committed ground point", () => {
+        const { spell, scene, player } = setup();
+        spell.effect({ x: 120, y: 80 });
+        expect(Turret).toHaveBeenCalledWith(
+            expect.objectContaining({
+                scene,
+                owner: player,
+                constructs: scene.constructs,
+                enemies: scene.enemies,
+                x: 120,
+                y: 80,
+                range: 250,
+                cadence: 1000,
+                lifespan: 8,
+            })
+        );
+        expect(spell.item?.setOrigin).toHaveBeenCalledWith(0.5, 1);
+    });
+    it("replaces the previous spire and cleans the remaining one once", () => {
+        const { spell } = setup();
+        spell.effect({ x: 1, y: 2 });
+        const first = spell.item!;
+        spell.effect({ x: 3, y: 4 });
+        expect(first.destroy).toHaveBeenCalledOnce();
+        const second = spell.item!;
+        spell.cleanup();
+        Object.assign(spell, { scene: undefined });
+        spell.cleanup();
+        expect(second.destroy).toHaveBeenCalledOnce();
+        expect(spell.item).toBeUndefined();
+    });
+    it("does nothing without a placement or a combat constructs group", () => {
+        const { spell, scene } = setup();
+        spell.effect();
+        Object.assign(scene, { constructs: undefined });
+        spell.effect({ x: 1, y: 2 });
+        expect(Turret).not.toHaveBeenCalled();
+    });
+    it.each([
+        [1, 8, 60],
+        [2, 10, 81],
+        [3, 12, 108],
+    ] as const)(
+        "scales L%i lifespan and shard power, keeping cadence and range fixed",
+        (level, lifespan, power) => {
+            const { spell } = setup();
+            spell.level = level;
+            spell.applyLevel();
+            spell.applyLevel();
+            spell.effect({ x: 0, y: 0 });
+            const options = vi.mocked(Turret).mock.calls[0][0];
+            expect(options).toMatchObject({ lifespan, cadence: 1000, range: 250 });
+            const enemy = { isRooted: () => false, hit: vi.fn() };
+            options.onImpact(enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]);
+            expect(enemy.hit).toHaveBeenCalledWith({
+                power,
+                type: "magic",
+                crit: false,
+                source: { kind: "spell", id: "GlassSpire" },
+            });
+        }
+    );
+    it.each([true, false])(
+        "checks rooted state on impact (rooted=%s), without consuming it",
+        (rooted) => {
+            const { spell } = setup();
+            spell.effect({ x: 0, y: 0 });
+            const enemy = { isRooted: vi.fn(() => rooted), hit: vi.fn() };
+            vi.mocked(Turret).mock.calls[0][0].onImpact(
+                enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]
+            );
+            expect(enemy.hit).toHaveBeenCalledWith(
+                expect.objectContaining({ power: rooted ? 72 : 60 })
+            );
+            expect(enemy.isRooted).toHaveBeenCalledOnce();
+        }
+    );
+    it("preserves critical hits when applying the rooted bonus", () => {
+        const { spell } = setup();
+        vi.spyOn(spell, "setValue").mockReturnValue({ amount: 90, crit: true });
+        const enemy = { isRooted: () => true, hit: vi.fn() };
+        spell.hitShard(enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]);
+        expect(enemy.hit).toHaveBeenCalledWith(expect.objectContaining({ power: 108, crit: true }));
+    });
+    it("uses the issue's fixed budget, school, recipe and scaling", () => {
+        expect(SPELL_DEFS.GlassSpire).toMatchObject({
+            school: "obsidian",
+            targetKind: "ground",
+            cooldown: 15,
+            energyCooldown: 0,
+            cost: { rage: 0, mana: 100, energy: 50 },
+        });
+        expect(SPELL_RECIPES.GlassSpire).toEqual({
+            materials: { scrap: 10, bone: 6, "dino-scale": 3 },
+            coins: 80,
+            special: "troll-heart",
+        });
+        expect(canLearn("Mage", null, "GlassSpire")).toBe(false);
+        expect(canLearn("Ranger", null, "GlassSpire")).toBe(false);
+        expect(canLearn("Mage", { class: "wizard", second: "Mage" }, "GlassSpire")).toBe(true);
+        expect(canLearn("Mage", { class: "conjurer", second: "Ranger" }, "GlassSpire")).toBe(true);
+        expect(canLearn("Ranger", { class: "hunter", second: "Ranger" }, "GlassSpire")).toBe(true);
+        expect(canLearn("Mage", { class: "warlock", second: "Occultist" }, "GlassSpire")).toBe(
+            false
+        );
+    });
+});

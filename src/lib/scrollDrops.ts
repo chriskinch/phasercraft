@@ -38,6 +38,7 @@ export const SCROLL_DROP_WEIGHTS: Record<SpellType, number> = {
     Focus: 1,
     ForkedBolt: 1,
     Frostbolt: 1,
+    GlassSpire: 1,
     GraniteSigil: 1,
     Harmony: 1,
     SecondDawn: 1,

@@ -1338,6 +1338,7 @@ export type SpellType =
     | "Focus"
     | "ForkedBolt"
     | "Frostbolt"
+    | "GlassSpire"
     | "GraniteSigil"
     | "Harmony"
     | "Heal"
@@ -1691,6 +1692,19 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
         castRange: 250,
         targetKind: "ground",
         scaling: { power: SPELL_LEVEL_POWER, burnPerTick: SPELL_LEVEL_POWER },
+    },
+    GlassSpire: {
+        name: "Glass Spire",
+        description: "Raise a turret of volcanic glass.",
+        effect: "Places one stationary construct that fires a homing shard each second at the nearest enemy in range. Recasting replaces it. Shards deal 20% more damage to rooted enemies.",
+        school: "obsidian",
+        icon_name: "icon_0055_glass-spire",
+        cooldown: 15,
+        energyCooldown: 0,
+        cost: { rage: 0, mana: 100, energy: 50 },
+        castRange: 250,
+        targetKind: "ground",
+        scaling: { power: SPELL_LEVEL_POWER, lifespan: { 1: 1, 2: 1.25, 3: 1.5 } },
     },
     GraniteSigil: {
         name: "Granite Sigil",
@@ -2076,6 +2090,7 @@ export const SPELL_ASPECTS: Record<SpellType, readonly string[]> = {
     Focus: ["duration", "critical_chance", "attack_speed"],
     ForkedBolt: ["power", "jumps"],
     Frostbolt: ["power"],
+    GlassSpire: ["power", "lifespan"],
     GraniteSigil: ["duration", "defence"],
     SecondDawn: ["duration", "heal_pct", "power"],
     Harmony: ["duration", "lifesteal"],
@@ -2206,6 +2221,11 @@ export const SPELL_RECIPES: Record<SpellType, SpellRecipe> = {
         materials: { scrap: 10, bone: 6, "dino-scale": 2 },
         coins: 70,
         special: "ember-core",
+    },
+    GlassSpire: {
+        materials: { scrap: 10, bone: 6, "dino-scale": 3 },
+        coins: 80,
+        special: "troll-heart",
     },
     GraniteSigil: {
         materials: { scrap: 10, bone: 6, "troll-hide": 2 },

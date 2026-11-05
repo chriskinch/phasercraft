@@ -49,6 +49,8 @@ export const SPELL_VALUES = {
     },
     Doom: { damage: magic(180), duration: 6 },
     Rewind: { window: 4, maxHealthBonus: 0.25, damageBuff: 0.05, duration: 6 },
+    // Provisional payload for #729; confirm alongside the issue's balance budget.
+    GlassSpire: { damage: magic(25), lifespan: 8, range: 250, interval: 1, rootedMultiplier: 1.2 },
     EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
     Enrage: {
         duration: 5,
@@ -273,7 +275,9 @@ export function spellPreview(
                     ? "per target"
                     : spell === "EarthShield"
                       ? "per contact"
-                      : "per hit"
+                      : spell === "GlassSpire"
+                        ? "per shard"
+                        : "per hit"
         );
     }
     if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
@@ -318,7 +322,7 @@ export function spellPreview(
     if (def.lifespan !== undefined)
         add(
             "Lasts",
-            spell === "SnareTrap" || spell === "Miasma"
+            spell === "SnareTrap" || spell === "Miasma" || spell === "GlassSpire"
                 ? scale(def.lifespan, "lifespan")
                 : def.lifespan,
             "s"
@@ -440,6 +444,13 @@ export function spellPreview(
             );
             break;
         }
+        case "GlassSpire":
+            add("Range", SPELL_VALUES.GlassSpire.range, "px");
+            add("Fire interval", SPELL_VALUES.GlassSpire.interval, "s");
+            notes.push(
+                "One spire at a time. Recasting replaces it. Shards deal 20% more damage to rooted enemies on impact."
+            );
+            break;
         case "Doom":
             add("Mana refund", 40, "Mana");
             notes.push(
