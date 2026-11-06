@@ -168,6 +168,16 @@ describe("TrialScene leave (forfeit)", () => {
 });
 
 describe("TrialScene.shutdown", () => {
+    it("skips a construct group already destroyed by Phaser", () => {
+        const { scene } = makeScene();
+        const getChildren = vi.fn(() => {
+            throw new Error("destroyed group");
+        });
+        Object.assign(scene, { constructs: { scene: undefined, getChildren } });
+        expect(() => scene.shutdown()).not.toThrow();
+        expect(getChildren).not.toHaveBeenCalled();
+    });
+
     it("releases listeners, the end timer and the travel subscription", () => {
         const { scene, timer } = makeScene();
         const unsubscribe = vi.fn();
