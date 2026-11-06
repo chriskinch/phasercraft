@@ -3,6 +3,7 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
+import type Turret from "@entities/Construct/Turret";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
 import { playSfx } from "@services/sfx";
@@ -23,8 +24,8 @@ const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y
  * Instant bolt: hits the target, then hops to the nearest not-yet-hit enemy
  * within `hopRange` of the last hit, up to `jumps` times. Each hop deals
  * `falloff` of the previous hit, except a hop to or from a slowed enemy.
- * The player's minions relay the bolt (no damage, no jump used) to reach an
- * enemy beyond hop range; each minion relays once per cast.
+ * The player's minions and constructs relay the bolt (no damage, no jump used) to reach an
+ * enemy beyond hop range; each relay is used once per cast.
  */
 class ForkedBolt extends Spell {
     public type = "magic";
@@ -110,7 +111,7 @@ class ForkedBolt extends Spell {
         for (;;) {
             const enemy = this.nearest(at, enemies);
             if (enemy) {
-                // Minions only relay a bolt that goes on to land.
+                // Allies only relay a bolt that goes on to land.
                 relays.forEach((relay) => relayed.add(relay));
                 return { enemy, relays };
             }
@@ -134,12 +135,18 @@ class ForkedBolt extends Spell {
         return best;
     }
 
-    // The nearest unused minion in hop range, preferring one with an enemy in
+    // The nearest unused minion or construct in hop range, preferring one with an enemy in
     // range of its own so the bolt is not stranded on a dead end.
     private nextRelay(from: Point, enemies: Enemy[], used: Point[]): Point | null {
-        const spots: Point[] = (
-            (this.scene as GameSceneLike).allies?.within(from, this.hopRange) ?? []
-        )
+        const scene = this.scene as GameSceneLike;
+        const constructs = ((scene.constructs?.getChildren() ?? []) as Turret[]).filter(
+            (construct) =>
+                construct.active &&
+                construct.owner === this.player &&
+                construct.hasTag("construct") &&
+                distance(construct, from) <= this.hopRange
+        );
+        const spots: Point[] = [...(scene.allies?.within(from, this.hopRange) ?? []), ...constructs]
             .map((minion) => ({ x: minion.x, y: minion.y }))
             .filter((spot) => !used.some((u) => u.x === spot.x && u.y === spot.y))
             .sort((a, b) => distance(a, from) - distance(b, from));

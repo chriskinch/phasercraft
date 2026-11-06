@@ -75,7 +75,7 @@ function setup(enemies: Fake[], minions: { x: number; y: number }[] = [], level 
         spellType: "ForkedBolt",
         level,
     } as unknown as SpellOptions);
-    return { spell, graphics, tweens };
+    return { spell, graphics, tweens, scene, player };
 }
 
 describe("ForkedBolt", () => {
@@ -127,6 +127,64 @@ describe("ForkedBolt", () => {
         spell.effect(a);
         expect([b, c].map(power)).toEqual([80, 64]);
         expect(graphics).toHaveLength(4); // player->a, a->minion, minion->b, b->c
+    });
+
+    it("relays through an owned construct without damage or an extra jump", () => {
+        const [a, b, c] = [enemy(0), enemy(200), enemy(300)];
+        const { spell, scene, player, graphics } = setup([a, b, c]);
+        const construct = {
+            x: 100,
+            y: 0,
+            active: true,
+            owner: player,
+            hasTag: (tag: string) => tag === "construct",
+            hit: vi.fn(),
+        };
+        Object.assign(scene, { constructs: { getChildren: () => [construct] } });
+        spell.effect(a);
+        expect([b, c].map(power)).toEqual([80, 64]);
+        expect(construct.hit).not.toHaveBeenCalled();
+        expect(graphics).toHaveLength(4);
+    });
+
+    it.each(["inactive", "foreign", "untagged", "out of range"])(
+        "ignores %s constructs",
+        (kind) => {
+            const [a, b] = [enemy(0), enemy(200)];
+            const { spell, scene, player } = setup([a, b]);
+            const construct = {
+                x: kind === "out of range" ? 121 : 100,
+                y: 0,
+                active: kind !== "inactive",
+                owner: kind === "foreign" ? {} : player,
+                hasTag: () => kind !== "untagged",
+            };
+            Object.assign(scene, { constructs: { getChildren: () => [construct] } });
+            spell.effect(a);
+            expect(b.hit).not.toHaveBeenCalled();
+        }
+    );
+
+    it("chains through minions and constructs without revisiting a relay", () => {
+        const [a, b] = [enemy(0), enemy(300)];
+        const { spell, scene, player, graphics } = setup([a, b], [{ x: 100, y: 0 }]);
+        Object.assign(scene, {
+            constructs: {
+                getChildren: () => [
+                    {
+                        x: 200,
+                        y: 0,
+                        active: true,
+                        owner: player,
+                        hasTag: () => true,
+                    },
+                ],
+            },
+        });
+        spell.effect(a);
+        expect(power(b)).toBe(80);
+        expect(b.hit).toHaveBeenCalledTimes(1);
+        expect(graphics).toHaveLength(4);
     });
 
     it("does not relay when nothing lies beyond the minion", () => {
