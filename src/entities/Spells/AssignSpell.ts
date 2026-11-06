@@ -18,6 +18,7 @@ import Fireball from "./Fireball";
 import Focus from "./Focus";
 import ForkedBolt from "./ForkedBolt";
 import Frostbolt from "./Frostbolt";
+import GlassSpire from "./GlassSpire";
 import GraniteSigil from "./GraniteSigil";
 import Harmony from "./Harmony";
 import Heal from "./Heal";
@@ -69,6 +70,7 @@ const classes = {
     Focus,
     ForkedBolt,
     Frostbolt,
+    GlassSpire,
     GraniteSigil,
     Harmony,
     SecondDawn,

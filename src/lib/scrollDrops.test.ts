@@ -72,6 +72,7 @@ describe("scroll loot table", () => {
                 : [
                         "Rewind",
                         "Shatter",
+                        "GlassSpire",
                         "GraniteSigil",
                         "Petrify",
                         "RaiseThrall",
@@ -98,6 +99,7 @@ describe("scroll loot table", () => {
                       : [
                               "Rewind",
                               "Shatter",
+                              "GlassSpire",
                               "GraniteSigil",
                               "Petrify",
                               "ForkedBolt",

@@ -1,3 +1,4 @@
+import { GLASS_SPIRE_TEXTURE, GLASS_SPIRE_FRAME } from "@config/glassSpire";
 import { Scene, GameObjects } from "phaser";
 import createAnimations from "../config/animations";
 import { BESTIARY_ATLAS } from "../config/bestiaryAnimations";
@@ -182,6 +183,10 @@ export default class LoadScene extends Scene {
         this.load.spritesheet("smite-effect", "spritesheets/spells/smite.gif", {
             frameWidth: 100,
             frameHeight: 129,
+        });
+        this.load.spritesheet(GLASS_SPIRE_TEXTURE, "spritesheets/spells/glass-spire.png", {
+            frameWidth: GLASS_SPIRE_FRAME.width,
+            frameHeight: GLASS_SPIRE_FRAME.height,
         });
         this.load.image("snare-trap", "spritesheets/spells/snaretrap.gif");
         this.load.spritesheet("multishot-effect", "spritesheets/swoosh.png", {
