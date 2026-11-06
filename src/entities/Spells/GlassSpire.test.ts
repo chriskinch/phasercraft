@@ -28,12 +28,21 @@ vi.mock("./Spell", () => ({
 }));
 vi.mock("@entities/Construct/Turret", () => ({
     default: vi.fn(function () {
-        return { destroy: vi.fn(), setOrigin: vi.fn() };
+        return { destroy: vi.fn(), setOrigin: vi.fn(), play: vi.fn() };
     }),
 }));
 function setup() {
     vi.mocked(Turret).mockClear();
-    const scene = { constructs: {}, enemies: {}, textures: { exists: () => true } };
+    const scene = {
+        constructs: {},
+        enemies: {},
+        textures: { exists: () => true },
+        anims: {
+            exists: vi.fn(() => false),
+            create: vi.fn(),
+            generateFrameNumbers: vi.fn(() => []),
+        },
+    };
     const player = {};
     const spell = new GlassSpire({ scene, player } as unknown as SpellOptions);
     return { spell, scene, player };
@@ -56,7 +65,28 @@ describe("Glass Spire", () => {
                 lifespan: 8,
             })
         );
-        expect(spell.item?.setOrigin).toHaveBeenCalledWith(0.5, 1);
+        expect(spell.item?.setOrigin).toHaveBeenCalledWith(0.5, 50 / 52);
+    });
+    it("loops the pixel hover while keeping the construct at the ground point", () => {
+        const { spell, scene } = setup();
+        spell.effect({ x: 120, y: 80 });
+        expect(scene.anims.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                key: "glass-spire-hover",
+                frameRate: 12.5,
+                repeat: -1,
+            })
+        );
+        expect(scene.anims.generateFrameNumbers).toHaveBeenCalledWith("glass-spire-construct", {
+            start: 0,
+            end: 31,
+        });
+        expect(spell.item?.play).toHaveBeenCalledWith("glass-spire-hover");
+        expect(vi.mocked(Turret).mock.calls[0][0]).toMatchObject({ x: 120, y: 80 });
+        scene.anims.exists.mockReturnValue(true);
+        spell.effect({ x: 130, y: 90 });
+        expect(scene.anims.create).toHaveBeenCalledOnce();
+        expect(spell.item?.play).toHaveBeenCalledWith("glass-spire-hover");
     });
     it("replaces the previous spire and cleans the remaining one once", () => {
         const { spell } = setup();

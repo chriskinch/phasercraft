@@ -8,26 +8,18 @@ import { spellSource } from "@entities/Enemy/events";
 import Turret from "@entities/Construct/Turret";
 import Spell from "./Spell";
 
-const SPIRE = "glass-spire-construct";
+import {
+    GLASS_SPIRE_TEXTURE as SPIRE,
+    GLASS_SPIRE_HOVER,
+    GLASS_SPIRE_FRAME,
+    GLASS_SPIRE_FRAME_RATE,
+} from "@config/glassSpire";
 const SHARD = "glass-spire-shard";
 
-// Generated once per texture manager. The foot is the placement point; the
-// narrow silhouette and bright facet keep the dark glass visible on terrain.
+// The spire is a baked spritesheet; only its projectile uses a generated texture.
 function ensureTextures(scene: Scene): void {
-    if (scene.textures.exists(SPIRE)) return;
+    if (scene.textures.exists(SHARD)) return;
     const art = scene.make.graphics({ x: 0, y: 0 });
-    art.fillStyle(0x241b38, 1);
-    art.fillTriangle(2, 42, 13, 1, 24, 42);
-    art.fillStyle(0x6f528e, 1);
-    art.fillTriangle(13, 1, 13, 40, 24, 42);
-    art.lineStyle(1, 0xc4a9ec, 1);
-    art.lineBetween(13, 1, 24, 42);
-    art.lineBetween(13, 1, 2, 42);
-    art.fillStyle(0x49365f, 1);
-    art.fillTriangle(0, 43, 6, 26, 10, 43);
-    art.fillTriangle(18, 43, 23, 23, 28, 43);
-    art.generateTexture(SPIRE, 28, 44);
-    art.clear();
     art.fillStyle(0xc4a9ec, 1);
     art.fillTriangle(0, 0, 12, 3, 0, 6);
     art.fillStyle(0x6f528e, 1);
@@ -56,6 +48,17 @@ export default class GlassSpire extends Spell {
         const scene = this.scene as GameSceneLike;
         if (!scene.constructs) return;
         ensureTextures(scene);
+        if (!scene.anims.exists(GLASS_SPIRE_HOVER)) {
+            scene.anims.create({
+                key: GLASS_SPIRE_HOVER,
+                frames: scene.anims.generateFrameNumbers(SPIRE, {
+                    start: 0,
+                    end: GLASS_SPIRE_FRAME.count - 1,
+                }),
+                frameRate: GLASS_SPIRE_FRAME_RATE,
+                repeat: -1,
+            });
+        }
         this.item?.destroy();
         this.item = new Turret({
             scene,
@@ -71,7 +74,8 @@ export default class GlassSpire extends Spell {
             projectile: { key: SHARD, speed: 350 },
             onImpact: (enemy) => this.hitShard(enemy),
         });
-        this.item.setOrigin(0.5, 1);
+        this.item.setOrigin(0.5, GLASS_SPIRE_FRAME.foot / GLASS_SPIRE_FRAME.height);
+        this.item.play(GLASS_SPIRE_HOVER);
     }
 
     hitShard(enemy: Enemy): void {
