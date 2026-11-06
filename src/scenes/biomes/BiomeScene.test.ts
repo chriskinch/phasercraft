@@ -695,6 +695,16 @@ describe("BiomeScene.gameOver", () => {
 });
 
 describe("BiomeScene.shutdown", () => {
+    it("skips a construct group already destroyed by Phaser", () => {
+        const { scene } = makeScene();
+        const getChildren = vi.fn(() => {
+            throw new Error("destroyed group");
+        });
+        Object.assign(scene, { constructs: { scene: undefined, getChildren } });
+        expect(() => scene.shutdown()).not.toThrow();
+        expect(getChildren).not.toHaveBeenCalled();
+    });
+
     it("cancels the banner timer, drops the death listener and runs entity cleanup", () => {
         const { scene, pending } = makeScene();
         scene.areaCleared();

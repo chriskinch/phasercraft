@@ -45,7 +45,7 @@ function setup() {
         { x: 80, y: 0, alive: true, active: true, state: "spawned" },
         { x: 30, y: 40, alive: true, active: true, state: "spawned" },
     ];
-    const constructs = { add: vi.fn(), remove: vi.fn() };
+    const constructs = { scene: {} as object | undefined, add: vi.fn(), remove: vi.fn() };
     const options = {
         scene: { events, add: { existing: vi.fn() }, time: { addEvent, delayedCall } },
         x: 0,
@@ -89,6 +89,17 @@ function setup() {
 }
 
 describe("Turret", () => {
+    it("cleans safely after Phaser has already destroyed its group", () => {
+        const { turret, constructs, events, fireTimer } = setup();
+        constructs.scene = undefined;
+        constructs.remove.mockImplementation(() => {
+            throw new Error("group destroyed");
+        });
+        expect(() => events.emit(Scenes.Events.SHUTDOWN)).not.toThrow();
+        turret.cleanup();
+        expect(constructs.remove).not.toHaveBeenCalled();
+        expect(fireTimer.remove).toHaveBeenCalledOnce();
+    });
     it("joins the allied construct group with generic tags and owner identity", () => {
         const { turret, constructs, options } = setup();
         expect(constructs.add).toHaveBeenCalledWith(turret);
