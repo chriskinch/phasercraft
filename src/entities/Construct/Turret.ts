@@ -98,7 +98,8 @@ export default class Turret extends GameObjects.Sprite {
         this.lifespanTimer?.remove();
         this.scene.events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
         this.owner.off(GameObjects.Events.DESTROY, this.destroy, this);
-        this.options.constructs.remove(this);
+        // The UpdateList may have destroyed the group before scene cleanup.
+        if (this.options.constructs.scene) this.options.constructs.remove(this);
         for (const shot of this.shots) shot.destroy();
         this.shots.clear();
         // No physics body or colliders: constructs occupy their placement point
