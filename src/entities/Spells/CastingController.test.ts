@@ -842,6 +842,21 @@ describe("CastingController ground reticle", () => {
         expect(reticle.placeAt).toHaveBeenCalledWith({ x: 10, y: 20 }, 25);
     });
 
+    it.each(["ground", "player", "enemy"] as const)(
+        "keeps reticle-free tap placement on %s",
+        (route) => {
+            const controller = makeController();
+            const reticle = withReticle(controller);
+            const spell = makeSpell("ground", { castRange: 1000, hideTargetReticle: true });
+            controller.request(spell);
+            expect(reticle.show).not.toHaveBeenCalled();
+            if (route === "ground") controller.onGroundTap({ x: 80, y: 60 });
+            if (route === "player") controller.onPlayerTap();
+            if (route === "enemy") controller.onEnemyTap({ x: 10, y: 20 } as never);
+            expect(reticle.placeAt).not.toHaveBeenCalled();
+            expect(spell.castSpell).toHaveBeenCalledOnce();
+        }
+    );
     it("does not show the ring for enemy-target primes", () => {
         const controller = makeController();
         const reticle = withReticle(controller);

@@ -1,4 +1,4 @@
-import type { Scene } from "phaser";
+import { GameObjects, type Scene, type Time, type Tweens } from "phaser";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults, type SpellOptions, type TargetType } from "@/types/game";
@@ -15,6 +15,12 @@ import {
     GLASS_SPIRE_FRAME_RATE,
 } from "@config/glassSpire";
 const SHARD = "glass-spire-shard";
+const FADE_MS = 250;
+interface SpireVisual {
+    item: Turret;
+    tween?: Tweens.Tween;
+    expiry?: Time.TimerEvent;
+}
 
 // The spire is a baked spritesheet; only its projectile uses a generated texture.
 function ensureTextures(scene: Scene): void {
@@ -31,6 +37,8 @@ function ensureTextures(scene: Scene): void {
 export default class GlassSpire extends Spell {
     public lifespan = SPELL_VALUES.GlassSpire.lifespan;
     public item?: Turret;
+    public hideTargetReticle = true;
+    private visual?: SpireVisual;
 
     constructor(config: SpellOptions) {
         super({ name: "glassspire", ...spellDefDefaults("GlassSpire"), ...config });
@@ -59,6 +67,7 @@ export default class GlassSpire extends Spell {
                 repeat: -1,
             });
         }
+        this.releaseVisual();
         this.item?.destroy();
         this.item = new Turret({
             scene,
@@ -75,7 +84,55 @@ export default class GlassSpire extends Spell {
             onImpact: (enemy) => this.hitShard(enemy),
         });
         this.item.setOrigin(0.5, GLASS_SPIRE_FRAME.foot / GLASS_SPIRE_FRAME.height);
+        // Integer scaling keeps each source pixel exactly 2×2 on the game canvas.
+        this.item.setScale(2);
         this.item.play(GLASS_SPIRE_HOVER);
+        this.fadePlacement(this.item);
+    }
+
+    private fadePlacement(item: Turret): void {
+        const visual: SpireVisual = { item };
+        this.visual = visual;
+        item.setAlpha(0);
+        item.once(GameObjects.Events.DESTROY, () => {
+            if (this.visual === visual) this.releaseVisual();
+        });
+        visual.tween = this.scene.tweens.add({
+            targets: item,
+            alpha: 1,
+            duration: FADE_MS,
+            onComplete: () => {
+                visual.tween = undefined;
+            },
+        });
+        // Finish the visual fade at the existing expiry: firing time, lifespan
+        // and in-flight projectile cleanup retain the shared turret's rules.
+        visual.expiry = this.scene.time.delayedCall(
+            Math.max(0, this.lifespan * 1000 - FADE_MS),
+            () => {
+                visual.expiry = undefined;
+                if (this.visual !== visual || !item.active) return;
+                visual.tween?.remove();
+                visual.tween = this.scene.tweens.add({
+                    targets: item,
+                    alpha: 0,
+                    duration: FADE_MS,
+                    onComplete: () => {
+                        visual.tween = undefined;
+                    },
+                });
+            }
+        );
+    }
+
+    private releaseVisual(): void {
+        const visual = this.visual;
+        this.visual = undefined;
+        if (!visual) return;
+        visual.expiry?.remove();
+        visual.expiry = undefined;
+        visual.tween?.remove();
+        visual.tween = undefined;
     }
 
     hitShard(enemy: Enemy): void {
@@ -89,6 +146,7 @@ export default class GlassSpire extends Spell {
     }
 
     cleanup(): void {
+        this.releaseVisual();
         this.item?.destroy();
         this.item = undefined;
         super.cleanup();

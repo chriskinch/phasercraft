@@ -1,3 +1,4 @@
+import { Events, GameObjects } from "phaser";
 import { describe, it, expect, vi } from "vitest";
 import GlassSpire from "./GlassSpire";
 import Turret, { type TurretOptions } from "@entities/Construct/Turret";
@@ -28,12 +29,41 @@ vi.mock("./Spell", () => ({
 }));
 vi.mock("@entities/Construct/Turret", () => ({
     default: vi.fn(function () {
-        return { destroy: vi.fn(), setOrigin: vi.fn(), play: vi.fn() };
+        const events = new Events.EventEmitter();
+        return {
+            active: true,
+            destroy: vi.fn(() => events.emit(GameObjects.Events.DESTROY)),
+            once: events.once.bind(events),
+            emit: events.emit.bind(events),
+            setOrigin: vi.fn(),
+            play: vi.fn(),
+            setScale: vi.fn(),
+            setAlpha: vi.fn(),
+        };
     }),
 }));
 function setup() {
     vi.mocked(Turret).mockClear();
+    const timers: { delay: number; callback: () => void; remove: ReturnType<typeof vi.fn> }[] = [];
+    const tweens: {
+        config: { alpha: number; onComplete: () => void };
+        remove: ReturnType<typeof vi.fn>;
+    }[] = [];
     const scene = {
+        time: {
+            delayedCall: vi.fn((delay: number, callback: () => void) => {
+                const timer = { delay, callback, remove: vi.fn() };
+                timers.push(timer);
+                return timer;
+            }),
+        },
+        tweens: {
+            add: vi.fn((config: { alpha: number; onComplete: () => void }) => {
+                const tween = { config, remove: vi.fn() };
+                tweens.push(tween);
+                return tween;
+            }),
+        },
         constructs: {},
         enemies: {},
         textures: { exists: () => true },
@@ -45,7 +75,7 @@ function setup() {
     };
     const player = {};
     const spell = new GlassSpire({ scene, player } as unknown as SpellOptions);
-    return { spell, scene, player };
+    return { spell, scene, player, timers, tweens };
 }
 
 describe("Glass Spire", () => {
@@ -87,6 +117,37 @@ describe("Glass Spire", () => {
         spell.effect({ x: 130, y: 90 });
         expect(scene.anims.create).toHaveBeenCalledOnce();
         expect(spell.item?.play).toHaveBeenCalledWith("glass-spire-hover");
+    });
+    it("hides the reticle and uses crisp 2× visual scaling", () => {
+        const { spell } = setup();
+        expect(spell.hideTargetReticle).toBe(true);
+        spell.effect({ x: 1, y: 2 });
+        expect(spell.item?.setScale).toHaveBeenCalledWith(2);
+    });
+    it("fades in on placement and fades out during the final 250ms of lifespan", () => {
+        const { spell, timers, tweens } = setup();
+        spell.effect({ x: 1, y: 2 });
+        expect(spell.item?.setAlpha).toHaveBeenCalledWith(0);
+        expect(tweens[0].config).toMatchObject({ targets: spell.item, alpha: 1, duration: 250 });
+        expect(timers[0].delay).toBe(7750);
+        tweens[0].config.onComplete();
+        timers[0].callback();
+        expect(tweens[1].config).toMatchObject({ targets: spell.item, alpha: 0, duration: 250 });
+        expect(spell.item?.destroy).not.toHaveBeenCalled();
+    });
+    it("cleans visual timers/tweens on replacement, destroy and repeated cleanup", () => {
+        const { spell, timers, tweens } = setup();
+        spell.effect({ x: 1, y: 2 });
+        spell.effect({ x: 3, y: 4 });
+        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        timers[0].callback(); // A stale callback cannot fade the replacement.
+        expect(tweens).toHaveLength(2);
+        spell.item!.emit(GameObjects.Events.DESTROY, spell.item!);
+        spell.cleanup();
+        spell.cleanup();
+        expect(timers[1].remove).toHaveBeenCalledOnce();
+        expect(tweens[1].remove).toHaveBeenCalledOnce();
     });
     it("replaces the previous spire and cleans the remaining one once", () => {
         const { spell } = setup();
