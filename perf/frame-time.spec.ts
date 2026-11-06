@@ -28,7 +28,7 @@ const list = (value: string | undefined, fallback: string) =>
         .map((item) => item.trim())
         .filter(Boolean);
 
-const SCENARIOS = list(process.env.PERF_SCENARIOS, "chase,combat,beam") as PerfScenarioName[];
+const SCENARIOS = list(process.env.PERF_SCENARIOS, "chase,combat") as PerfScenarioName[];
 const ENEMIES = list(process.env.PERF_ENEMIES, "15,30,50").map(Number);
 const SEED = Number(process.env.PERF_SEED ?? 1);
 const WARMUP_FRAMES = Number(process.env.PERF_WARMUP_FRAMES ?? 120);

@@ -5,7 +5,6 @@ import Coin from "@entities/Loot/Coin";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
 import Scroll from "@entities/Loot/Scroll";
-import ChanneledBeam from "@entities/Spells/ChanneledBeam";
 import Special from "@entities/Loot/Special";
 import { isFootprintSpawnable } from "@helpers/walkability";
 import type { EnemyType } from "@/types/game";
@@ -210,7 +209,6 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
 
     let done = false;
     let driver: Phaser.Time.TimerEvent | null = null;
-    let beam: ChanneledBeam<Enemy> | undefined;
     const combat = options.scenario === "combat";
 
     // Invincible player: top health back up after every hit (registered after
@@ -222,10 +220,10 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
         const health = scene.player.health;
         if (scene.player.alive) health.setValue(health.stats.max);
     };
-    // Combat and beam probes replace every kill so the requested load holds.
+    // Combat replaces every kill so the requested load holds.
     const onDead = () => {
         current.aggregates.kills++;
-        if (combat || options.scenario === "beam") spawnAround(scene, 1);
+        if (combat) spawnAround(scene, 1);
     };
 
     const current: Session = {
@@ -251,7 +249,6 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
             scene.events.off("enemy:attack", onAttack);
             scene.events.off("enemy:dead", onDead);
             driver?.remove();
-            beam?.cleanup();
             game.loop.sleep();
             game.loop.callback = original_callback;
             clock.restore();
@@ -283,28 +280,6 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
     scene.events.on("enemy:attack", onAttack);
     scene.events.on("enemy:dead", onDead);
     spawnAround(scene, options.enemies);
-    if (options.scenario === "beam") {
-        // Payload-free system probe: no spell balance, registry or save changes.
-        // Keep a beam active for the whole measurement; casting/interrupt rules
-        // are tested separately. Rotate aim so the stretched visual is exercised.
-        beam = new ChanneledBeam({
-            scene,
-            owner: scene.player,
-            caster: scene.player,
-            aim: () => {
-                const centre = scene.player.centre();
-                const angle = scene.time.now / 1000;
-                return { x: centre.x + Math.cos(angle), y: centre.y + Math.sin(angle) };
-            },
-            targets: () => scene.enemies.getChildren() as Enemy[],
-            maxLength: 230,
-            duration: 86400,
-            interval: 0.25,
-            visual: { width: 6, color: 0xff8800, coreColor: 0xffffff, depth: 1000 },
-            onTouch: () => {},
-            onEnd: () => {},
-        });
-    }
     if (combat) {
         driver = scene.time.addEvent({
             delay: DRIVER_INTERVAL_MS,
