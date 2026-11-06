@@ -25,6 +25,7 @@ export default defineConfig({
     snapshotPathTemplate: `${SNAPSHOT_DIR}/{arg}{ext}`,
     projects: [
         { name: "frame-time", testMatch: "frame-time.spec.ts" },
+        { name: "beam-pair", testMatch: "beam-pair.spec.ts" },
         { name: "equivalence", testMatch: "equivalence.spec.ts" },
     ],
     use: {

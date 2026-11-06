@@ -222,10 +222,11 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
         const health = scene.player.health;
         if (scene.player.alive) health.setValue(health.stats.max);
     };
-    // Combat and beam probes replace every kill so the requested load holds.
+    // Combat and both paired beam probes replace every kill so the requested load holds.
     const onDead = () => {
         current.aggregates.kills++;
-        if (combat || options.scenario === "beam") spawnAround(scene, 1);
+        if (combat || options.scenario === "beam" || options.scenario === "beam-baseline")
+            spawnAround(scene, 1);
     };
 
     const current: Session = {

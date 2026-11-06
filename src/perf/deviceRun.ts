@@ -11,7 +11,7 @@ import type { FrameSummary, PerfApi, PerfResult, PerfScenarioOptions } from "./t
 //   &frames=1200&warmup=120&seed=1     optional, same defaults as CI
 //   &frames=36000                       ~10 min at 60fps: thermal + leak check (#542)
 
-const SCENARIOS = ["chase", "combat", "beam"] as const;
+const SCENARIOS = ["chase", "combat", "beam", "beam-baseline"] as const;
 
 export function parseDeviceRun(search: string): PerfScenarioOptions | null {
     const params = new URLSearchParams(search);
