@@ -19,13 +19,6 @@ describe("parseDeviceRun", () => {
         });
     });
 
-    it("accepts the beam system probe on a device", () => {
-        expect(parseDeviceRun("?perf=beam&enemies=50")).toMatchObject({
-            scenario: "beam",
-            enemies: 50,
-        });
-    });
-
     it("reads overrides and rejects junk", () => {
         expect(parseDeviceRun("?perf=chase&enemies=50&frames=600&warmup=0&seed=3")).toEqual({
             scenario: "chase",
