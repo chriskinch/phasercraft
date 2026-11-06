@@ -592,3 +592,5 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 Phase 16 follow-up (#693): [ability resource balance](specs/resource-balance.md)
 records mana rotation/reserve management, energy burst with zero ordinary cooldowns,
 and rage aggression/generation. Includes implemented and pipeline ability budgets.
+
+Completion audit for #693: [implementation status and remaining acceptance](epic-693-status.md).
