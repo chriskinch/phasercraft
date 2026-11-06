@@ -47,6 +47,7 @@ export const SPELL_ICON_NAMES: Record<SpellType, string> = {
     Focus: "icon_0030_focus",
     ForkedBolt: "icon_0052_forked-bolt",
     Frostbolt: "icon_0012_beam",
+    GlassSpire: "icon_0055_glass-spire",
     GraniteSigil: "icon_0053_granite-sigil",
     SecondDawn: "icon_0037_second-dawn",
     Harmony: "icon_0042_harmony",

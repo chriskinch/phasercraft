@@ -6,8 +6,7 @@
 // "combat": the player also fights back — auto-attacks the nearest enemy and
 // presses every ready non-ground ability — and each kill is replaced, so the
 // enemy count holds while corpses, loot, projectiles and combat text pile up.
-// "beam": chase load plus the shared line-channel visual/hit-test (#708).
-export type PerfScenarioName = "chase" | "combat" | "beam";
+export type PerfScenarioName = "chase" | "combat";
 
 // What a run sets up: the scene is restarted under the seed and driven at a
 // fixed step, so the same options always produce the same world.

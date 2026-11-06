@@ -184,7 +184,9 @@ export default class TrialScene extends Scene {
         this.physics.pause();
         this.enemies.runChildUpdate = false;
         this.allies?.halt();
-        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
+        if (this.constructs?.scene) {
+            for (const construct of this.constructs.getChildren()) construct.destroy();
+        }
         this.finish("lost", ["DEFEATED"]);
     }
 
@@ -234,7 +236,9 @@ export default class TrialScene extends Scene {
         this.boss = undefined;
         this.allies?.cleanup();
         this.allies = undefined;
-        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
+        if (this.constructs?.scene) {
+            for (const construct of this.constructs.getChildren()) construct.destroy();
+        }
         this.constructs = undefined;
 
         this.travel_subscription?.();

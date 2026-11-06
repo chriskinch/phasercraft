@@ -39,6 +39,12 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Tick interval": [1, 1, 1],
     },
     Doom: { Damage: [370, 499.5, 666], Duration: [6, 6, 6], "Mana refund": [40, 40, 40] },
+    GlassSpire: {
+        Damage: [50, 67.5, 90],
+        Lasts: [8, 10, 12],
+        Range: [250, 250, 250],
+        "Fire interval": [1, 1, 1],
+    },
     EarthShield: { Damage: [30, 40.5, 54], Lasts: [20, 20, 20], Charges: [8, 8, 8] },
     Enrage: {
         Duration: [5, 5, 5],

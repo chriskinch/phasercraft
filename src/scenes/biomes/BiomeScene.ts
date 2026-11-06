@@ -877,7 +877,9 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.physics.pause();
         this.enemies.runChildUpdate = false;
         this.allies?.halt();
-        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
+        if (this.constructs?.scene) {
+            for (const construct of this.constructs.getChildren()) construct.destroy();
+        }
         this.time.delayedCall(
             1500,
             () => {
@@ -1166,7 +1168,9 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.enemy_collider = undefined;
         this.allies?.cleanup();
         this.allies = undefined;
-        for (const construct of [...(this.constructs?.getChildren() ?? [])]) construct.destroy();
+        if (this.constructs?.scene) {
+            for (const construct of this.constructs.getChildren()) construct.destroy();
+        }
         this.constructs = undefined;
         this.collision_layers = [];
         this.shore = undefined;

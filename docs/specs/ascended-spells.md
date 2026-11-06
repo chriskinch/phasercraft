@@ -110,17 +110,33 @@ dealt (`Rage.ts`), so a Rage class can't open a fight with an expensive spell.
 
 ### 1. Second Dawn — divine (light + light)
 
+Implemented in [PR #848](https://github.com/chriskinch/phasercraft/pull/848).
+This section records the merged payload and supersedes the earlier no-damage,
+maximum-health-only healing and 60-second cooldown proposal.
+
 - **Fantasy:** The light refuses to let you fall.
-- **Mechanic:** `self`. Boon for a set duration: the next hit that would kill you instead
-  leaves you at 1 HP and heals you for a share of max health. Consumed on trigger. No damage.
-- **Interactions:** on trigger, refreshes the duration of every active **boon** and
-  **HoT** on you (reads `player.boons`).
-- **Resource fit:** Priest only (Mana). Long cooldown (Invocation tier, 60 s), Heal-tier cost.
-- **Aspects:** `duration`, `heal_pct`. Scaling: `duration: P`, `heal_pct: P` (_proposed —
-  maintainer balance call_).
-- **Recipe (proposed):** cloth 10, ichor 6, fairy-dust 2 · 80 coins · troll-heart.
-- **Engine reuse:** `Boon` on `player.boons`, `Heal`'s healing path.
-- **New tech:** T5 lethal-damage intercept on player `Health`.
+- **Mechanic:** `self`, Priest only. Arms a boon for 10 / 13.5 / 18 seconds at
+  L1–L3. The next lethal hit after shields leaves you at 1 HP and detonates it;
+  natural expiry also detonates it. Detonation consumes the protection first,
+  refreshes every remaining active boon and HoT, heals you and damages nearby
+  live enemies. Death and cleanup cancel it without detonating.
+- **Healing:** `(0.30 × maximum health + 0.5 × magic power) × P`, routed through
+  the normal healing-received path. Healing never critically strikes.
+- **Damage:** `magic(20) × P` to each live enemy within 60 px of the player,
+  using the normal spell damage/critical path. In expanded form before critical
+  damage and mitigation: `(20 + 0.3 × magic power) × P`.
+- **Resource/cooldown:** 80 Mana. The 30-second cooldown starts on detonation,
+  including natural expiry; another paid cast cannot occur while protection is
+  armed. Cost and cooldown do not scale.
+- **Aspects/scaling:** `duration`, `heal_pct`, `power`, each with
+  `P = 1 / 1.35 / 1.8`. The healing factor scales the entire healing expression;
+  radius stays fixed.
+- **Recipe:** cloth 10, ichor 6, fairy-dust 2 · 80 coins · troll-heart.
+- **Shared systems:** lethal-damage interception (#706); source-owned boon/HoT
+  duration refresh (#846). The protection is removed before refresh so it cannot
+  refresh itself.
+- **Implementation references:** `SecondDawn.ts`, `SPELL_DEFS.SecondDawn` and
+  `SPELL_VALUES.SecondDawn` / `secondDawnHealing` are the executable values.
 
 ### 2. Absolution — holy (light + fire)
 
