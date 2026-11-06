@@ -40,7 +40,7 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
     },
     Doom: { Damage: [370, 499.5, 666], Duration: [6, 6, 6], "Mana refund": [40, 40, 40] },
     GlassSpire: {
-        Damage: [60, 81, 108],
+        Damage: [50, 67.5, 90],
         Lasts: [8, 10, 12],
         Range: [250, 250, 250],
         "Fire interval": [1, 1, 1],

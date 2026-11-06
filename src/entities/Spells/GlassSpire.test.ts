@@ -170,9 +170,9 @@ describe("Glass Spire", () => {
         expect(Turret).not.toHaveBeenCalled();
     });
     it.each([
-        [1, 8, 60],
-        [2, 10, 81],
-        [3, 12, 108],
+        [1, 8, 50],
+        [2, 10, 67.5],
+        [3, 12, 90],
     ] as const)(
         "scales L%i lifespan and shard power, keeping cadence and range fixed",
         (level, lifespan, power) => {
@@ -203,17 +203,17 @@ describe("Glass Spire", () => {
                 enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]
             );
             expect(enemy.hit).toHaveBeenCalledWith(
-                expect.objectContaining({ power: rooted ? 72 : 60 })
+                expect.objectContaining({ power: rooted ? 60 : 50 })
             );
             expect(enemy.isRooted).toHaveBeenCalledOnce();
         }
     );
     it("preserves critical hits when applying the rooted bonus", () => {
         const { spell } = setup();
-        vi.spyOn(spell, "setValue").mockReturnValue({ amount: 90, crit: true });
+        vi.spyOn(spell, "setValue").mockReturnValue({ amount: 75, crit: true });
         const enemy = { isRooted: () => true, hit: vi.fn() };
         spell.hitShard(enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]);
-        expect(enemy.hit).toHaveBeenCalledWith(expect.objectContaining({ power: 108, crit: true }));
+        expect(enemy.hit).toHaveBeenCalledWith(expect.objectContaining({ power: 90, crit: true }));
     });
     it("uses the issue's fixed budget, school, recipe and scaling", () => {
         expect(SPELL_DEFS.GlassSpire).toMatchObject({

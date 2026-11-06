@@ -50,7 +50,7 @@ export const SPELL_VALUES = {
     Doom: { damage: magic(180), duration: 6 },
     Rewind: { window: 4, maxHealthBonus: 0.25, damageBuff: 0.05, duration: 6 },
     // Provisional payload for #729; confirm alongside the issue's balance budget.
-    GlassSpire: { damage: magic(25), lifespan: 8, range: 250, interval: 1, rootedMultiplier: 1.2 },
+    GlassSpire: { damage: magic(20), lifespan: 8, range: 250, interval: 1, rootedMultiplier: 1.2 },
     EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
     Enrage: {
         duration: 5,
