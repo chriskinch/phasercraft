@@ -4,13 +4,13 @@ import {
     Events as PhaserEvents,
     Math as PhaserMath,
     GameObjects,
-    Geom,
     Physics,
     Scenes,
     Tweens,
     Types,
 } from "phaser";
 import { v4 as uuid } from "uuid";
+import CreatureTapArea from "@entities/CreatureTapArea";
 import store from "@store";
 import { recordKill } from "@store/gameReducer";
 import { playSfx } from "@services/sfx";
@@ -255,9 +255,7 @@ class Enemy extends GameObjects.Container {
         // After health and banes: handlers watch the one and buff through the other.
         this.abilities = attachAbilities(this, config.abilities);
 
-        // Odd bug where the hit box is offset by 14px. not sure why but compensating here.
-        // Radius bumped from 15 to 18 (~20% larger) to make enemies easier to tap/select.
-        this.setInteractive(new Geom.Circle(14, 14, 18), Geom.Circle.Contains);
+        new CreatureTapArea(this, this.monster, "enemy");
         this.bringToTop(this.monster);
 
         // Melee/healer swing VFX — the player's swoosh, added last so it draws

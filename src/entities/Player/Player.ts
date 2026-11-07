@@ -1,6 +1,7 @@
 import { Math as PhaserMath, GameObjects, Scene, Physics, Display } from "phaser";
 import { v4 as uuid } from "uuid";
 import Hero from "./Hero";
+import CreatureTapArea from "@entities/CreatureTapArea";
 import PlayerStateHistory from "./PlayerStateHistory";
 import type { PlayerStateSample } from "./PlayerStateHistory";
 import MovementPath from "@entities/MovementPath";
@@ -280,7 +281,7 @@ class Player extends GameObjects.Container {
 
         this.idle();
 
-        this.setInteractive();
+        new CreatureTapArea(this, this.hero, "player");
         scene.events.on("pointerdown:game", this.gameDownHandler, this);
         scene.events.on("pointermove:game", this.gameMoveHandler, this);
         scene.events.on("pointerup:game", this.gameUpHandler, this);
