@@ -623,6 +623,126 @@ describe("CastingController wind-up casts", () => {
         expect(controller.scene.events.emit).toHaveBeenCalledWith("spell:interrupted", spell);
     });
 
+    it.each([
+        [79.99, false],
+        [80, true],
+        [200, true],
+        [200.01, false],
+    ] as const)(
+        "checks the enemy range band at release (distance=%s, fires=%s)",
+        (distance, fires) => {
+            const controller = makeController();
+            const enemy = makeEnemy(100, 0);
+            controller.scene.selected = enemy;
+            const spell = makeSpell("enemy", { minCastRange: 80, castRange: 200, castTime: 1 });
+            controller.request(spell);
+
+            enemy.x = distance;
+            fireTimer(controller);
+
+            if (fires) {
+                expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(enemy);
+                expect(controller.scene.events.emit).not.toHaveBeenCalledWith(
+                    "spell:interrupted",
+                    spell
+                );
+            } else {
+                // castSpell owns resource charging, cooldowns and projectile launch:
+                // none may run when release fails its range check.
+                expect(spell.castSpell).not.toHaveBeenCalled();
+                expect(spell.onPrimeCleared).toHaveBeenCalledOnce();
+                expect(controller.scene.events.emit).toHaveBeenCalledWith(
+                    "spell:interrupted",
+                    spell
+                );
+                expect(controller.player.moveToWorldPoint).not.toHaveBeenCalled();
+            }
+            expect(controller.scene.events.emit).toHaveBeenCalledWith("spell:castbar:stop", {
+                spell,
+                completed: fires,
+            });
+            expect(controller.getState()).toBe("idle");
+        }
+    );
+
+    it("allows an enemy to leave range and return before release", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(50, 0);
+        controller.scene.selected = enemy;
+        const spell = makeSpell("enemy", { castRange: 100, castTime: 1 });
+        controller.request(spell);
+
+        enemy.x = 200;
+        controller.update();
+        expect(controller.getState()).toBe("casting");
+        enemy.x = 75;
+        fireTimer(controller);
+
+        expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(enemy);
+    });
+
+    it("uses the caster's current position for the release check", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(50, 0);
+        controller.scene.selected = enemy;
+        const spell = makeSpell("enemy", { castRange: 100, castTime: 1 });
+        controller.request(spell);
+
+        controller.player.y = 100;
+        fireTimer(controller);
+
+        expect(spell.castSpell).not.toHaveBeenCalled();
+        expect(controller.getState()).toBe("idle");
+    });
+
+    it("keeps enemy casts with no maximum range unbounded", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(50, 0);
+        controller.scene.selected = enemy;
+        const spell = makeSpell("enemy", { castTime: 1 });
+        controller.request(spell);
+
+        enemy.x = 10000;
+        fireTimer(controller);
+
+        expect(spell.castSpell).toHaveBeenCalledExactlyOnceWith(enemy);
+    });
+
+    it.each(["ground", "remote-enemy"] as const)(
+        "does not apply the enemy release rule to %s casts",
+        (kind) => {
+            const controller = makeController();
+            const enemy = makeEnemy(50, 0);
+            controller.scene.selected = enemy;
+            const spell = makeSpell(kind, { castRange: 100, castTime: 1 });
+            controller.request(spell);
+            if (kind === "ground") controller.onGroundTap({ x: 50, y: 0 });
+
+            controller.player.x = 500;
+            fireTimer(controller);
+
+            expect(spell.castSpell).toHaveBeenCalledOnce();
+            expect(controller.getState()).toBe("idle");
+        }
+    );
+
+    it("accepts the next spell immediately after a range failure", () => {
+        const controller = makeController();
+        const enemy = makeEnemy(50, 0);
+        controller.scene.selected = enemy;
+        const spell = makeSpell("enemy", { castRange: 100, castTime: 1 });
+        controller.request(spell);
+        enemy.x = 200;
+        fireTimer(controller);
+
+        const next = makeSpell("self");
+        controller.request(next);
+
+        expect(spell.castSpell).not.toHaveBeenCalled();
+        expect(next.castSpell).toHaveBeenCalledExactlyOnceWith(controller.player);
+        expect(controller.getState()).toBe("idle");
+    });
+
     it("does not fire when the resource drained during the wind-up", () => {
         const controller = makeController();
         const spell = makeSpell("self", { castTime: 1 });

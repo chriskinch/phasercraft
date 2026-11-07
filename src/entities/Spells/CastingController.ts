@@ -534,9 +534,13 @@ class CastingController {
         if (!this.casting) return;
         const { spell, target } = this.casting;
         this.casting = null;
-        // The wind-up can outlive its target or its resource; failing here
-        // costs nothing because castSpell never runs.
-        if (isGone(target) || !spell.checkReady()) {
+        // Recheck enemy range only at release: leaving and returning during
+        // the wind-up is allowed. Failure costs nothing (castSpell never runs).
+        if (
+            isGone(target) ||
+            !spell.checkReady() ||
+            (spell.targetKind === "enemy" && !this.inBand(spell, target))
+        ) {
             this.scene.events.emit("spell:castbar:stop", { spell, completed: false });
             this.scene.events.emit("spell:interrupted", spell);
             spell.onPrimeCleared?.();
