@@ -40,7 +40,9 @@ describe("AbilityCard", () => {
 
     it("lists every scaled aspect in the next-level preview", () => {
         render(<AbilityCard spell="SnareTrap" level={2} resourceType="energy" />);
-        expect(card()).toHaveTextContent("Next: L3 · Damage: 36 per hit · Root: 10.8 s");
+        expect(card()).toHaveTextContent(
+            "Next: L3 · Damage: 36 per hit · Bleed: 36 over full duration · Root: 10.8 s"
+        );
     });
 
     it("hides the next-level preview at L3", () => {

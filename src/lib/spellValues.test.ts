@@ -142,7 +142,14 @@ const expected: Record<SpellType, Record<string, readonly [number, number, numbe
         "Particle interval": [0.15, 0.15, 0.15],
     },
     Smite: { Damage: [70, 94.5, 126], Healing: [40, 54, 72] },
-    SnareTrap: { Damage: [20, 27, 36], Root: [6, 8.1, 10.8], Lasts: [20, 20, 20] },
+    SnareTrap: {
+        Damage: [20, 27, 36],
+        Bleed: [50, 67.5, 90],
+        "Bleed duration": [5, 5, 5],
+        "Tick interval": [1, 1, 1],
+        Root: [6, 8.1, 10.8],
+        Lasts: [20, 20, 20],
+    },
     SummonBeast: {
         "Command duration": [3, 3.75, 4.5],
         "Pet attack power": [40, 50, 60],
@@ -238,7 +245,11 @@ describe("spell previews", () => {
             spellPreview("SnareTrap", 2, stats),
             spellPreview("SnareTrap", 3, stats)
         );
-        expect(changes.map(formatPreviewRow)).toEqual(["Damage: 36 per hit", "Root: 10.8 s"]);
+        expect(changes.map(formatPreviewRow)).toEqual([
+            "Damage: 36 per hit",
+            "Bleed: 90 over full duration",
+            "Root: 10.8 s",
+        ]);
         expect(
             nextPreviewRows(spellPreview("Enrage", 1, {}), spellPreview("Enrage", 2, {})).map(
                 (r) => r.label

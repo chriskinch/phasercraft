@@ -1950,7 +1950,7 @@ export const SPELL_DEFS: Record<SpellType, SpellDef> = {
     SnareTrap: {
         name: "Snare Trap",
         description: "A hidden jaw of iron.",
-        effect: "Places a trap that hits and roots an enemy.",
+        effect: "Places a trap that hits, roots and bleeds an enemy. Bleed scales with attack power and cannot crit.",
         school: "earth",
         icon_name: "icon_0020_shackle",
         cooldown: 7,

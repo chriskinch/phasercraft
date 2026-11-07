@@ -82,6 +82,7 @@ function fixture(Entity: typeof Enemy) {
     const children = new Set<StatusEffect>();
     Object.assign(banes, {
         entity: enemy,
+        applyDot: vi.fn(),
         scene: { time: gameClock.time },
         timers: {},
         add: (effect: StatusEffect) => children.add(effect),
@@ -102,6 +103,7 @@ function fixture(Entity: typeof Enemy) {
         ...hittable(),
     });
     const player = {
+        banes: { modify: () => ({ attack_power: 0 }) },
         body: { setMaxVelocity: vi.fn() },
         idle: vi.fn(),
         stats: { magic_power: 60 },

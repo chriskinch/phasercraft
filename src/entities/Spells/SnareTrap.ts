@@ -1,4 +1,6 @@
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { SPELL_VALUES, snareTrapBleedDamage } from "@/lib/spellValues";
+import store from "@store";
+import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import Spell from "./Spell";
 import Trap from "../Weapons/Trap";
 import { spellDefDefaults } from "@/types/game";
@@ -15,7 +17,7 @@ class SnareTrap extends Spell {
     public duration: number;
     public lifespan: number;
     public item!: Trap;
-    // Trap hit damage (flat, can't crit). TODO: Bleed over time.
+    // Opening hit stays flat and cannot crit; the additional bleed scales with attack power.
     public trapDamage = SNARE_TRAP_DAMAGE;
     // L1 values; applyLevel() derives the scaled fields from them.
     private base!: { duration: number; lifespan: number };
@@ -58,6 +60,17 @@ class SnareTrap extends Spell {
             type: this.type,
             crit: false,
             source: spellSource(this.spellType),
+        });
+        // Snapshot effective attack power when sprung. The enemy owns the DoT,
+        // so it survives the consumed trap and ends on expiry/death/cleanup.
+        const stats = this.player.banes.modify(store.getState().game.stats);
+        const bleed = ENEMY_DOT_DEFS.bleed;
+        target.banes.applyDot({
+            kind: "bleed",
+            source: "player",
+            damage:
+                snareTrapBleedDamage(stats, this.level) /
+                (bleed.durationMs / bleed.tick.intervalMs),
         });
     }
 
