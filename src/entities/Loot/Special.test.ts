@@ -65,13 +65,15 @@ describe("Special", () => {
 
     it("cleanup removes the activate timer and the collider", () => {
         const special = makeSpecial();
-        special.activateTimer = { remove: vi.fn() };
-        special.collider = { id: "collider" };
+        const timer = { remove: vi.fn() };
+        const collider = { id: "collider" };
+        special.activateTimer = timer;
+        special.collider = collider;
 
         special.cleanup();
 
-        expect(special.activateTimer.remove).toHaveBeenCalledTimes(1);
-        expect(special.scene.physics.world.removeCollider).toHaveBeenCalledWith(special.collider);
+        expect(timer.remove).toHaveBeenCalledTimes(1);
+        expect(special.scene.physics.world.removeCollider).toHaveBeenCalledWith(collider);
     });
 
     it("cleanup does not throw when the collider was never created", () => {
