@@ -2,6 +2,8 @@ import Resource from "./Resource";
 import CombatText from "../UI/CombatText";
 import type { ResourceOptions } from "./Resource";
 import type Player from "@entities/Player/Player";
+import store from "@store";
+import mapStateToData from "@helpers/mapStateToData";
 
 interface HealthOptions extends ResourceOptions {
     health_max?: number;
@@ -20,6 +22,7 @@ class Health extends Resource {
     public absorb: DamageAbsorber | null = null;
 
     private lethalInterceptors = new Set<() => void>();
+    private releaseTownRecovery?: () => void;
 
     // One-shot player death prevention. The owner releases its registration on
     // expiry/cleanup. On trigger, health is already 1 before owner effects run.
@@ -29,6 +32,8 @@ class Health extends Resource {
     }
 
     cleanup(): void {
+        this.releaseTownRecovery?.();
+        this.releaseTownRecovery = undefined;
         this.lethalInterceptors.clear();
         super.cleanup();
     }
@@ -44,6 +49,18 @@ class Health extends Resource {
             colour: 0x72ce6f,
         };
         super({ ...defaults, ...config });
+        this.watchTownRecovery();
+    }
+
+    private watchTownRecovery(): void {
+        if (this.container.name !== "player") return;
+        this.releaseTownRecovery = mapStateToData("stats.health_max", (max) => {
+            if (store.getState().game.currentArea !== "town" || typeof max !== "number") return;
+            // Include equipped bonuses on arrival, and refill immediately when
+            // changing gear in town changes the maximum.
+            this.stats.max = max;
+            this.setValue(max);
+        });
     }
 
     adjustValue(adj: number, type?: string, crit?: boolean): void {
