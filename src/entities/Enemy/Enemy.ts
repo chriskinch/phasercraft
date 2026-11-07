@@ -4,13 +4,13 @@ import {
     Events as PhaserEvents,
     Math as PhaserMath,
     GameObjects,
+    Geom,
     Physics,
     Scenes,
     Tweens,
     Types,
 } from "phaser";
 import { v4 as uuid } from "uuid";
-import CreatureTapArea from "@entities/CreatureTapArea";
 import store from "@store";
 import { recordKill } from "@store/gameReducer";
 import { playSfx } from "@services/sfx";
@@ -255,7 +255,11 @@ class Enemy extends GameObjects.Container {
         // After health and banes: handlers watch the one and buff through the other.
         this.abilities = attachAbilities(this, config.abilities);
 
-        new CreatureTapArea(this, this.monster, "enemy");
+        // Input only: a 48px tap circle, independent of the physics body.
+        this.setInteractive(
+            new Geom.Circle(this.displayOriginX, this.displayOriginY, 24),
+            Geom.Circle.Contains
+        );
         this.bringToTop(this.monster);
 
         // Melee/healer swing VFX — the player's swoosh, added last so it draws
@@ -949,6 +953,7 @@ class Enemy extends GameObjects.Container {
             this.scene.sys.game.config.physics.arcade &&
             this.scene.sys.game.config.physics.arcade.debug
         ) {
+            this.scene.input.enableDebug(this, 0xff00ff);
             this.add([
                 this.scene.add.arc(0, 0, this.attack_radius).setStrokeStyle(1, 0x00ffff),
                 this.scene.add.arc(0, 0, this.aggro_radius).setStrokeStyle(1, 0xff1111),
