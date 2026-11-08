@@ -18,6 +18,22 @@
     flex-direction: column;
     gap: 0.5rem;
     min-width: 0;
+    min-height: 0;
+}
+
+.forgeInputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Scroll rather than squash the recipe card and slots. */
+.forgeInputs > * {
+    flex-shrink: 0;
 }
 
 /* --- Recipe card --------------------------------------------------------- */

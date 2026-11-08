@@ -198,9 +198,10 @@ const UI: React.FC = () => {
               margin: "0 auto",
               padding: "calc(1em + 6px) 1em 1em",
               width: isSystem ? "200px" : "100%",
-              // A flex item won't shrink below its content by default; let it,
-              // so the background stops at the bottom of the screen.
-              ...(CurrentMenu.scroll ? { minHeight: 0 } : {}),
+              // A flex item won't shrink below its content by default; let every
+              // screen shrink so the frame (100% tall, below the header) stops at
+              // the bottom of the screen and its content gets a bounded height.
+              minHeight: 0,
           };
 
     // Screens flagged `back` return to the previous screen on close; everything

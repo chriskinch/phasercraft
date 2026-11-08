@@ -15,12 +15,16 @@
        fallback (0.5em/char → 6em). */
     --actions-col: calc(6.5em + 1.5rem);
     grid-template-columns: 170px 56px 1fr var(--actions-col);
-    grid-template-areas: "stats eq inv filters" "stats eq inv act";
-    grid-template-rows: 1fr min-content;
+    grid-template-areas: "stats eq inv act";
+    grid-template-rows: minmax(0, 1fr);
 }
 
+/* Detail pane: scrolls on its own when the stats outgrow a short screen. */
 .characterData {
     grid-area: stats;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .characterData h2 {
@@ -42,18 +46,31 @@
     flex-direction: column;
 }
 
+/* The grid gets the height left under the tabs, so it paginates instead of
+   growing past the screen. */
 .inventorySection {
     grid-area: inv;
     padding: 0.5em;
-}
-
-/* Inventory filters sit top-right, in the same column as the sell actions. */
-.filtersSection {
-    grid-area: filters;
-    align-self: start;
+    min-height: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* List tabs: one row above the grid they switch. */
+.filtersSection {
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.25rem;
+}
+
+.filtersSection > * {
+    flex: 1;
+}
+
+.listArea {
+    flex: 1;
+    min-height: 0;
 }
 
 .actionsSection {

@@ -122,31 +122,52 @@ const Equipment: React.FC = () => {
                 <DroppableSlot slot="amulet" loot={amulet} />
             </section>
             <section className={`${theme.pixelEmboss} ${styles.inventorySection}`}>
-                {onParts ? (
-                    <ComponentsGrid
-                        selectedId={selectedComponentId}
-                        onSelectStack={setSelectedComponentId}
+                {/* List tabs sit above the list they switch, so the actions column
+                    holds only actions and fits a phone's height. */}
+                <div className={styles.filtersSection} role="tablist">
+                    <Button
+                        text="Gear"
+                        size={1}
+                        on={tab === "gear"}
+                        onClick={() => setTab("gear")}
                     />
-                ) : onSpecial ? (
-                    <SpecialsGrid />
-                ) : onScrolls ? (
-                    <ScrollsGrid selectedKey={selectedScrollKey} onSelect={setSelectedScrollKey} />
-                ) : (
-                    <GearGrid />
-                )}
-                {/* Sell value lives in the inventory box, not the action column,
-                    so that column has room for a 4th filter. */}
+                    <Button text="Parts" size={1} on={onParts} onClick={() => setTab("parts")} />
+                    <Button
+                        text="Special"
+                        size={1}
+                        on={onSpecial}
+                        onClick={() => setTab("special")}
+                    />
+                    <Button
+                        text="Scrolls"
+                        size={1}
+                        on={onScrolls}
+                        onClick={() => setTab("scrolls")}
+                    />
+                </div>
+                <div className={styles.listArea}>
+                    {onParts ? (
+                        <ComponentsGrid
+                            selectedId={selectedComponentId}
+                            onSelectStack={setSelectedComponentId}
+                        />
+                    ) : onSpecial ? (
+                        <SpecialsGrid />
+                    ) : onScrolls ? (
+                        <ScrollsGrid
+                            selectedKey={selectedScrollKey}
+                            onSelect={setSelectedScrollKey}
+                        />
+                    ) : (
+                        <GearGrid />
+                    )}
+                </div>
+                {/* Sell value lives in the inventory box, not the action column. */}
                 {onParts && stack && (
                     <SellValuePopup value={COMPONENT_DEFS[stack.type].sellValue * qty} />
                 )}
                 {onScrolls && scroll && <SellValuePopup value={SCROLL_SELL_VALUE[scroll.level]} />}
                 {toast && <Toast key={toast.id} message={toast.message} onDone={clearToast} />}
-            </section>
-            <section className={styles.filtersSection} role="tablist">
-                <Button text="Gear" on={tab === "gear"} onClick={() => setTab("gear")} />
-                <Button text="Parts" on={onParts} onClick={() => setTab("parts")} />
-                <Button text="Special" on={onSpecial} onClick={() => setTab("special")} />
-                <Button text="Scrolls" on={onScrolls} onClick={() => setTab("scrolls")} />
             </section>
             <section className={styles.actionsSection}>
                 {onParts && (

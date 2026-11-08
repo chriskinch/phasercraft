@@ -128,32 +128,37 @@ const Merchant: React.FC = () => {
                 <Coins data-testid="merchant-coins" />
             </section>
             <section className={`${theme.pixelEmboss} ${styles.stockSection}`}>
-                {onBuy ? (
-                    onParts ? (
-                        <PartsShopGrid selectedType={buyType} onSelectType={setBuyType} />
-                    ) : (
-                        <GearShopGrid />
-                    )
-                ) : onParts ? (
-                    <ComponentsGrid
-                        selectedId={selectedComponentId}
-                        onSelectStack={setSelectedComponentId}
+                {/* List tabs sit above the list they switch (same as Equipment). */}
+                <div className={styles.tabsSection} role="tablist" aria-label="Gear or parts">
+                    <Button
+                        text="Gear"
+                        size={1}
+                        bg_color={tabColor(!onParts)}
+                        onClick={() => switchTab("gear")}
                     />
-                ) : (
-                    <GearGrid />
-                )}
-            </section>
-            <section className={styles.tabsSection} role="tablist" aria-label="Gear or parts">
-                <Button
-                    text="Gear"
-                    bg_color={tabColor(!onParts)}
-                    onClick={() => switchTab("gear")}
-                />
-                <Button
-                    text="Parts"
-                    bg_color={tabColor(onParts)}
-                    onClick={() => switchTab("parts")}
-                />
+                    <Button
+                        text="Parts"
+                        size={1}
+                        bg_color={tabColor(onParts)}
+                        onClick={() => switchTab("parts")}
+                    />
+                </div>
+                <div className={styles.listArea}>
+                    {onBuy ? (
+                        onParts ? (
+                            <PartsShopGrid selectedType={buyType} onSelectType={setBuyType} />
+                        ) : (
+                            <GearShopGrid />
+                        )
+                    ) : onParts ? (
+                        <ComponentsGrid
+                            selectedId={selectedComponentId}
+                            onSelectStack={setSelectedComponentId}
+                        />
+                    ) : (
+                        <GearGrid />
+                    )}
+                </div>
             </section>
             <section className={styles.actionsSection} data-testid="merchant-actions">
                 {onBuy ? (

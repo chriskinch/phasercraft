@@ -26,7 +26,7 @@ const Character: React.FC = () => {
 
     return (
         <div className={styles.characterContainer}>
-            <section>
+            <section className={styles.characterData}>
                 <div className={styles.characterLevel}>
                     <h2>Level {level.currentLevel}</h2>
                     <StatBar

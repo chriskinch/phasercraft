@@ -11,9 +11,8 @@
     grid-template-columns: 1fr var(--actions-col);
     grid-template-areas:
         "stock coins"
-        "stock tabs"
         "stock act";
-    grid-template-rows: min-content min-content 1fr;
+    grid-template-rows: min-content minmax(0, 1fr);
 }
 
 .coinsSection {
@@ -26,15 +25,24 @@
     grid-area: stock;
     padding: 0.5em;
     min-height: 0;
-}
-
-/* Tabs sit top-right, above the sell/buy actions. */
-.tabsSection {
-    grid-area: tabs;
-    align-self: start;
     display: flex;
     flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* List tabs: one row above the grid they switch. */
+.tabsSection {
+    display: flex;
     gap: 0.25rem;
+}
+
+.tabsSection > * {
+    flex: 1;
+}
+
+.listArea {
+    flex: 1;
+    min-height: 0;
 }
 
 .actionsSection {
