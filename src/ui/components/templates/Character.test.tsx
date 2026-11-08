@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { screen, within } from "@testing-library/react";
-import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { screen, within, fireEvent } from "@testing-library/react";
+import { renderWithProviders, makeTestStore } from "@ui/test-utils/renderWithProviders";
 import Character from "@components/Character";
+import { readSave, writeSave } from "@services/saveStorage";
+import { xpToReachLevel } from "@/lib/playerLevel";
+import Save from "./Save";
 
 const schools = () =>
     within(screen.getByRole("list", { name: "Schools" }))
@@ -40,5 +43,49 @@ describe("Character template schools", () => {
     it("shows no schools without a character", () => {
         renderWithProviders(<Character />, { preloadedGame: { character: null } });
         expect(screen.queryByRole("list", { name: "Schools" })).toBeNull();
+    });
+});
+
+describe("savedXp", () => {
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+
+    describe("Character XP from a loaded save", () => {
+        it.each([
+            [260.499999999999, "260"],
+            [260.599999999999, "261"],
+        ])("rounds saved XP %s only in the readout", (xpRemaining, displayed) => {
+            const level = { currentLevel: 22, xpRemaining, toNextLevel: 704 };
+            const xp = xpToReachLevel(22) + xpRemaining;
+            const saved = makeTestStore({
+                character: "Occultist",
+                ascension: { class: "assassin", second: "Ranger" },
+                saveSlot: "slot_a",
+                xp,
+                level,
+            }).getState();
+            expect(writeSave("slot_a", saved)).toBe(true);
+
+            const { store, rerender, container } = renderWithProviders(<Save />);
+            fireEvent.click(screen.getByRole("button", { name: "Load" }));
+            rerender(<Character />);
+
+            expect(screen.getByRole("heading", { name: "Level 22" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "Assassin" })).toBeInTheDocument();
+            const label = Array.from(container.querySelectorAll("label")).find(
+                (element) => element.textContent === "XP"
+            );
+            expect(label).toBeDefined();
+            const bar = label!.parentElement!;
+            expect(Array.from(bar.querySelectorAll("span"), (span) => span.textContent)).toEqual([
+                displayed,
+                "704",
+            ]);
+            expect(bar.style.getPropertyValue("--bar-pct")).toBe(String(xpRemaining / 704));
+            expect(store.getState().game.xp).toBe(xp);
+            expect(store.getState().game.level).toEqual(level);
+            expect(readSave("slot_a")?.game.level).toEqual(level);
+            expect(readSave("slot_a")?.game.xp).toBe(xp);
+        });
     });
 });

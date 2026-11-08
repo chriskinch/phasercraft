@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { bannerDepth, combatFont, FONT_VARIANTS, FONTS, pixelFontSize } from "./fonts";
 

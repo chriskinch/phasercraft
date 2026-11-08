@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { compareExact, compareTolerance } from "./equivalence";
 import type { ReplayCheckpoint } from "./types";

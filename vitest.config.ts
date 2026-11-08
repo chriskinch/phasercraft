@@ -83,19 +83,18 @@ export default defineConfig({
                 // E2E lives outside the unit suite (Playwright, separate workflow).
                 "e2e/**",
             ],
-            // Ratcheting floor: set to the current measured coverage (floored to
-            // whole percents, with a small margin) so the suite passes today but
-            // ANY regression below these numbers fails CI. Bump these up as
-            // coverage improves — do not lower them. Aspirational target is
-            // ~80% on non-Phaser code. Do not enable autoUpdate (the ratchet
-            // must be a deliberate, reviewed change).
-            // Measured 2026-06-17: lines 21.52, functions 24.3, branches 22.66,
-            // statements 22.14. Floored to whole percents below.
+            // Ratcheting floor: the measured coverage floored to whole percents,
+            // minus one point of margin, so ANY real regression fails. Checked
+            // nightly (e2e.yml `full` job), not on PRs (#863). Bump these up as
+            // coverage improves; do not lower them or enable autoUpdate (the
+            // ratchet must be a deliberate, reviewed change).
+            // Measured 2026-11-08: lines 83.79, functions 82.42, branches 83.12,
+            // statements 83.41.
             thresholds: {
-                lines: 21,
-                functions: 24,
-                branches: 22,
-                statements: 22,
+                lines: 82,
+                functions: 81,
+                branches: 82,
+                statements: 82,
             },
         },
     },

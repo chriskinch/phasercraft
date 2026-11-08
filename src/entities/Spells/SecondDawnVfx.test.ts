@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { Scene } from "phaser";
 import type Player from "@entities/Player/Player";

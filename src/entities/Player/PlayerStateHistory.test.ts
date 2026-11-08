@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { Scene, Types } from "phaser";
 import PlayerStateHistory from "./PlayerStateHistory";

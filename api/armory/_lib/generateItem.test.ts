@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { generateItem } from "./generateItem";
 import { createStoredItem } from "./item";

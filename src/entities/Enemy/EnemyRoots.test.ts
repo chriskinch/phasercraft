@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import type { Mock } from "vitest";
 import EnemyRoots, { releaseRoot, rootEnemy } from "./EnemyRoots";

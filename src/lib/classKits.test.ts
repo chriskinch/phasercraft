@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { CLASS_KITS, canLearn, hasSchool } from "./classKits";
 import { SPELL_DEFS, SPELL_TYPES, type SpellDef } from "@/types/game";

@@ -68,8 +68,9 @@ jobs:
         steps:
             - uses: actions/checkout@v4
             - uses: ./.github/actions/setup
-            - name: Test (with coverage + ratcheting thresholds)
-              run: npm run test:coverage
+            # Coverage + its ratchet run nightly in e2e.yml, not per PR (#863).
+            - name: Test
+              run: npm test
             - name: Build
               run: npm run build
             # The perf harness (#526) is compiled in only when VITE_PERF=1.

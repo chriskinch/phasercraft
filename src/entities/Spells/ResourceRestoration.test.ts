@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import BloodFurnace from "./BloodFurnace";
 import Invocation from "./Invocation";

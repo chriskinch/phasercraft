@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
 import type { PlayerStats, SpellType } from "@/types/game";
