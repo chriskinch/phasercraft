@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import SanguinePact, { sanguinePactCost } from "./SanguinePact";
 import { SPELL_DEFS } from "@/types/game";

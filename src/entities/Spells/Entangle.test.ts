@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Entangle from "./Entangle";
 import { releaseRoot } from "@entities/Enemy/EnemyRoots";

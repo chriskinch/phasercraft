@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach } from "vitest";
 import { MemoryItemStore } from "./itemStore";
 import { createStoredItem } from "./item";

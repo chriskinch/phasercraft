@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Absolution from "./Absolution";
 import { SPELL_VALUES } from "@/lib/spellValues";

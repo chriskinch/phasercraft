@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { buildWalkability, isFootprintSpawnable, type WalkabilityGrid } from "./walkability";
 

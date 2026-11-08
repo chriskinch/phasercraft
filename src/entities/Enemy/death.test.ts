@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { KillLedger, PLAYER_CREDIT, diedWith, snapshotBane } from "./death";
 import type { DeathContext } from "./death";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import { DEFAULT_AREA_TUNING, type AreaTuning } from "@config/area";
 import SpawnDirector, { DEBUG_CLUSTER_HISTORY, type SpawnHost } from "./SpawnDirector";

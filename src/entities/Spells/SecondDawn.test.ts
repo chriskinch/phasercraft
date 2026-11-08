@@ -1,3 +1,4 @@
+// @vitest-environment node
 const { stats, visualTrigger, baseReady } = vi.hoisted(() => ({
     stats: { magic_power: 0 },
     visualTrigger: vi.fn(),

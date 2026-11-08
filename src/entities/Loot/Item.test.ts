@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Item generation is RNG-driven via lodash `random`/`sample`. We mock both so

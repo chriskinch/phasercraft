@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Frostbolt, { FROSTBOLT_TINT } from "./Frostbolt";
 import type Enemy from "@entities/Enemy/Enemy";

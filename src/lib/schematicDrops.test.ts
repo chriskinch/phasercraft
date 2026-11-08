@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { INITIAL_RECIPES, RECIPES } from "@/types/game";
 import { SCHEMATIC_QUALITY_WEIGHTS, rollSchematic, schematicWeight } from "./schematicDrops";

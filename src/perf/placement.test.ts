@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { mulberry32 } from "./rng";
 import { nearestIndex, ringPlacements } from "./placement";

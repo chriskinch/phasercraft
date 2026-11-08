@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import ForkedBolt from "./ForkedBolt";
 import { spellSource } from "@entities/Enemy/events";

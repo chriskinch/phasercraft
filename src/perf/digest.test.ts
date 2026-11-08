@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { digest, fixed, fnv1a, stateString, type DigestInput } from "./digest";
 

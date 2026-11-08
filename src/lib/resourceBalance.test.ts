@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { SPELL_DEFS, SPELL_TYPES, spellCooldown } from "@/types/game";
 
