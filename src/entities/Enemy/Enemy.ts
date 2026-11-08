@@ -255,9 +255,11 @@ class Enemy extends GameObjects.Container {
         // After health and banes: handlers watch the one and buff through the other.
         this.abilities = attachAbilities(this, config.abilities);
 
-        // Odd bug where the hit box is offset by 14px. not sure why but compensating here.
-        // Radius bumped from 15 to 18 (~20% larger) to make enemies easier to tap/select.
-        this.setInteractive(new Geom.Circle(14, 14, 18), Geom.Circle.Contains);
+        // Input only: a 48px tap circle, independent of the physics body.
+        this.setInteractive(
+            new Geom.Circle(this.displayOriginX, this.displayOriginY, 24),
+            Geom.Circle.Contains
+        );
         this.bringToTop(this.monster);
 
         // Melee/healer swing VFX — the player's swoosh, added last so it draws
@@ -951,6 +953,7 @@ class Enemy extends GameObjects.Container {
             this.scene.sys.game.config.physics.arcade &&
             this.scene.sys.game.config.physics.arcade.debug
         ) {
+            this.scene.input.enableDebug(this, 0xff00ff);
             this.add([
                 this.scene.add.arc(0, 0, this.attack_radius).setStrokeStyle(1, 0x00ffff),
                 this.scene.add.arc(0, 0, this.aggro_radius).setStrokeStyle(1, 0xff1111),
