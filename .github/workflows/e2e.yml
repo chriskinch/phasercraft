@@ -3,7 +3,8 @@
 # Strategy (per ROADMAP decisions log): smoke E2E on every PR, full E2E nightly.
 #   - PR smoke runs in ci.yml (`smoke` job, #777); here `smoke` is manual only.
 #   - `full`    : the whole suite across browsers, on a nightly schedule and on
-#                 manual dispatch.
+#                 manual dispatch. Also runs unit-test coverage and its ratchet
+#                 thresholds (vitest.config.ts), moved off PRs (#863).
 # No push-to-main run: CI catches errors on the branch before merge (#779).
 name: E2E
 
@@ -81,7 +82,7 @@ jobs:
         needs: changed
         if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.changed.outputs.skip != 'true' }}
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        timeout-minutes: 25
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -91,6 +92,8 @@ jobs:
                   node-version-file: ".nvmrc"
                   cache: "npm"
             - run: npm ci
+            - name: Unit test coverage (ratchet thresholds)
+              run: npm run test:coverage
             - uses: ./.github/actions/playwright
               with:
                   browsers: ""
