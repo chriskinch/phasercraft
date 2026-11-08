@@ -1,4 +1,5 @@
-import { GameObjects, Scene, Physics, Time } from "phaser";
+import { initializePickup, activatePickup, cleanupPickup, cancelDespawn } from "./pickup";
+import { GameObjects, Scene, Physics, Time, Events } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import { addComponent, recordDrop } from "@store/gameReducer";
@@ -28,6 +29,8 @@ class Crafting extends GameObjects.Sprite {
     public name: string;
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
+    public despawnTimer?: Time.TimerEvent;
+    public pickupEvents?: Events.EventEmitter;
     public collider?: Physics.Arcade.Collider;
 
     constructor(config: CraftingConfig) {
@@ -42,32 +45,16 @@ class Crafting extends GameObjects.Sprite {
         this.body.setVelocity(getRandomVelocity(25, 50), getRandomVelocity(25, 50)).setDrag(100);
         this.body.immovable = true;
 
-        this.activateTimer = this.scene.time.delayedCall(500, this.activate, [], this);
+        initializePickup(this);
         this.once("loot:collect", this.collect, this);
-
-        // Lifecycle: the activate timer and the player collider outlive a plain
-        // destroy (the component's own "loot:collect" listener goes with it), so
-        // release both when it is destroyed (collected, or on shutdown). Released
-        // on DESTROY, after the collect tween, like Gem/Special/Scroll: removing
-        // the collider on collect would change player/loot separation mid-tween.
-        this.once(GameObjects.Events.DESTROY, this.cleanup, this);
     }
 
     activate(): void {
-        this.collider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).player,
-            this,
-            this.touch,
-            undefined,
-            this
-        );
+        activatePickup(this);
     }
 
     cleanup(): void {
-        if (this.activateTimer) this.activateTimer.remove();
-        if (this.collider) this.scene.physics.world.removeCollider(this.collider);
-        this.activateTimer = undefined;
-        this.collider = undefined;
+        cleanupPickup(this);
     }
 
     touch(): void {
@@ -75,6 +62,7 @@ class Crafting extends GameObjects.Sprite {
     }
 
     collect(): void {
+        cancelDespawn(this);
         store.dispatch(addComponent(this.name as ComponentType));
         if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");

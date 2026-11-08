@@ -26,13 +26,15 @@ function makeGem(): GemUnderTest {
 describe("Gem.cleanup", () => {
     it("removes the activate timer and the collider", () => {
         const gem = makeGem();
-        gem.activateTimer = { remove: vi.fn() };
-        gem.collider = { id: "collider" };
+        const timer = { remove: vi.fn() };
+        const collider = { id: "collider" };
+        gem.activateTimer = timer;
+        gem.collider = collider;
 
         gem.cleanup();
 
-        expect(gem.activateTimer.remove).toHaveBeenCalledTimes(1);
-        expect(gem.scene.physics.world.removeCollider).toHaveBeenCalledWith(gem.collider);
+        expect(timer.remove).toHaveBeenCalledTimes(1);
+        expect(gem.scene.physics.world.removeCollider).toHaveBeenCalledWith(collider);
     });
 
     it("does not throw when the collider was never created", () => {
