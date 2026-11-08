@@ -1,7 +1,7 @@
 import { Events, GameObjects, Physics, Scenes, Time } from "phaser";
 import type { GameSceneLike } from "@/types/scene";
 
-export const PICKUP_RADIUS = 48;
+export const PICKUP_RADIUS = 24;
 export const LOOT_LIFETIME_MS = 120_000;
 
 interface WorldDrop extends GameObjects.Sprite {

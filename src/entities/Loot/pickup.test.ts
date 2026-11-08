@@ -6,7 +6,7 @@ import Crafting from "./Crafting";
 import Special from "./Special";
 import Scroll from "./Scroll";
 import Schematic from "./Schematic";
-import { initializePickup, PICKUP_RADIUS } from "./pickup";
+import { initializePickup } from "./pickup";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn() }));
 
@@ -91,10 +91,10 @@ describe.each([Coin, Gem, Crafting, Special, Scroll, Schematic])("%s world picku
     });
 });
 
-it.each([1, 0.5])("keeps a 48px pickup radius at scale %s", (scale) => {
+it.each([1, 0.5])("keeps a 24px pickup radius at scale %s", (scale) => {
     const { advance, setCircle } = makeDrop(Coin, scale);
     advance(500);
-    const radius = PICKUP_RADIUS / scale;
+    const radius = 24 / scale;
     expect(setCircle).toHaveBeenCalledWith(radius, 16 - radius, 16 - radius);
 });
 
