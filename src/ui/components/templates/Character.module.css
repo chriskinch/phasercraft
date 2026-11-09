@@ -20,52 +20,6 @@
     flex-shrink: 0;
 }
 
-.characterTop {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    min-width: 0;
-}
-
-.characterLevel {
-    margin: 0;
-    white-space: nowrap;
-}
-
-.characterTitle {
-    margin: 0;
-    font-size: 1rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Sprite left; XP, HP and RP stacked to its height on the right. */
-.characterBars {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 0.5rem;
-    row-gap: 2px;
-    align-items: center;
-}
-
-/* Compact bars: small white text, thin border, no extra margin. */
-.characterBars > div {
-    margin-bottom: 0;
-    padding: 0 0.25rem;
-    border-width: 2px;
-    font-size: 0.6rem;
-    line-height: 1.3;
-    color: #fff;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
-}
-
-.portrait {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    height: 3rem;
-}
-
 .characterSchools {
     display: flex;
     flex-wrap: wrap;
