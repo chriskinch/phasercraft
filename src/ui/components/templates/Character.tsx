@@ -27,8 +27,19 @@ const Character: React.FC = () => {
     return (
         <div className={styles.characterContainer}>
             <section className={styles.characterData}>
-                <div className={styles.characterLevel}>
-                    <h2>Level {level.currentLevel}</h2>
+                {/* Class type first. */}
+                {ascension && (
+                    <h3 className={styles.characterTitle}>{ascendedTitle(ascension.class)}</h3>
+                )}
+                {/* Level and portrait share one column, so the XP, HP and RP bars
+                    line up at one width with one gap between them. */}
+                <div className={styles.characterBars}>
+                    <h2
+                        className={styles.characterLevel}
+                        aria-label={`Level ${level.currentLevel}`}
+                    >
+                        Lv {level.currentLevel}
+                    </h2>
                     <StatBar
                         type="experience"
                         colour={"#eee"}
@@ -36,9 +47,11 @@ const Character: React.FC = () => {
                         value={level.xpRemaining}
                         max={level.toNextLevel}
                     />
-                </div>
-                <div className={styles.characterResources}>
-                    <img src={`UI/player/${portrait}.gif`} alt="This is you!" />
+                    <img
+                        className={styles.portrait}
+                        src={`UI/player/${portrait}.gif`}
+                        alt="This is you!"
+                    />
                     <StatBar type={"health"} label={"HP"} value={stats.health_max || 0} />
                     <StatBar
                         type={resource_type || "mana"}
@@ -46,9 +59,6 @@ const Character: React.FC = () => {
                         value={stats.resource_max || 0}
                     />
                 </div>
-                {ascension && (
-                    <h3 className={styles.characterTitle}>{ascendedTitle(ascension.class)}</h3>
-                )}
                 {character && (
                     <ul className={styles.characterSchools} aria-label="Schools">
                         {playerSchools(character, ascension).map((school) => (
@@ -58,7 +68,10 @@ const Character: React.FC = () => {
                         ))}
                     </ul>
                 )}
-                <GroupedAttributes stats={stats} />
+                {/* Only the stats scroll when the column outgrows the screen. */}
+                <div className={styles.characterStats}>
+                    <GroupedAttributes stats={stats} />
+                </div>
             </section>
             <section className={`${theme.pixelEmboss} ${styles.equipmentDisplay}`}>
                 <Slot
