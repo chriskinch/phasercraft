@@ -10,6 +10,9 @@ import theme from "@ui/themes.module.css";
 import type { RootState } from "@store";
 import styles from "./Character.module.css";
 
+// Mid grey so the bars' white text reads on the XP fill too.
+const XP_COLOUR = "#8a8a8a";
+
 const Character: React.FC = () => {
     const {
         character,
@@ -27,30 +30,33 @@ const Character: React.FC = () => {
     return (
         <div className={styles.characterContainer}>
             <section className={styles.characterData}>
-                {/* Class type first. */}
-                {ascension && (
-                    <h3 className={styles.characterTitle}>{ascendedTitle(ascension.class)}</h3>
-                )}
-                {/* Level and portrait share one column, so the XP, HP and RP bars
-                    line up at one width with one gap between them. */}
-                <div className={styles.characterBars}>
+                {/* One line: level, then class (ascended title, else base class). */}
+                <div className={styles.characterTop}>
                     <h2
                         className={styles.characterLevel}
                         aria-label={`Level ${level.currentLevel}`}
                     >
                         Lv {level.currentLevel}
                     </h2>
-                    <StatBar
-                        type="experience"
-                        colour={"#eee"}
-                        label={"XP"}
-                        value={level.xpRemaining}
-                        max={level.toNextLevel}
-                    />
+                    {ascension ? (
+                        <h3 className={styles.characterTitle}>{ascendedTitle(ascension.class)}</h3>
+                    ) : (
+                        character && <span className={styles.characterTitle}>{character}</span>
+                    )}
+                </div>
+                {/* Compact XP, HP and RP bars stacked beside the sprite. */}
+                <div className={styles.characterBars}>
                     <img
                         className={styles.portrait}
                         src={`UI/player/${portrait}.gif`}
                         alt="This is you!"
+                    />
+                    <StatBar
+                        type="experience"
+                        colour={XP_COLOUR}
+                        label={"XP"}
+                        value={level.xpRemaining}
+                        max={level.toNextLevel}
                     />
                     <StatBar type={"health"} label={"HP"} value={stats.health_max || 0} />
                     <StatBar
