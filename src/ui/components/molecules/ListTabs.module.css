@@ -1,0 +1,48 @@
+/* Colours are the indent's own (pixelEmboss on the menu panel): its dark top
+   line, its 6px band and its fill. */
+.tabs {
+    --tab-line: #9facac;
+    --tab-band: #b7c6c6;
+    --tab-fill: #ccdddd;
+    display: flex;
+    gap: 6px;
+    /* Spans the indent's outer walls; 6px down from the
+       top so the tab's top line sits flush with the slots' top line. */
+    margin: 6px 0 0;
+    position: relative;
+    z-index: 1;
+}
+
+.tab {
+    all: unset;
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 2px 0.25em 3px;
+    background: var(--tab-band);
+    box-shadow: 0 -6px 0 var(--tab-line);
+    color: #5f7070;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: bold;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.tab:focus-visible {
+    outline: 2px solid #222;
+    outline-offset: -2px;
+}
+
+/* The active tab drops 12px over the indent's top line and band, so it reads
+   as one piece with the list below. */
+.tab[aria-selected="true"] {
+    background: var(--tab-fill);
+    color: #222;
+    padding-bottom: calc(3px + 12px);
+    margin-bottom: -12px;
+}

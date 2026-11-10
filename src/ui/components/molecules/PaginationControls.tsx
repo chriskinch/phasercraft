@@ -1,4 +1,5 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
+import { createPortal } from "react-dom";
 import Button from "@components/Button";
 import styles from "./PaginationControls.module.css";
 
@@ -12,6 +13,11 @@ interface PaginationControlsProps {
     onNext: () => void;
 }
 
+// A screen can hand its grids a spot to render their pager in (e.g. the top of
+// the actions column), so the grid gets the full height of its list area.
+// Without a provider the pager renders inline under the grid.
+export const PagerSlotContext = createContext<HTMLElement | null>(null);
+
 // Prev / Next + a "Page X of Y" indicator. Renders nothing for a single page so
 // callers can hand it any pagination result without guarding themselves.
 const PaginationControls: React.FC<PaginationControlsProps> = ({
@@ -22,10 +28,14 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
     onPrev,
     onNext,
 }) => {
+    const slot = useContext(PagerSlotContext);
     if (pageCount <= 1) return null;
 
-    return (
-        <div className={styles.controls} data-testid="pagination-controls">
+    const controls = (
+        <div
+            className={`${styles.controls} ${slot ? styles.slotted : ""}`}
+            data-testid="pagination-controls"
+        >
             <Button text="‹" size={1} disabled={!hasPrev} onClick={onPrev} />
             <span className={styles.indicator} aria-live="polite">
                 Page {page + 1} of {pageCount}
@@ -33,6 +43,7 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
             <Button text="›" size={1} disabled={!hasNext} onClick={onNext} />
         </div>
     );
+    return slot ? createPortal(controls, slot) : controls;
 };
 
 export default PaginationControls;

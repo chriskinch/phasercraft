@@ -9,12 +9,14 @@ import {
     refreshMerchant,
 } from "@store/gameReducer";
 import Button from "@components/Button";
+import ListTabs from "@components/ListTabs";
+import { PagerSlotContext } from "@components/PaginationControls";
+import type { ListTab } from "@components/ListTabs";
 import Coins from "@components/Coins";
 import GearGrid from "@components/GearGrid";
 import ComponentsGrid from "@components/ComponentsGrid";
 import PartsShopGrid from "@components/PartsShopGrid";
 import GearShopGrid from "@components/GearShopGrid";
-import { MERCHANT_ACTIVE_BLUE } from "@components/MerchantModeToggle";
 import {
     COMPONENT_DEFS,
     componentBuyPrice,
@@ -37,9 +39,10 @@ const formatCountdown = (ms: number): string => {
     return `${m}:${s.toString().padStart(2, "0")}`;
 };
 
-// The tab convention across the shop: the active tab is blue, inactive tabs are
-// the standard yellow. `undefined` bg_color falls back to the Button's yellow.
-const tabColor = (active: boolean) => (active ? MERCHANT_ACTIVE_BLUE : undefined);
+const MERCHANT_TABS: ListTab<Tab>[] = [
+    { id: "gear", label: "Gear" },
+    { id: "parts", label: "Parts" },
+];
 
 // The town Merchant shop panel. The Buy/Sell mode toggle lives in the shared
 // overlay header (see MerchantModeToggle) and is read here from the store; this
@@ -65,6 +68,7 @@ const Merchant: React.FC = () => {
     // Ticks once a second so the countdown moves and a window rollover refreshes
     // the shop stock.
     const [now, setNow] = useState(() => Date.now());
+    const [pagerSlot, setPagerSlot] = useState<HTMLDivElement | null>(null);
 
     const currentWindow = merchantWindow(now);
     // Roll the shop over the moment the wall-clock window changes (and on open).
@@ -123,131 +127,138 @@ const Merchant: React.FC = () => {
     };
 
     return (
-        <div className={styles.merchantContainer}>
-            <section className={styles.coinsSection}>
-                <Coins data-testid="merchant-coins" />
-            </section>
-            <section className={`${theme.pixelEmboss} ${styles.stockSection}`}>
-                {/* List tabs sit above the list they switch (same as Equipment). */}
-                <div className={styles.tabsSection} role="tablist" aria-label="Gear or parts">
-                    <Button
-                        text="Gear"
-                        size={1}
-                        bg_color={tabColor(!onParts)}
-                        onClick={() => switchTab("gear")}
+        <PagerSlotContext.Provider value={pagerSlot}>
+            <div className={styles.merchantContainer}>
+                <section className={styles.coinsSection}>
+                    <Coins data-testid="merchant-coins" />
+                </section>
+                <div className={styles.listPanel}>
+                    {/* List tabs sit on top of the list they switch (same as Equipment). */}
+                    <ListTabs
+                        tabs={MERCHANT_TABS}
+                        active={onParts ? "parts" : "gear"}
+                        onSelect={switchTab}
+                        label="Gear or parts"
                     />
-                    <Button
-                        text="Parts"
-                        size={1}
-                        bg_color={tabColor(onParts)}
-                        onClick={() => switchTab("parts")}
-                    />
+                    <section className={`${theme.pixelEmboss} ${styles.stockSection}`}>
+                        <div className={styles.listArea}>
+                            {onBuy ? (
+                                onParts ? (
+                                    <PartsShopGrid
+                                        selectedType={buyType}
+                                        onSelectType={setBuyType}
+                                    />
+                                ) : (
+                                    <GearShopGrid />
+                                )
+                            ) : onParts ? (
+                                <ComponentsGrid
+                                    selectedId={selectedComponentId}
+                                    onSelectStack={setSelectedComponentId}
+                                />
+                            ) : (
+                                <GearGrid />
+                            )}
+                        </div>
+                    </section>
                 </div>
-                <div className={styles.listArea}>
-                    {onBuy ? (
-                        onParts ? (
-                            <PartsShopGrid selectedType={buyType} onSelectType={setBuyType} />
+                <div className={styles.actionsColumn}>
+                    {/* The grids' pager renders here, so the list gets the full height. */}
+                    <div ref={setPagerSlot} className={styles.pagerSlot} />
+                    <section className={styles.actionsSection} data-testid="merchant-actions">
+                        {onBuy ? (
+                            onParts ? (
+                                <div
+                                    className={styles.buyControls}
+                                    data-testid="buy-parts-controls"
+                                >
+                                    <span className={styles.timer} data-testid="restock-timer">
+                                        Refreshes in{" "}
+                                        {formatCountdown(merchantRestockRemaining(now))}
+                                    </span>
+                                    {buyType && (
+                                        <span className={styles.value} data-testid="buy-value">
+                                            {buyPrice * buyQty}
+                                        </span>
+                                    )}
+                                    <div className={styles.stepper} data-testid="buy-stepper">
+                                        <Button
+                                            text="-"
+                                            disabled={!buyType || buyQty <= 1}
+                                            onClick={() => setBuyRawQty(buyQty - 1)}
+                                        />
+                                        <Button
+                                            text="+"
+                                            disabled={!buyType || buyQty >= buyStepMax}
+                                            onClick={() => setBuyRawQty(buyQty + 1)}
+                                        />
+                                    </div>
+                                    <Button
+                                        text={buyType && buyQty > 1 ? `Buy ${buyQty}` : "Buy"}
+                                        disabled={!buyType || buyStepMax < 1}
+                                        onClick={buyParts}
+                                    />
+                                </div>
+                            ) : (
+                                <div className={styles.buyControls} data-testid="buy-gear-controls">
+                                    {gearBuyable && (
+                                        <span className={styles.value} data-testid="buy-value">
+                                            {gearBuyPrice}
+                                        </span>
+                                    )}
+                                    <Button
+                                        text="Buy"
+                                        disabled={!gearBuyable || coins < gearBuyPrice}
+                                        onClick={() => selected && dispatch(buyGear(selected))}
+                                    />
+                                </div>
+                            )
                         ) : (
-                            <GearShopGrid />
-                        )
-                    ) : onParts ? (
-                        <ComponentsGrid
-                            selectedId={selectedComponentId}
-                            onSelectStack={setSelectedComponentId}
-                        />
-                    ) : (
-                        <GearGrid />
-                    )}
+                            <>
+                                {!onParts && gearSelected && (
+                                    <span className={styles.value} data-testid="sell-value">
+                                        +{Math.round(selected!.cost / 3)}
+                                    </span>
+                                )}
+                                {onParts && sellStack && (
+                                    <span className={styles.value} data-testid="sell-value">
+                                        +{COMPONENT_DEFS[sellStack.type].sellValue * sellQty}
+                                    </span>
+                                )}
+                                {onParts && (
+                                    <div className={styles.stepper} data-testid="sell-stepper">
+                                        <Button
+                                            text="-"
+                                            disabled={!sellStack || sellQty <= 1}
+                                            onClick={() => setSellRawQty(sellQty - 1)}
+                                        />
+                                        <Button
+                                            text="+"
+                                            disabled={!sellStack || sellQty >= sellStack.quantity}
+                                            onClick={() => setSellRawQty(sellQty + 1)}
+                                        />
+                                    </div>
+                                )}
+                                <Button
+                                    text={onParts && sellQty > 1 ? `Sell ${sellQty}` : "Sell"}
+                                    disabled={onParts ? !sellStack : !gearSelected}
+                                    onClick={sell}
+                                />
+                                {onParts && (
+                                    <Button
+                                        text="Sell All"
+                                        disabled={!sellStack}
+                                        onClick={() =>
+                                            sellStack && dispatch(sellComponentStack(sellStack.id))
+                                        }
+                                    />
+                                )}
+                            </>
+                        )}
+                    </section>
                 </div>
-            </section>
-            <section className={styles.actionsSection} data-testid="merchant-actions">
-                {onBuy ? (
-                    onParts ? (
-                        <div className={styles.buyControls} data-testid="buy-parts-controls">
-                            <span className={styles.timer} data-testid="restock-timer">
-                                Refreshes in {formatCountdown(merchantRestockRemaining(now))}
-                            </span>
-                            {buyType && (
-                                <span className={styles.value} data-testid="buy-value">
-                                    {buyPrice * buyQty}
-                                </span>
-                            )}
-                            <div className={styles.stepper} data-testid="buy-stepper">
-                                <Button
-                                    text="-"
-                                    disabled={!buyType || buyQty <= 1}
-                                    onClick={() => setBuyRawQty(buyQty - 1)}
-                                />
-                                <Button
-                                    text="+"
-                                    disabled={!buyType || buyQty >= buyStepMax}
-                                    onClick={() => setBuyRawQty(buyQty + 1)}
-                                />
-                            </div>
-                            <Button
-                                text={buyType && buyQty > 1 ? `Buy ${buyQty}` : "Buy"}
-                                disabled={!buyType || buyStepMax < 1}
-                                onClick={buyParts}
-                            />
-                        </div>
-                    ) : (
-                        <div className={styles.buyControls} data-testid="buy-gear-controls">
-                            {gearBuyable && (
-                                <span className={styles.value} data-testid="buy-value">
-                                    {gearBuyPrice}
-                                </span>
-                            )}
-                            <Button
-                                text="Buy"
-                                disabled={!gearBuyable || coins < gearBuyPrice}
-                                onClick={() => selected && dispatch(buyGear(selected))}
-                            />
-                        </div>
-                    )
-                ) : (
-                    <>
-                        {!onParts && gearSelected && (
-                            <span className={styles.value} data-testid="sell-value">
-                                +{Math.round(selected!.cost / 3)}
-                            </span>
-                        )}
-                        {onParts && sellStack && (
-                            <span className={styles.value} data-testid="sell-value">
-                                +{COMPONENT_DEFS[sellStack.type].sellValue * sellQty}
-                            </span>
-                        )}
-                        {onParts && (
-                            <div className={styles.stepper} data-testid="sell-stepper">
-                                <Button
-                                    text="-"
-                                    disabled={!sellStack || sellQty <= 1}
-                                    onClick={() => setSellRawQty(sellQty - 1)}
-                                />
-                                <Button
-                                    text="+"
-                                    disabled={!sellStack || sellQty >= sellStack.quantity}
-                                    onClick={() => setSellRawQty(sellQty + 1)}
-                                />
-                            </div>
-                        )}
-                        <Button
-                            text={onParts && sellQty > 1 ? `Sell ${sellQty}` : "Sell"}
-                            disabled={onParts ? !sellStack : !gearSelected}
-                            onClick={sell}
-                        />
-                        {onParts && (
-                            <Button
-                                text="Sell All"
-                                disabled={!sellStack}
-                                onClick={() =>
-                                    sellStack && dispatch(sellComponentStack(sellStack.id))
-                                }
-                            />
-                        )}
-                    </>
-                )}
-            </section>
-        </div>
+            </div>
+        </PagerSlotContext.Provider>
     );
 };
 

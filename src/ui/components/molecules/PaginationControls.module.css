@@ -10,3 +10,21 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
+
+/* In a pager slot (the actions column): the page line on top, then the two
+   buttons sharing the row, like the quantity stepper. */
+.slotted {
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+}
+
+.slotted .indicator {
+    order: -1;
+    flex: 1 0 100%;
+    margin-bottom: 0.25rem;
+}
+
+.slotted > button {
+    flex: 1;
+    box-sizing: border-box;
+}

@@ -8,6 +8,9 @@ import {
     sellScroll,
 } from "@store/gameReducer";
 import Button from "@components/Button";
+import ListTabs from "@components/ListTabs";
+import { PagerSlotContext } from "@components/PaginationControls";
+import type { ListTab } from "@components/ListTabs";
 import GearGrid from "@components/GearGrid";
 import ComponentsGrid from "@components/ComponentsGrid";
 import SpecialsGrid from "@components/SpecialsGrid";
@@ -24,6 +27,13 @@ import theme from "@ui/themes.module.css";
 import styles from "./Equipment.module.css";
 
 type Tab = "gear" | "parts" | "special" | "scrolls";
+
+const TABS: ListTab<Tab>[] = [
+    { id: "gear", label: "Gear" },
+    { id: "parts", label: "Parts" },
+    { id: "special", label: "Special" },
+    { id: "scrolls", label: "Scrolls" },
+];
 
 // Learn button colour (as the Blacksmith "Use item").
 const LEARN_COLOR = "#c9a3ff";
@@ -48,6 +58,7 @@ const Equipment: React.FC = () => {
     } = useSelector((state: RootState) => state.game);
 
     const [tab, setTab] = useState<Tab>("gear");
+    const [pagerSlot, setPagerSlot] = useState<HTMLDivElement | null>(null);
     const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
     // Raw requested quantity; clamped on read to [1, stack.quantity] so a shrinking
     // stack or a change of selection can never leave it out of range.
@@ -95,108 +106,100 @@ const Equipment: React.FC = () => {
     };
 
     return (
-        <div className={styles.equipmentContainer}>
-            <section className={styles.characterData}>
-                <CharacterSummary />
-                <div className={styles.characterStats}>
-                    <GroupedAttributes stats={stats} />
-                </div>
-            </section>
-            <section className={styles.equipmentSection}>
-                <DroppableSlot slot="helm" loot={helm} />
-                <DroppableSlot slot="body" loot={body} />
-                <DroppableSlot slot="weapon" loot={weapon} />
-                <DroppableSlot slot="amulet" loot={amulet} />
-            </section>
-            <section className={`${theme.pixelEmboss} ${styles.inventorySection}`}>
-                {/* List tabs sit above the list they switch, so the actions column
-                    holds only actions and fits a phone's height. */}
-                <div className={styles.filtersSection} role="tablist">
-                    <Button
-                        text="Gear"
-                        size={1}
-                        on={tab === "gear"}
-                        onClick={() => setTab("gear")}
-                    />
-                    <Button text="Parts" size={1} on={onParts} onClick={() => setTab("parts")} />
-                    <Button
-                        text="Special"
-                        size={1}
-                        on={onSpecial}
-                        onClick={() => setTab("special")}
-                    />
-                    <Button
-                        text="Scrolls"
-                        size={1}
-                        on={onScrolls}
-                        onClick={() => setTab("scrolls")}
-                    />
-                </div>
-                <div className={styles.listArea}>
-                    {onParts ? (
-                        <ComponentsGrid
-                            selectedId={selectedComponentId}
-                            onSelectStack={setSelectedComponentId}
-                        />
-                    ) : onSpecial ? (
-                        <SpecialsGrid />
-                    ) : onScrolls ? (
-                        <ScrollsGrid
-                            selectedKey={selectedScrollKey}
-                            onSelect={setSelectedScrollKey}
-                        />
-                    ) : (
-                        <GearGrid />
-                    )}
-                </div>
-                {/* Sell value lives in the inventory box, not the action column. */}
-                {onParts && stack && (
-                    <SellValuePopup value={COMPONENT_DEFS[stack.type].sellValue * qty} />
-                )}
-                {onScrolls && scroll && <SellValuePopup value={SCROLL_SELL_VALUE[scroll.level]} />}
-                {toast && <Toast key={toast.id} message={toast.message} onDone={clearToast} />}
-            </section>
-            <section className={styles.actionsSection}>
-                {onParts && (
-                    // No quantity readout between the buttons — the number on the
-                    // Sell button below is the counter.
-                    <div className={styles.stepper} data-testid="sell-stepper">
-                        <Button
-                            text="-"
-                            disabled={!stack || qty <= 1}
-                            onClick={() => setRawQty(qty - 1)}
-                        />
-                        <Button
-                            text="+"
-                            disabled={!stack || qty >= stack.quantity}
-                            onClick={() => setRawQty(qty + 1)}
-                        />
+        <PagerSlotContext.Provider value={pagerSlot}>
+            <div className={styles.equipmentContainer}>
+                <section className={styles.characterData}>
+                    <CharacterSummary />
+                    <div className={styles.characterStats}>
+                        <GroupedAttributes stats={stats} />
                     </div>
-                )}
-                {onScrolls && (
-                    // Disabled (grey) whenever the read would be refused; the
-                    // tooltip's hint line says why.
-                    <Button
-                        text="Learn"
-                        bg_color={status?.readable ? LEARN_COLOR : undefined}
-                        disabled={!status?.readable}
-                        onClick={learn}
-                    />
-                )}
-                <Button
-                    text={onParts && qty > 1 ? `Sell ${qty}` : "Sell"}
-                    disabled={onSpecial || (onParts && !stack) || (onScrolls && !scroll)}
-                    onClick={sell}
-                />
-                {onParts && (
-                    <Button
-                        text="Sell All"
-                        disabled={!stack}
-                        onClick={() => stack && dispatch(sellComponentStack(stack.id))}
-                    />
-                )}
-            </section>
-        </div>
+                </section>
+                <section className={styles.equipmentSection}>
+                    <DroppableSlot slot="helm" loot={helm} />
+                    <DroppableSlot slot="body" loot={body} />
+                    <DroppableSlot slot="weapon" loot={weapon} />
+                    <DroppableSlot slot="amulet" loot={amulet} />
+                </section>
+                <div className={styles.listPanel}>
+                    {/* List tabs sit on top of the list they switch, so the actions
+                    column holds only actions and fits a phone's height. */}
+                    <ListTabs tabs={TABS} active={tab} onSelect={setTab} label="Inventory" />
+                    <section className={`${theme.pixelEmboss} ${styles.inventorySection}`}>
+                        <div className={styles.listArea}>
+                            {onParts ? (
+                                <ComponentsGrid
+                                    selectedId={selectedComponentId}
+                                    onSelectStack={setSelectedComponentId}
+                                />
+                            ) : onSpecial ? (
+                                <SpecialsGrid />
+                            ) : onScrolls ? (
+                                <ScrollsGrid
+                                    selectedKey={selectedScrollKey}
+                                    onSelect={setSelectedScrollKey}
+                                />
+                            ) : (
+                                <GearGrid />
+                            )}
+                        </div>
+                        {/* Sell value lives in the inventory box, not the action column. */}
+                        {onParts && stack && (
+                            <SellValuePopup value={COMPONENT_DEFS[stack.type].sellValue * qty} />
+                        )}
+                        {onScrolls && scroll && (
+                            <SellValuePopup value={SCROLL_SELL_VALUE[scroll.level]} />
+                        )}
+                        {toast && (
+                            <Toast key={toast.id} message={toast.message} onDone={clearToast} />
+                        )}
+                    </section>
+                </div>
+                <div className={styles.actionsColumn}>
+                    {/* The grids' pager renders here, so the list gets the full height. */}
+                    <div ref={setPagerSlot} className={styles.pagerSlot} />
+                    <section className={styles.actionsSection}>
+                        {onParts && (
+                            // No quantity readout between the buttons — the number on the
+                            // Sell button below is the counter.
+                            <div className={styles.stepper} data-testid="sell-stepper">
+                                <Button
+                                    text="-"
+                                    disabled={!stack || qty <= 1}
+                                    onClick={() => setRawQty(qty - 1)}
+                                />
+                                <Button
+                                    text="+"
+                                    disabled={!stack || qty >= stack.quantity}
+                                    onClick={() => setRawQty(qty + 1)}
+                                />
+                            </div>
+                        )}
+                        {onScrolls && (
+                            // Disabled (grey) whenever the read would be refused; the
+                            // tooltip's hint line says why.
+                            <Button
+                                text="Learn"
+                                bg_color={status?.readable ? LEARN_COLOR : undefined}
+                                disabled={!status?.readable}
+                                onClick={learn}
+                            />
+                        )}
+                        <Button
+                            text={onParts && qty > 1 ? `Sell ${qty}` : "Sell"}
+                            disabled={onSpecial || (onParts && !stack) || (onScrolls && !scroll)}
+                            onClick={sell}
+                        />
+                        {onParts && (
+                            <Button
+                                text="Sell All"
+                                disabled={!stack}
+                                onClick={() => stack && dispatch(sellComponentStack(stack.id))}
+                            />
+                        )}
+                    </section>
+                </div>
+            </div>
+        </PagerSlotContext.Provider>
     );
 };
 
