@@ -6,7 +6,6 @@ import GroupedAttributes from "@components/GroupedAttributes";
 import SchoolBadge from "@components/SchoolBadge";
 import CharacterSummary from "@components/CharacterSummary";
 import { playerSchools } from "@/config/classes";
-import theme from "@ui/themes.module.css";
 import type { RootState } from "@store";
 import styles from "./Character.module.css";
 
@@ -36,7 +35,7 @@ const Character: React.FC = () => {
                     <GroupedAttributes stats={stats} />
                 </div>
             </section>
-            <section className={`${theme.pixelEmboss} ${styles.equipmentDisplay}`}>
+            <section className={styles.equipmentDisplay}>
                 <Slot
                     loot={helm}
                     component={({ loot, compare }) => (
