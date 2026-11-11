@@ -46,3 +46,10 @@
     padding-bottom: calc(3px + 12px);
     margin-bottom: -12px;
 }
+
+/* Under tabs the indent has no rounded top corners: lift its side walls by
+   the band's 6px so the dark line and band run straight to the outer edge. */
+.tabs + *::before,
+.tabs + *::after {
+    top: -6px;
+}
