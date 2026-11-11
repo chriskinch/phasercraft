@@ -116,6 +116,7 @@ const UI: React.FC = () => {
         altar: {
             component: asMenuComponent(Altar),
             title: "Altar of Ascension",
+            titleColor: POI_ACTION_COLOR,
             close: true,
             // Fits the screen: the path list scrolls inside, so the cost line
             // and the Begin Trial / Respec button stay visible on phones.

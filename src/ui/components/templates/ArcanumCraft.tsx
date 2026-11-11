@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { craftSpecial, craftSpell } from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
+import LootIcon from "@components/LootIcon";
 import SchoolBadge from "@components/SchoolBadge";
 import ScrollIcon from "@components/ScrollIcon";
 import Toast from "@components/Toast";
@@ -111,10 +112,10 @@ const ArcanumCraft: React.FC = () => {
                                 className={styles.pickerRow}
                                 onClick={() => setPreviewed(id)}
                             >
-                                <ForgeSlot
-                                    quality={item?.quality}
+                                <LootIcon
                                     category="misc"
-                                    icon={item?.icon}
+                                    color={colorForQuality(item?.quality ?? "common")}
+                                    icon={item?.icon ?? "default"}
                                 />
                                 <span className={styles.pickerText}>
                                     <span className={styles.pickerName}>{item?.name ?? id}</span>
@@ -143,9 +144,7 @@ const ArcanumCraft: React.FC = () => {
                                 className={styles.pickerRow}
                                 onClick={() => setPreviewed(s)}
                             >
-                                <ForgeSlot>
-                                    <ScrollIcon spell={s} level={1} />
-                                </ForgeSlot>
+                                <ScrollIcon spell={s} level={1} />
                                 <span className={styles.pickerText}>
                                     <span className={styles.pickerName}>{SPELL_DEFS[s].name}</span>
                                     <span className={ready ? styles.ready : styles.short}>
@@ -250,7 +249,7 @@ const ArcanumCraft: React.FC = () => {
                             />
                         ) : (
                             <ForgeSlot empty="+">
-                                {spell ? <ScrollIcon spell={spell} level={1} /> : undefined}
+                                {spell ? <ScrollIcon bare spell={spell} level={1} /> : undefined}
                             </ForgeSlot>
                         )}
                         <span className={styles.recipeCardText}>
@@ -391,7 +390,7 @@ const ArcanumCraft: React.FC = () => {
                         ) : (
                             spell && (
                                 <ForgeSlot>
-                                    <ScrollIcon spell={spell} level={1} />
+                                    <ScrollIcon bare spell={spell} level={1} />
                                 </ForgeSlot>
                             )
                         )}

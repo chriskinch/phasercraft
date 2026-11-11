@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { buySchematic, craftItem, componentTotal, missingMaterials } from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
+import LootIcon from "@components/LootIcon";
 import {
     COMPONENT_DEFS,
     RECIPES,
@@ -258,9 +259,9 @@ const Blacksmith: React.FC = () => {
                             className={styles.pickerRow}
                             onClick={() => setShopPreviewed(r.id)}
                         >
-                            <Slot
-                                quality={r.result.quality}
+                            <LootIcon
                                 category={SCHEMATIC_ICON_CATEGORY}
+                                color={colorForQuality(r.result.quality)}
                                 icon={r.result.quality}
                             />
                             <span className={styles.pickerText}>
@@ -327,7 +328,11 @@ const Blacksmith: React.FC = () => {
                             className={styles.pickerRow}
                             onClick={() => setPreviewedSpecial(s.id)}
                         >
-                            <Slot quality={s.quality} category="misc" icon={s.icon} />
+                            <LootIcon
+                                category="misc"
+                                color={colorForQuality(s.quality)}
+                                icon={s.icon}
+                            />
                             <span className={styles.pickerText}>
                                 <span className={styles.pickerName}>{s.name}</span>
                                 <span className={styles.muted}>x{specials[s.id]}</span>
@@ -402,9 +407,9 @@ const Blacksmith: React.FC = () => {
                                 className={styles.pickerRow}
                                 onClick={() => setPreviewed(r.id)}
                             >
-                                <Slot
-                                    quality={r.result.quality}
+                                <LootIcon
                                     category={r.result.category}
+                                    color={colorForQuality(r.result.quality)}
                                     icon={r.result.icon}
                                 />
                                 <span className={styles.pickerText}>

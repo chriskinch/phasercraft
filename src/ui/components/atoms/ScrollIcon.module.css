@@ -3,15 +3,32 @@
    centred on the face. */
 .scrollIcon {
     composes: styledLootIcon from "./LootIcon.module.css";
+}
+
+/* Element + class so this beats the composed tile's display/padding (same
+   specificity would leave its 12px padding, pushing the sprite down-right). */
+span.scrollIcon {
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
 }
 
-/* The 45px atlas frame, unscaled. */
+/* The 45px atlas frame, scaled to the 44px face inside the 6px border. */
 .sprite {
     display: block;
+    transform: scale(calc(44 / 45));
     background-repeat: no-repeat;
     image-rendering: pixelated;
+}
+
+/* Bare: the sprite alone at its native size, as LootIcon's bare variant. */
+span.bare {
+    background-color: transparent;
+    box-shadow: none;
+    clip-path: none;
+}
+
+.bare .sprite {
+    transform: none;
 }
