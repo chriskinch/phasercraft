@@ -580,6 +580,18 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 | Debuff state   | Player debuffs Phaser-side on the shared `StatusEffects` base, one data-defined effect shape; Redux mirrors active debuffs for the HUD only. Keeps the later boons + banes, player + enemy unification (#639) a merge. |
 | Miniboss scale | Aura + death-blast radius ×1.5; summon count +1, summon cap ×2.                                                                                                                                                        |
 
+## Phase 18 — POI editor & generator tool (issue #871)
+
+Local dev tool in `tools/poi-editor/` to generate, edit, animate and preview map POIs,
+saving Tiled-native `.tmj`/`.tsj`. Plan, decisions and gates: [poi-editor.md](poi-editor.md).
+
+- [~] M0 Plan doc
+- [ ] M1 Editor: scaffold + viewer, tile editing
+- [ ] M2 Tile properties, animation editor
+- [ ] M3 Prefabs: detection + library, per-pack annotation
+- [ ] M4 Generator: `entrance` archetype, then `shrine`, `camp`, `ruin`, `grove`
+- [ ] M5 Object layers, generator helper export, biome-context preview
+
 ## Deferred / backlog
 
 - Coverage ratchet toward 80%+ on non-Phaser code
