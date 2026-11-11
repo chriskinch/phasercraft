@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { combineScrolls, dispelScroll, tradeScroll } from "@store/gameReducer";
 import Button from "@components/Button";
 import ScrollsGrid from "@components/ScrollsGrid";
+import { PagerSlotContext } from "@components/PaginationControls";
 import Toast from "@components/Toast";
 import ArcanumCraft from "@components/ArcanumCraft";
 import { SCROLL_MERGE_COUNT, SPELL_DEFS } from "@/types/game";
@@ -29,6 +30,7 @@ const Arcanum: React.FC = () => {
     const { scrolls, arcanumTab } = game;
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
+    const [pagerSlot, setPagerSlot] = useState<HTMLDivElement | null>(null);
     const clearToast = useCallback(() => setToast(null), []);
     const notify = useCallback(
         (message: string) => setToast((t) => ({ id: (t?.id ?? 0) + 1, message })),
@@ -65,43 +67,49 @@ const Arcanum: React.FC = () => {
     };
 
     return (
-        <div className={styles.container}>
-            <section className={`${theme.pixelEmboss} ${styles.inventorySection}`}>
-                {stacks.length === 0 ? (
-                    <p className={styles.empty}>No scrolls yet. Find them in dungeons.</p>
-                ) : (
-                    <ScrollsGrid
-                        selectedKey={selectedKey}
-                        onSelect={setSelectedKey}
-                        statusFor={statusFor}
-                    />
+        <PagerSlotContext.Provider value={pagerSlot}>
+            <div className={styles.container}>
+                <section className={`${theme.pixelEmboss} ${styles.inventorySection}`}>
+                    {stacks.length === 0 ? (
+                        <p className={styles.empty}>No scrolls yet. Find them in dungeons.</p>
+                    ) : (
+                        <ScrollsGrid
+                            selectedKey={selectedKey}
+                            onSelect={setSelectedKey}
+                            statusFor={statusFor}
+                        />
+                    )}
+                    {toast && <Toast key={toast.id} message={toast.message} onDone={clearToast} />}
+                </section>
+                {trade && dispel && (
+                    <ul className={styles.hints} data-testid="arcanum-hints">
+                        <li>Trade: {trade.hint}</li>
+                        <li>Dispel: {dispel.hint}</li>
+                    </ul>
                 )}
-                {toast && <Toast key={toast.id} message={toast.message} onDone={clearToast} />}
-            </section>
-            {trade && dispel && (
-                <ul className={styles.hints} data-testid="arcanum-hints">
-                    <li>Trade: {trade.hint}</li>
-                    <li>Dispel: {dispel.hint}</li>
-                </ul>
-            )}
-            <section className={styles.actionsSection}>
-                {/* Disabled (grey) whenever the action would be refused; the
+                {/* Pager on top, actions at the bottom (as Equipment/Merchant). */}
+                <div className={styles.actionsColumn}>
+                    <div ref={setPagerSlot} className={styles.pagerSlot} />
+                    <section className={styles.actionsSection}>
+                        {/* Disabled (grey) whenever the action would be refused; the
                     tooltip / hint lines say why. */}
-                <Button
-                    text="Merge"
-                    bg_color={merge?.readable ? MERGE_COLOR : undefined}
-                    disabled={!merge?.readable}
-                    onClick={onMerge}
-                />
-                <Button
-                    text="Trade"
-                    bg_color={trade?.enabled ? MERGE_COLOR : undefined}
-                    disabled={!trade?.enabled}
-                    onClick={onTrade}
-                />
-                <Button text="Dispel" disabled={!dispel?.enabled} onClick={onDispel} />
-            </section>
-        </div>
+                        <Button
+                            text="Merge"
+                            bg_color={merge?.readable ? MERGE_COLOR : undefined}
+                            disabled={!merge?.readable}
+                            onClick={onMerge}
+                        />
+                        <Button
+                            text="Trade"
+                            bg_color={trade?.enabled ? MERGE_COLOR : undefined}
+                            disabled={!trade?.enabled}
+                            onClick={onTrade}
+                        />
+                        <Button text="Dispel" disabled={!dispel?.enabled} onClick={onDispel} />
+                    </section>
+                </div>
+            </div>
+        </PagerSlotContext.Provider>
     );
 };
 

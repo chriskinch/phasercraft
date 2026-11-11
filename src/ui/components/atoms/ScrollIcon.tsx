@@ -8,7 +8,7 @@ import {
     SCROLL_SPELLS,
     scrollFrameKey,
 } from "@helpers/scrollSprites";
-import { ICON_TILE } from "@ui/themes";
+import { ICON_TILE, LEVEL_COLORS } from "@ui/themes";
 import styles from "./ScrollIcon.module.css";
 
 // The atlas is one column per spell (sorted) and one row per level, with a gutter
@@ -21,8 +21,8 @@ interface ScrollIconProps {
     selected?: boolean;
 }
 
-// A scroll item: the spell × level scroll sprite alone (its tint shows the
-// level), with a red outline when selected.
+// A scroll item in the standard item tile: white face, border in the level
+// colour (red when selected), the spell × level sprite centred.
 const ScrollIcon: React.FC<ScrollIconProps> = ({ spell, level, selected }) => {
     const x = SCROLL_SPELLS.indexOf(spell) * STEP;
     const y = (level - 1) * STEP;
@@ -30,11 +30,17 @@ const ScrollIcon: React.FC<ScrollIconProps> = ({ spell, level, selected }) => {
         <span
             className={styles.scrollIcon}
             data-frame={scrollFrameKey(spell, level)}
-            style={{ width: `${ICON_TILE}px`, height: `${ICON_TILE}px` }}
+            style={
+                {
+                    width: `${ICON_TILE}px`,
+                    height: `${ICON_TILE}px`,
+                    "--loot-border": selected ? "red" : LEVEL_COLORS[level],
+                } as React.CSSProperties
+            }
         >
             {/* Clipped to the 45px frame so the 2px-gutter neighbours never show. */}
             <span
-                className={`${styles.sprite} ${selected ? styles.selected : ""}`}
+                className={styles.sprite}
                 data-testid="scroll-sprite"
                 style={{
                     width: `${SCROLL_FRAME}px`,
