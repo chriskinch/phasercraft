@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import atlas from "../../../../public/graphics/atlas/scrolls.json";
-import { LEVEL_COLORS } from "@ui/themes";
 import ScrollIcon from "./ScrollIcon";
 
 describe("ScrollIcon", () => {
@@ -20,11 +19,11 @@ describe("ScrollIcon", () => {
         expect(tile.style.width).toBe("56px");
     });
 
-    it("borders the tile in the level colour, red when selected", () => {
+    it("has no border colour, red when selected", () => {
         const { container, rerender } = render(<ScrollIcon spell="Heal" level={3} />);
         const border = () =>
             (container.firstElementChild as HTMLElement).style.getPropertyValue("--loot-border");
-        expect(border()).toBe(LEVEL_COLORS[3]);
+        expect(border()).toBe("transparent");
         rerender(<ScrollIcon spell="Heal" level={3} selected />);
         expect(border()).toBe("red");
     });

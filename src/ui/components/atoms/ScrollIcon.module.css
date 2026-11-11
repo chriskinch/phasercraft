@@ -1,5 +1,5 @@
-/* The standard item tile (LootIcon): 56px, white face, 6px border in the
-   level colour via --loot-border, corner notches. The scroll sprite sits
+/* The standard item tile (LootIcon): 56px, white face, corner notches; the
+   --loot-border ring only shows when selected. The scroll sprite sits
    centred on the face. */
 .scrollIcon {
     composes: styledLootIcon from "./LootIcon.module.css";
