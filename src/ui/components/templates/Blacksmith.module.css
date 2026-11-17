@@ -270,6 +270,12 @@
     gap: 0.25rem;
     overflow-y: auto;
     min-height: 0;
+    /* Snap to whole rows so a scrolled list never shows a half-cut tile at the top. */
+    scroll-snap-type: y mandatory;
+}
+
+.pickerList > * {
+    scroll-snap-align: start;
 }
 
 .pickerRow {
@@ -283,7 +289,10 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
-    min-height: 44px;
+    /* Fits the 56px item tile plus padding; content sizing left the row at
+       44px, so neighbouring tiles overlapped and looked cut off at the top. */
+    min-height: calc(56px + 0.5rem);
+    flex-shrink: 0;
 }
 
 .pickerRow[aria-selected="true"] {
@@ -304,9 +313,16 @@
     white-space: nowrap;
 }
 
+/* The card scrolls inside its own border, so the border is never cut off. */
 .pickerDetail {
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     min-height: 0;
+}
+
+.pickerDetail > .resultCard {
+    max-height: 100%;
 }
 
 /* The schematic shop's restock countdown spans the whole list. */
