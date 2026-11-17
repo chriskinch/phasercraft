@@ -649,7 +649,7 @@ describe("TownScene authored tile layers", () => {
             "structure foreground",
         ]);
         expect(
-            scene.propDepth.layers[0].depthAt!({
+            scene.propDepth.layers[0]!.depthAt!({
                 pixelX: 336,
                 pixelY: 400,
                 width: 16,

@@ -2,8 +2,9 @@
 # previous job is green, so a lint error costs one short job instead of the
 # whole pipeline (#777).
 # Branch protection on main requires: quality, smoke.
-# Drafts (#783): every job but `quality` is skipped; `quality` fails there so
-# no stale green. Marking ready (`ready_for_review`) starts one full run.
+# Drafts (#783): every job is skipped, so a draft push bills nothing. Drafts
+# cannot merge, so the skipped (passing) `quality` is harmless; marking ready
+# (`ready_for_review`) starts one full run that replaces it.
 # Docs-only PRs (#782) run `static` only; `quality` accepts the skips.
 name: CI
 
@@ -67,8 +68,9 @@ jobs:
         steps:
             - uses: actions/checkout@v4
             - uses: ./.github/actions/setup
-            - name: Test (with coverage + ratcheting thresholds)
-              run: npm run test:coverage
+            # Coverage + its ratchet run nightly in e2e.yml, not per PR (#863).
+            - name: Test
+              run: npm test
             - name: Build
               run: npm run build
             # The perf harness (#526) is compiled in only when VITE_PERF=1.
@@ -266,20 +268,14 @@ jobs:
                   retention-days: 14
 
     # Required check. A job skipped because an earlier one failed reports as
-    # passing, so this gate requires every stage to have succeeded. On drafts it
-    # runs and fails (a skipped required check would report as passing);
-    # `ready_for_review` re-runs it for real.
+    # passing, so this gate requires every stage to have succeeded. Skipped on
+    # drafts (see header).
     quality:
-        if: always()
+        if: ${{ always() && !github.event.pull_request.draft }}
         needs: [static, test, smoke]
         runs-on: ubuntu-slim
         timeout-minutes: 5
         steps:
-            - name: Not run on drafts
-              if: github.event.pull_request.draft
-              run: |
-                  echo "::error::Draft PR: CI skipped. Mark ready for review to run CI."
-                  exit 1
             - name: All stages green
               env:
                   STATIC: ${{ needs.static.result }}

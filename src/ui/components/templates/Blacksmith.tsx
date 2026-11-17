@@ -1,8 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { buySchematic, craftItem, componentTotal, missingMaterials } from "@store/gameReducer";
+import {
+    buySchematic,
+    craftItem,
+    learnSchematic,
+    componentTotal,
+    missingMaterials,
+} from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
+import LootIcon from "@components/LootIcon";
 import {
     COMPONENT_DEFS,
     RECIPES,
@@ -93,7 +100,9 @@ const Slot = ForgeSlot;
 
 const Blacksmith: React.FC = () => {
     const dispatch = useDispatch();
-    const { coins, components, recipes, specials } = useSelector((state: RootState) => state.game);
+    const { coins, components, recipes, specials, schematics } = useSelector(
+        (state: RootState) => state.game
+    );
 
     const [view, setView] = useState<"forge" | "picker" | "specials" | "shop">("forge");
     // The recipe on the forge line, and the one highlighted inside the picker.
@@ -123,6 +132,12 @@ const Blacksmith: React.FC = () => {
         .filter((id) => !recipes.includes(id))
         .map((id) => recipeById(id)!);
     const shopPreview = shopStock.find((r) => r.id === shopPreviewed) ?? null;
+    // Held schematics (inventory → Schematics), learnt here like a scroll is
+    // traded at the Arcanum: one is consumed, the recipe is known for good.
+    const [heldPreviewed, setHeldPreviewed] = useState<string | null>(null);
+    const held = RECIPES.filter((r) => (schematics[r.id] ?? 0) > 0);
+    const heldPreview = held.find((r) => r.id === heldPreviewed) ?? null;
+    const heldKnown = !!heldPreview && recipes.includes(heldPreview.id);
     const restock = `New stock in ${formatCountdown(schematicRestockRemaining(now))}`;
 
     // One craft sound per accepted craft, on the hammer's impact frame. Keyed
@@ -246,6 +261,41 @@ const Blacksmith: React.FC = () => {
         return (
             <div className={styles.blacksmith} style={STAT_VARS} data-testid="schematic-shop">
                 <section className={styles.pickerList} role="listbox" aria-label="Schematics">
+                    {held.length > 0 && (
+                        <h4 className={`${styles.sectionLabel} ${styles.listHeading}`}>
+                            Your schematics
+                        </h4>
+                    )}
+                    {held.map((r) => (
+                        <button
+                            key={`held-${r.id}`}
+                            type="button"
+                            role="option"
+                            aria-selected={r.id === heldPreviewed}
+                            className={styles.pickerRow}
+                            data-testid="held-schematic"
+                            onClick={() => {
+                                setHeldPreviewed(r.id);
+                                setShopPreviewed(null);
+                            }}
+                        >
+                            <Slot
+                                quality={r.result.quality}
+                                category={SCHEMATIC_ICON_CATEGORY}
+                                icon={r.result.quality}
+                            />
+                            <span className={styles.pickerText}>
+                                <span className={styles.pickerName}>{r.result.name}</span>
+                                <span className={styles.muted}>
+                                    x{schematics[r.id]}
+                                    {recipes.includes(r.id) ? " · Known" : ""}
+                                </span>
+                            </span>
+                        </button>
+                    ))}
+                    {held.length > 0 && (
+                        <h4 className={`${styles.sectionLabel} ${styles.listHeading}`}>For sale</h4>
+                    )}
                     <p className={`${styles.muted} ${styles.restock}`} data-testid="restock">
                         {shopStock.length === 0 ? `Sold out. ${restock}` : restock}
                     </p>
@@ -256,11 +306,14 @@ const Blacksmith: React.FC = () => {
                             role="option"
                             aria-selected={r.id === shopPreviewed}
                             className={styles.pickerRow}
-                            onClick={() => setShopPreviewed(r.id)}
+                            onClick={() => {
+                                setShopPreviewed(r.id);
+                                setHeldPreviewed(null);
+                            }}
                         >
-                            <Slot
-                                quality={r.result.quality}
+                            <LootIcon
                                 category={SCHEMATIC_ICON_CATEGORY}
+                                color={colorForQuality(r.result.quality)}
                                 icon={r.result.quality}
                             />
                             <span className={styles.pickerText}>
@@ -278,7 +331,9 @@ const Blacksmith: React.FC = () => {
                 </section>
 
                 <section className={styles.pickerDetail} data-testid="shop-detail">
-                    {shopPreview ? (
+                    {heldPreview ? (
+                        recipeDetail(heldPreview, "Craft cost: ")
+                    ) : shopPreview ? (
                         recipeDetail(shopPreview, "Craft cost: ")
                     ) : (
                         <p className={styles.muted}>
@@ -288,15 +343,28 @@ const Blacksmith: React.FC = () => {
                 </section>
 
                 <section className={styles.pickerActions}>
-                    <Button
-                        text={buyLabel}
-                        disabled={!shopPreview || coins < price}
-                        onClick={() => {
-                            if (!shopPreview) return;
-                            dispatch(buySchematic(shopPreview.id, shopWindow));
-                            setShopPreviewed(null);
-                        }}
-                    />
+                    {heldPreview && (
+                        <Button
+                            text={heldKnown ? "Already known" : "Learn"}
+                            bg_color={heldKnown ? undefined : SPECIAL_BUTTON}
+                            disabled={heldKnown}
+                            onClick={() => {
+                                dispatch(learnSchematic(heldPreview.id));
+                                setHeldPreviewed(null);
+                            }}
+                        />
+                    )}
+                    {!heldPreview && (
+                        <Button
+                            text={buyLabel}
+                            disabled={!shopPreview || coins < price}
+                            onClick={() => {
+                                if (!shopPreview) return;
+                                dispatch(buySchematic(shopPreview.id, shopWindow));
+                                setShopPreviewed(null);
+                            }}
+                        />
+                    )}
                     <Button text="Back" onClick={() => setView("picker")} />
                 </section>
             </div>
@@ -327,7 +395,11 @@ const Blacksmith: React.FC = () => {
                             className={styles.pickerRow}
                             onClick={() => setPreviewedSpecial(s.id)}
                         >
-                            <Slot quality={s.quality} category="misc" icon={s.icon} />
+                            <LootIcon
+                                category="misc"
+                                color={colorForQuality(s.quality)}
+                                icon={s.icon}
+                            />
                             <span className={styles.pickerText}>
                                 <span className={styles.pickerName}>{s.name}</span>
                                 <span className={styles.muted}>x{specials[s.id]}</span>
@@ -402,9 +474,9 @@ const Blacksmith: React.FC = () => {
                                 className={styles.pickerRow}
                                 onClick={() => setPreviewed(r.id)}
                             >
-                                <Slot
-                                    quality={r.result.quality}
+                                <LootIcon
                                     category={r.result.category}
+                                    color={colorForQuality(r.result.quality)}
                                     icon={r.result.icon}
                                 />
                                 <span className={styles.pickerText}>
@@ -454,113 +526,117 @@ const Blacksmith: React.FC = () => {
     return (
         <div className={styles.blacksmith} style={STAT_VARS} data-testid="forge">
             <section className={styles.forgeLine}>
-                <button
-                    type="button"
-                    className={styles.recipeCard}
-                    data-testid="recipe-card"
-                    onClick={() => (recipe ? clearForge() : setView("picker"))}
-                >
-                    <Slot
-                        quality={recipe?.result.quality}
-                        category={recipe?.result.category}
-                        icon={recipe?.result.icon}
-                        empty="+"
-                    />
-                    <span className={styles.recipeCardText}>
-                        <span className={styles.sectionLabel}>Recipe</span>
-                        <span className={styles.recipeName}>
-                            {recipe ? recipe.result.name : "No recipe"}
-                        </span>
-                        <span className={styles.muted}>
-                            {recipe ? "Tap to remove" : "Tap to choose from your recipes"}
-                        </span>
-                    </span>
-                    <span
-                        className={recipe ? styles.removeBadge : styles.chevron}
-                        aria-hidden="true"
+                {/* Inputs scroll on a short screen; the craft button stays pinned. */}
+                <div className={styles.forgeInputs}>
+                    <button
+                        type="button"
+                        className={styles.recipeCard}
+                        data-testid="recipe-card"
+                        onClick={() => (recipe ? clearForge() : setView("picker"))}
                     >
-                        {recipe ? "✕" : "›"}
-                    </span>
-                </button>
+                        <Slot
+                            quality={recipe?.result.quality}
+                            category={recipe?.result.category}
+                            icon={recipe?.result.icon}
+                            empty="+"
+                        />
+                        <span className={styles.recipeCardText}>
+                            <span className={styles.sectionLabel}>Recipe</span>
+                            <span className={styles.recipeName}>
+                                {recipe ? recipe.result.name : "No recipe"}
+                            </span>
+                            <span className={styles.muted}>
+                                {recipe ? "Tap to remove" : "Tap to choose from your recipes"}
+                            </span>
+                        </span>
+                        <span
+                            className={recipe ? styles.removeBadge : styles.chevron}
+                            aria-hidden="true"
+                        >
+                            {recipe ? "✕" : "›"}
+                        </span>
+                    </button>
 
-                <div className={styles.parts}>
-                    <div>
-                        <h4 className={styles.sectionLabel}>Components</h4>
-                        <ul className={styles.componentRow} data-testid="component-slots">
-                            {Array.from({ length: SLOT_COUNT }, (_, i) => {
-                                const entry = recipe ? materialEntries(recipe)[i] : undefined;
-                                if (!entry) {
+                    <div className={styles.parts}>
+                        <div>
+                            <h4 className={styles.sectionLabel}>Components</h4>
+                            <ul className={styles.componentRow} data-testid="component-slots">
+                                {Array.from({ length: SLOT_COUNT }, (_, i) => {
+                                    const entry = recipe ? materialEntries(recipe)[i] : undefined;
+                                    if (!entry) {
+                                        return (
+                                            <li key={i} className={styles.componentSlot}>
+                                                <Slot />
+                                                <span className={styles.muted}>Not needed</span>
+                                            </li>
+                                        );
+                                    }
+                                    const [type, need] = entry;
+                                    const have = componentTotal(components, type);
                                     return (
                                         <li key={i} className={styles.componentSlot}>
-                                            <Slot />
-                                            <span className={styles.muted}>Not needed</span>
+                                            <Slot
+                                                quality="common"
+                                                category="crafting"
+                                                icon={COMPONENT_DEFS[type].icon}
+                                            />
+                                            <span className={styles.componentName}>
+                                                {COMPONENT_DEFS[type].name}
+                                            </span>
+                                            <span
+                                                className={
+                                                    have >= need ? styles.ready : styles.short
+                                                }
+                                            >
+                                                {have}/{need}
+                                            </span>
                                         </li>
                                     );
-                                }
-                                const [type, need] = entry;
-                                const have = componentTotal(components, type);
-                                return (
-                                    <li key={i} className={styles.componentSlot}>
-                                        <Slot
-                                            quality="common"
-                                            category="crafting"
-                                            icon={COMPONENT_DEFS[type].icon}
-                                        />
-                                        <span className={styles.componentName}>
-                                            {COMPONENT_DEFS[type].name}
-                                        </span>
-                                        <span
-                                            className={have >= need ? styles.ready : styles.short}
-                                        >
-                                            {have}/{need}
-                                        </span>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
+                                })}
+                            </ul>
+                        </div>
 
-                    <span className={styles.partsPlus} aria-hidden="true">
-                        +
-                    </span>
+                        <span className={styles.partsPlus} aria-hidden="true">
+                            +
+                        </span>
 
-                    <div>
-                        <h4 className={styles.sectionLabel}>Special</h4>
-                        <button
-                            type="button"
-                            className={styles.specialSlot}
-                            data-testid="special-slot"
-                            onClick={() => {
-                                if (special) setSlottedSpecial(null);
-                                else setView("specials");
-                            }}
-                        >
-                            <span className={styles.specialSlotIcon}>
-                                <Slot
-                                    quality={special?.quality}
-                                    category={special ? "misc" : undefined}
-                                    icon={special?.icon}
-                                    empty="+"
-                                    emptyTint={EMPTY_SPECIAL_TINT}
-                                />
-                                {special && (
-                                    <span className={styles.removeBadge} aria-hidden="true">
-                                        ✕
+                        <div>
+                            <h4 className={styles.sectionLabel}>Special</h4>
+                            <button
+                                type="button"
+                                className={styles.specialSlot}
+                                data-testid="special-slot"
+                                onClick={() => {
+                                    if (special) setSlottedSpecial(null);
+                                    else setView("specials");
+                                }}
+                            >
+                                <span className={styles.specialSlotIcon}>
+                                    <Slot
+                                        quality={special?.quality}
+                                        category={special ? "misc" : undefined}
+                                        icon={special?.icon}
+                                        empty="+"
+                                        emptyTint={EMPTY_SPECIAL_TINT}
+                                    />
+                                    {special && (
+                                        <span className={styles.removeBadge} aria-hidden="true">
+                                            ✕
+                                        </span>
+                                    )}
+                                </span>
+                                <span className={styles.specialText}>
+                                    <span className={styles.componentName}>
+                                        {special ? special.name : "Optional"}
                                     </span>
-                                )}
-                            </span>
-                            <span className={styles.specialText}>
-                                <span className={styles.componentName}>
-                                    {special ? special.name : "Optional"}
+                                    <span className={styles.muted}>
+                                        {special ? "Tap to remove" : "Tap to add"}
+                                    </span>
                                 </span>
-                                <span className={styles.muted}>
-                                    {special ? "Tap to remove" : "Tap to add"}
-                                </span>
-                            </span>
-                        </button>
+                            </button>
+                        </div>
                     </div>
                 </div>
-
                 <Button text={craftState.label} disabled={!craftState.enabled} onClick={onCraft} />
             </section>
 

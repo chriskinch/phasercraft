@@ -262,12 +262,12 @@ describe("Two-state slot: per-state cost and cooldown on cast", () => {
         spell.castSpell();
 
         expect(counters).toHaveLength(1);
-        expect(counters[0].config).toMatchObject({ to: 30, duration: 30000 });
+        expect(counters[0]!.config).toMatchObject({ to: 30, duration: 30000 });
         // The alternate is live and ready; the primary's countdown isn't shown.
         expect(spell.cooldownTimer).toBeUndefined();
         expect(spell.checkCooldown()).toBe(true);
         expect(button.showCooldown).not.toHaveBeenCalled();
-        counters[0].tick(10);
+        counters[0]!.tick(10);
         expect(button.setCooldownText).not.toHaveBeenCalled();
     });
 
@@ -278,10 +278,10 @@ describe("Two-state slot: per-state cost and cooldown on cast", () => {
         spell.castSpell(enemy);
 
         expect(resource.adjustValue).toHaveBeenLastCalledWith(-10);
-        expect(counters[1].config).toMatchObject({ to: 5, duration: 5000 });
+        expect(counters[1]!.config).toMatchObject({ to: 5, duration: 5000 });
         expect(spell.cooldownTimer).toBe(counters[1]);
         expect(button.showCooldown).toHaveBeenCalled();
-        counters[1].tick(2);
+        counters[1]!.tick(2);
         expect(button.setCooldownText).toHaveBeenLastCalledWith(3);
         expect(spell.checkCooldown()).toBe(false);
     });
@@ -289,7 +289,7 @@ describe("Two-state slot: per-state cost and cooldown on cast", () => {
     it("shows the primary's remaining cooldown when the slot returns to it", () => {
         const { spell, counters, button } = makeSpell();
         spell.castSpell();
-        counters[0].tick(12);
+        counters[0]!.tick(12);
         button.showCooldown.mockClear();
 
         spell.companion!.emit("gone");
@@ -299,7 +299,7 @@ describe("Two-state slot: per-state cost and cooldown on cast", () => {
         expect(button.setCooldownText).toHaveBeenLastCalledWith(18);
         expect(spell.checkReady()).toBe(false);
         // From here the live countdown drives the button again.
-        counters[0].tick(20);
+        counters[0]!.tick(20);
         expect(button.setCooldownText).toHaveBeenLastCalledWith(10);
     });
 
@@ -307,7 +307,7 @@ describe("Two-state slot: per-state cost and cooldown on cast", () => {
         const { spell, counters, button } = makeSpell(200);
         spell.castSpell();
         button.hideCooldown.mockClear();
-        counters[0].finish();
+        counters[0]!.finish();
         expect(button.hideCooldown).not.toHaveBeenCalled();
 
         spell.companion!.emit("gone");
@@ -321,11 +321,11 @@ describe("Two-state slot: per-state cost and cooldown on cast", () => {
         spell.castSpell();
         spell.castSpell(enemy);
         const commandCooldown = counters[1];
-        commandCooldown.tick(1);
+        commandCooldown!.tick(1);
 
         spell.companion!.emit("gone");
-        expect(commandCooldown.stop).toHaveBeenCalled();
-        counters[0].finish();
+        expect(commandCooldown!.stop).toHaveBeenCalled();
+        counters[0]!.finish();
         spell.castSpell();
 
         // Back in the alternate: ready at once, not 4 s into the old cooldown.
@@ -372,7 +372,7 @@ describe("Two-state slot: lifecycle", () => {
 
         spell.cleanup();
 
-        expect(counters[0].stop).toHaveBeenCalledTimes(1);
+        expect(counters[0]!.stop).toHaveBeenCalledTimes(1);
         expect(companion.listenerCount("gone")).toBe(0);
     });
 
@@ -383,7 +383,7 @@ describe("Two-state slot: lifecycle", () => {
         spell.cleanup();
         spell.cleanup();
 
-        expect(counters[0].stop).toHaveBeenCalledTimes(1);
+        expect(counters[0]!.stop).toHaveBeenCalledTimes(1);
         expect(button.cleanup).toHaveBeenCalledTimes(2);
     });
 });

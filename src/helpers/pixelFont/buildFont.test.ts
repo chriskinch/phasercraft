@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ const chars = (xml: string) =>
         [...xml.matchAll(/<char id="(\d+)" ([^/]*)\/>/g)].map(([, id, attrs]) => [
             Number(id),
             Object.fromEntries(
-                [...attrs.matchAll(/(\w+)="(-?\d+)"/g)].map(([, k, v]) => [k, Number(v)])
+                [...attrs!.matchAll(/(\w+)="(-?\d+)"/g)].map(([, k, v]) => [k, Number(v)])
             ),
         ])
     );
@@ -75,14 +76,14 @@ describe("buildPixelFont", () => {
 
     it("stacks one atlas frame per variant", () => {
         const { plain, red } = build.atlas.frames;
-        expect(plain.frame).toEqual({ x: 0, y: 0, w: 16, h: 4 });
-        expect(red.frame).toEqual({ x: 0, y: 5, w: 16, h: 6 });
+        expect(plain!.frame).toEqual({ x: 0, y: 0, w: 16, h: 4 });
+        expect(red!.frame).toEqual({ x: 0, y: 5, w: 16, h: 6 });
         expect([build.image.width, build.image.height]).toEqual([16, 11]);
     });
 
     it("bakes each variant's fill and outline colours", () => {
         const outlinedA = chars(build.xml.outlined).get(65)!;
-        const top = build.atlas.frames.red.frame.y + outlinedA.y;
+        const top = build.atlas.frames.red!.frame.y + outlinedA.y;
         expect(pixel(build.image, outlinedA.x, top)).toEqual([0, 0, 0x80, 255]);
         expect(pixel(build.image, outlinedA.x + 1, top + 1)).toEqual([255, 0, 0, 255]);
         expect(pixel(build.image, 0, 0)).toEqual([255, 255, 255, 255]);
@@ -90,7 +91,7 @@ describe("buildPixelFont", () => {
 
     it("rejects ragged rows and duplicate variant keys", () => {
         expect(() => buildPixelFont({ A: [4, "##", "#"] }, variants)).toThrow(/rows must be/);
-        expect(() => buildPixelFont(glyphs, [variants[0], variants[0]])).toThrow(/duplicate/);
+        expect(() => buildPixelFont(glyphs, [variants[0]!, variants[0]!])).toThrow(/duplicate/);
     });
 });
 

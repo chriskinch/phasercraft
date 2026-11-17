@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import path from "node:path";
 import sharp from "sharp";
@@ -32,7 +33,7 @@ describe("schematic sprites", () => {
     it("has one book per recipe quality, each with a distinct cover", () => {
         const qualities = new Set(RECIPES.map((r) => r.result.quality));
         expect([...SCHEMATIC_QUALITIES].sort()).toEqual([...qualities].sort());
-        const mains = SCHEMATIC_QUALITIES.map((q) => QUALITY_COVERS[q][0].join());
+        const mains = SCHEMATIC_QUALITIES.map((q) => QUALITY_COVERS[q]![0]!.join());
         expect(new Set(mains).size).toBe(SCHEMATIC_QUALITIES.length);
         SCHEMATIC_QUALITIES.forEach((q) =>
             expect(QUALITY_COVERS[q]).toHaveLength(SOURCE_COVER.length)
@@ -48,7 +49,7 @@ describe("schematic sprites", () => {
             expect(sourceColours.has(c.join())).toBe(true);
             expect(bookColours.has(c.join())).toBe(false);
         });
-        QUALITY_COVERS.epic.forEach((c) => expect(bookColours.has(c.join())).toBe(true));
+        QUALITY_COVERS.epic!.forEach((c) => expect(bookColours.has(c.join())).toBe(true));
         for (const c of sourceColours)
             if (!SOURCE_COVER.some((s) => s.join() === c)) expect(bookColours.has(c)).toBe(true);
     });

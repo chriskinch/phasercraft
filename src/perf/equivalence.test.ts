@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { compareExact, compareTolerance } from "./equivalence";
 import type { ReplayCheckpoint } from "./types";
@@ -14,13 +15,13 @@ describe("compareExact", () => {
     });
 
     it("names each diverging tick", () => {
-        const actual = [golden[0], { ...golden[1], hash: "cccccccc" }];
+        const actual = [golden[0]!, { ...golden[1]!, hash: "cccccccc" }];
         expect(compareExact(golden, actual)).toEqual(["tick 600: hash cccccccc, golden bbbbbbbb"]);
     });
 
     it("flags missing or shifted checkpoints", () => {
-        expect(compareExact(golden, [golden[0]])).toEqual(["checkpoint count 1, golden 2"]);
-        expect(compareExact(golden, [golden[0], { ...golden[1], tick: 900 }])).toEqual([
+        expect(compareExact(golden, [golden[0]!])).toEqual(["checkpoint count 1, golden 2"]);
+        expect(compareExact(golden, [golden[0]!, { ...golden[1]!, tick: 900 }])).toEqual([
             "checkpoint 1: tick 900, golden 600",
         ]);
     });

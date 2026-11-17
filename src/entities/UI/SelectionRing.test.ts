@@ -55,11 +55,11 @@ describe("SelectionRing", () => {
         SelectionRing.for(asScene).attach(enemy);
 
         const [g] = made;
-        expect(g.scaleY).toBe(0.5);
-        expect(g.lineStyle).toHaveBeenCalledWith(4, 0xb93f3c, 0.9);
-        expect(g.strokeCircle).toHaveBeenCalledWith(0, 16 + 5, 12 + 5);
-        expect(g.setDepth).toHaveBeenCalledWith(10);
-        expect(g.visible).toBe(true);
+        expect(g!.scaleY).toBe(0.5);
+        expect(g!.lineStyle).toHaveBeenCalledWith(4, 0xb93f3c, 0.9);
+        expect(g!.strokeCircle).toHaveBeenCalledWith(0, 16 + 5, 12 + 5);
+        expect(g!.setDepth).toHaveBeenCalledWith(10);
+        expect(g!.visible).toBe(true);
         expect(enemy.addAt).toHaveBeenCalledWith(g, 0);
     });
 
@@ -74,8 +74,8 @@ describe("SelectionRing", () => {
         ring.attach(second);
 
         expect(made).toHaveLength(1);
-        expect(made[0].clear).toHaveBeenCalledTimes(2);
-        expect(made[0].strokeCircle).toHaveBeenLastCalledWith(0, 25, 25);
+        expect(made[0]!.clear).toHaveBeenCalledTimes(2);
+        expect(made[0]!.strokeCircle).toHaveBeenLastCalledWith(0, 25, 25);
         expect(second.addAt).toHaveBeenCalledWith(made[0], 0);
     });
 
@@ -86,10 +86,10 @@ describe("SelectionRing", () => {
 
         ring.attach(held);
         ring.detach(owner(10, 10));
-        expect(made[0].visible).toBe(true);
+        expect(made[0]!.visible).toBe(true);
 
         ring.detach(held);
-        expect(made[0].visible).toBe(false);
+        expect(made[0]!.visible).toBe(false);
     });
 
     it("draws a new ring when the last owner destroyed it with its container", () => {
@@ -97,7 +97,7 @@ describe("SelectionRing", () => {
         const ring = SelectionRing.for(asScene);
 
         ring.attach(owner(24, 32));
-        made[0].destroy();
+        made[0]!.destroy();
         ring.attach(owner(24, 32));
 
         expect(made).toHaveLength(2);
@@ -111,7 +111,7 @@ describe("SelectionRing", () => {
         ring.cleanup();
         ring.cleanup();
 
-        expect(made[0].destroy).toHaveBeenCalledTimes(1);
+        expect(made[0]!.destroy).toHaveBeenCalledTimes(1);
         expect(SelectionRing.for(asScene)).not.toBe(ring);
     });
 });

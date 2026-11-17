@@ -27,7 +27,7 @@ const SECTIONS: { label: string; ids: BestiaryId[] }[] = [
 // count and each drop the player has picked up from it, bar coins and gems.
 const Bestiary: React.FC = () => {
     const bestiary = useSelector((state: RootState) => state.game.bestiary);
-    const [picked, setPicked] = useState<BestiaryId>(BESTIARY_SPECIES[0]);
+    const [picked, setPicked] = useState<BestiaryId>(BESTIARY_SPECIES[0]!);
     const unlocked = (id: BestiaryId) => (bestiary[id]?.kills ?? 0) > 0;
     const entry = bestiary[picked];
     const known = unlocked(picked);
@@ -73,11 +73,13 @@ const Bestiary: React.FC = () => {
                         .map((biome) => BIOMES[biome].name)
                         .join(", ")}
                 </p>
-                <p className={styles.line}>{known ? `Slain: ${entry.kills}` : "Not yet slain"}</p>
+                <p className={styles.line}>
+                    {known ? `Slain: ${entry?.kills ?? 0}` : "Not yet slain"}
+                </p>
                 {known && (
                     <ul className={styles.drops} aria-label="Drops">
                         {entryDrops(picked).map((drop) => {
-                            const seen = entry.seenDrops.includes(drop);
+                            const seen = entry?.seenDrops.includes(drop) ?? false;
                             const icon = seen ? dropIcon(drop) : null;
                             return (
                                 <li key={drop} className={styles.drop} data-seen={seen}>

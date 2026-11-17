@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -82,7 +83,7 @@ describe("layoutPartsAtlas", () => {
             });
         });
         // No two frames touch: at least one clear texel between neighbours.
-        expect(frames[1].frame.x - (frames[0].frame.x + ICON_SIZE)).toBeGreaterThanOrEqual(1);
+        expect(frames[1]!.frame.x - (frames[0]!.frame.x + ICON_SIZE)).toBeGreaterThanOrEqual(1);
     });
 });
 

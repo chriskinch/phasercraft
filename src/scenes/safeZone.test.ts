@@ -58,7 +58,7 @@ describe("addSafeZone", () => {
         const { scene, zone, scale } = makeScene();
         const onLayout = vi.fn();
         addSafeZone(scene, 40, onLayout);
-        const [event, handler] = scale.on.mock.calls[0];
+        const [event, handler] = scale.on.mock.calls[0]!;
         expect(event).toBe(Scale.Events.RESIZE);
 
         scale.width = 700;
@@ -83,7 +83,7 @@ describe("addSafeZone", () => {
     it("release() removes the resize handler and stops watching, idempotently", () => {
         const { scene, scale } = makeScene();
         const { release } = addSafeZone(scene, 40, vi.fn());
-        const [, handler] = scale.on.mock.calls[0];
+        const [, handler] = scale.on.mock.calls[0]!;
 
         release();
         release();

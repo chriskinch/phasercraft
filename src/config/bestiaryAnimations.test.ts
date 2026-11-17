@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -105,9 +106,9 @@ describe("bestiary sheets", () => {
                 ...extras.map((e) => 4 + BESTIARY_EXTRAS.indexOf(e as never)),
             ];
             anims.forEach(({ frames }, i) => {
-                expect(frames.start).toBe(rows[i] * sheets.columns);
+                expect(frames.start).toBe(rows[i]! * sheets.columns);
                 expect(frames.end).toBeGreaterThanOrEqual(frames.start);
-                expect(frames.end).toBeLessThan((rows[i] + 1) * sheets.columns);
+                expect(frames.end).toBeLessThan((rows[i]! + 1) * sheets.columns);
             });
             expect(anims.map((a) => a.repeat)).toEqual([-1, -1, -1, 0, ...extras.map(() => 0)]);
         }
@@ -122,7 +123,7 @@ describe("bestiary sheets", () => {
         const opaque = (x0: number, y0: number): boolean => {
             for (let y = y0; y < y0 + BESTIARY_FRAME_HEIGHT; y++) {
                 for (let x = x0; x < x0 + BESTIARY_FRAME_WIDTH; x++) {
-                    if (data[(y * info.width + x) * 4 + 3] > 0) return true;
+                    if (data[(y * info.width + x) * 4 + 3]! > 0) return true;
                 }
             }
             return false;

@@ -50,7 +50,7 @@ describe("BiomeScene split children", () => {
         // A 3× sprite species (#633), split at 0.5.
         scene.spawnMinion("gel-slime", parent, { scale: 0.5, health_max: 50 });
 
-        expect(built[0].sprite_scale).toBe(1.5);
+        expect(built[0]!.sprite_scale).toBe(1.5);
         expect(spawned.setScale).not.toHaveBeenCalled();
         // The director gets the regular body footprint, not a scaled one.
         expect(scene.director.adopt).toHaveBeenCalledWith(spawned, { width: 24, height: 32 }, 1);
@@ -62,7 +62,7 @@ describe("BiomeScene split children", () => {
 
         scene.spawnMinion("fungant", parent);
 
-        expect(built[0].sprite_scale).toBe(2);
+        expect(built[0]!.sprite_scale).toBe(2);
         expect(spawned.setScale).not.toHaveBeenCalled();
     });
 });

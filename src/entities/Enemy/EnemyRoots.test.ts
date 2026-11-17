@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import type { Mock } from "vitest";
 import EnemyRoots, { releaseRoot, rootEnemy } from "./EnemyRoots";
@@ -108,7 +109,7 @@ describe("rootEnemy", () => {
         rootEnemy(target, source, time, 2);
         advance(1000);
         rootEnemy(target, source, time, 2);
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         advance(1000);
         expect(isRooted(target)).toBe(true);
         advance(1000);
@@ -139,7 +140,7 @@ describe("releaseRoot", () => {
         releaseRoot(target, source);
         advance(5000);
 
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(isRooted(target)).toBe(false);
         expect(target.monster.anims.resume).toHaveBeenCalledOnce();
     });

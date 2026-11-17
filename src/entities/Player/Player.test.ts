@@ -350,7 +350,7 @@ describe("Player.goToRange", () => {
 
         // Compare the coordinates only — the first argument is each fixture's
         // own player instance.
-        const coords = (m: typeof near.moveTo) => m.mock.calls[0].slice(1);
+        const coords = (m: typeof near.moveTo) => m.mock.calls[0]!.slice(1);
         expect(coords(far.moveTo)).toEqual(coords(near.moveTo));
         expect(coords(far.moveTo)).toEqual([enemy.x, enemy.y, 100]);
     });
@@ -473,7 +473,7 @@ describe("Player.attack sound", () => {
         player.attack(enemy);
         expect(playSfx).not.toHaveBeenCalled();
 
-        vi.mocked(Projectile).mock.calls[0][0].onImpact(enemy as never);
+        vi.mocked(Projectile).mock.calls[0]![0].onImpact(enemy as never);
 
         expect(playSfx).toHaveBeenCalledTimes(1);
         expect(playSfx).toHaveBeenCalledWith("hurt");

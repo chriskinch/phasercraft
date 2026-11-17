@@ -28,7 +28,7 @@ export const FONTS = {
 export const pixelFontSize = (scale: number): number => scale * 8;
 
 /** Combat text fill per combat type; unknown or missing types are white. */
-export const COMBAT_COLOURS: Readonly<Record<string, number>> = {
+export const COMBAT_COLOURS = {
     physical: 0xffffff,
     magic: 0xeeff00,
     burn: 0xffaa00,
@@ -37,14 +37,18 @@ export const COMBAT_COLOURS: Readonly<Record<string, number>> = {
     heal: 0x77cc66,
     health: 0x99cc66,
     level: 0x88ff00,
-};
+} as const satisfies Readonly<Record<string, number>>;
+
+type CombatColour = keyof typeof COMBAT_COLOURS;
+const isCombatColour = (type: string | undefined): type is CombatColour =>
+    type !== undefined && Object.hasOwn(COMBAT_COLOURS, type);
 
 const CRIT_OUTLINE = 0x880000;
 const critFont = (type: string) => `bitbybit-crit-${type}`;
 
 /** Font and tint for a combat number: crits are a baked dark-red outline. */
 export function combatFont(type?: string, crit?: boolean): { font: string; tint: number } {
-    const known = type !== undefined && Object.hasOwn(COMBAT_COLOURS, type);
+    const known = isCombatColour(type);
     if (crit) return { font: critFont(known ? type : "physical"), tint: 0xffffff };
     return { font: FONTS.outline, tint: known ? COMBAT_COLOURS[type] : 0xffffff };
 }

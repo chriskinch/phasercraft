@@ -170,10 +170,10 @@ describe("Rewind", () => {
         spell.applyLevel();
         spell.effect();
         const bonus = [7.5, 11.25, 15][level - 1];
-        expect(store.getState().game.stats.attack_power).toBeCloseTo(100 + bonus);
-        expect(store.getState().game.stats.magic_power).toBeCloseTo(50 + bonus);
-        expect(timers[0].config.delay).toBe(6000);
-        timers[0].fire();
+        expect(store.getState().game.stats.attack_power).toBeCloseTo(100 + bonus!);
+        expect(store.getState().game.stats.magic_power).toBeCloseTo(50 + bonus!);
+        expect(timers[0]!.config.delay).toBe(6000);
+        timers[0]!.fire();
         expect(player.boons.contains(spell)).toBe(false);
         expect(store.getState().game.stats.attack_power).toBe(100);
         expect(store.getState().game.stats.magic_power).toBe(50);
@@ -183,8 +183,8 @@ describe("Rewind", () => {
         const { spell, timers } = setup();
         spell.effect();
         spell.effect();
-        expect(timers[0].remove).toHaveBeenCalledOnce();
-        expect(timers[1].config.delay).toBe(6000);
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
+        expect(timers[1]!.config.delay).toBe(6000);
         expect(store.getState().game.stats.attack_power).toBeCloseTo(107.5);
         expect(store.getState().game.stats.magic_power).toBeCloseTo(57.5);
         store.dispatch(setBaseStats({ attack_power: 0, magic_power: 200 }));
@@ -198,7 +198,7 @@ describe("Rewind", () => {
         spell.effect();
         spell.cleanup();
         spell.cleanup();
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(player.boons.contains(spell)).toBe(false);
         expect(player.boons.timers[spell.name]).toBeUndefined();
         expect(store.getState().game.stats.attack_power).toBe(100);
@@ -210,9 +210,9 @@ describe("Rewind", () => {
         spell.effect();
         expect(player.hero.setTint).toHaveBeenCalledWith(0xff7777);
         expect(player.hero.clearTint).not.toHaveBeenCalled();
-        expect(tintTimers[0].config.delay).toBe(6001);
-        timers[0].fire();
-        tintTimers[0].fire();
+        expect(tintTimers[0]!.config.delay).toBe(6001);
+        timers[0]!.fire();
+        tintTimers[0]!.fire();
         expect(player.hero.clearTint).toHaveBeenCalledOnce();
         expect(player.hero.tintTopLeft).toBe(0xffffff);
     });
@@ -221,11 +221,11 @@ describe("Rewind", () => {
         const { spell, player, timers, tintTimers } = setup();
         spell.effect();
         spell.effect();
-        expect(tintTimers[0].remove).toHaveBeenCalledOnce();
-        tintTimers[0].fire();
+        expect(tintTimers[0]!.remove).toHaveBeenCalledOnce();
+        tintTimers[0]!.fire();
         expect(player.hero.clearTint).not.toHaveBeenCalled();
-        timers[1].fire();
-        tintTimers[1].fire();
+        timers[1]!.fire();
+        tintTimers[1]!.fire();
         expect(player.hero.clearTint).toHaveBeenCalledOnce();
     });
 
@@ -233,8 +233,8 @@ describe("Rewind", () => {
         const { spell, player, timers, tintTimers } = setup();
         spell.effect();
         player.boons.refreshActive();
-        expect(timers[0].reset).toHaveBeenCalledOnce();
-        expect(tintTimers[0].reset).toHaveBeenCalledWith(expect.objectContaining({ delay: 6001 }));
+        expect(timers[0]!.reset).toHaveBeenCalledOnce();
+        expect(tintTimers[0]!.reset).toHaveBeenCalledWith(expect.objectContaining({ delay: 6001 }));
     });
 
     it("clears its tint and timer idempotently on cleanup", () => {
@@ -242,7 +242,7 @@ describe("Rewind", () => {
         spell.effect();
         spell.cleanup();
         spell.cleanup();
-        expect(tintTimers[0].remove).toHaveBeenCalledOnce();
+        expect(tintTimers[0]!.remove).toHaveBeenCalledOnce();
         expect(player.hero.clearTint).toHaveBeenCalledOnce();
     });
 
@@ -250,8 +250,8 @@ describe("Rewind", () => {
         const { spell, player, timers, tintTimers } = setup();
         spell.effect();
         player.hero.setTint(0xff3333);
-        timers[0].fire();
-        tintTimers[0].fire();
+        timers[0]!.fire();
+        tintTimers[0]!.fire();
         spell.cleanup();
         expect(player.hero.clearTint).not.toHaveBeenCalled();
         expect(player.hero.tintTopLeft).toBe(0xff3333);
@@ -277,12 +277,12 @@ describe("Rewind", () => {
     it("releases live VFX idempotently and drops completed VFX", () => {
         const { spell, graphics, tweens } = setup();
         spell.effect();
-        tweens[0].onComplete();
+        tweens[0]!.onComplete();
         spell.cleanup();
         spell.cleanup();
-        expect(graphics[0].destroy).toHaveBeenCalledOnce();
-        expect(graphics[1].destroy).toHaveBeenCalledOnce();
-        expect(tweens[1].remove).toHaveBeenCalledOnce();
+        expect(graphics[0]!.destroy).toHaveBeenCalledOnce();
+        expect(graphics[1]!.destroy).toHaveBeenCalledOnce();
+        expect(tweens[1]!.remove).toHaveBeenCalledOnce();
     });
 
     it("uses the time school, approved resource policy, and proposed recipe", () => {

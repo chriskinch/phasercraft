@@ -132,7 +132,7 @@ describe("Healer.update heal cast", () => {
         expect(scan).toHaveBeenCalledTimes(1);
         expect(healer.states.attack).toBe("casting");
         expect(addEvent).toHaveBeenCalledTimes(1);
-        expect(addEvent.mock.calls[0][0].args).toEqual([a]);
+        expect(addEvent.mock.calls[0]![0].args).toEqual([a]);
     });
 
     it("does not cast without a target, or while already casting", () => {

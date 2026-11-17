@@ -23,7 +23,9 @@ describe("portraitFrame (#636)", () => {
 
     it("takes an original creature's first idle frame from its sheet", () => {
         // baby-ghoul idles on frames 12–17 of a 6-wide grid of 24×30 cells.
-        const sheet = enemyAtlas.textures[0].frames.find((f) => f.filename === "baby-ghoul")!.frame;
+        const sheet = enemyAtlas.textures[0]!.frames.find(
+            (f) => f.filename === "baby-ghoul"
+        )!.frame;
         expect(portraitFrame("baby-ghoul")).toMatchObject({
             image: "atlas-enemy.png",
             x: sheet.x,

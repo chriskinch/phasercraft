@@ -174,7 +174,7 @@ export const GLYPH_OVERRIDES: Partial<Record<SpellType, GlyphOverride>> = {
 };
 
 export const overrideToGrid = ({ colours, rows }: GlyphOverride): PixelGrid =>
-    rows.map((row) => [...row].map((ch) => (ch === "." ? null : hexToRgb(colours[ch]))));
+    rows.map((row) => [...row].map((ch) => (ch === "." ? null : hexToRgb(colours[ch]!))));
 
 // ---------------------------------------------------------------------------
 // Glyph extraction.
@@ -214,7 +214,7 @@ export const extractGlyph = (image: RgbaImage, frame: FrameRect): PixelGrid => {
                 row.push(null);
                 continue;
             }
-            const c: RGB = [image.data[o], image.data[o + 1], image.data[o + 2]];
+            const c: RGB = [image.data[o]!, image.data[o + 1]!, image.data[o + 2]!];
             counts.set(rgbKey(c), (counts.get(rgbKey(c)) ?? 0) + 1);
             row.push(c);
         }
@@ -229,14 +229,14 @@ export const extractGlyph = (image: RgbaImage, frame: FrameRect): PixelGrid => {
         }
     }
     const h = cells.length;
-    const w = cells[0].length;
+    const w = cells[0]!.length;
     for (const [y, x] of [
         [0, 0],
         [0, w - 1],
         [h - 1, 0],
         [h - 1, w - 1],
-    ]) {
-        cells[y][x] = null;
+    ] as const) {
+        cells[y]![x] = null;
     }
     const masked = cells.map((row) => row.map((c) => (c && rgbKey(c) !== background ? c : null)));
     return trim(masked);
@@ -268,7 +268,7 @@ export const trim = (grid: PixelGrid): PixelGrid => {
  */
 export const shrinkGlyph = (grid: PixelGrid, max: number = GLYPH_MAX): PixelGrid => {
     const h = grid.length;
-    const w = h ? grid[0].length : 0;
+    const w = h ? grid[0]!.length : 0;
     const m = Math.max(h, w);
     if (m <= max) return grid.map((row) => row.slice());
     const th = Math.max(1, Math.round((h * max) / m));
@@ -287,7 +287,7 @@ export const shrinkGlyph = (grid: PixelGrid, max: number = GLYPH_MAX): PixelGrid
             for (let y = ya; y < yb; y++) {
                 for (let x = xa; x < xb; x++) {
                     total++;
-                    const c = grid[y][x];
+                    const c = grid[y]![x];
                     if (!c) continue;
                     on++;
                     const entry = counts.get(rgbKey(c));
@@ -316,12 +316,12 @@ export const shrinkGlyph = (grid: PixelGrid, max: number = GLYPH_MAX): PixelGrid
 export const prepareGlyph = (grid: PixelGrid, max: number = GLYPH_MAX): PixelGrid => {
     const g = shrinkGlyph(grid, max);
     const h = g.length;
-    const w = h ? g[0].length : 0;
+    const w = h ? g[0]!.length : 0;
     if (h > 2 && w > 2) {
-        g[0][0] = null;
-        g[0][w - 1] = null;
-        g[h - 1][0] = null;
-        g[h - 1][w - 1] = null;
+        g[0]![0] = null;
+        g[0]![w - 1] = null;
+        g[h - 1]![0] = null;
+        g[h - 1]![w - 1] = null;
     }
     return g;
 };
@@ -348,31 +348,31 @@ export const composeScrollCells = (glyph: PixelGrid | null, level: ScrollLevel):
     );
     if (!glyph || glyph.length === 0) return cells;
     const h = glyph.length;
-    const w = glyph[0].length;
+    const w = glyph[0]!.length;
     const ox = PAGE_CENTRE_X - Math.floor(w / 2);
     const oy = PAGE_TOP + Math.floor((PAGE_BOTTOM - PAGE_TOP + 1 - h) / 2);
     const on = (y: number, x: number): boolean =>
-        y >= 0 && y < h && x >= 0 && x < w && !!glyph[y][x];
+        y >= 0 && y < h && x >= 0 && x < w && !!glyph[y]![x];
     // Ring: every empty 4-neighbour of a glyph cell, kept inside the page rows.
     for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-            if (!glyph[y][x]) continue;
+            if (!glyph[y]![x]) continue;
             for (const [dx, dy] of [
                 [1, 0],
                 [-1, 0],
                 [0, 1],
                 [0, -1],
-            ]) {
+            ] as const) {
                 const Y = oy + y + dy;
                 if (!on(y + dy, x + dx) && Y >= PAGE_TOP && Y <= PAGE_BOTTOM)
-                    cells[Y][ox + x + dx] = pal.O;
+                    cells[Y]![ox + x + dx] = pal.O;
             }
         }
     }
     for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-            const c = glyph[y][x];
-            if (c) cells[oy + y][ox + x] = c;
+            const c = glyph[y]![x];
+            if (c) cells[oy + y]![ox + x] = c;
         }
     }
     return cells;

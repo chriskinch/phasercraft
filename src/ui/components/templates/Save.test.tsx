@@ -60,7 +60,7 @@ describe("Save template (save slots)", () => {
         const selectButtons = screen.getAllByRole("button", { name: "Select" });
         expect(selectButtons).toHaveLength(SAVE_SLOTS.length);
 
-        fireEvent.click(selectButtons[0]);
+        fireEvent.click(selectButtons[0]!);
 
         const state = store.getState().game;
         expect(state.saveSlot).toBe(SAVE_SLOTS[0]);
@@ -114,11 +114,11 @@ describe("Save template (save slots)", () => {
 
         const slots = screen.getAllByRole("listitem");
         expect(slots).toHaveLength(SAVE_SLOTS.length);
-        expect(within(slots[0]).getByRole("button", { name: "Select" })).toBeEnabled();
-        expect(within(slots[1]).getByRole("heading", { name: "Slot 2" })).toBeInTheDocument();
-        expect(within(slots[1]).getByText("Gold: 10")).toBeInTheDocument();
-        expect(within(slots[1]).getByRole("button", { name: "Load" })).toBeEnabled();
-        expect(within(slots[2]).getByRole("button", { name: "Select" })).toBeEnabled();
+        expect(within(slots[0]!).getByRole("button", { name: "Select" })).toBeEnabled();
+        expect(within(slots[1]!).getByRole("heading", { name: "Slot 2" })).toBeInTheDocument();
+        expect(within(slots[1]!).getByText("Gold: 10")).toBeInTheDocument();
+        expect(within(slots[1]!).getByRole("button", { name: "Load" })).toBeEnabled();
+        expect(within(slots[2]!).getByRole("button", { name: "Select" })).toBeEnabled();
     });
 
     it("disables Delete on empty slots and confirms removal via the dialog", () => {
@@ -132,7 +132,7 @@ describe("Save template (save slots)", () => {
         expect(deleteButtons[1]).toBeDisabled();
         expect(deleteButtons[2]).toBeDisabled();
 
-        fireEvent.click(deleteButtons[0]);
+        fireEvent.click(deleteButtons[0]!);
 
         // The confirmation dialog appears in the portal root Dialog owns.
         const dialogRoot = document.getElementById(DIALOG_ROOT_ID) as HTMLElement;
@@ -151,7 +151,7 @@ describe("Save template (save slots)", () => {
 
         renderWithProviders(<Save />);
 
-        fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+        fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]!);
         const dialogRoot = document.getElementById(DIALOG_ROOT_ID) as HTMLElement;
         fireEvent.click(within(dialogRoot).getByRole("button", { name: "Cancel" }));
 

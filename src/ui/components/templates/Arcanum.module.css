@@ -13,7 +13,8 @@
 
 .inventorySection {
     grid-area: inv;
-    padding: 0.5em;
+    padding: 3px 4px;
+    min-height: 0;
     min-width: 0;
 }
 
@@ -21,9 +22,21 @@
     color: #4d5d66;
 }
 
-.actionsSection {
+/* Pager on top, actions at the bottom. */
+.actionsColumn {
     grid-area: act;
-    align-self: end;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.pagerSlot button {
+    box-sizing: border-box;
+}
+
+.actionsSection {
     display: flex;
     flex-direction: column;
     align-items: stretch;

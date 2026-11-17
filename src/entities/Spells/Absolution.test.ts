@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Absolution from "./Absolution";
 import { SPELL_VALUES } from "@/lib/spellValues";
@@ -165,14 +166,14 @@ describe("Absolution damage", () => {
         const { spell, addEnemy } = setup();
         const pack = Array.from({ length: 10 }, () => addEnemy(10));
         spell.effect();
-        expect(hitOf(pack[0])[0][0].power).toBeCloseTo(DAMAGE * 0.5);
+        expect(hitOf(pack[0]!)[0]![0].power).toBeCloseTo(DAMAGE * 0.5);
     });
 
     it("does not shrink at or below the cap", () => {
         const { spell, addEnemy } = setup();
         const pack = Array.from({ length: SPELL_VALUES.Absolution.cap }, () => addEnemy(10));
         spell.effect();
-        expect(hitOf(pack[0])[0][0].power).toBe(DAMAGE);
+        expect(hitOf(pack[0]!)[0]![0].power).toBe(DAMAGE);
     });
 
     it("works with no enemies", () => {
@@ -188,8 +189,8 @@ describe("Absolution lifecycle", () => {
         spell.effect();
         expect(graphics).toHaveLength(1);
         expect(spell.flashVfx).toHaveLength(1);
-        (tweens[0].config.onComplete as () => void)();
-        expect(graphics[0].destroy).toHaveBeenCalled();
+        (tweens[0]!.config.onComplete as () => void)();
+        expect(graphics[0]!.destroy).toHaveBeenCalled();
         expect(spell.flashVfx).toHaveLength(0);
         expect(spell.flashTweens).toHaveLength(0);
     });

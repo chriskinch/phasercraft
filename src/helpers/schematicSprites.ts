@@ -58,7 +58,7 @@ export const buildSchematicSprite = (source: RgbaImage, quality: string): RgbaIm
             ([r, g, b]) => data[i] === r && data[i + 1] === g && data[i + 2] === b
         );
         if (at < 0 || data[i + 3] === 0) continue;
-        [data[i], data[i + 1], data[i + 2]] = cover[at];
+        [data[i], data[i + 1], data[i + 2]] = cover[at]!;
     }
     return { width: source.width, height: source.height, data };
 };

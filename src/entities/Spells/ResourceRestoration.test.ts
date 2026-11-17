@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import BloodFurnace from "./BloodFurnace";
 import Invocation from "./Invocation";
@@ -64,7 +65,7 @@ describe("resource restoration", () => {
         ] as const) {
             const { timers, resource } = setup(Ability, name, 1);
             const tick = timers[0];
-            for (let i = 0; i <= (tick.repeat ?? 0); i++) tick.callback.call(tick.callbackScope);
+            for (let i = 0; i <= (tick!.repeat ?? 0); i++) tick!.callback.call(tick!.callbackScope);
             expect(
                 resource.adjustValue.mock.calls.reduce((sum, [value]) => sum + value, 0)
             ).toBeCloseTo(expected);
@@ -80,8 +81,8 @@ describe("resource restoration", () => {
             ] as const) {
                 const { timers, resource } = setup(Ability, "energy", level);
                 const tick = timers[0];
-                for (let i = 0; i <= (tick.repeat ?? 0); i++)
-                    tick.callback.call(tick.callbackScope);
+                for (let i = 0; i <= (tick!.repeat ?? 0); i++)
+                    tick!.callback.call(tick!.callbackScope);
                 expect(
                     resource.adjustValue.mock.calls.reduce((sum, [value]) => sum + value, 0)
                 ).toBeCloseTo(expected);
@@ -91,7 +92,7 @@ describe("resource restoration", () => {
     it("stops restoration immediately when Invocation is interrupted", () => {
         const { spell, timers } = setup(Invocation, "energy", 1);
         (spell as Invocation).interruptChannel();
-        expect(timers[0].remove).toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
     });
     it("releases restoration and expiry timers on cleanup", () => {
         for (const Ability of [Invocation, PowerInfusion]) {

@@ -45,12 +45,13 @@ describe("Schematic", () => {
         expect(schematicTextureKey("epic")).toBe("schematic-epic");
     });
 
-    it("teaches its recipe on collect, with the pickup sound", () => {
+    it("goes into the inventory on collect, unlearnt, with the pickup sound", () => {
         expect(store.getState().game.recipes).not.toContain("frostfang-blade");
 
         makeSchematic("frostfang-blade").collect();
 
-        expect(store.getState().game.recipes).toContain("frostfang-blade");
+        expect(store.getState().game.recipes).not.toContain("frostfang-blade");
+        expect(store.getState().game.schematics).toEqual({ "frostfang-blade": 1 });
         expect(playSfx).toHaveBeenCalledWith("coin");
     });
 
@@ -88,7 +89,7 @@ describe("Schematic", () => {
         schematic.destroy = vi.fn();
 
         schematic.collect();
-        const [tween] = schematic.scene.tweens.add.mock.calls[0];
+        const [tween] = schematic.scene.tweens.add.mock.calls[0]!;
         expect(tween.targets).toBe(schematic);
         expect(schematic.destroy).not.toHaveBeenCalled();
         tween.onComplete();

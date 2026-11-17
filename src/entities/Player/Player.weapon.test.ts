@@ -36,7 +36,7 @@ describe("Player weapon attack hook (#766)", () => {
         player.attack(target);
         if (ranged) {
             expect(target.hit).not.toHaveBeenCalled();
-            vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
+            vi.mocked(Projectile).mock.calls[0]![0].onImpact(target);
         }
         expect(target.hit).toHaveBeenCalledExactlyOnceWith({
             power: 100,
@@ -74,12 +74,12 @@ describe("Player weapon attack hook (#766)", () => {
         events.once("player:attack", consume);
         player.attack(target);
         expect(consume).toHaveBeenCalledOnce();
-        if (ranged) vi.mocked(Projectile).mock.calls[0][0].onImpact(target);
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBeCloseTo(172.5);
-        expect(vi.mocked(target.hit).mock.calls[0][0].crit).toBe(true);
+        if (ranged) vi.mocked(Projectile).mock.calls[0]![0].onImpact(target);
+        expect(vi.mocked(target.hit).mock.calls[0]![0].power).toBeCloseTo(172.5);
+        expect(vi.mocked(target.hit).mock.calls[0]![0].crit).toBe(true);
         vi.mocked(target.hit).mockClear();
         player.attack(target);
-        if (ranged) vi.mocked(Projectile).mock.calls[1][0].onImpact(target);
+        if (ranged) vi.mocked(Projectile).mock.calls[1]![0].onImpact(target);
         expect(target.hit).toHaveBeenLastCalledWith({
             power: 100,
             crit: false,
@@ -119,16 +119,16 @@ describe("Player weapon attack hook (#766)", () => {
         events.on(PLAYER_WEAPON_ATTACK, empower);
         events.once("player:attack", () => events.off(PLAYER_WEAPON_ATTACK, empower));
         player.attack(target);
-        const empoweredImpact = vi.mocked(Projectile).mock.calls[0][0].onImpact;
+        const empoweredImpact = vi.mocked(Projectile).mock.calls[0]![0].onImpact;
         payload!.crit = false;
         payload!.damageMultiplier = 0;
         player.attack(target);
-        const normalImpact = vi.mocked(Projectile).mock.calls[1][0].onImpact;
+        const normalImpact = vi.mocked(Projectile).mock.calls[1]![0].onImpact;
         normalImpact(target);
         empoweredImpact(target);
-        expect(vi.mocked(target.hit).mock.calls[0][0].power).toBe(100);
-        expect(vi.mocked(target.hit).mock.calls[1][0].power).toBeCloseTo(172.5);
-        expect(vi.mocked(target.hit).mock.calls[1][0].crit).toBe(true);
+        expect(vi.mocked(target.hit).mock.calls[0]![0].power).toBe(100);
+        expect(vi.mocked(target.hit).mock.calls[1]![0].power).toBeCloseTo(172.5);
+        expect(vi.mocked(target.hit).mock.calls[1]![0].crit).toBe(true);
     });
 
     it("allows an owner to remove its hook on expiry without changing the next attack", () => {

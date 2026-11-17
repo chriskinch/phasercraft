@@ -34,8 +34,8 @@ export function weightedPick<T>(items: T[], weights: number[], random: () => num
     const total = weights.reduce((sum, w) => sum + w, 0);
     let roll = random() * total;
     for (let i = 0; i < items.length; i++) {
-        roll -= weights[i];
-        if (roll < 0) return items[i];
+        roll -= weights[i]!;
+        if (roll < 0) return items[i]!;
     }
-    return items[items.length - 1];
+    return items[items.length - 1]!;
 }

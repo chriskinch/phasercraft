@@ -60,7 +60,7 @@ function makeWorld({ textureExists = true } = {}) {
     };
     const enemy = Object.create(Enemy.prototype) as Enemy;
     Object.assign(enemy, { scene, alive: true, x: 0, y: 0, addAt: vi.fn() });
-    const tick = () => timers[0].callback();
+    const tick = () => timers[0]!.callback();
     return { enemy, scene, events, timer, timers, ring, graphics, player, tick };
 }
 
@@ -225,9 +225,9 @@ describe("aura on minions (#731)", () => {
         world.tick();
 
         expect(allies.within).toHaveBeenCalledWith(world.enemy, 100);
-        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE, world.enemy);
-        expect(minions[0].banes.apply).toHaveBeenCalledWith({ kind: "slow" });
-        expect(minions[1].takeDamage).not.toHaveBeenCalled();
+        expect(minions[0]!.takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE, world.enemy);
+        expect(minions[0]!.banes.apply).toHaveBeenCalledWith({ kind: "slow" });
+        expect(minions[1]!.takeDamage).not.toHaveBeenCalled();
         // The player, out of range, is untouched as before.
         expect(world.player.takeDamage).not.toHaveBeenCalled();
     });
@@ -240,20 +240,20 @@ describe("aura on minions (#731)", () => {
         world.tick();
 
         expect(world.player.takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE);
-        expect(minions[0].takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE, world.enemy);
+        expect(minions[0]!.takeDamage).toHaveBeenCalledWith(15, AURA_TEXT_TYPE, world.enemy);
     });
 
     it("does not bane a minion the tick killed", () => {
         const world = makeWorld();
         const { minions } = withMinions(world);
-        minions[0].takeDamage.mockImplementation(() => {
-            minions[0].alive = false;
+        minions[0]!.takeDamage.mockImplementation(() => {
+            minions[0]!.alive = false;
         });
         attachAura(world.enemy, { ...def, bane: { kind: "slow" } });
 
         world.tick();
 
-        expect(minions[0].banes.apply).not.toHaveBeenCalled();
+        expect(minions[0]!.banes.apply).not.toHaveBeenCalled();
     });
 
     it("stops ticking minions once released", () => {
@@ -264,6 +264,6 @@ describe("aura on minions (#731)", () => {
         handle.cleanup();
         world.tick();
 
-        expect(minions[0].takeDamage).not.toHaveBeenCalled();
+        expect(minions[0]!.takeDamage).not.toHaveBeenCalled();
     });
 });

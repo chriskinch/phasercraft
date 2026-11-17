@@ -124,10 +124,15 @@ export default class WorldPropDepth {
         for (let c = 0; c < characters.length; c++) {
             let layerOffset = 0;
             for (let l = 0; l < this.layers.length; l++) {
-                const { layer, depthAt } = this.layers[l];
+                const { layer, depthAt } = this.layers[l]!;
+                // Each character/layer pair owns four cells: x0, y0, x1, y1.
                 const start = (c * this.layers.length + l) * 4;
-                for (let y = cells[start + 1]; y <= cells[start + 3]; y++) {
-                    for (let x = cells[start]; x <= cells[start + 2]; x++) {
+                const x0 = cells[start]!;
+                const y0 = cells[start + 1]!;
+                const x1 = cells[start + 2]!;
+                const y1 = cells[start + 3]!;
+                for (let y = y0; y <= y1; y++) {
+                    for (let x = x0; x <= x1; x++) {
                         const key = layerOffset + y * layer.layer.width + x;
                         if (this.seen.has(key)) continue;
                         this.seen.add(key);
@@ -186,7 +191,7 @@ export default class WorldPropDepth {
                 layerOffset += layer.layer.width * layer.layer.height;
             }
         }
-        for (let i = used; i < this.sprites.length; i++) this.sprites[i].setVisible(false);
+        for (let i = used; i < this.sprites.length; i++) this.sprites[i]!.setVisible(false);
         this.windows.commit();
     }
 

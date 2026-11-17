@@ -156,7 +156,7 @@ describe("Harmony", () => {
             expect(spell.cooldown).toBe(24);
             spell.effect();
             emit(100);
-            expect(health.adjustValue.mock.calls[0][0]).toBeCloseTo(share * 100);
+            expect(health.adjustValue.mock.calls[0]![0]).toBeCloseTo(share * 100);
             const rows = spellPreview("Harmony", level, store.getState().game.stats).rows;
             expect(rows.find(({ label }) => label === "Life steal")?.value).toBeCloseTo(
                 share * 100
@@ -179,15 +179,15 @@ describe("Harmony", () => {
     it("refreshes without stacking; retired timers cannot end the new cast", () => {
         const { spell, scene, timers, children, health, emit } = setup();
         spell.effect();
-        const firstAura = scene.add.graphics.mock.results[0].value;
+        const firstAura = scene.add.graphics.mock.results[0]!.value;
         const previous = [...timers];
         spell.effect();
         expect(children.size).toBe(1);
         expect(scene.events.listenerCount(PLAYER_DAMAGE_DEALT)).toBe(1);
         previous.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
         expect(firstAura.destroy).toHaveBeenCalledOnce();
-        expect(scene.add.graphics.mock.results[1].value.destroy).toHaveBeenCalledOnce();
-        previous[1].fire();
+        expect(scene.add.graphics.mock.results[1]!.value.destroy).toHaveBeenCalledOnce();
+        previous[1]!.fire();
         emit(50);
         expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(10, "heal", false);
         expect(children.has(spell)).toBe(true);
@@ -198,8 +198,8 @@ describe("Harmony", () => {
         (reason) => {
             const { spell, scene, timers, children, emit, health } = setup();
             spell.effect();
-            const aura = scene.add.graphics.mock.results[0].value;
-            if (reason === "expiry") timers[1].fire();
+            const aura = scene.add.graphics.mock.results[0]!.value;
+            if (reason === "expiry") timers[1]!.fire();
             if (reason === "death") scene.events.emit("player:dead");
             if (reason === "cleanup") spell.cleanup();
             spell.cleanup();
@@ -211,7 +211,7 @@ describe("Harmony", () => {
             expect(Object.keys(spell.player.boons.timers)).toEqual([]);
             timers.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
             expect(aura.destroy).toHaveBeenCalledOnce();
-            expect(scene.add.graphics.mock.results[1].value.destroy).toHaveBeenCalledOnce();
+            expect(scene.add.graphics.mock.results[1]!.value.destroy).toHaveBeenCalledOnce();
             emit(50);
             expect(health.adjustValue).not.toHaveBeenCalled();
         }
@@ -248,7 +248,7 @@ describe("Harmony", () => {
         spell.effect();
         spell.effect();
         expect(scene.events.listenerCount("update")).toBe(1);
-        const aura = scene.add.graphics.mock.results[2].value;
+        const aura = scene.add.graphics.mock.results[2]!.value;
         const before = [...aura.fillRect.mock.calls];
         aura.fillRect.mockClear();
         scene.events.emit("update", 100, 100);
@@ -263,8 +263,8 @@ describe("Harmony", () => {
     it("draws each mote behind the hero at the top and in front at the bottom", () => {
         const { spell, scene } = setup();
         spell.effect();
-        const front = scene.add.graphics.mock.results[0].value;
-        const rear = scene.add.graphics.mock.results[1].value;
+        const front = scene.add.graphics.mock.results[0]!.value;
+        const rear = scene.add.graphics.mock.results[1]!.value;
         expect(spell.player.addAt).toHaveBeenCalledWith(rear, 0);
         expect(spell.player.add).toHaveBeenCalledWith(front);
         const hasCore = (graphics: { pixels: DrawnPixel[] }, colour: number) =>

@@ -73,8 +73,8 @@ describe("Enfeeble", () => {
         spell.effect(enemy);
         expect(enemy.banes.consumeAll()).toBe(1);
         expect(enemy.banes.contains(spell)).toBe(false);
-        expect(timers[0].remove).toHaveBeenCalledOnce();
-        expect(timers[1].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
+        expect(timers[1]!.remove).toHaveBeenCalledOnce();
         expect(spell.timers.size).toBe(0);
         expect(enemy.monster.clearTint).toHaveBeenCalledOnce();
         expect(enemy.banes.consumeAll()).toBe(0);
@@ -87,16 +87,16 @@ describe("Enfeeble", () => {
         expect(enemy.stats.damage).toBeCloseTo(10);
         expect(enemy.stats.speed).toBe(50);
         expect(enemy.monster.setTint).toHaveBeenCalledWith(ENFEEBLE_TINT);
-        expect(timers[0].delay).toBe(10000);
+        expect(timers[0]!.delay).toBe(10000);
         expect(spell.cooldown).toBe(5);
     });
 
     it("reverts damage and tint on expiry", () => {
         const { spell, enemy, timers, fire } = setup();
         spell.effect(enemy);
-        fire(timers[0]); // bane expiry
+        fire(timers[0]!); // bane expiry
         expect(enemy.stats.damage).toBe(100);
-        fire(timers[1]); // spell clearEffect
+        fire(timers[1]!); // spell clearEffect
         expect(enemy.monster.clearTint).toHaveBeenCalled();
         expect(spell.timers.size).toBe(0);
     });
@@ -105,7 +105,7 @@ describe("Enfeeble", () => {
         const { spell, enemy, timers, fire } = setup();
         spell.effect(enemy);
         enemy.alive = false;
-        fire(timers[1]);
+        fire(timers[1]!);
         expect(enemy.monster.clearTint).not.toHaveBeenCalled();
     });
 
@@ -114,7 +114,7 @@ describe("Enfeeble", () => {
         spell.effect(enemy);
         spell.cleanup();
         spell.cleanup();
-        expect(timers[1].remove).toHaveBeenCalledTimes(1);
+        expect(timers[1]!.remove).toHaveBeenCalledTimes(1);
         expect(spell.timers.size).toBe(0);
     });
 

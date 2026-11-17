@@ -19,12 +19,12 @@ describe("ScrollIcon", () => {
         expect(tile.style.width).toBe("56px");
     });
 
-    it("outlines the sprite only when selected", () => {
-        const { rerender } = render(<ScrollIcon spell="Heal" level={3} />);
-        const sprite = () => screen.getByTestId("scroll-sprite");
-        const selectedClass = () => [...sprite().classList].some((c) => /selected/.test(c));
-        expect(selectedClass()).toBe(false);
+    it("has no border colour, red when selected", () => {
+        const { container, rerender } = render(<ScrollIcon spell="Heal" level={3} />);
+        const border = () =>
+            (container.firstElementChild as HTMLElement).style.getPropertyValue("--loot-border");
+        expect(border()).toBe("transparent");
         rerender(<ScrollIcon spell="Heal" level={3} selected />);
-        expect(selectedClass()).toBe(true);
+        expect(border()).toBe("red");
     });
 });

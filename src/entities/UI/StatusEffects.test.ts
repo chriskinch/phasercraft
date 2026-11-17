@@ -23,8 +23,8 @@ describe("StatusEffects.cleanup", () => {
 
         effects.cleanup();
 
-        expect(frostbolt.remove).toHaveBeenCalledTimes(1);
-        expect(curse.remove).toHaveBeenCalledTimes(1);
+        expect(frostbolt!.remove).toHaveBeenCalledTimes(1);
+        expect(curse!.remove).toHaveBeenCalledTimes(1);
         expect(effects.timers).toEqual({});
     });
 
@@ -35,6 +35,6 @@ describe("StatusEffects.cleanup", () => {
         effects.cleanup();
         effects.cleanup();
 
-        expect(frostbolt.remove).toHaveBeenCalledTimes(1);
+        expect(frostbolt!.remove).toHaveBeenCalledTimes(1);
     });
 });

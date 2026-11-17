@@ -58,8 +58,8 @@ describe("Merchant template", () => {
         render({ coins: 42 });
 
         expect(screen.getByTestId("merchant-coins")).toHaveTextContent("42");
-        expect(screen.getByRole("button", { name: "Gear" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Parts" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Gear" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Parts" })).toBeInTheDocument();
         // Buy + Parts (defaults) shows the shop grid and a restock countdown.
         expect(screen.getByTestId("parts-shop-grid")).toBeInTheDocument();
         expect(screen.getByTestId("restock-timer")).toHaveTextContent(/Refreshes in \d+:\d\d/);
@@ -131,7 +131,7 @@ describe("Merchant template", () => {
                 merchant: stockedMerchant({ gearStock: [item] }),
             });
 
-            fireEvent.click(screen.getByRole("button", { name: "Gear" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Gear" }));
             fireEvent.click(actions().getByRole("button", { name: "Buy" }));
 
             const state = store.getState().game;
@@ -157,7 +157,7 @@ describe("Merchant template", () => {
                 "sell"
             );
 
-            fireEvent.click(screen.getByRole("button", { name: "Gear" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Gear" }));
             fireEvent.click(actions().getByRole("button", { name: "Sell" }));
 
             const state = store.getState().game;

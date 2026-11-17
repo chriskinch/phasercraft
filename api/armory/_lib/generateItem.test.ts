@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { generateItem } from "./generateItem";
 import { createStoredItem } from "./item";
@@ -38,6 +39,23 @@ describe("generateItem", () => {
         expect(item.quality).toBe("legendary");
         expect(item.qualitySort).toBe(5);
         expect(item.cost).toBe(200);
+    });
+
+    it("rejects an unknown quality override", () => {
+        // Request bodies are untyped JSON at runtime.
+        const input = { quality: "mythic" } as unknown as Parameters<typeof generateItem>[0];
+        expect(() => generateItem(input)).toThrow("Unknown item quality: mythic");
+    });
+
+    it("passes an unknown quality through when every derived field is supplied", () => {
+        const input = {
+            quality: "mythic",
+            qualitySort: 9,
+            cost: 1,
+            pool: 1,
+            stats: { attack_power: 1 },
+        } as unknown as Parameters<typeof generateItem>[0];
+        expect(generateItem(input).quality).toBe("mythic");
     });
 
     it("converts a stats override into id'd stat entries", () => {

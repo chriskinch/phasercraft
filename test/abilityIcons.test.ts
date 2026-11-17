@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -58,7 +59,7 @@ it("packs every 32×32 source icon losslessly and covers every ability state", a
             positions.map((y) => (y * 32 + 31) * 4),
         ]) {
             expect(
-                edge.some((offset) => pixels[offset + 3] > 0),
+                edge.some((offset) => pixels[offset + 3]! > 0),
                 entry.filename
             ).toBe(true);
         }
@@ -83,7 +84,7 @@ it("uses identical bottom four pixels above the outline on every ability", async
                 .toBuffer();
         })
     );
-    for (const strip of strips) expect(strip.equals(strips[0])).toBe(true);
+    for (const strip of strips) expect(strip.equals(strips[0]!)).toBe(true);
     // The common detail includes the light bar, rather than an empty/black base.
-    expect(strips[0].includes(Buffer.from([222, 238, 214, 255]))).toBe(true);
+    expect(strips[0]!.includes(Buffer.from([222, 238, 214, 255]))).toBe(true);
 });

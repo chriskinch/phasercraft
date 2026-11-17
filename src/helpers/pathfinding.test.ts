@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import NavigationMap from "./pathfinding";
 import type { Point } from "./spawnGeometry";
@@ -81,8 +82,8 @@ describe("NavigationMap", () => {
         ]);
         const path = map.findPath({ x: 20, y: 50 }, { x: 190, y: 50 }, body);
         expect(path).toHaveLength(1);
-        expect(path[0].x).toBeCloseTo(75.499);
-        expect(path[0].y).toBe(50);
+        expect(path[0]!.x).toBeCloseTo(75.499);
+        expect(path[0]!.y).toBe(50);
         expectClear(map, { x: 20, y: 50 }, path);
     });
 
@@ -91,22 +92,22 @@ describe("NavigationMap", () => {
         const start = { x: 20, y: 50 };
         const goal = { x: 190, y: 120 };
         const [end] = map.findPath(start, goal, body);
-        expect(end.x).toBeCloseTo(75.5, 2);
-        expect((end.y - start.y) / (end.x - start.x)).toBeCloseTo(70 / 170);
-        expectClear(map, start, [end]);
+        expect(end!.x).toBeCloseTo(75.5, 2);
+        expect((end!.y - start.y) / (end!.x - start.x)).toBeCloseTo(70 / 170);
+        expectClear(map, start, [end!]);
     });
 
     it("accounts for body offsets at the feet and for world bounds", () => {
         const map = new NavigationMap(bounds, [{ x: 80, y: 80, width: 30, height: 30 }]);
         const feet = { x: -12, y: 24, width: 24, height: 8 };
         const [end] = map.findPath({ x: 20, y: 60 }, { x: 95, y: 60 }, feet);
-        expect(end.x).toBeCloseTo(67.499);
+        expect(end!.x).toBeCloseTo(67.499);
         const [edge] = new NavigationMap(bounds, []).findPath(
             { x: 20, y: 60 },
             { x: 500, y: 60 },
             feet
         );
-        expect(edge.x).toBeCloseTo(228, 2);
+        expect(edge!.x).toBeCloseTo(228, 2);
     });
 
     it("rejects gaps narrower than the footprint", () => {
@@ -120,7 +121,7 @@ describe("NavigationMap", () => {
         expect(map.findPath(start, goal, body).at(-1)).toEqual(goal);
         const wide = { x: -8, y: -8, width: 16, height: 16 };
         const path = map.findPath(start, goal, wide);
-        expect(path[0].x).toBeCloseTo(71.499);
+        expect(path[0]!.x).toBeCloseTo(71.499);
         expectClear(map, start, path, wide);
     });
 });

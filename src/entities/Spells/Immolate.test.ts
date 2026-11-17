@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Immolate from "./Immolate";
 import { SPELL_VALUES } from "@/lib/spellValues";
@@ -138,8 +139,8 @@ describe("Immolate cast", () => {
         const enemy = addEnemy(0);
         spell.effect(enemy);
         expect(enemy.monster.setTint).toHaveBeenCalled();
-        expect(timers[0].delay).toBe(5001);
-        timers[0].fire();
+        expect(timers[0]!.delay).toBe(5001);
+        timers[0]!.fire();
         expect(enemy.monster.clearTint).toHaveBeenCalled();
     });
 });
@@ -241,7 +242,7 @@ describe("Immolate cleanup", () => {
         spell.cleanup();
         expect(scene.events.off).toHaveBeenCalledWith(ENEMY_KILLED, expect.any(Function), spell);
         expect(handlers.has(ENEMY_KILLED)).toBe(false);
-        expect(timers[0].remove).toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
         kill(target, burnDot());
         expect(applied(other)).toEqual([]);
     });

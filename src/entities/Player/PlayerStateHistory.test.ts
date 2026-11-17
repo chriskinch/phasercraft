@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { Scene, Types } from "phaser";
 import PlayerStateHistory from "./PlayerStateHistory";
@@ -73,7 +74,7 @@ describe("PlayerStateHistory", () => {
 
     it("cleans up once on shutdown and ignores late timer callbacks", () => {
         const { history, events, remove, tick } = setup();
-        const [, cleanup, context] = events.once.mock.calls[0];
+        const [, cleanup, context] = events.once.mock.calls[0]!;
         cleanup.call(context);
         history.cleanup();
         tick();

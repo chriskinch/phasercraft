@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from "vitest";
 import type { Scene } from "phaser";
 import SpawnDebugOverlay, {
@@ -158,8 +159,8 @@ describe("SpawnDebugOverlay.draw", () => {
 
         // The countdown, and the multiplier under its feet.
         expect(texts).toHaveLength(2);
-        expect(texts[0].text).toBe("15.0s");
-        expect(texts[0].setPosition).toHaveBeenCalledWith(1400, 970);
+        expect(texts[0]!.text).toBe("15.0s");
+        expect(texts[0]!.setPosition).toHaveBeenCalledWith(1400, 970);
     });
 
     it("hides the label while the enemy is back in range, and reuses it", () => {
@@ -171,12 +172,12 @@ describe("SpawnDebugOverlay.draw", () => {
 
         setView({ enemies: [{ enemy, beyondMs: 0, difficulty: 1 }] });
         overlay.draw(player);
-        expect(texts[0].visible).toBe(false);
+        expect(texts[0]!.visible).toBe(false);
 
         setView({ enemies: [{ enemy, beyondMs: 1000, difficulty: 1 }] });
         overlay.draw(player);
         expect(texts).toHaveLength(2);
-        expect(texts[0].visible).toBe(true);
+        expect(texts[0]!.visible).toBe(true);
     });
 
     it("destroys the label of an enemy that is no longer tracked", () => {
@@ -189,7 +190,7 @@ describe("SpawnDebugOverlay.draw", () => {
         setView({ enemies: [] });
         overlay.draw(player);
 
-        expect(texts[0].destroy).toHaveBeenCalledTimes(1);
+        expect(texts[0]!.destroy).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -252,8 +253,8 @@ describe("SpawnDebugOverlay.draw (#600)", () => {
 
         // No countdown while in range: the only label is the multiplier.
         expect(texts).toHaveLength(1);
-        expect(texts[0].text).toBe("x1.50");
-        expect(texts[0].setPosition).toHaveBeenCalledWith(1400, 1000);
+        expect(texts[0]!.text).toBe("x1.50");
+        expect(texts[0]!.setPosition).toHaveBeenCalledWith(1400, 1000);
     });
 
     it("destroys an untracked enemy's multiplier label", () => {
@@ -266,7 +267,7 @@ describe("SpawnDebugOverlay.draw (#600)", () => {
         setView({ enemies: [] });
         overlay.draw(player);
 
-        expect(texts[0].destroy).toHaveBeenCalledTimes(1);
+        expect(texts[0]!.destroy).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -281,8 +282,8 @@ describe("SpawnDebugOverlay.cleanup", () => {
         overlay.cleanup();
 
         expect(graphics.destroy).toHaveBeenCalledTimes(1);
-        expect(texts[0].destroy).toHaveBeenCalledTimes(1);
-        expect(texts[1].destroy).toHaveBeenCalledTimes(1);
+        expect(texts[0]!.destroy).toHaveBeenCalledTimes(1);
+        expect(texts[1]!.destroy).toHaveBeenCalledTimes(1);
     });
 
     it("is idempotent, and drawing after cleanup does nothing", () => {

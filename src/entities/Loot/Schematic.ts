@@ -1,7 +1,8 @@
-import { GameObjects, Scene, Physics, Time } from "phaser";
+import { initializePickup, activatePickup, cleanupPickup, cancelDespawn } from "./pickup";
+import { GameObjects, Scene, Physics, Time, Events } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addCoins, learnRecipe, recordDrop } from "@store/gameReducer";
+import { addCoins, addSchematic, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import coinValue from "@helpers/coinValue";
 import Gem, { GEM_BASE_VALUE } from "@entities/Loot/Gem";
@@ -50,11 +51,13 @@ export const dropSchematic = ({ tier, ...config }: DropConfig): Schematic | Gem 
 };
 
 // A Blacksmith schematic (Step 4b) dropped in the world. Collected by walking
-// over it, like a scroll; picking it up teaches its recipe. If that recipe was
-// learnt since it dropped (a second copy), it pays a gem's worth of coins instead.
+// over it, like a scroll; picking it up puts it in the inventory to learn later.
+// If its recipe was learnt since it dropped, it pays a gem's worth of coins instead.
 class Schematic extends GameObjects.Sprite {
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
+    public despawnTimer?: Time.TimerEvent;
+    public pickupEvents?: Events.EventEmitter;
     public collider?: Physics.Arcade.Collider;
     public recipeId: string;
     public coin_multiplier?: number;
@@ -74,31 +77,17 @@ class Schematic extends GameObjects.Sprite {
         this.body.setVelocity(getRandomVelocity(25, 50), getRandomVelocity(25, 50)).setDrag(100);
         this.body.immovable = true;
 
-        this.activateTimer = this.scene.time.delayedCall(500, this.activate, [], this);
+        initializePickup(this);
         this.once("loot:collect", this.collect, this);
-
-        // Lifecycle: the activate timer and the player collider outlive a plain
-        // destroy (the schematic's own "loot:collect" listener goes with it), so
-        // release both when it is destroyed (collected, or on shutdown).
-        this.once(GameObjects.Events.DESTROY, this.cleanup, this);
     }
 
     activate(): void {
-        this.collider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).player,
-            this,
-            this.touch,
-            undefined,
-            this
-        );
+        activatePickup(this);
     }
 
     // Idempotent: each handle is released once, then dropped.
     cleanup(): void {
-        if (this.activateTimer) this.activateTimer.remove();
-        if (this.collider) this.scene.physics.world.removeCollider(this.collider);
-        this.activateTimer = undefined;
-        this.collider = undefined;
+        cleanupPickup(this);
     }
 
     touch(): void {
@@ -106,11 +95,12 @@ class Schematic extends GameObjects.Sprite {
     }
 
     collect(): void {
+        cancelDespawn(this);
         const known = store.getState().game.recipes.includes(this.recipeId);
         store.dispatch(
             known
                 ? addCoins(coinValue(GEM_BASE_VALUE, this.coin_multiplier))
-                : learnRecipe(this.recipeId)
+                : addSchematic(this.recipeId)
         );
         if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");

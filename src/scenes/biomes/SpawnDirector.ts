@@ -176,7 +176,7 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
         );
         const size = this.tuning.explorationCellSize;
         const cells = [...this.visited].map((key) => {
-            const [cx, cy] = key.split(",").map(Number);
+            const [cx, cy] = key.split(",").map(Number) as [number, number];
             return { x: cx * size, y: cy * size };
         });
         return {
@@ -381,7 +381,7 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
             const placed: { id: Id; point: Point; size: Size; rect: Rect }[] = [];
 
             ids.forEach((id, i) => {
-                const size = sizes[i];
+                const size = sizes[i]!; // sizes is mapped 1:1 from ids.
                 for (let t = 0; t < tries; t++) {
                     const point = spread > 0 ? sampleInDisc(centre, spread, random) : centre;
                     const rect = footprintRect(point, size);

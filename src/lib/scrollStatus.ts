@@ -9,7 +9,7 @@ import { schoolLabel, type Ascension } from "@/config/classes";
 // → Equipment → Scrolls tab). Mirrors the `readScroll` reducer's guards so the
 // Learn button is only enabled when the read would succeed.
 
-export const MAX_SPELL_LEVEL: SpellLevel = SPELL_LEVELS[SPELL_LEVELS.length - 1];
+export const MAX_SPELL_LEVEL: SpellLevel = SPELL_LEVELS[SPELL_LEVELS.length - 1]!;
 
 export type ScrollState = "learn" | "upgrade" | "merge" | "max" | "offClass";
 

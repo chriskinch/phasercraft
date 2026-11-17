@@ -171,7 +171,7 @@ const DEBUG_SPAWN_SPECIES = Object.keys(enemyTypes) as EnemyType[];
 const DebugSpawnPicker: React.FC = () => {
     const dispatch = useDispatch();
     const inTown = useSelector((state: RootState) => state.game.currentArea === "town");
-    const [species, setSpecies] = useState<EnemyType>(DEBUG_SPAWN_SPECIES[0]);
+    const [species, setSpecies] = useState<EnemyType>(DEBUG_SPAWN_SPECIES[0]!);
     const [miniboss, setMiniboss] = useState(false);
 
     return (
@@ -289,7 +289,7 @@ const AscendRow: React.FC = () => {
     const dispatch = useDispatch();
     const character = useSelector((state: RootState) => state.game.character);
     const ascension = useSelector((state: RootState) => state.game.ascension);
-    const [second, setSecond] = useState<PlayerName>(BASE_CLASSES[0]);
+    const [second, setSecond] = useState<PlayerName>(BASE_CLASSES[0]!);
     if (!character) return null;
 
     return (
@@ -472,7 +472,7 @@ const Settings: React.FC = () => {
                             "Starter items",
                             settings.starterItems,
                             toggle("starterItems"),
-                            `${STARTER_ITEMS.coins} coins, ${STARTER_ITEMS.componentsEach} of each part, ${STARTER_ITEMS.specialsEach} of each special`
+                            `${STARTER_ITEMS.coins} coins, ${STARTER_ITEMS.componentsEach} of each part, ${STARTER_ITEMS.specialsEach} of each special, ${STARTER_ITEMS.schematics} schematics`
                         )}
                         <div className={styles.row}>
                             <span className={styles.label}>Start location</span>

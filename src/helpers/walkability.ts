@@ -65,7 +65,7 @@ export function buildWalkability(input: WalkabilityInput): WalkabilityGrid {
 
     visit(start.x, start.y);
     while (head < tail) {
-        const i = queue[head++];
+        const i = queue[head++]!;
         const x = i % width;
         const y = (i - x) / width;
         if (!water[i]) spawnable[i] = 1;

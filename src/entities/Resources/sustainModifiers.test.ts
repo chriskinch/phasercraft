@@ -136,7 +136,7 @@ describe("incoming healing modifiers (#699)", () => {
         pact.effect();
         health.adjustValue(-100);
         expect(health.getValue()).toBe(300);
-        timers[0].fire(); // StatusEffects' real removeEffect.
+        timers[0]!.fire(); // StatusEffects' real removeEffect.
         expect(boons.healingReceivedMultiplier).toBe(1);
         health.adjustValue(50);
         expect(health.getValue()).toBe(350);
@@ -176,7 +176,7 @@ describe("shield gain modifiers (#699)", () => {
         });
         ward.effect();
         expect(shield.getValue()).toBe(120);
-        timers[timers.length - 1].fire();
+        timers[timers.length - 1]!.fire();
         expect(shield.getValue()).toBe(60); // Negative removal must not be multiplied.
         sigil.endSigil();
         shield.adjustValue(50);
@@ -193,7 +193,7 @@ describe("shield gain modifiers (#699)", () => {
         expect(shield.getValue()).toBe(170);
         shield.adjustValue(-20);
         expect(shield.getValue()).toBe(150);
-        timers[0].fire(); // Boon expiry, independent of Granite's source timer.
+        timers[0]!.fire(); // Boon expiry, independent of Granite's source timer.
         expect(boons.shieldGainMultiplier).toBe(1);
         shield.adjustValue(100);
         expect(shield.getValue()).toBe(250);
@@ -208,7 +208,7 @@ describe("sustain ownership", () => {
         boons.addEffect(pact);
         boons.addEffect(sigil);
         boons.addEffect(pact);
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(boons.healingReceivedMultiplier).toBe(1.5);
         expect(boons.shieldGainMultiplier).toBe(1.2);
         children.delete(pact); // Group removal/destroy must not leave cached sustain.

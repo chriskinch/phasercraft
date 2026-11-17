@@ -94,7 +94,7 @@ class Harmony extends Boon {
         const palettes = [
             [0xa27c3e, 0xdab15e, 0xffd57d, 0xfff0b4, 0xfffbea],
             [0x62417f, 0x9260bf, 0xbf85ef, 0xe0b8ff, 0xfff3ff],
-        ];
+        ] as const;
         const pixel = (value: number) => Math.round(value);
         palettes.forEach((palette, index) => {
             const phase = this.orbitPhase + index * (Math.PI - 0.35);
@@ -111,7 +111,7 @@ class Harmony extends Boon {
                 const shade = progress > 0.2 ? 2 : 3;
                 const tailColour =
                     progress > 0.75
-                        ? palettes[1 - index][2]
+                        ? palettes[1 - index]![2]
                         : progress > 0.6
                           ? 0xc6a3c8
                           : palette[shade];
@@ -132,7 +132,7 @@ class Harmony extends Boon {
             const sparkOffsets = [3, -3, 4, -2, 3, 2];
             sparkAngles.forEach((lag, spark) => {
                 const angle = phase - lag;
-                const offset = sparkOffsets[spark];
+                const offset = sparkOffsets[spark]!;
                 const x = pixel(Math.cos(angle) * (ORBIT_RADIUS_X + offset));
                 const y = Math.max(-15, pixel(Math.sin(angle) * (ORBIT_RADIUS_Y + offset)));
                 const aura = layerFor(y);

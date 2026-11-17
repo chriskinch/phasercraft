@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -145,13 +146,13 @@ describe("rollScrollSpell", () => {
 
     it("stays in the pool at the very ends of the range", () => {
         const all = bands();
-        expect(rollScrollSpell(null, null, 0)).toBe(all[0].spell);
-        expect(rollScrollSpell(null, null, 1 - Number.EPSILON)).toBe(all[all.length - 1].spell);
+        expect(rollScrollSpell(null, null, 0)).toBe(all[0]!.spell);
+        expect(rollScrollSpell(null, null, 1 - Number.EPSILON)).toBe(all[all.length - 1]!.spell);
     });
 
     it("rolls Math.random by default", () => {
         vi.spyOn(Math, "random").mockReturnValue(0);
-        expect(rollScrollSpell(null, null)).toBe(bands()[0].spell);
+        expect(rollScrollSpell(null, null)).toBe(bands()[0]!.spell);
         expect(Math.random).toHaveBeenCalledTimes(1);
     });
 });

@@ -93,6 +93,7 @@ describe("Glass Spire", () => {
                 range: 250,
                 cadence: 1000,
                 lifespan: 8,
+                muzzle: { x: 0, y: -84 },
             })
         );
         expect(spell.item?.setOrigin).toHaveBeenCalledWith(0.5, 50 / 52);
@@ -112,7 +113,7 @@ describe("Glass Spire", () => {
             end: 31,
         });
         expect(spell.item?.play).toHaveBeenCalledWith("glass-spire-hover");
-        expect(vi.mocked(Turret).mock.calls[0][0]).toMatchObject({ x: 120, y: 80 });
+        expect(vi.mocked(Turret).mock.calls[0]![0]).toMatchObject({ x: 120, y: 80 });
         scene.anims.exists.mockReturnValue(true);
         spell.effect({ x: 130, y: 90 });
         expect(scene.anims.create).toHaveBeenCalledOnce();
@@ -128,26 +129,26 @@ describe("Glass Spire", () => {
         const { spell, timers, tweens } = setup();
         spell.effect({ x: 1, y: 2 });
         expect(spell.item?.setAlpha).toHaveBeenCalledWith(0);
-        expect(tweens[0].config).toMatchObject({ targets: spell.item, alpha: 1, duration: 250 });
-        expect(timers[0].delay).toBe(7750);
-        tweens[0].config.onComplete();
-        timers[0].callback();
-        expect(tweens[1].config).toMatchObject({ targets: spell.item, alpha: 0, duration: 250 });
+        expect(tweens[0]!.config).toMatchObject({ targets: spell.item, alpha: 1, duration: 250 });
+        expect(timers[0]!.delay).toBe(7750);
+        tweens[0]!.config.onComplete();
+        timers[0]!.callback();
+        expect(tweens[1]!.config).toMatchObject({ targets: spell.item, alpha: 0, duration: 250 });
         expect(spell.item?.destroy).not.toHaveBeenCalled();
     });
     it("cleans visual timers/tweens on replacement, destroy and repeated cleanup", () => {
         const { spell, timers, tweens } = setup();
         spell.effect({ x: 1, y: 2 });
         spell.effect({ x: 3, y: 4 });
-        expect(timers[0].remove).toHaveBeenCalledOnce();
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
-        timers[0].callback(); // A stale callback cannot fade the replacement.
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
+        timers[0]!.callback(); // A stale callback cannot fade the replacement.
         expect(tweens).toHaveLength(2);
         spell.item!.emit(GameObjects.Events.DESTROY, spell.item!);
         spell.cleanup();
         spell.cleanup();
-        expect(timers[1].remove).toHaveBeenCalledOnce();
-        expect(tweens[1].remove).toHaveBeenCalledOnce();
+        expect(timers[1]!.remove).toHaveBeenCalledOnce();
+        expect(tweens[1]!.remove).toHaveBeenCalledOnce();
     });
     it("replaces the previous spire and cleans the remaining one once", () => {
         const { spell } = setup();
@@ -181,7 +182,7 @@ describe("Glass Spire", () => {
             spell.applyLevel();
             spell.applyLevel();
             spell.effect({ x: 0, y: 0 });
-            const options = vi.mocked(Turret).mock.calls[0][0];
+            const options = vi.mocked(Turret).mock.calls[0]![0];
             expect(options).toMatchObject({ lifespan, cadence: 1000, range: 250 });
             const enemy = { isRooted: () => false, hit: vi.fn() };
             options.onImpact(enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]);
@@ -199,7 +200,7 @@ describe("Glass Spire", () => {
             const { spell } = setup();
             spell.effect({ x: 0, y: 0 });
             const enemy = { isRooted: vi.fn(() => rooted), hit: vi.fn() };
-            vi.mocked(Turret).mock.calls[0][0].onImpact(
+            vi.mocked(Turret).mock.calls[0]![0].onImpact(
                 enemy as unknown as Parameters<TurretOptions["onImpact"]>[0]
             );
             expect(enemy.hit).toHaveBeenCalledWith(

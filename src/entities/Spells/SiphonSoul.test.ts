@@ -93,7 +93,7 @@ it("keeps Siphon emission on a moving boss and attraction at the player after ro
     spell.effect(target as unknown as Parameters<SiphonSoul["effect"]>[0]);
     spell.setParticles();
 
-    expect(scene.time.delayedCall.mock.calls[0][0]).toBe(2500);
+    expect(scene.time.delayedCall.mock.calls[0]![0]).toBe(2500);
     releaseRoot();
     expect(target.body.checkCollision.none).toBe(false);
     target.x += 80;

@@ -17,6 +17,8 @@ export interface TurretOptions {
     cadence: number;
     range: number;
     projectile: { key: string; frame?: string | number; speed: number };
+    /** Visual launch point relative to the placement point; range still measures from the placement point. */
+    muzzle?: { x: number; y: number };
     onImpact: (enemy: Enemy) => void;
     tags?: readonly string[];
 }
@@ -79,8 +81,8 @@ export default class Turret extends GameObjects.Sprite {
         const shot = new Projectile({
             ...this.options.projectile,
             scene: this.scene,
-            x: this.x,
-            y: this.y,
+            x: this.x + (this.options.muzzle?.x ?? 0),
+            y: this.y + (this.options.muzzle?.y ?? 0),
             target,
             onImpact: () => {
                 if (!this.cleaned && target.active && target.alive && target.state === "spawned")

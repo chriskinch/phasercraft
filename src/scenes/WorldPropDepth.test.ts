@@ -107,7 +107,7 @@ describe("WorldPropDepth", () => {
         const { tile, draw, model, sprites } = setup(16, 16, () => 119);
         tile(10, 3);
         draw(model);
-        expect(sprites[0].setDepth).toHaveBeenCalledWith(119);
+        expect(sprites[0]!.setDepth).toHaveBeenCalledWith(119);
     });
     it("sorts both cap and base on the prop ground, so actors can pass either side", () => {
         const { tile, draw, model, sprites } = setup();
@@ -134,10 +134,10 @@ describe("WorldPropDepth", () => {
         t.rotation = Math.PI / 2;
         draw(model);
         expect(texture.add).toHaveBeenCalledWith(expect.any(String), 0, 16, 32, 16, 16);
-        expect(sprites[0].setPosition).toHaveBeenCalledWith(336, 112);
-        expect(sprites[0].setFlip).toHaveBeenCalledWith(true, false);
-        expect(sprites[0].setRotation).toHaveBeenCalledWith(Math.PI / 2);
-        expect(sprites[0].setAlpha).toHaveBeenCalledWith(0.5);
+        expect(sprites[0]!.setPosition).toHaveBeenCalledWith(336, 112);
+        expect(sprites[0]!.setFlip).toHaveBeenCalledWith(true, false);
+        expect(sprites[0]!.setRotation).toHaveBeenCalledWith(Math.PI / 2);
+        expect(sprites[0]!.setAlpha).toHaveBeenCalledWith(0.5);
         expect(t.visible).toBe(false); // no double-drawn translucent edges
     });
     it("keeps tile animations playing while actors stand still", () => {
@@ -149,7 +149,7 @@ describe("WorldPropDepth", () => {
         layer.getTileAt.mockClear();
         layer.timeElapsed = 150;
         draw(model);
-        expect(sprites[0].setTexture).toHaveBeenLastCalledWith(
+        expect(sprites[0]!.setTexture).toHaveBeenLastCalledWith(
             "props",
             "world-depth:mixed props:102"
         );
@@ -168,13 +168,13 @@ describe("WorldPropDepth", () => {
         tile(9, 3);
         draw(model);
         expect(sprites).toHaveLength(1);
-        expect(sprites[0].setDepth).toHaveBeenCalledWith(128);
+        expect(sprites[0]!.setDepth).toHaveBeenCalledWith(128);
     });
     it("anchors a single-cell tall prop on its full height", () => {
         const { tile, draw, model, sprites } = setup(16, 48);
         tile(10, 3);
         draw(model);
-        expect(sprites[0].setDepth).toHaveBeenCalledWith(192);
+        expect(sprites[0]!.setDepth).toHaveBeenCalledWith(192);
     });
     it("does not scan models entirely outside the camera", () => {
         const { draw, model, layer, rect } = setup();
@@ -215,7 +215,7 @@ describe("WorldPropDepth", () => {
         draw(model);
         draw();
         expect(t.visible).toBe(true);
-        expect(sprites[0].setVisible).toHaveBeenLastCalledWith(false);
+        expect(sprites[0]!.setVisible).toHaveBeenLastCalledWith(false);
         draw(model);
         expect(sprites).toHaveLength(1);
     });
@@ -226,6 +226,6 @@ describe("WorldPropDepth", () => {
         depth.cleanup();
         depth.cleanup();
         expect(t.visible).toBe(true);
-        expect(sprites[0].destroy).toHaveBeenCalledOnce();
+        expect(sprites[0]!.destroy).toHaveBeenCalledOnce();
     });
 });

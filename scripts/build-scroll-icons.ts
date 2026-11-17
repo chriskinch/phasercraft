@@ -62,7 +62,7 @@ console.log(`wrote ${DROP_IMAGE} (${drop.width}x${drop.height})`);
 
 const previewIdx = process.argv.indexOf("--preview");
 if (previewIdx > 0 && process.argv[previewIdx + 1]) {
-    const out = path.resolve(process.argv[previewIdx + 1]);
+    const out = path.resolve(process.argv[previewIdx + 1]!);
     await sharp(png)
         .resize(image.width * 2, image.height * 2, { kernel: "nearest" })
         .flatten({ background: "#e6f4f8" })

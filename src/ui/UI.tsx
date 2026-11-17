@@ -23,7 +23,7 @@ import ErrorOverlay from "@components/ErrorOverlay";
 import InstallBanner from "@components/InstallBanner";
 import MainMenu from "@components/MainMenu";
 import Merchant from "@components/Merchant";
-import PoiActionButton from "@components/PoiActionButton";
+import PoiActionButton, { POI_ACTION_COLOR } from "@components/PoiActionButton";
 import MerchantModeToggle from "@components/MerchantModeToggle";
 import Save from "@components/Save";
 import Settings from "@components/Settings";
@@ -43,7 +43,7 @@ type MenuComponent = React.ComponentType<Record<string, unknown>>;
 interface MenuConfig {
     component: MenuComponent;
     title: string;
-    // Overrides the default blue title colour in the header (Merchant uses grey).
+    // Overrides the default blue title colour in the header (shops use pink).
     titleColor?: string;
     // Optional controls rendered in the header next to the title (e.g. the
     // Merchant's Buy/Sell toggle). Reads its own state from the store.
@@ -80,11 +80,13 @@ const UI: React.FC = () => {
         alchemist: {
             component: asMenuComponent(Alchemist),
             title: "Alchemist",
+            titleColor: POI_ACTION_COLOR,
             close: true,
         },
         arcanum: {
             component: asMenuComponent(Arcanum),
             title: "Arcanum",
+            titleColor: POI_ACTION_COLOR,
             // Merge / Craft tabs beside the title (#582).
             headerControls: ArcanumTabs,
             close: true,
@@ -92,18 +94,23 @@ const UI: React.FC = () => {
         armory: {
             component: asMenuComponent(Armory),
             title: "Armory",
+            titleColor: POI_ACTION_COLOR,
             close: true,
         },
         blacksmith: {
             component: asMenuComponent(Blacksmith),
             title: "Blacksmith",
+            titleColor: POI_ACTION_COLOR,
             close: true,
+            // Fits the screen: long recipe/schematic lists scroll inside, so the
+            // picker actions stay visible on phones.
+            scroll: true,
         },
         merchant: {
             component: asMenuComponent(Merchant),
             title: "Merchant",
-            // Grey title (not the default blue) with the Buy/Sell toggle beside it.
-            titleColor: "#8a8a8a",
+            // Shop titles are the pink of the town "Enter" button.
+            titleColor: POI_ACTION_COLOR,
             headerControls: MerchantModeToggle,
             close: true,
         },
@@ -112,6 +119,7 @@ const UI: React.FC = () => {
         altar: {
             component: asMenuComponent(Altar),
             title: "Altar of Ascension",
+            titleColor: POI_ACTION_COLOR,
             close: true,
             // Fits the screen: the path list scrolls inside, so the cost line
             // and the Begin Trial / Respec button stay visible on phones.
@@ -179,7 +187,8 @@ const UI: React.FC = () => {
         },
     };
 
-    const CurrentMenu = menu ? config[menu] : config.equipment;
+    // Unknown keys fall back to Equipment, like no menu at all.
+    const CurrentMenu = (menu ? config[menu] : undefined) ?? config.equipment!;
     const isSystem = menu === "system";
     // The title screen (#382) is not a menu: it drops the header chrome and the
     // framed pixel-background panel, filling the overlay as a plain full-screen
@@ -198,9 +207,10 @@ const UI: React.FC = () => {
               margin: "0 auto",
               padding: "calc(1em + 6px) 1em 1em",
               width: isSystem ? "200px" : "100%",
-              // A flex item won't shrink below its content by default; let it,
-              // so the background stops at the bottom of the screen.
-              ...(CurrentMenu.scroll ? { minHeight: 0 } : {}),
+              // A flex item won't shrink below its content by default; let every
+              // screen shrink so the frame (100% tall, below the header) stops at
+              // the bottom of the screen and its content gets a bounded height.
+              minHeight: 0,
           };
 
     // Screens flagged `back` return to the previous screen on close; everything

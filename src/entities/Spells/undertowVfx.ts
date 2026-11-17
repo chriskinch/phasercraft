@@ -7,15 +7,15 @@ export interface TidePixel {
     y: number;
     color: number;
 }
-const WATER = [0x174f62, 0x187b99, 0x28a8c5, 0x82e1ec, 0xe4fbf5];
-const STEAM = [0x768f9f, 0xa9c0cd, 0xe2e9e8, 0xfff4de];
+const WATER = [0x174f62, 0x187b99, 0x28a8c5, 0x82e1ec, 0xe4fbf5] as const;
+const STEAM = [0x768f9f, 0xa9c0cd, 0xe2e9e8, 0xfff4de] as const;
 export const UNDERTOW_FRAME_COUNT = 5;
 
 function waterFrame(frame: number): TidePixel[] {
     const pixels: TidePixel[] = [];
-    const radius = [26, 28, 28, 22, 15][frame];
+    const radius = [26, 28, 28, 22, 15][frame]!;
     const phase = frame * 0.42;
-    const span = [0.85, 1.1, 1.2, 1.05, 0.5][frame];
+    const span = [0.85, 1.1, 1.2, 1.05, 0.5][frame]!;
     for (let y = -17; y <= 17; y++)
         for (let x = -31; x <= 31; x++) {
             const distance = Math.hypot(x, y * 2);
@@ -67,7 +67,7 @@ function steamFrame(frame: number): TidePixel[] {
         map.set(`${x},${y}`, { x, y, color });
     };
     // Short, broken pressure ring anchored at the victim's feet.
-    const radius = [7, 12, 15, 17, 19][frame];
+    const radius = [7, 12, 15, 17, 19][frame]!;
     for (let i = 0; i < 90; i++) {
         if (frame >= 3 && i % 5 > 1) continue;
         if (frame === 4 && i % 11) continue;
@@ -80,8 +80,8 @@ function steamFrame(frame: number): TidePixel[] {
     // Three rising stems with chunky, stepped puff silhouettes.
     const heights = [9, 19, 31, 37, 40];
     for (let plume = 0; plume < 3; plume++) {
-        const lean = [-1, 0.45, 1.1][plume];
-        const height = heights[frame] - plume * 4;
+        const lean = [-1, 0.45, 1.1][plume]!;
+        const height = heights[frame]! - plume * 4;
         const cx = lean * height * 0.45;
         const cy = -height;
         if (frame < 4)
@@ -92,7 +92,7 @@ function steamFrame(frame: number): TidePixel[] {
                 put(x, y, STEAM[2]);
                 put(x + 1, y, STEAM[2]);
             }
-        const size = [2, 3.5, 4.5, 3.5, 1.5][frame];
+        const size = [2, 3.5, 4.5, 3.5, 1.5][frame]!;
         for (let y = -8; y <= 8; y++)
             for (let x = -9; x <= 9; x++) {
                 // Unequal lobes make a pixel steam puff, not a smooth ellipse.
@@ -130,7 +130,7 @@ export function drawUndertowFrame(
     steam: boolean
 ): void {
     graphic.clear();
-    const pixels = (steam ? UNDERTOW_STEAM_FRAMES : UNDERTOW_WATER_FRAMES)[frame];
+    const pixels = (steam ? UNDERTOW_STEAM_FRAMES : UNDERTOW_WATER_FRAMES)[frame]!;
     const unit = (radius / 30) * (steam ? 1 : 0.8);
     for (const pixel of pixels) {
         graphic.fillStyle(pixel.color, 1);

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { findDebugSpawnPoint, DEBUG_SPAWN_GAP, DEBUG_SPAWN_RANGE } from "./debugSpawnPoint";
 import type { Rect } from "@helpers/walkability";

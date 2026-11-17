@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { digest, fixed, fnv1a, stateString, type DigestInput } from "./digest";
 
@@ -32,7 +33,7 @@ describe("digest", () => {
     it("changes with any gameplay difference", () => {
         const base = digest(world);
         expect(digest({ ...world, player: { ...world.player, health: 449 } })).not.toBe(base);
-        expect(digest({ ...world, enemies: [{ ...world.enemies[0], x: 13 }] })).not.toBe(base);
+        expect(digest({ ...world, enemies: [{ ...world.enemies[0]!, x: 13 }] })).not.toBe(base);
         expect(digest({ ...world, loot: [] })).not.toBe(base);
     });
 });

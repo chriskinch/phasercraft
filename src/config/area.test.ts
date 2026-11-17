@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import enemyTypes from "@config/enemies.json";
 import {
@@ -33,7 +34,7 @@ describe("scaleLootTable", () => {
 
     it("preserves the relative rarity of each entry", () => {
         const scaled = scaleLootTable(table, 10);
-        expect(scaled[1].rate / scaled[0].rate).toBeCloseTo(table[1].rate / table[0].rate);
+        expect(scaled[1]!.rate / scaled[0]!.rate).toBeCloseTo(table[1]!.rate / table[0]!.rate);
     });
 
     it("rounds to whole rates", () => {
@@ -70,7 +71,7 @@ describe("promoteToMiniboss", () => {
 
     it("drops more of every entry than the creature it was promoted from", () => {
         base.loot_table.forEach((item, i) => {
-            expect(miniboss.loot_table[i].rate).toBeGreaterThan(item.rate);
+            expect(miniboss.loot_table[i]!.rate).toBeGreaterThan(item.rate);
         });
     });
 
@@ -102,7 +103,7 @@ describe("promoteToMiniboss", () => {
 
     it("leaves the base creature's own loot table untouched", () => {
         expect((enemyTypes["baby-ghoul"] as EnemyConfig).loot_table).toEqual(base.loot_table);
-        expect(base.loot_table[0].rate).toBe(60);
+        expect(base.loot_table[0]!.rate).toBe(60);
     });
 
     it("carries the miniboss coin multiplier so drops pay out more on pickup", () => {

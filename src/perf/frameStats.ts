@@ -6,7 +6,7 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 export function percentile(sorted: readonly number[], p: number): number {
     if (sorted.length === 0) return 0;
     const rank = Math.ceil((p / 100) * sorted.length);
-    return sorted[Math.min(Math.max(rank, 1), sorted.length) - 1];
+    return sorted[Math.min(Math.max(rank, 1), sorted.length) - 1]!;
 }
 
 export function summarizeFrames(samples: readonly number[]): FrameSummary {
@@ -19,7 +19,7 @@ export function summarizeFrames(samples: readonly number[]): FrameSummary {
         p50: round(percentile(sorted, 50)),
         p95: round(percentile(sorted, 95)),
         p99: round(percentile(sorted, 99)),
-        max: round(sorted.length ? sorted[sorted.length - 1] : 0),
+        max: round(sorted.at(-1) ?? 0),
         over16_7: over(1000 / 60),
         over33_3: over(1000 / 30),
         over50: over(50),

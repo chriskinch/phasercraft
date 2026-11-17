@@ -1,4 +1,4 @@
-import { DEPTH_GROUP } from "@config/depth";
+import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
 import { sortCharacter } from "@helpers/worldDepth";
 import NavigationMap from "@helpers/pathfinding";
 import { Display, GameObjects, Input, Scene, Scenes } from "phaser";
@@ -48,7 +48,7 @@ export default class TrialScene extends Scene {
     public UI!: UI;
     public selected: Enemy | null | undefined;
     public global_attack_delay = 250;
-    public depth_group: Record<string, number> = { ...DEPTH_GROUP };
+    public depth_group: DepthGroup = { ...DEPTH_GROUP };
     private config!: GameSceneConfig;
     private second!: PlayerName;
     // Set once the trial is decided, so a second outcome cannot fire.
@@ -153,7 +153,7 @@ export default class TrialScene extends Scene {
         const g = this.add.graphics().setDepth(-1);
         for (let y = 0; y < ARENA.height; y += FLOOR_TILE) {
             for (let x = 0; x < ARENA.width; x += FLOOR_TILE) {
-                const colour = FLOOR_COLOURS[(x / FLOOR_TILE + y / FLOOR_TILE) % 2];
+                const colour = FLOOR_COLOURS[(x / FLOOR_TILE + y / FLOOR_TILE) % 2]!;
                 g.fillStyle(colour, 1).fillRect(x, y, FLOOR_TILE, FLOOR_TILE);
             }
         }

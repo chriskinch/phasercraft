@@ -85,12 +85,12 @@ describe("PlayerBanes apply / expire / refresh", () => {
         banes.apply({ kind: "slow" });
 
         expect(banes.has("slow")).toBe(true);
-        expect(timerFor("slow").config.delay).toBe(BANE_DEFS.slow.durationMs);
+        expect(timerFor("slow")!.config.delay).toBe(BANE_DEFS.slow.durationMs);
         expect(mirror()).toEqual([
             { kind: "slow", durationMs: BANE_DEFS.slow.durationMs, expiresAt: 4000 },
         ]);
 
-        timerFor("slow").fire();
+        timerFor("slow")!.fire();
 
         expect(banes.has("slow")).toBe(false);
         expect(banes.timers).toEqual({});
@@ -105,11 +105,11 @@ describe("PlayerBanes apply / expire / refresh", () => {
         time.now = 3000;
         banes.apply({ kind: "poison" });
 
-        expect(firstTick.remove).toHaveBeenCalled();
-        expect(firstExpiry.remove).toHaveBeenCalled();
+        expect(firstTick!.remove).toHaveBeenCalled();
+        expect(firstExpiry!.remove).toHaveBeenCalled();
         expect(banes.effects.size).toBe(1);
         expect(mirror()).toHaveLength(1);
-        expect(mirror()[0].expiresAt).toBe(3000 + BANE_DEFS.poison.durationMs);
+        expect(mirror()[0]!.expiresAt).toBe(3000 + BANE_DEFS.poison.durationMs);
     });
 
     it("takes overrides over the table defaults", () => {
@@ -121,8 +121,8 @@ describe("PlayerBanes apply / expire / refresh", () => {
             tick: { damage: 3, intervalMs: 250, type: "burn" },
         });
 
-        expect(timerFor("burn").config.delay).toBe(1000);
-        expect(timerFor("burn:tick").config).toMatchObject({ delay: 250, repeat: 3 });
+        expect(timerFor("burn")!.config.delay).toBe(1000);
+        expect(timerFor("burn:tick")!.config).toMatchObject({ delay: 250, repeat: 3 });
     });
 
     it("keeps different kinds independent", () => {
@@ -130,7 +130,7 @@ describe("PlayerBanes apply / expire / refresh", () => {
         banes.apply({ kind: "slow" });
         banes.apply({ kind: "weaken" });
 
-        timerFor("slow").fire();
+        timerFor("slow")!.fire();
 
         expect(banes.has("slow")).toBe(false);
         expect(banes.has("weaken")).toBe(true);
@@ -146,9 +146,9 @@ describe("PlayerBanes DoT ticks", () => {
         banes.apply({ kind: "poison" });
         const timer = timerFor("poison:tick");
 
-        expect(timer.config.delay).toBe(tick!.intervalMs);
-        expect(timer.config.repeat).toBe(durationMs / tick!.intervalMs - 1);
-        timer.fire();
+        expect(timer!.config.delay).toBe(tick!.intervalMs);
+        expect(timer!.config.repeat).toBe(durationMs / tick!.intervalMs - 1);
+        timer!.fire();
         expect(entity.takeDamage).toHaveBeenCalledWith(tick!.damage, "poison");
     });
 
@@ -168,7 +168,7 @@ describe("PlayerBanes DoT ticks", () => {
         banes.apply({ kind: "burn" });
         entity.alive = false;
 
-        timerFor("burn:tick").fire();
+        timerFor("burn:tick")!.fire();
 
         expect(entity.takeDamage).not.toHaveBeenCalled();
     });
@@ -188,7 +188,7 @@ describe("PlayerBanes stat mods", () => {
         expect(entity.stats.speed).toBe(100);
         expect(entity.refreshSpeed).toHaveBeenCalledTimes(1);
 
-        timerFor("slow").fire();
+        timerFor("slow")!.fire();
         expect(banes.modify(entity.stats)).toEqual(entity.stats);
         expect(entity.refreshSpeed).toHaveBeenCalledTimes(2);
     });
@@ -205,7 +205,7 @@ describe("PlayerBanes stat mods", () => {
         });
         expect(entity.refreshSpeed).not.toHaveBeenCalled();
 
-        timerFor("weaken").fire();
+        timerFor("weaken")!.fire();
         expect(banes.modify(entity.stats)).toEqual(entity.stats);
     });
 
@@ -365,7 +365,7 @@ describe("independently owned slows (#763)", () => {
         banes.applyOwnedSlow({}, selfSlow);
         banes.apply({ kind: "slow" });
 
-        timerFor("slow").fire();
+        timerFor("slow")!.fire();
 
         expect(banes.has("slow")).toBe(true);
         expect(banes.modify(entity.stats).speed).toBe(85);
@@ -383,11 +383,11 @@ describe("independently owned slows (#763)", () => {
         const hostileExpiry = timerFor("slow");
         banes.applyOwnedSlow(source, { durationMs: 1000, speed: -70 });
         expect(mirror().map(({ kind }) => kind)).toEqual(["poison", "slow", "weaken"]);
-        expect(mirror()[1].durationMs).toBe(1000);
+        expect(mirror()[1]!.durationMs).toBe(1000);
 
         banes.removeOwnedSlow(source);
 
-        expect(hostileExpiry.remove).not.toHaveBeenCalled();
+        expect(hostileExpiry!.remove).not.toHaveBeenCalled();
         expect(banes.modify(entity.stats).speed).toBe(60);
         expect(mirror()[1]).toEqual({ kind: "slow", durationMs: 3000, expiresAt: 4000 });
         banes.cleanup();
@@ -404,10 +404,10 @@ describe("independently owned slows (#763)", () => {
 
         strongerExpiry.fire();
         expect(banes.modify(entity.stats).speed).toBe(85);
-        expect(mirror()[0].durationMs).toBe(8000);
+        expect(mirror()[0]!.durationMs).toBe(8000);
         weakerExpiry.fire();
         expect(banes.modify(entity.stats).speed).toBe(90);
-        expect(mirror()[0].durationMs).toBe(10000);
+        expect(mirror()[0]!.durationMs).toBe(10000);
         banes.cleanup();
     });
 
@@ -446,11 +446,11 @@ describe("independently owned slows (#763)", () => {
         const oldExpiry = timerFor("slow");
         time.now = 2000;
         banes.apply({ kind: "slow", durationMs: 1000, stats: { speed: -5 } });
-        expect(oldExpiry.remove).toHaveBeenCalledTimes(1);
-        oldExpiry.fire();
+        expect(oldExpiry!.remove).toHaveBeenCalledTimes(1);
+        oldExpiry!.fire();
         expect(banes.effects.size).toBe(1);
         expect(banes.modify(entity.stats).speed).toBe(85);
-        timerFor("slow").fire();
+        timerFor("slow")!.fire();
         expect(banes.modify(entity.stats).speed).toBe(85);
         banes.cleanup();
     });
@@ -475,8 +475,8 @@ describe("independently owned slows (#763)", () => {
         banes.expire("slow");
         banes.expire("slow");
         [legacyExpiry, ownedExpiry, strongerExpiry].forEach((timer) => {
-            expect(timer.remove).toHaveBeenCalledTimes(1);
-            timer.fire();
+            expect(timer!.remove).toHaveBeenCalledTimes(1);
+            timer!.fire();
         });
         expect(banes.has("slow")).toBe(false);
         expect(mirror().map(({ kind }) => kind)).toEqual(["poison", "weaken"]);
@@ -487,9 +487,9 @@ describe("independently owned slows (#763)", () => {
             defence: 25,
         });
         [poisonTick, poisonExpiry, weakenExpiry].forEach((timer) =>
-            expect(timer.remove).not.toHaveBeenCalled()
+            expect(timer!.remove).not.toHaveBeenCalled()
         );
-        poisonTick.fire();
+        poisonTick!.fire();
         expect(entity.takeDamage).toHaveBeenCalledWith(10, "poison");
 
         banes.applyOwnedSlow(source, selfSlow);
@@ -505,13 +505,13 @@ describe("independently owned slows (#763)", () => {
         banes.applyOwnedSlow({}, { durationMs: 8000, speed: (speed) => -speed * 0.4 });
         const published = currentPlayerBaneModifiers();
         expect(banes.modify(entity.stats).speed).toBe(60);
-        expect(mirror()[0].durationMs).toBe(8000);
+        expect(mirror()[0]!.durationMs).toBe(8000);
 
         entity.stats.speed = 50;
         banes.refreshStats();
         expect(banes.modify(entity.stats)).toMatchObject({ speed: 20, defence: 8 });
         expect(modifyBaneStats(entity.stats, published).speed).toBe(20);
-        expect(mirror()[0].durationMs).toBe(1000);
+        expect(mirror()[0]!.durationMs).toBe(1000);
         expect(entity.refreshSpeed).toHaveBeenCalledTimes(3);
         banes.cleanup();
     });

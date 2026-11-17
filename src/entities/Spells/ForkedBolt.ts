@@ -175,7 +175,7 @@ class ForkedBolt extends Spell {
         ] as const) {
             bolt.lineStyle(width, colour, 1);
             bolt.beginPath();
-            bolt.moveTo(points[0].x, points[0].y);
+            bolt.moveTo(a.x, a.y);
             points.slice(1).forEach((p) => bolt.lineTo(p.x, p.y));
             bolt.strokePath();
         }

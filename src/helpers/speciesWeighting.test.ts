@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import enemyTypes from "@config/enemies.json";
 import type { EnemyConfig } from "@/types/game";
@@ -37,9 +38,9 @@ describe("speciesWeights", () => {
 
     it("makes the weakest 2× likelier than the strongest at the start", () => {
         const [satyr, egbert, slime] = speciesWeights(tundra, 0);
-        expect(egbert / slime).toBeCloseTo(2);
-        expect(satyr).toBeGreaterThan(slime);
-        expect(satyr).toBeLessThan(egbert);
+        expect(egbert! / slime!).toBeCloseTo(2);
+        expect(satyr).toBeGreaterThan(slime!);
+        expect(satyr).toBeLessThan(egbert!);
     });
 
     it("is even half-way out", () => {
@@ -48,7 +49,7 @@ describe("speciesWeights", () => {
 
     it("makes the strongest 3× likelier than the weakest at the far edge", () => {
         const [, egbert, slime] = speciesWeights(tundra, 1);
-        expect(slime / egbert).toBeCloseTo(3);
+        expect(slime! / egbert!).toBeCloseTo(3);
     });
 
     it("weighs a pool of one tier evenly anywhere", () => {

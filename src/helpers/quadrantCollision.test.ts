@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { quadrantGrid } from "./quadrantCollision";
 import { NE, NW, SE, SW } from "./shoreCollision";

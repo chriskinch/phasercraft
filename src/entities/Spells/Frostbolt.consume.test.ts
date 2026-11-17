@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Frostbolt, { FROSTBOLT_TINT } from "./Frostbolt";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -70,7 +71,7 @@ describe("Frostbolt slow consumption visuals", () => {
         target.monster.tintTopLeft = 0xff0000;
         spell.onSlowConsumed(target);
         expect(target.monster.clearTint).not.toHaveBeenCalled();
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         target.alive = false;
         spell.onSlowConsumed(target);
         expect(target.monster.clearTint).not.toHaveBeenCalled();
@@ -79,8 +80,8 @@ describe("Frostbolt slow consumption visuals", () => {
     it("releases completed timer references before cleanup", () => {
         const { spell, timers, enemy } = fixture();
         spell.effect(enemy());
-        timers[0].callback();
+        timers[0]!.callback();
         spell.cleanup();
-        expect(timers[0].remove).not.toHaveBeenCalled();
+        expect(timers[0]!.remove).not.toHaveBeenCalled();
     });
 });

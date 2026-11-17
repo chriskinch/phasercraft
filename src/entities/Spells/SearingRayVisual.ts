@@ -8,8 +8,8 @@ const FIRE = { cream: 0xfff3ba, gold: 0xffb32b, orange: 0xff8b08 };
 function inside(x: number, y: number, polygon: readonly Vertex[]): boolean {
     let hit = false;
     for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-        const [ax, ay] = polygon[i];
-        const [bx, by] = polygon[j];
+        const [ax, ay] = polygon[i]!;
+        const [bx, by] = polygon[j]!;
         if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
     }
     return hit;
@@ -18,8 +18,8 @@ function inside(x: number, y: number, polygon: readonly Vertex[]): boolean {
 // Eight independently offset poses. Pre-rasterized once: no polygon hit-tests
 // or generated textures are needed during the scene update.
 const CAP_FRAMES = Array.from({ length: 8 }, (_, frame) => {
-    const upper = [0, 4, 6, 2, -2, -4, -2, 2][frame];
-    const lower = [4, 0, -4, -2, 2, 6, 4, 0][frame];
+    const upper = [0, 4, 6, 2, -2, -4, -2, 2][frame]!;
+    const lower = [4, 0, -4, -2, 2, 6, 4, 0][frame]!;
     const outline: Vertex[] = [
         [-12, 0],
         [-9, -4],
@@ -142,7 +142,7 @@ export default class SearingRayVisual {
             const contact = Math.max(0, Math.min(length, cx * ux + cy * uy));
             const tick = Math.floor(this.elapsed / 100 + phase);
             // A torn, left-facing plasma front with asymmetric swept tails.
-            for (const point of CAP_FRAMES[tick % CAP_FRAMES.length]) {
+            for (const point of CAP_FRAMES[tick % CAP_FRAMES.length]!) {
                 pixel(contact + point.x * 0.8, point.y * 0.8, point.color, 1);
             }
             for (const side of [-1, 1]) {

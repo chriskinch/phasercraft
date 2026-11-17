@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
 import type { PlayerStats, SpellType } from "@/types/game";
@@ -182,15 +183,15 @@ describe("spell previews", () => {
                 Object.keys(expected[spell]).sort()
             );
             for (const row of rows)
-                expect(row.value).toBeCloseTo(expected[spell][row.label][level - 1]);
+                expect(row.value).toBeCloseTo(expected[spell][row.label]![level - 1]!);
         }
     });
     it("uses the correct scaling stat and keeps flat trap damage independent", () => {
         const physical = { attack_power: 100, magic_power: 0 };
-        expect(spellPreview("AimedShot", 1, physical).rows[0].value).toBe(210);
-        expect(spellPreview("Fireball", 1, physical).rows[0].value).toBe(45);
+        expect(spellPreview("AimedShot", 1, physical).rows[0]!.value).toBe(210);
+        expect(spellPreview("Fireball", 1, physical).rows[0]!.value).toBe(45);
         expect(
-            spellPreview("SnareTrap", 3, { magic_power: 99999, attack_power: 99999 }).rows[0].value
+            spellPreview("SnareTrap", 3, { magic_power: 99999, attack_power: 99999 }).rows[0]!.value
         ).toBe(36);
     });
     it("resolves buffs against base stats rather than already buffed stats", () => {
@@ -226,7 +227,7 @@ describe("spell previews", () => {
         expect(spellPreview("Verdict", 1, stats).notes).toContain(
             "Deals 30% more damage against weakened targets."
         );
-        expect(spellPreview("Consecration", 1, stats).rows[0].unit).toBe("per target / tick");
+        expect(spellPreview("Consecration", 1, stats).rows[0]!.unit).toBe("per target / tick");
         expect(
             spellPreview("ForkedBolt", 1, stats).rows.find((r) => r.label === "Jumps")?.unit
         ).toBe("jumps");

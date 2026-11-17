@@ -69,8 +69,8 @@ describe("RaiseThrall", () => {
         const { stats } = (scene.allies.summon.mock.calls[0] as unknown[])[0] as {
             stats: { attack_power: number; health_max: number };
         };
-        expect(stats.attack_power).toBeCloseTo([60, 81, 108][level - 1]);
-        expect(stats.health_max).toBeCloseTo([2000, 2700, 3600][level - 1]);
+        expect(stats.attack_power).toBeCloseTo([60, 81, 108][level - 1]!);
+        expect(stats.health_max).toBeCloseTo([2000, 2700, 3600][level - 1]!);
     });
 
     it("does nothing when Allies refuses the summon", () => {

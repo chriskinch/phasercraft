@@ -1,8 +1,0 @@
-.lootList {
-    display: grid;
-    gap: var(--gap);
-    overflow-y: scroll;
-    grid-template-columns: repeat(var(--cols), var(--cell));
-    align-content: start;
-    height: calc(100vh - 158px);
-}

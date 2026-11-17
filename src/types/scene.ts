@@ -1,4 +1,5 @@
 import type { Scene, GameObjects } from "phaser";
+import type { DepthGroup } from "@config/depth";
 import type { PlayerType } from "@entities/Player/AssignClass";
 import type Enemy from "@entities/Enemy/Enemy";
 import type UI from "@entities/UI/HUD";
@@ -26,7 +27,7 @@ export interface GameSceneLike extends Scene {
     // Written by Enemy.select()/deselect() and read by Player; the scene does
     // not declare this field, so it is `undefined` until an enemy is selected.
     selected: Enemy | null | undefined;
-    depth_group: Record<string, number>;
+    depth_group: DepthGroup;
     zone: GameObjects.Zone;
     UI: UI;
     global_attack_delay: number;

@@ -19,22 +19,31 @@ interface ScrollIconProps {
     spell: SpellType;
     level: SpellLevel;
     selected?: boolean;
+    // The sprite alone (no face/border), for a slot that carries its own tint.
+    bare?: boolean;
 }
 
-// A scroll item: the spell × level scroll sprite alone (its tint shows the
-// level), with a red outline when selected.
-const ScrollIcon: React.FC<ScrollIconProps> = ({ spell, level, selected }) => {
+// A scroll item in the standard item tile (no face), the spell × level sprite
+// centred. No border colour (the sprite's own colour shows the level); red when
+// selected.
+const ScrollIcon: React.FC<ScrollIconProps> = ({ spell, level, selected, bare }) => {
     const x = SCROLL_SPELLS.indexOf(spell) * STEP;
     const y = (level - 1) * STEP;
     return (
         <span
-            className={styles.scrollIcon}
+            className={`${styles.scrollIcon} ${bare ? styles.bare : ""}`}
             data-frame={scrollFrameKey(spell, level)}
-            style={{ width: `${ICON_TILE}px`, height: `${ICON_TILE}px` }}
+            style={
+                {
+                    width: `${ICON_TILE}px`,
+                    height: `${ICON_TILE}px`,
+                    "--loot-border": selected ? "red" : "transparent",
+                } as React.CSSProperties
+            }
         >
             {/* Clipped to the 45px frame so the 2px-gutter neighbours never show. */}
             <span
-                className={`${styles.sprite} ${selected ? styles.selected : ""}`}
+                className={styles.sprite}
                 data-testid="scroll-sprite"
                 style={{
                     width: `${SCROLL_FRAME}px`,

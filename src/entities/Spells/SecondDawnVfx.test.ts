@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { Scene } from "phaser";
 import type Player from "@entities/Player/Player";
@@ -73,22 +74,22 @@ describe("Second Dawn visual lifecycle", () => {
         expect(label.setDepth).toHaveBeenCalledWith(999);
         vfx.cleanup();
         vfx.cleanup();
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         for (const g of images) expect(g.destroy).toHaveBeenCalledOnce();
-        const draws = images[0].setFrame.mock.calls.length;
-        tweens[0].config.targets.cast = 0.8;
-        tweens[0].config.onUpdate();
-        expect(images[0].setFrame).toHaveBeenCalledTimes(draws);
+        const draws = images[0]!.setFrame.mock.calls.length;
+        tweens[0]!.config.targets.cast = 0.8;
+        tweens[0]!.config.onUpdate();
+        expect(images[0]!.setFrame).toHaveBeenCalledTimes(draws);
     });
     it("replaces the cast tween on trigger and cleans itself at animation completion", () => {
         const { vfx, images, tweens, label } = setup();
         vfx.trigger(0.54);
         expect(label.setText).toHaveBeenCalledWith("+54% HP");
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         expect(tweens).toHaveLength(2);
-        tweens[1].config.onComplete?.();
+        tweens[1]!.config.onComplete?.();
         vfx.cleanup();
-        expect(tweens[1].remove).toHaveBeenCalledOnce();
+        expect(tweens[1]!.remove).toHaveBeenCalledOnce();
         expect(label.destroy).toHaveBeenCalledOnce();
         for (const g of images) expect(g.destroy).toHaveBeenCalledOnce();
     });
@@ -115,7 +116,7 @@ it.each([16, 899])("keeps the complete healing label onscreen at horizontal edge
 
 it("holds the armed pose, then plays all five trigger poses without wrapping or leaving text on the clear frame", () => {
     const { vfx, images, tweens, label } = setup();
-    const cast = tweens[0].config;
+    const cast = tweens[0]!.config;
     for (const progress of [0, 0.2, 0.4, 0.6, 0.8, 1, 1]) {
         cast.targets.cast = progress;
         cast.onUpdate();
@@ -124,7 +125,7 @@ it("holds the armed pose, then plays all five trigger poses without wrapping or 
         expect(image.setFrame.mock.calls.map(([frame]) => frame)).toEqual([0, 1, 2, 3, 4]);
     vfx.trigger();
     expect(label.setVisible).toHaveBeenLastCalledWith(false);
-    const burst = tweens[1].config;
+    const burst = tweens[1]!.config;
     burst.targets.burst = 0.25;
     burst.onUpdate();
     expect(label.setVisible).toHaveBeenLastCalledWith(true);

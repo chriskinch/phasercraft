@@ -1,4 +1,5 @@
-import { GameObjects, Scene, Physics, Display, Time } from "phaser";
+import { initializePickup, activatePickup, cleanupPickup, cancelDespawn } from "./pickup";
+import { GameObjects, Scene, Physics, Display, Time, Events } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
 import { addCoins, recordDrop } from "@store/gameReducer";
@@ -25,6 +26,8 @@ class Gem extends GameObjects.Sprite {
     public source?: LootSource;
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
+    public despawnTimer?: Time.TimerEvent;
+    public pickupEvents?: Events.EventEmitter;
     public collider?: Physics.Arcade.Collider;
     public value: number;
 
@@ -39,32 +42,19 @@ class Gem extends GameObjects.Sprite {
         this.body.setVelocity(getRandomVelocity(35, 70), getRandomVelocity(35, 70)).setDrag(100);
         this.body.immovable = true;
 
-        this.activateTimer = this.scene.time.delayedCall(500, this.activate, [], this);
+        initializePickup(this);
         this.once("loot:collect", this.collect, this);
 
         const color = new Display.Color().random(100);
         this.setScale(0.5).setTint(color.color);
-
-        // Lifecycle: the activate timer and the player collider outlive a plain
-        // destroy (the gem's own "loot:collect" listener is removed by Phaser).
-        // Stale colliders are harmless no-ops but accumulate during a run, so
-        // release both when the gem is destroyed (collected, or on shutdown).
-        this.once(GameObjects.Events.DESTROY, this.cleanup, this);
     }
 
     activate(): void {
-        this.collider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).player,
-            this,
-            this.touch,
-            undefined,
-            this
-        );
+        activatePickup(this);
     }
 
     cleanup(): void {
-        if (this.activateTimer) this.activateTimer.remove();
-        if (this.collider) this.scene.physics.world.removeCollider(this.collider);
+        cleanupPickup(this);
     }
 
     touch(): void {
@@ -72,6 +62,7 @@ class Gem extends GameObjects.Sprite {
     }
 
     collect(): void {
+        cancelDespawn(this);
         store.dispatch(addCoins(this.value));
         if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");

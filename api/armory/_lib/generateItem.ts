@@ -143,13 +143,19 @@ export const generateItem = (data?: ItemInput): GeneratedItem => {
     const category = data?.category || getRandomCategory();
     const set = data?.set || getSet(category);
     const quality = data?.quality || getQuality();
-    const qualityLevel = qualityMap[quality];
-    const qualitySort = data?.qualitySort || qualityLevel.qualitySort;
-    const cost = data?.cost || qualityLevel.cost;
-    const pool = data?.pool || qualityLevel.pool;
+    // Resolved lazily: an unknown quality only fails when a field must fall
+    // back to it, so fully-specified items still pass through.
+    const level = (): QualityLevel => {
+        const found = qualityMap[quality];
+        if (!found) throw new Error(`Unknown item quality: ${quality}`);
+        return found;
+    };
+    const qualitySort = data?.qualitySort || level().qualitySort;
+    const cost = data?.cost || level().cost;
+    const pool = data?.pool || level().pool;
     const categoryMax: number = thing[category];
     const icon = data?.icon || getIcon(category, categoryMax);
-    const stats = data?.stats ? addStatIds(data.stats) : getStats(qualityLevel);
+    const stats = data?.stats ? addStatIds(data.stats) : getStats(level());
 
     return { ...data, name, category, set, quality, qualitySort, cost, pool, icon, stats };
 };

@@ -95,8 +95,8 @@ describe("Blacksmith forge", () => {
 
         const slots = within(screen.getByTestId("component-slots")).getAllByRole("listitem");
         materials.forEach(([type, need], i) => {
-            expect(slots[i].textContent).toContain(COMPONENT_DEFS[type].name);
-            expect(slots[i].textContent).toContain(`${need}/${need}`);
+            expect(slots[i]!.textContent).toContain(COMPONENT_DEFS[type].name);
+            expect(slots[i]!.textContent).toContain(`${need}/${need}`);
         });
         // The recipe uses fewer than the four slots, so the rest stay empty.
         expect(screen.getAllByText("Not needed")).toHaveLength(4 - materials.length);
@@ -115,7 +115,7 @@ describe("Blacksmith forge", () => {
     it("shows have/need in green when met and red when short", () => {
         const { unmount } = render();
         slotRecipe();
-        const [[, need]] = materials;
+        const [, need] = materials[0]!;
         // Exactly enough: the have/need row is the ready colour.
         expect(screen.getByText(`${need}/${need}`).className).toContain("ready");
         unmount();
@@ -137,7 +137,7 @@ describe("Blacksmith forge", () => {
     it("names the first missing material in the shortfall line", () => {
         render({ components: [] });
         slotRecipe();
-        const [[type, need]] = materials;
+        const [type, need] = materials[0]!;
         expect(screen.getByTestId("shortfall").textContent).toBe(
             `Need ${need} more ${COMPONENT_DEFS[type].name} to craft`
         );
@@ -195,7 +195,7 @@ describe("Blacksmith recipe picker", () => {
 
         const options = within(screen.getByTestId("recipe-picker")).getAllByRole("option");
         expect(options).toHaveLength(1);
-        expect(options[0].textContent).toContain(recipe.result.name);
+        expect(options[0]!.textContent).toContain(recipe.result.name);
         // Decision 1: unlearnt recipes are absent entirely.
         expect(screen.queryByText("???")).toBeNull();
     });
@@ -256,13 +256,13 @@ describe("Blacksmith schematic shop", () => {
         expect(options().map((o) => o.textContent)).toEqual(
             next.map(
                 (name, i) =>
-                    `${name}${schematicPrice(recipeById(schematicStock(WINDOW + 1)[i])!)} coins`
+                    `${name}${schematicPrice(recipeById(schematicStock(WINDOW + 1)[i]!)!)} coins`
             )
         );
     });
 
     it("leaves known recipes off the shelf, and says when it is sold out", () => {
-        const { unmount } = render({ recipes: [...INITIAL_RECIPES, stock[0].id] });
+        const { unmount } = render({ recipes: [...INITIAL_RECIPES, stock[0]!.id] });
         openShop();
         expect(options()).toHaveLength(stock.length - 1);
         unmount();
@@ -276,37 +276,70 @@ describe("Blacksmith schematic shop", () => {
     it("shows the recipe it teaches, with its craft cost labelled", () => {
         render({ recipes: [...INITIAL_RECIPES] });
         openShop();
-        fireEvent.click(options()[0]);
+        fireEvent.click(options()[0]!);
 
         const detail = screen.getByTestId("shop-detail");
-        expect(detail.textContent).toContain(stock[0].result.name);
-        expect(detail.textContent).toContain(`Craft cost: ${stock[0].coins} coins`);
+        expect(detail.textContent).toContain(stock[0]!.result.name);
+        expect(detail.textContent).toContain(`Craft cost: ${stock[0]!.coins} coins`);
+    });
+
+    it("learns a held schematic, consuming it", () => {
+        const held = RECIPES.find((r) => !INITIAL_RECIPES.includes(r.id))!;
+        const { store } = render({
+            recipes: [...INITIAL_RECIPES],
+            schematics: { [held.id]: 1 },
+        });
+        openShop();
+        const row = screen.getByTestId("held-schematic");
+        expect(row.textContent).toContain(held.result.name);
+        fireEvent.click(row);
+        expect(screen.getByTestId("shop-detail").textContent).toContain(held.result.name);
+        expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Learn" }));
+        const game = store.getState().game;
+        expect(game.recipes).toContain(held.id);
+        expect(game.schematics).toEqual({});
+        expect(screen.queryByTestId("held-schematic")).toBeNull();
+    });
+
+    it("marks a held schematic already known and disables Learn", () => {
+        const held = RECIPES.find((r) => !INITIAL_RECIPES.includes(r.id))!;
+        render({ recipes: [...INITIAL_RECIPES, held.id], schematics: { [held.id]: 1 } });
+        openShop();
+        fireEvent.click(screen.getByTestId("held-schematic"));
+        expect(screen.getByRole("button", { name: "Already known" })).toHaveProperty(
+            "disabled",
+            true
+        );
     });
 
     it("disables Buy when the player cannot afford it", () => {
-        render({ recipes: [...INITIAL_RECIPES], coins: schematicPrice(stock[0]) - 1 });
+        render({ recipes: [...INITIAL_RECIPES], coins: schematicPrice(stock[0]!) - 1 });
         openShop();
-        fireEvent.click(options()[0]);
+        fireEvent.click(options()[0]!);
 
         const buy = screen.getByRole("button", {
-            name: `Not enough coins · ${schematicPrice(stock[0])} coins`,
+            name: `Not enough coins · ${schematicPrice(stock[0]!)} coins`,
         });
         expect((buy as HTMLButtonElement).disabled).toBe(true);
     });
 
     it("buying learns the recipe, charges for it and takes it off the shelf", () => {
-        const price = schematicPrice(stock[0]);
+        const price = schematicPrice(stock[0]!);
         const { store } = render({ recipes: [...INITIAL_RECIPES], coins: price });
         openShop();
-        fireEvent.click(options()[0]);
+        fireEvent.click(options()[0]!);
         fireEvent.click(screen.getByRole("button", { name: `Buy · ${price} coins` }));
 
-        expect(store.getState().game.recipes).toContain(stock[0].id);
+        expect(store.getState().game.recipes).toContain(stock[0]!.id);
         expect(store.getState().game.coins).toBe(0);
         expect(options()).toHaveLength(stock.length - 1);
 
         fireEvent.click(screen.getByRole("button", { name: "Back" }));
-        expect(screen.getByRole("option", { name: new RegExp(stock[0].result.name) })).toBeTruthy();
+        expect(
+            screen.getByRole("option", { name: new RegExp(stock[0]!.result.name) })
+        ).toBeTruthy();
     });
 });
 
@@ -334,8 +367,8 @@ describe("Blacksmith special slot", () => {
         fireEvent.click(screen.getByTestId("special-slot"));
         const options = screen.getAllByRole("option");
         expect(options).toHaveLength(1);
-        expect(options[0].textContent).toContain("Void Pearl");
-        expect(options[0].textContent).toContain("x2");
+        expect(options[0]!.textContent).toContain("Void Pearl");
+        expect(options[0]!.textContent).toContain("x2");
     });
 
     it("never offers the Soul Prism (no bonus, not a Blacksmith modifier)", () => {
@@ -343,7 +376,7 @@ describe("Blacksmith special slot", () => {
         fireEvent.click(screen.getByTestId("special-slot"));
         const options = screen.getAllByRole("option");
         expect(options).toHaveLength(1);
-        expect(options[0].textContent).toContain("Void Pearl");
+        expect(options[0]!.textContent).toContain("Void Pearl");
         expect(screen.queryByText(/Soul Prism/)).toBeNull();
     });
 
@@ -460,8 +493,8 @@ describe("Blacksmith craft success", () => {
         // The hammer is a head on a handle, not a bar; both must be present or
         // the swing has nothing to strike with.
         const [hammer] = partOf("hammer");
-        expect(hammer.querySelector('[class*="head"]')).toBeTruthy();
-        expect(hammer.querySelector('[class*="handle"]')).toBeTruthy();
+        expect(hammer!.querySelector('[class*="head"]')).toBeTruthy();
+        expect(hammer!.querySelector('[class*="handle"]')).toBeTruthy();
     });
 
     it("Craft another clears the forge", () => {

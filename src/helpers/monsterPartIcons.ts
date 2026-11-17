@@ -260,7 +260,7 @@ export const buildPartIcon = (source: RgbaImage | null, recipe: PartIconRecipe):
         const colours = new Set<string>();
         for (let i = 0; i < out.data.length; i += 4) {
             if (out.data[i + 3] === 0) continue;
-            const c = hex(out.data[i], out.data[i + 1], out.data[i + 2]);
+            const c = hex(out.data[i]!, out.data[i + 1]!, out.data[i + 2]!);
             if (c !== OUTLINE) colours.add(c);
         }
         const sorted = [...colours].sort((a, b) => luminance(a) - luminance(b));
@@ -277,7 +277,7 @@ export const buildPartIcon = (source: RgbaImage | null, recipe: PartIconRecipe):
         );
         for (let i = 0; i < out.data.length; i += 4) {
             if (out.data[i + 3] === 0) continue;
-            const to = map.get(hex(out.data[i], out.data[i + 1], out.data[i + 2]));
+            const to = map.get(hex(out.data[i]!, out.data[i + 1]!, out.data[i + 2]!));
             if (to) out.data.set(rgb(to), i);
         }
     }

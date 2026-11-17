@@ -65,6 +65,15 @@ describe("UI overlay close/back navigation", () => {
     });
 });
 
+describe("UI overlay unknown menu", () => {
+    it("falls back to Equipment for an unrecognised menu key", () => {
+        renderWithProviders(<UI />, {
+            preloadedGame: { showUi: true, menu: "no-such-menu" },
+        });
+        expect(screen.getByTestId("menu-container").id).toBe("equipment");
+    });
+});
+
 describe("UI overlay scrolling screens", () => {
     it("Settings scrolls inside a container that may shrink to the screen", () => {
         renderWithProviders(<UI />, {
@@ -94,13 +103,13 @@ describe("UI overlay scrolling screens", () => {
         expect(container.style.minHeight).toBe("0px");
     });
 
-    it("screens not flagged `scroll` keep the unwrapped container", () => {
+    it("screens not flagged `scroll` are unwrapped but still capped at the screen", () => {
         renderWithProviders(<UI />, {
             preloadedGame: { showUi: true, menu: "save", previousMenu: "menu" },
         });
 
         expect(screen.queryByTestId("menu-scroll")).toBeNull();
-        expect(screen.getByTestId("menu-container").style.minHeight).toBe("");
+        expect(screen.getByTestId("menu-container").style.minHeight).toBe("0px");
     });
 });
 

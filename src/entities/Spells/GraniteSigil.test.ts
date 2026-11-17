@@ -106,7 +106,7 @@ describe("Granite Sigil", () => {
     it("refreshes a recast without stacking either effect or leaving old timers and VFX", () => {
         const { spell, scene, timers, children, banes } = makeSigil();
         spell.effect();
-        const firstRune = scene.add.graphics.mock.results[0].value;
+        const firstRune = scene.add.graphics.mock.results[0]!.value;
         const previous = [...timers];
         spell.effect();
         expect(children.size).toBe(1);
@@ -117,10 +117,10 @@ describe("Granite Sigil", () => {
         expect(scene.events.listenerCount("player:dead")).toBe(1);
         expect(scene.events.listenerCount("player:damaged")).toBe(1);
         // A retired cast's callback must not end its replacement.
-        previous[2].fire();
+        previous[2]!.fire();
         expect(children.has(spell)).toBe(true);
         expect(speed(banes)).toBe(85);
-        const newRune = scene.add.graphics.mock.results[1].value;
+        const newRune = scene.add.graphics.mock.results[1]!.value;
         spell.endSigil();
         expect(newRune.destroy).toHaveBeenCalledOnce();
         expect(scene.events.listenerCount("player:damaged")).toBe(0);
@@ -141,7 +141,7 @@ describe("Granite Sigil", () => {
         spell.applyLevel();
         expect(spell.value.defence).toBe(905);
         expect(banes.has("slow")).toBe(false);
-        timers[2].fire();
+        timers[2]!.fire();
         expect(boons.contains(spell)).toBe(false);
         expect(store.getState().game.stats.defence).toBe(20);
         // A new cast intentionally applies the slow again.
@@ -170,9 +170,9 @@ describe("Granite Sigil", () => {
         spell.effect();
         banes.apply({ kind: "slow", durationMs: 1000, stats: { speed: -50 } });
         expect(speed(banes)).toBe(50);
-        timers[3].fire();
+        timers[3]!.fire();
         expect(speed(banes)).toBe(85);
-        timers[2].fire();
+        timers[2]!.fire();
         expect(speed(banes)).toBe(100);
     });
 
@@ -189,7 +189,7 @@ describe("Granite Sigil", () => {
         scene.events.emit("player:dead");
         expect([...children]).toEqual([other]);
         expect(boons.timers.other).toBe(otherTimer);
-        expect(timers[0].remove).not.toHaveBeenCalled();
+        expect(timers[0]!.remove).not.toHaveBeenCalled();
         expect(store.getState().game.stats.defence).toBe(27);
         expect(banes.has("slow")).toBe(false);
         expect(scene.events.listenerCount("player:dead")).toBe(0);
@@ -200,7 +200,7 @@ describe("Granite Sigil", () => {
         vi.spyOn(Boon.prototype, "cleanup").mockImplementation(() => {});
         const { spell, scene, timers, banes, boons } = makeSigil();
         spell.effect();
-        const rune = scene.add.graphics.mock.results[0].value;
+        const rune = scene.add.graphics.mock.results[0]!.value;
         spell.cleanup();
         Object.assign(spell, { scene: undefined });
         spell.cleanup();
@@ -215,11 +215,11 @@ describe("Granite Sigil", () => {
     it("keeps the rune visible for the full duration and destroys it on expiry", () => {
         const { spell, scene, timers } = makeSigil();
         spell.effect();
-        const rune = scene.add.graphics.mock.results[0].value;
+        const rune = scene.add.graphics.mock.results[0]!.value;
         expect(scene.add.graphics).toHaveBeenCalledWith({ x: 0, y: 20 });
         expect(spell.player.add).toHaveBeenCalledWith(rune);
         expect(rune.destroy).not.toHaveBeenCalled();
-        timers[2].fire();
+        timers[2]!.fire();
         expect(rune.destroy).toHaveBeenCalledOnce();
     });
 
@@ -233,7 +233,7 @@ describe("Granite Sigil", () => {
         expect(spell.value.defence).toBe(688.5);
         expect(store.getState().game.stats.defence).toBe(708.5);
 
-        timers[2].fire();
+        timers[2]!.fire();
         expect(scene.events.listenerCount("player:damaged")).toBe(0);
         scene.events.emit("player:damaged", { damage: 1 });
         expect(store.getState().game.stats.defence).toBe(20);

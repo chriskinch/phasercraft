@@ -1,4 +1,4 @@
-import { Math as PhaserMath, GameObjects, Scene, Physics, Display } from "phaser";
+import { Math as PhaserMath, GameObjects, Geom, Scene, Physics, Display } from "phaser";
 import { v4 as uuid } from "uuid";
 import Hero from "./Hero";
 import PlayerStateHistory from "./PlayerStateHistory";
@@ -231,7 +231,6 @@ class Player extends GameObjects.Container {
 
         this.weapon = new Weapon({ scene: scene, key: "weapon-swooch" });
         this.add(this.weapon);
-        this.showDebugInfo();
 
         this.subscriptions.push(
             mapStateToData("stats", (stats: unknown) => {
@@ -280,7 +279,12 @@ class Player extends GameObjects.Container {
 
         this.idle();
 
-        this.setInteractive();
+        // Input only: a 48px tap circle, independent of the physics bodies.
+        this.setInteractive(
+            new Geom.Circle(this.displayOriginX, this.displayOriginY + this.hero.centreY(), 24),
+            Geom.Circle.Contains
+        );
+        this.showDebugInfo();
         scene.events.on("pointerdown:game", this.gameDownHandler, this);
         scene.events.on("pointermove:game", this.gameMoveHandler, this);
         scene.events.on("pointerup:game", this.gameUpHandler, this);
@@ -385,7 +389,7 @@ class Player extends GameObjects.Container {
 
     update(
         mouse: Phaser.Input.Pointer,
-        keys: Phaser.Types.Input.Keyboard.CursorKeys & Record<string, Phaser.Input.Keyboard.Key>,
+        keys: Phaser.Types.Input.Keyboard.CursorKeys & { esc?: Phaser.Input.Keyboard.Key },
         time: number,
         delta: number
     ): void {
@@ -416,7 +420,7 @@ class Player extends GameObjects.Container {
             this.scene.events.emit("pointerdown:player", this);
         }
 
-        if (keys.esc.isDown) {
+        if (keys.esc?.isDown) {
             this.scene.events.emit("keypress:esc");
         }
     }
@@ -772,6 +776,7 @@ class Player extends GameObjects.Container {
     showDebugInfo(): void {
         const arcade = this.scene.sys.game.config.physics.arcade;
         if (!arcade || !arcade.debug) return;
+        this.scene.input.enableDebug(this, 0xffff00);
         const y = this.hero.centreY();
         this.add(
             this.scene.add

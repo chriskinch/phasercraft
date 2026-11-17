@@ -126,11 +126,11 @@ describe("Player spell loadout", () => {
         player.syncSpells(["Fireball", "Frostbolt", "ManaShield"], level1);
 
         expect(createSpell).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(createSpell).mock.calls[0][0]).toBe("ManaShield");
+        expect(vi.mocked(createSpell).mock.calls[0]![0]).toBe("ManaShield");
         expect(player.spells[0]).toBe(fireball);
         expect(player.spells[1]).toBe(frostbolt);
-        expect(fireball.destroy).not.toHaveBeenCalled();
-        expect(fireball.cooldownTimer?.stop).not.toHaveBeenCalled();
+        expect(fireball!.destroy).not.toHaveBeenCalled();
+        expect(fireball!.cooldownTimer?.stop).not.toHaveBeenCalled();
     });
 
     it("a level change updates the spell in place", () => {
@@ -141,11 +141,11 @@ describe("Player spell loadout", () => {
 
         player.syncSpells(["Fireball"], () => 3);
 
-        expect(fireball.setLevel).toHaveBeenCalledWith(3);
+        expect(fireball!.setLevel).toHaveBeenCalledWith(3);
         expect(player.spells[0]).toBe(fireball);
-        expect(player.spells[0].level).toBe(3);
+        expect(player.spells[0]!.level).toBe(3);
         expect(createSpell).not.toHaveBeenCalled();
-        expect(fireball.destroy).not.toHaveBeenCalled();
+        expect(fireball!.destroy).not.toHaveBeenCalled();
     });
 
     it("a replaced spell is cleaned up and taken out of the cast flow", () => {
@@ -156,9 +156,9 @@ describe("Player spell loadout", () => {
         player.syncSpells(["Frostbolt"], level1);
 
         expect(player.casting.notifyDisabled).toHaveBeenCalledWith(fireball);
-        expect(fireball.cooldownTimer?.stop).toHaveBeenCalled();
-        expect(fireball.destroy).toHaveBeenCalled();
-        expect(fireball.button.destroy).toHaveBeenCalled();
+        expect(fireball!.cooldownTimer?.stop).toHaveBeenCalled();
+        expect(fireball!.destroy).toHaveBeenCalled();
+        expect(fireball!.button.destroy).toHaveBeenCalled();
         expect(player.spells.map((s) => s.type)).toEqual(["Frostbolt"]);
     });
 });
@@ -207,7 +207,7 @@ describe("Player loadout store subscription", () => {
         store.dispatch(readScroll("Frostbolt", 2));
 
         expect(player.spells[0]).toBe(frostbolt);
-        expect(frostbolt.level).toBe(2);
+        expect(frostbolt!.level).toBe(2);
     });
 
     it("cleanup releases the subscription", () => {
@@ -248,17 +248,17 @@ describe("Player ability bar on an ascension change", () => {
 
     it("a respec that loses a school takes its spell off the bar and ends its cooldown", () => {
         const [heal, whirlwind] = player.spells;
-        heal.cooldownTimer = { stop: vi.fn() };
+        heal!.cooldownTimer = { stop: vi.fn() };
 
         // Knight (Warrior × Warrior) has no light.
         store.dispatch(respecAscension("Warrior"));
 
         expect(player.spells.map((s) => s.type)).toEqual(["Whirlwind"]);
         expect(player.spells[0]).toBe(whirlwind);
-        expect(heal.cooldownTimer.stop).toHaveBeenCalled();
+        expect(heal!.cooldownTimer.stop).toHaveBeenCalled();
         expect(player.casting.notifyDisabled).toHaveBeenCalledWith(heal);
-        expect(heal.destroy).toHaveBeenCalled();
-        expect(heal.button.destroy).toHaveBeenCalled();
+        expect(heal!.destroy).toHaveBeenCalled();
+        expect(heal!.button.destroy).toHaveBeenCalled();
         // Still learned: dormant, not lost.
         expect(store.getState().game.learnedSpells.Heal).toBe(1);
     });
