@@ -4,9 +4,8 @@ import Slot from "@components/Slot";
 import DetailedLoot from "@components/DetailedLoot";
 import GroupedAttributes from "@components/GroupedAttributes";
 import SchoolBadge from "@components/SchoolBadge";
-import StatBar from "@components/StatBar";
-import { ASCENDED_CLASS_DEFS, ascendedTitle, playerSchools } from "@/config/classes";
-import theme from "@ui/themes.module.css";
+import CharacterSummary from "@components/CharacterSummary";
+import { playerSchools } from "@/config/classes";
 import type { RootState } from "@store";
 import styles from "./Character.module.css";
 
@@ -16,39 +15,12 @@ const Character: React.FC = () => {
         ascension,
         equipment: { amulet, body, helm, weapon },
         stats,
-        stats: { resource_type },
-        level,
     } = useSelector((state: RootState) => state.game);
-    // Ascended: the ascended class's portrait (same name as its sprite sheet).
-    const portrait = ascension
-        ? ASCENDED_CLASS_DEFS[ascension.class].texture
-        : character?.toLowerCase();
 
     return (
         <div className={styles.characterContainer}>
-            <section>
-                <div className={styles.characterLevel}>
-                    <h2>Level {level.currentLevel}</h2>
-                    <StatBar
-                        type="experience"
-                        colour={"#eee"}
-                        label={"XP"}
-                        value={level.xpRemaining}
-                        max={level.toNextLevel}
-                    />
-                </div>
-                <div className={styles.characterResources}>
-                    <img src={`UI/player/${portrait}.gif`} alt="This is you!" />
-                    <StatBar type={"health"} label={"HP"} value={stats.health_max || 0} />
-                    <StatBar
-                        type={resource_type || "mana"}
-                        label={"RP"}
-                        value={stats.resource_max || 0}
-                    />
-                </div>
-                {ascension && (
-                    <h3 className={styles.characterTitle}>{ascendedTitle(ascension.class)}</h3>
-                )}
+            <section className={styles.characterData}>
+                <CharacterSummary />
                 {character && (
                     <ul className={styles.characterSchools} aria-label="Schools">
                         {playerSchools(character, ascension).map((school) => (
@@ -58,9 +30,12 @@ const Character: React.FC = () => {
                         ))}
                     </ul>
                 )}
-                <GroupedAttributes stats={stats} />
+                {/* Only the stats scroll when the column outgrows the screen. */}
+                <div className={styles.characterStats}>
+                    <GroupedAttributes stats={stats} />
+                </div>
             </section>
-            <section className={`${theme.pixelEmboss} ${styles.equipmentDisplay}`}>
+            <section className={styles.equipmentDisplay}>
                 <Slot
                     loot={helm}
                     component={({ loot, compare }) => (

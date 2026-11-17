@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import PaginationControls from "./PaginationControls";
+import PaginationControls, { PagerSlotContext } from "./PaginationControls";
 
 const noop = () => {};
 
@@ -81,5 +81,25 @@ describe("PaginationControls", () => {
         fireEvent.click(next);
         expect(onPrev).toHaveBeenCalledTimes(1);
         expect(onNext).toHaveBeenCalledTimes(1);
+    });
+
+    it("renders into a provided pager slot instead of inline", () => {
+        const slot = document.createElement("div");
+        document.body.append(slot);
+        const { container } = render(
+            <PagerSlotContext.Provider value={slot}>
+                <PaginationControls
+                    page={0}
+                    pageCount={2}
+                    hasPrev={false}
+                    hasNext
+                    onPrev={noop}
+                    onNext={noop}
+                />
+            </PagerSlotContext.Provider>
+        );
+        expect(container.querySelector('[data-testid="pagination-controls"]')).toBeNull();
+        expect(slot.querySelector('[data-testid="pagination-controls"]')).not.toBeNull();
+        slot.remove();
     });
 });

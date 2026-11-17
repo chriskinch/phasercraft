@@ -94,13 +94,13 @@ describe("UI overlay scrolling screens", () => {
         expect(container.style.minHeight).toBe("0px");
     });
 
-    it("screens not flagged `scroll` keep the unwrapped container", () => {
+    it("screens not flagged `scroll` are unwrapped but still capped at the screen", () => {
         renderWithProviders(<UI />, {
             preloadedGame: { showUi: true, menu: "save", previousMenu: "menu" },
         });
 
         expect(screen.queryByTestId("menu-scroll")).toBeNull();
-        expect(screen.getByTestId("menu-container").style.minHeight).toBe("");
+        expect(screen.getByTestId("menu-container").style.minHeight).toBe("0px");
     });
 });
 

@@ -1,22 +1,36 @@
-/* The scroll sprite is the tile: LootIcon's 56px footprint and pixelated
-   scaling with the bare variant (no white face, border or corner notch). */
+/* The standard item tile (LootIcon): 56px, white face, corner notches; the
+   --loot-border ring only shows when selected. The scroll sprite sits
+   centred on the face. */
 .scrollIcon {
-    composes: styledLootIcon bare from "./LootIcon.module.css";
+    composes: styledLootIcon from "./LootIcon.module.css";
+}
+
+/* Element + class so this beats the composed tile's display/padding (same
+   specificity would leave its 12px padding, pushing the sprite down-right). */
+span.scrollIcon {
+    /* No white face: the scroll sprite stands on its own. */
+    background-color: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
 }
 
-/* The 45px atlas frame, unscaled. */
+/* The 45px atlas frame, scaled to the 44px face inside the 6px border. */
 .sprite {
     display: block;
+    transform: scale(calc(44 / 45));
     background-repeat: no-repeat;
     image-rendering: pixelated;
 }
 
-/* Selected: a 2px red pixel outline traced around the scroll's own shape. */
-.selected {
-    filter: drop-shadow(2px 0 0 red) drop-shadow(-2px 0 0 red) drop-shadow(0 2px 0 red)
-        drop-shadow(0 -2px 0 red);
+/* Bare: the sprite alone at its native size, as LootIcon's bare variant. */
+span.bare {
+    background-color: transparent;
+    box-shadow: none;
+    clip-path: none;
+}
+
+.bare .sprite {
+    transform: none;
 }

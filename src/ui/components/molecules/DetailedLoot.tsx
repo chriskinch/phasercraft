@@ -11,14 +11,22 @@ interface DetailedLootProps {
     compare?: LootItem;
 }
 
-const DetailedLoot: React.FC<DetailedLootProps> = ({ id, loot, compare }) => {
+// An equipped item, styled as the ability card: white face, 5px border in the
+// item's rarity colour, with the bare sprite in the top-left corner.
+const DetailedLoot: React.FC<DetailedLootProps> = ({ id, loot }) => {
     return (
-        <div className={styles.detailedLootContainer}>
+        <div
+            className={styles.detailedLootContainer}
+            style={{ "--rarity-color": loot.color || "#bbbbbb" } as React.CSSProperties}
+            data-testid={`equipped-${id}`}
+        >
             <LootIcon
                 category={loot.category || "default"}
                 color={loot.color || "#000"}
                 icon={loot.icon || "default"}
-                styles={{ override: "margin-right:0.5em;" }}
+                bare
+                // Pull the tile's 12px padding out so the art sits in the corner.
+                styles={{ override: "margin: -12px 0 -12px -12px" }}
             />
             <Stats styles={{ width: "100%" }}>{loot.stats}</Stats>
         </div>
