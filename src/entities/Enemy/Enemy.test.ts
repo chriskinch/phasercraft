@@ -185,7 +185,7 @@ describe("Enemy.attack", () => {
         ProjectileMock.mock.calls[0]![0].onImpact(enemy.scene.player);
         const burst = enemy.scene.add.sprite.mock.results[0]!.value;
 
-        const [, onComplete] = burst.once.mock.calls[0];
+        const [, onComplete] = burst.once.mock.calls[0]!;
         onComplete();
 
         expect(burst.destroy).toHaveBeenCalledTimes(1);
