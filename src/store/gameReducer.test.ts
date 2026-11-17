@@ -65,7 +65,7 @@ import {
 import type { GameState } from "./gameReducer";
 import type { LootItem, SlottableSpecial, SpellLevel, SpellType, PlayerStats } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
-import { CLASS_KITS } from "@/lib/classKits";
+import { CLASS_KITS, STARTING_SPELL } from "@/lib/classKits";
 import { ASCENDED_SCHOOLS } from "@/config/classes";
 import { MAX_PLAYER_XP, MAX_PLAYER_LEVEL, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
 import {
@@ -1101,7 +1101,10 @@ describe("starterScrolls", () => {
         // base-school spell outside the Mage's schools (ascended spells never qualify).
         expect(starterScrolls("Mage")).toEqual({
             Fireball: { 1: 3, 2: 1 },
-            Frostbolt: { 3: 1 },
+            Frostbolt: { 1: 1, 3: 1 },
+            EarthShield: { 1: 1 },
+            ManaShield: { 1: 1 },
+            Invocation: { 1: 1 },
             Absolution: { 1: 1 },
             BloodFurnace: { 1: 2 },
             Doom: { 1: 1 },
@@ -1153,7 +1156,18 @@ describe("starterScrolls", () => {
             expect(scrollOnly).toContain("RaiseUndead");
             for (const spell of scrollOnly) expect(own[spell]).toEqual({ 1: 1 });
             // Kit grants are untouched by the rule.
-            expect(own[CLASS_KITS[character][0]!]).toEqual({ 1: 3, 2: 1 });
+            expect(own[STARTING_SPELL[character]]).toEqual({ 1: 3, 2: 1 });
+        }
+    );
+
+    it.each(Object.keys(CLASS_KITS) as PlayerName[])(
+        "grants at least one L1 scroll of every kit spell %s doesn't start with",
+        (character) => {
+            const own = starterScrolls(character);
+            for (const spell of CLASS_KITS[character]) {
+                if (spell === STARTING_SPELL[character]) continue;
+                expect(own[spell]?.[1]).toBeGreaterThanOrEqual(1);
+            }
         }
     );
 
@@ -1186,9 +1200,12 @@ describe("starterScrolls", () => {
 
 describe("abilities", () => {
     const init = () => gameReducer(undefined, { type: "@@INIT" });
-    // A Mage with the seeded kit, standing in town.
+    // A Mage with its whole kit learned at L1 and slotted in kit order (a new
+    // Mage starts with only Fireball), standing in town.
     const mage = (overrides: Partial<GameState> = {}): GameState => ({
         ...gameReducer(init(), selectCharacter("Mage")),
+        learnedSpells: Object.fromEntries(CLASS_KITS.Mage.map((spell) => [spell, 1])),
+        abilityLoadout: [...CLASS_KITS.Mage],
         currentArea: "town",
         ...overrides,
     });
@@ -1207,36 +1224,20 @@ describe("abilities", () => {
 
     describe("seed on selectCharacter", () => {
         it.each(Object.keys(CLASS_KITS) as PlayerName[])(
-            "%s learns its class kit at L1 and slots it in kit order",
+            "%s learns only its starting spell at L1, in the first slot",
             (character) => {
-                const kit = CLASS_KITS[character];
+                const spell = STARTING_SPELL[character];
+                expect(CLASS_KITS[character]).toContain(spell);
                 const state = gameReducer(init(), selectCharacter(character));
-                expect(state.learnedSpells).toEqual(
-                    Object.fromEntries(kit.map((spell) => [spell, 1]))
-                );
-                expect(state.abilityLoadout).toHaveLength(ABILITY_SLOTS);
+                expect(state.learnedSpells).toEqual({ [spell]: 1 });
                 expect(state.abilityLoadout).toEqual([
-                    ...kit,
-                    ...Array(ABILITY_SLOTS - kit.length).fill(null),
+                    spell,
+                    ...Array(ABILITY_SLOTS - 1).fill(null),
                 ]);
                 expect(state.passiveLoadout).toEqual(Array(ABILITY_SLOTS).fill(null));
                 expect(state.scrolls).toEqual({});
             }
         );
-
-        it("fills Warrior slots and leaves the trailing slots empty for smaller kits", () => {
-            expect(gameReducer(init(), selectCharacter("Warrior")).abilityLoadout).toEqual([
-                "Whirlwind",
-                "Enrage",
-                "BattleStomp",
-                "Retaliation",
-                "Charge",
-            ]);
-            expect(gameReducer(init(), selectCharacter("Ranger")).abilityLoadout[4]).toBe(
-                "SummonBeast"
-            );
-            expect(gameReducer(init(), selectCharacter("Occultist")).abilityLoadout[4]).toBeNull();
-        });
 
         it("keeps loaded abilities when Load re-selects the same character", () => {
             const save = { ...mage(), learnedSpells: { Fireball: 3 as const } };

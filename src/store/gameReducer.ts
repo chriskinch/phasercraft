@@ -44,7 +44,7 @@ import {
     SPELL_DEFS,
     SPELL_TYPES,
 } from "@/types/game";
-import { CLASS_KITS, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
+import { CLASS_KITS, STARTING_SPELL, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
 import {
     ASCENDED_CLASS_DEFS,
     ASCENDED_SCHOOLS,
@@ -197,17 +197,17 @@ type AbilitySlices = Pick<
 
 const emptySlots = (): null[] => Array.from({ length: ABILITY_SLOTS }, () => null);
 
-// The abilities a character starts with: the class kit learned at L1 and slotted
-// in kit order, remaining slots empty. Used for new characters and to migrate
-// saves written before abilities were stored.
+// The abilities a character starts with: its class's STARTING_SPELL learned at
+// L1 in the first slot, remaining slots empty. Used for new characters and to
+// migrate saves written before abilities were stored.
 export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
-    const kit = isKnownClass(character) ? CLASS_KITS[character] : [];
     const learnedSpells: GameState["learnedSpells"] = {};
     const abilityLoadout: (SpellType | null)[] = emptySlots();
-    kit.forEach((spell, i) => {
+    if (isKnownClass(character)) {
+        const spell = STARTING_SPELL[character];
         learnedSpells[spell] = 1;
-        if (i < ABILITY_SLOTS) abilityLoadout[i] = spell;
-    });
+        abilityLoadout[0] = spell;
+    }
     return {
         learnedSpells,
         scrolls: {},
@@ -218,27 +218,32 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
 };
 
 // God-mode starter scrolls for the current class, one of each reading state:
-// 3× kit[0] L1 (already known → merge hint), kit[0] L2 (upgrade), kit[1] L3
-// (upgrade to max) and 2× the first off-class base-school spell (off-class hint;
+// 3× the starting spell L1 (already known → merge hint), its L2 (upgrade), the
+// next kit spell L3 (learn straight at max) and 2× the first off-class base-school spell (off-class hint;
 // ascended-school spells are never the example, they get their own L1 grant).
 // Also one L1 scroll per implemented ascended-school spell, and per scroll-only
 // spell (base school, in no class kit), for every class. An existing entry from
-// the grants above is never overwritten.
+// the grants above is never overwritten. Finally an L1 scroll of every kit spell
+// the class doesn't start with, so the full kit can be read back in.
 export const starterScrolls = (character: PlayerName | null): GameState["scrolls"] => {
     if (!isKnownClass(character)) return {};
-    const [first, second] = CLASS_KITS[character];
+    const first = STARTING_SPELL[character];
+    const second = CLASS_KITS[character].find((s) => s !== first);
     // A new game: not ascended yet.
     const isAscended = (s: SpellType) =>
         ASCENDED_SCHOOLS.some((school) => school === SPELL_DEFS[s].school);
     const offClass = SPELL_TYPES.find((s) => !isAscended(s) && !canLearn(character, null, s));
     const scrolls: GameState["scrolls"] = {};
-    if (first) scrolls[first] = { 1: 3, 2: 1 };
+    scrolls[first] = { 1: 3, 2: 1 };
     if (second) scrolls[second] = { 3: 1 };
     if (offClass) scrolls[offClass] = { 1: 2 };
     const inAnyKit = new Set<SpellType>(Object.values(CLASS_KITS).flat());
     for (const spell of SPELL_TYPES) {
         if (isAscended(spell)) scrolls[spell] = { 1: 1 };
         else if (!inAnyKit.has(spell)) scrolls[spell] ??= { 1: 1 };
+    }
+    for (const spell of CLASS_KITS[character]) {
+        if (spell !== STARTING_SPELL[character]) scrolls[spell] = { 1: 1, ...scrolls[spell] };
     }
     return scrolls;
 };
