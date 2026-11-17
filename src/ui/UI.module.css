@@ -23,6 +23,10 @@
 
 .uiMain {
     box-sizing: border-box;
+    /* Out of flow, so the HUD above it in the DOM can't push the menu down and
+       past the bottom of the screen; the backdrop dims the HUD instead. */
+    position: absolute;
+    inset: 0;
     height: 100%;
     /* The dimmed backdrop fills the screen; menu content keeps clear of the notch. */
     padding: calc(1em + env(safe-area-inset-top, 0px)) calc(1em + env(safe-area-inset-right, 0px))

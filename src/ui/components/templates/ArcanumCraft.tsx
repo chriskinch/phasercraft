@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { craftSpecial, craftSpell } from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
+import LootIcon from "@components/LootIcon";
 import SchoolBadge from "@components/SchoolBadge";
 import ScrollIcon from "@components/ScrollIcon";
 import Toast from "@components/Toast";
@@ -111,10 +112,10 @@ const ArcanumCraft: React.FC = () => {
                                 className={styles.pickerRow}
                                 onClick={() => setPreviewed(id)}
                             >
-                                <ForgeSlot
-                                    quality={item?.quality}
+                                <LootIcon
                                     category="misc"
-                                    icon={item?.icon}
+                                    color={colorForQuality(item?.quality ?? "common")}
+                                    icon={item?.icon ?? "default"}
                                 />
                                 <span className={styles.pickerText}>
                                     <span className={styles.pickerName}>{item?.name ?? id}</span>
@@ -143,9 +144,7 @@ const ArcanumCraft: React.FC = () => {
                                 className={styles.pickerRow}
                                 onClick={() => setPreviewed(s)}
                             >
-                                <ForgeSlot>
-                                    <ScrollIcon spell={s} level={1} />
-                                </ForgeSlot>
+                                <ScrollIcon spell={s} level={1} />
                                 <span className={styles.pickerText}>
                                     <span className={styles.pickerName}>{SPELL_DEFS[s].name}</span>
                                     <span className={ready ? styles.ready : styles.short}>
@@ -234,115 +233,126 @@ const ArcanumCraft: React.FC = () => {
     return (
         <div className={styles.blacksmith} style={STAT_VARS} data-testid="spell-forge">
             <section className={styles.forgeLine}>
-                <button
-                    type="button"
-                    className={styles.recipeCard}
-                    data-testid="spell-recipe-card"
-                    onClick={() => (target ? setSlotted(null) : setView("picker"))}
-                >
-                    {prismItem ? (
-                        <ForgeSlot
-                            quality={prismItem.quality}
-                            category="misc"
-                            icon={prismItem.icon}
-                        />
-                    ) : (
-                        <ForgeSlot empty="+">
-                            {spell ? <ScrollIcon spell={spell} level={1} /> : undefined}
-                        </ForgeSlot>
-                    )}
-                    <span className={styles.recipeCardText}>
-                        <span className={styles.sectionLabel}>Recipe</span>
-                        <span className={styles.recipeName}>
-                            {prismItem
-                                ? prismItem.name
-                                : spell
-                                  ? SPELL_DEFS[spell].name
-                                  : "No recipe"}
-                        </span>
-                        <span className={styles.muted}>
-                            {target ? "Tap to remove" : "Tap to choose from your recipes"}
-                        </span>
-                    </span>
-                    <span
-                        className={target ? styles.removeBadge : styles.chevron}
-                        aria-hidden="true"
+                {/* Inputs scroll on a short screen; the craft button stays pinned. */}
+                <div className={styles.forgeInputs}>
+                    <button
+                        type="button"
+                        className={styles.recipeCard}
+                        data-testid="spell-recipe-card"
+                        onClick={() => (target ? setSlotted(null) : setView("picker"))}
                     >
-                        {target ? "✕" : "›"}
-                    </span>
-                </button>
+                        {prismItem ? (
+                            <ForgeSlot
+                                quality={prismItem.quality}
+                                category="misc"
+                                icon={prismItem.icon}
+                            />
+                        ) : (
+                            <ForgeSlot empty="+">
+                                {spell ? <ScrollIcon bare spell={spell} level={1} /> : undefined}
+                            </ForgeSlot>
+                        )}
+                        <span className={styles.recipeCardText}>
+                            <span className={styles.sectionLabel}>Recipe</span>
+                            <span className={styles.recipeName}>
+                                {prismItem
+                                    ? prismItem.name
+                                    : spell
+                                      ? SPELL_DEFS[spell].name
+                                      : "No recipe"}
+                            </span>
+                            <span className={styles.muted}>
+                                {target ? "Tap to remove" : "Tap to choose from your recipes"}
+                            </span>
+                        </span>
+                        <span
+                            className={target ? styles.removeBadge : styles.chevron}
+                            aria-hidden="true"
+                        >
+                            {target ? "✕" : "›"}
+                        </span>
+                    </button>
 
-                <div className={styles.parts}>
-                    <div>
-                        <h4 className={styles.sectionLabel}>{prism ? "Specials" : "Components"}</h4>
-                        <ul className={styles.componentRow} data-testid="spell-component-slots">
-                            {Array.from({ length: SLOT_COUNT }, (_, i) => {
-                                const input = inputs[i];
-                                if (!input) {
+                    <div className={styles.parts}>
+                        <div>
+                            <h4 className={styles.sectionLabel}>
+                                {prism ? "Specials" : "Components"}
+                            </h4>
+                            <ul className={styles.componentRow} data-testid="spell-component-slots">
+                                {Array.from({ length: SLOT_COUNT }, (_, i) => {
+                                    const input = inputs[i];
+                                    if (!input) {
+                                        return (
+                                            <li key={i} className={styles.componentSlot}>
+                                                <ForgeSlot />
+                                                <span className={styles.muted}>Not needed</span>
+                                            </li>
+                                        );
+                                    }
                                     return (
-                                        <li key={i} className={styles.componentSlot}>
-                                            <ForgeSlot />
-                                            <span className={styles.muted}>Not needed</span>
+                                        <li key={input.key} className={styles.componentSlot}>
+                                            <ForgeSlot
+                                                quality={input.quality}
+                                                category={input.category}
+                                                icon={input.icon}
+                                            />
+                                            <span className={styles.componentName}>
+                                                {input.name}
+                                            </span>
+                                            <span
+                                                className={
+                                                    input.have >= input.need
+                                                        ? styles.ready
+                                                        : styles.short
+                                                }
+                                            >
+                                                {input.have}/{input.need}
+                                            </span>
                                         </li>
                                     );
-                                }
-                                return (
-                                    <li key={input.key} className={styles.componentSlot}>
-                                        <ForgeSlot
-                                            quality={input.quality}
-                                            category={input.category}
-                                            icon={input.icon}
-                                        />
-                                        <span className={styles.componentName}>{input.name}</span>
+                                })}
+                            </ul>
+                        </div>
+
+                        {/* A special recipe's specials are its inputs (above), so it
+                        has no separate special slot. */}
+                        {!prism && (
+                            <>
+                                <span className={styles.partsPlus} aria-hidden="true">
+                                    +
+                                </span>
+
+                                {/* Required, fixed by the recipe: not a picker like the
+                                Blacksmith's optional special slot. */}
+                                <div
+                                    className={styles.componentSlot}
+                                    data-testid="spell-special-slot"
+                                >
+                                    <h4 className={styles.sectionLabel}>Special</h4>
+                                    <ForgeSlot
+                                        quality={special?.quality}
+                                        category={special ? "misc" : undefined}
+                                        icon={special?.icon}
+                                        empty="+"
+                                        emptyTint={EMPTY_SPECIAL_TINT}
+                                    />
+                                    <span className={styles.componentName}>
+                                        {special ? special.name : "Required"}
+                                    </span>
+                                    {special && (
                                         <span
                                             className={
-                                                input.have >= input.need
-                                                    ? styles.ready
-                                                    : styles.short
+                                                specialHave >= 1 ? styles.ready : styles.short
                                             }
                                         >
-                                            {input.have}/{input.need}
+                                            {specialHave}/1
                                         </span>
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                                    )}
+                                </div>
+                            </>
+                        )}
                     </div>
-
-                    {/* A special recipe's specials are its inputs (above), so it
-                        has no separate special slot. */}
-                    {!prism && (
-                        <>
-                            <span className={styles.partsPlus} aria-hidden="true">
-                                +
-                            </span>
-
-                            {/* Required, fixed by the recipe: not a picker like the
-                                Blacksmith's optional special slot. */}
-                            <div className={styles.componentSlot} data-testid="spell-special-slot">
-                                <h4 className={styles.sectionLabel}>Special</h4>
-                                <ForgeSlot
-                                    quality={special?.quality}
-                                    category={special ? "misc" : undefined}
-                                    icon={special?.icon}
-                                    empty="+"
-                                    emptyTint={EMPTY_SPECIAL_TINT}
-                                />
-                                <span className={styles.componentName}>
-                                    {special ? special.name : "Required"}
-                                </span>
-                                {special && (
-                                    <span
-                                        className={specialHave >= 1 ? styles.ready : styles.short}
-                                    >
-                                        {specialHave}/1
-                                    </span>
-                                )}
-                            </div>
-                        </>
-                    )}
                 </div>
-
                 <Button
                     text={
                         coins !== undefined
@@ -380,7 +390,7 @@ const ArcanumCraft: React.FC = () => {
                         ) : (
                             spell && (
                                 <ForgeSlot>
-                                    <ScrollIcon spell={spell} level={1} />
+                                    <ScrollIcon bare spell={spell} level={1} />
                                 </ForgeSlot>
                             )
                         )}

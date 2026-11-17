@@ -13,4 +13,6 @@
     gap: var(--gap);
     grid-template-columns: repeat(var(--cols), var(--cell));
     align-content: start;
+    /* Centre the columns in the indent. */
+    justify-content: center;
 }

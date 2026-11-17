@@ -63,8 +63,8 @@ describe("Equipment template", () => {
         expect(container.querySelectorAll(`[data-testid="droppable-slot"]`)).toHaveLength(4);
         expect(container.querySelector(`[data-testid="loot-grid"]`)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Sell" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Gear" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Parts" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Gear" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Parts" })).toBeInTheDocument();
         // Sell All and the quantity stepper are component-only controls.
         expect(screen.queryByRole("button", { name: "Sell All" })).not.toBeInTheDocument();
         expect(screen.queryByTestId("sell-stepper")).not.toBeInTheDocument();
@@ -145,7 +145,7 @@ describe("Equipment template", () => {
                 stats: {} as never,
             });
             renderWithProviders(<Equipment />, { store });
-            fireEvent.click(screen.getByRole("button", { name: "Parts" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Parts" }));
             fireEvent.click(screen.getByRole("button", { name: "Ichor ×5" }));
         }
 
@@ -206,7 +206,7 @@ describe("Equipment template", () => {
                 stats: {} as never,
             });
             renderWithProviders(<Equipment />, { store });
-            fireEvent.click(screen.getByRole("button", { name: "Parts" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Parts" }));
 
             expect(screen.queryByTestId("sell-value")).not.toBeInTheDocument();
         });
@@ -215,10 +215,10 @@ describe("Equipment template", () => {
             seedParts();
             expect(screen.getByTestId("sell-value")).toBeInTheDocument();
 
-            fireEvent.click(screen.getByRole("button", { name: "Gear" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Gear" }));
             expect(screen.queryByTestId("sell-value")).not.toBeInTheDocument();
 
-            fireEvent.click(screen.getByRole("button", { name: "Special" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Special" }));
             expect(screen.queryByTestId("sell-value")).not.toBeInTheDocument();
         });
 
@@ -243,7 +243,7 @@ describe("Equipment template", () => {
         seed({ character: "Warrior", stats: {} as never, specials: { "ember-core": 3 } });
         renderWithProviders(<Equipment />, { store });
 
-        fireEvent.click(screen.getByRole("button", { name: "Special" }));
+        fireEvent.click(screen.getByRole("tab", { name: "Special" }));
 
         expect(screen.getByTestId("specials-grid")).toBeInTheDocument();
         expect(screen.getByRole("img", { name: /^Ember Core ×3/ })).toBeInTheDocument();
@@ -262,7 +262,7 @@ describe("Equipment template", () => {
                 ...partial,
             });
             renderWithProviders(<Equipment />, { store });
-            fireEvent.click(screen.getByRole("button", { name: "Scrolls" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Scrolls" }));
         }
 
         it("adds a Scrolls filter after Special and shows Learn + Sell, disabled until a pick", () => {
@@ -352,7 +352,7 @@ describe("Equipment template", () => {
 
         it("hides Learn on the other tabs", () => {
             openScrolls({});
-            fireEvent.click(screen.getByRole("button", { name: "Gear" }));
+            fireEvent.click(screen.getByRole("tab", { name: "Gear" }));
             expect(screen.queryByRole("button", { name: "Learn" })).not.toBeInTheDocument();
         });
     });

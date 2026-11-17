@@ -8,11 +8,15 @@
 .grid {
     flex: 1;
     min-height: 0;
-    overflow: hidden;
+    /* A page only holds rows that fit, so nothing needs clipping; visible lets
+       the bottom row's count badges (4px overhang) show. */
+    overflow: visible;
     display: grid;
     gap: var(--gap);
     grid-template-columns: repeat(var(--cols), var(--cell));
     align-content: start;
+    /* Centre the columns in the indent. */
+    justify-content: center;
 }
 
 .slot {
