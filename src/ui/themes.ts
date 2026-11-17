@@ -43,14 +43,6 @@ export const pixelEmbossVars = ({ rgb, a }: PixelEmbossOptions = {}): CSSPropert
 // 56px slot column, including the emboss' 6px side walls), so an equipped item
 // covers its slot and inventory gear renders at the same size. The gap matches
 // the visual gap between stacked slots and keeps the inventory grid dense.
-// Spell level colours: L1 grey, L2 green (fine), L3 blue (rare), the item
-// rarity colours. Ability cards and scroll tiles use them for their border.
-export const LEVEL_COLORS: Record<1 | 2 | 3, string> = {
-    1: "#bbbbbb",
-    2: "#00dd00",
-    3: "#0077ff",
-};
-
 export const ICON_TILE = 56;
 export const ICON_TILE_GAP = 6;
 

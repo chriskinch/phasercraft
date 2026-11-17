@@ -3,11 +3,15 @@ import { SPELL_DEFS, spellCooldown } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
 import SpellPreviewDetails from "./SpellPreviewDetails";
 import type { SlotState, SpellCost, SpellLevel, SpellType } from "@/types/game";
-import { LEVEL_COLORS } from "@ui/themes";
 import styles from "./AbilityCard.module.css";
 
-// Card border by spell level (the item rarity colours).
-export { LEVEL_COLORS };
+// Card border by spell level: L1 grey, L2 green (fine), L3 blue (rare) — the
+// item rarity colours, as on scroll tooltips.
+export const LEVEL_COLORS: Record<SpellLevel, string> = {
+    1: "#bbbbbb",
+    2: "#00dd00",
+    3: "#0077ff",
+};
 
 interface AbilityCardProps {
     spell: SpellType | null;
