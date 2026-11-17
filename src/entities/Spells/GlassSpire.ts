@@ -16,6 +16,7 @@ import {
 } from "@config/glassSpire";
 const SHARD = "glass-spire-shard";
 const FADE_MS = 250;
+const SCALE = 2;
 interface SpireVisual {
     item: Turret;
     tween?: Tweens.Tween;
@@ -81,11 +82,12 @@ export default class GlassSpire extends Spell {
             range: SPELL_VALUES.GlassSpire.range,
             cadence: SPELL_VALUES.GlassSpire.interval * 1000,
             projectile: { key: SHARD, speed: 350 },
+            muzzle: { x: 0, y: -(GLASS_SPIRE_FRAME.foot - GLASS_SPIRE_FRAME.tip) * SCALE },
             onImpact: (enemy) => this.hitShard(enemy),
         });
         this.item.setOrigin(0.5, GLASS_SPIRE_FRAME.foot / GLASS_SPIRE_FRAME.height);
         // Integer scaling keeps each source pixel exactly 2×2 on the game canvas.
-        this.item.setScale(2);
+        this.item.setScale(SCALE);
         this.item.play(GLASS_SPIRE_HOVER);
         this.fadePlacement(this.item);
     }

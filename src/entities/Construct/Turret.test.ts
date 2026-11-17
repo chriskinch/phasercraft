@@ -125,6 +125,23 @@ describe("Turret", () => {
         expect(vi.mocked(Projectile).mock.calls[1][0].target).toBe(children[0]);
     });
 
+    it("launches from the muzzle offset but measures range from the placement point", () => {
+        const { turret, pulse, children } = setup();
+        (turret as unknown as { options: TurretOptions }).options.muzzle = { x: 0, y: -84 };
+        // 95px below the placement point: in range from the foot, out of range from the muzzle.
+        children.splice(0, children.length, {
+            x: 0,
+            y: 95,
+            alive: true,
+            active: true,
+            state: "spawned",
+        });
+        pulse();
+        expect(Projectile).toHaveBeenCalledWith(
+            expect.objectContaining({ x: 0, y: -84, target: children[0] })
+        );
+    });
+
     it.each(["dead", "spawning", "inactive", "outside"])("skips %s targets", (state) => {
         const { pulse, children } = setup();
         for (const enemy of children) {
