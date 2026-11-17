@@ -12,7 +12,7 @@ const STEAM = [0x768f9f, 0xa9c0cd, 0xe2e9e8, 0xfff4de] as const;
 export const UNDERTOW_FRAME_COUNT = 5;
 
 function waterFrame(frame: number): TidePixel[] {
-    const pixels: TidePixel[] = []!;
+    const pixels: TidePixel[] = [];
     const radius = [26, 28, 28, 22, 15][frame]!;
     const phase = frame * 0.42;
     const span = [0.85, 1.1, 1.2, 1.05, 0.5][frame]!;
