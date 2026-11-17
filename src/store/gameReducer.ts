@@ -249,8 +249,9 @@ export const starterScrolls = (character: PlayerName | null): GameState["scrolls
 };
 
 const takeSchematic = (schematics: Record<string, number>, id: string) => {
-    schematics[id] -= 1;
-    if (schematics[id] <= 0) delete schematics[id];
+    const left = (schematics[id] ?? 0) - 1;
+    if (left <= 0) delete schematics[id];
+    else schematics[id] = left;
 };
 
 // Keep only known recipe ids with a positive integer count.
