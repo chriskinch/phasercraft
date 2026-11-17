@@ -213,7 +213,7 @@ it.each([
         spell.effect();
         trigger();
         expect(health.adjustValue).toHaveBeenCalledOnce();
-        const [amount, type, crit] = health.adjustValue.mock.calls[0];
+        const [amount, type, crit] = health.adjustValue.mock.calls[0]!;
         expect(amount).toBeCloseTo(expected);
         expect([type, crit]).toEqual(["heal", false]);
         expect(visualTrigger.mock.lastCall![0]).toBeCloseTo(expected / 1000);

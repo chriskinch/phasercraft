@@ -131,7 +131,7 @@ class Spell extends GameObjects.Sprite {
         super(scene, x, y, key);
         Object.assign(this, config);
 
-        this.typedCost = this.cost[this.player.resource.name];
+        this.typedCost = this.resourceCost();
         this.hasAnimation = true;
         this.enabled = false;
 
@@ -193,9 +193,15 @@ class Spell extends GameObjects.Sprite {
     // The player's resource was swapped (ascension change): move the listener
     // from `previous` to the new resource, re-read the cost in its currency and
     // re-check readiness. Cooldowns are untouched.
+    // SpellCost defines every player resource (rage/mana/energy), so the
+    // active resource always has an entry.
+    private resourceCost(): number {
+        return this.cost[this.player.resource.name]!;
+    }
+
     rebindResource(previous: Pick<Phaser.Events.EventEmitter, "off">): void {
         previous.off("change", this.onResourceChangeHandler, this);
-        this.typedCost = this.cost[this.player.resource.name];
+        this.typedCost = this.resourceCost();
         this.showCooldownState();
         if (!this.watchingResource) return;
         this.player.resource.on("change", this.onResourceChangeHandler, this);
@@ -233,7 +239,7 @@ class Spell extends GameObjects.Sprite {
         const next = this.parkedFields ?? alternateFields(this.alternate);
         this.parkedFields = this.readSlotFields();
         Object.assign(this, next);
-        this.typedCost = this.cost[this.player.resource.name];
+        this.typedCost = this.resourceCost();
 
         if (state === "alternate") {
             this.parkedCooldown = this.cooldownTimer;

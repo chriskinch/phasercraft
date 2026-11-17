@@ -111,7 +111,7 @@ describe("TrialScene win", () => {
         );
         expect(scene.scene.start).not.toHaveBeenCalled();
 
-        delayed[0]();
+        delayed[0]!();
         expect(dispatched).toContainEqual(setCurrentArea("town"));
         expect(scene.scene.start).toHaveBeenCalledWith("TownScene", {
             type: "Warrior",
@@ -136,7 +136,7 @@ describe("TrialScene death", () => {
         const { scene, delayed } = makeScene();
 
         scene.onPlayerDead();
-        delayed[0]();
+        delayed[0]!();
 
         expect(dispatched.some((a) => a.type === ascend.type)).toBe(false);
         expect(scene.physics.pause).toHaveBeenCalled();

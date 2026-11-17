@@ -39,7 +39,7 @@ describe("ComponentsGrid", () => {
         const [first] = within(grid).getAllByRole("button");
 
         expect(first).toHaveAttribute("aria-pressed", "false");
-        fireEvent.click(first);
+        fireEvent.click(first!);
         expect(first).toHaveAttribute("aria-pressed", "true");
     });
 
@@ -56,7 +56,7 @@ describe("ComponentsGrid", () => {
         expect(buttons[1]).toHaveAttribute("aria-pressed", "true");
         expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
 
-        fireEvent.click(buttons[0]);
+        fireEvent.click(buttons[0]!);
         expect(selected).toEqual(["a"]);
     });
 
@@ -92,6 +92,6 @@ describe("ComponentsGrid long-press", () => {
     it("suppresses the browser context menu on a stack", () => {
         renderWithProviders(<ComponentsGrid />, { preloadedGame: { components: stacks } });
         const [first] = within(screen.getByTestId("components-grid")).getAllByRole("button");
-        expect(fireEvent.contextMenu(first)).toBe(false);
+        expect(fireEvent.contextMenu(first!)).toBe(false);
     });
 });

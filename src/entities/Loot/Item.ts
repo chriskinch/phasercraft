@@ -34,6 +34,21 @@ interface StatIterator {
     next: (key: string) => StatInfo;
 }
 
+// Icon frames per item category (`<category>_1` … `<category>_<n>`).
+const ICON_COUNT = {
+    amulet: 3,
+    armor: 30,
+    axe: 40,
+    bow: 6,
+    gem: 10,
+    helmet: 50,
+    misc: 12,
+    staff: 3,
+    sword: 24,
+} as const;
+type ItemCategory = keyof typeof ICON_COUNT;
+const ITEM_CATEGORIES = Object.keys(ICON_COUNT) as ItemCategory[];
+
 class Item {
     public base!: number;
     public multiplier!: number;
@@ -74,9 +89,10 @@ class Item {
             // this.stats[key] = normalised.rounded;
             this.stats[key] = normalised;
         });
-        this.category = this.getCategory();
-        this.icon = this.getIcon(this.category);
-        this.set = this.getSet(this.category);
+        const category = this.getCategory();
+        this.category = category;
+        this.icon = this.getIcon(category);
+        this.set = this.getSet(category);
 
         this.uuid = uuid();
     }
@@ -123,34 +139,12 @@ class Item {
         return { ...stat, adjusted: convert(stat.value), format, label, short, abr };
     }
 
-    getIcon(category: string): string {
-        const max: { [key: string]: number } = {
-            amulet: 3,
-            armor: 30,
-            axe: 40,
-            bow: 6,
-            gem: 10,
-            helmet: 50,
-            misc: 12,
-            staff: 3,
-            sword: 24,
-        };
-
-        return `${category}_${random(1, max[category])}`;
+    getIcon(category: ItemCategory): string {
+        return `${category}_${random(1, ICON_COUNT[category])}`;
     }
 
-    getCategory(): string {
-        return sample([
-            "amulet",
-            "armor",
-            "axe",
-            "bow",
-            "gem",
-            "helmet",
-            "misc",
-            "staff",
-            "sword",
-        ]) as string;
+    getCategory(): ItemCategory {
+        return sample(ITEM_CATEGORIES)!;
     }
 
     getSet(category: string): string {

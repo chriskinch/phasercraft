@@ -66,7 +66,7 @@ class SpellButton {
     }
 
     align(): void {
-        Display.Align.In.BottomLeft(this.sprite, this.hud.frames[this.slot]);
+        Display.Align.In.BottomLeft(this.sprite, this.hud.frames[this.slot]!);
         Display.Align.In.Center(this.text, this.sprite, 0, 0);
     }
 

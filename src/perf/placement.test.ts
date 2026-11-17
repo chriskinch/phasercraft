@@ -27,8 +27,8 @@ describe("ringPlacements", () => {
         for (let i = 0; i < points.length; i++) {
             for (let j = i + 1; j < points.length; j++) {
                 const apart =
-                    Math.abs(points[i].x - points[j].x) >= 20 ||
-                    Math.abs(points[i].y - points[j].y) >= 20;
+                    Math.abs(points[i]!.x - points[j]!.x) >= 20 ||
+                    Math.abs(points[i]!.y - points[j]!.y) >= 20;
                 expect(apart).toBe(true);
             }
         }

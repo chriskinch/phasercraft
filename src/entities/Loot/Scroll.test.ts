@@ -49,7 +49,7 @@ describe("Scroll", () => {
         scroll.destroy = vi.fn();
 
         scroll.collect();
-        const [tween] = scroll.scene.tweens.add.mock.calls[0];
+        const [tween] = scroll.scene.tweens.add.mock.calls[0]!;
         expect(tween.targets).toBe(scroll);
         expect(scroll.destroy).not.toHaveBeenCalled();
         tween.onComplete();

@@ -171,7 +171,7 @@ const DEBUG_SPAWN_SPECIES = Object.keys(enemyTypes) as EnemyType[];
 const DebugSpawnPicker: React.FC = () => {
     const dispatch = useDispatch();
     const inTown = useSelector((state: RootState) => state.game.currentArea === "town");
-    const [species, setSpecies] = useState<EnemyType>(DEBUG_SPAWN_SPECIES[0]);
+    const [species, setSpecies] = useState<EnemyType>(DEBUG_SPAWN_SPECIES[0]!);
     const [miniboss, setMiniboss] = useState(false);
 
     return (
@@ -289,7 +289,7 @@ const AscendRow: React.FC = () => {
     const dispatch = useDispatch();
     const character = useSelector((state: RootState) => state.game.character);
     const ascension = useSelector((state: RootState) => state.game.ascension);
-    const [second, setSecond] = useState<PlayerName>(BASE_CLASSES[0]);
+    const [second, setSecond] = useState<PlayerName>(BASE_CLASSES[0]!);
     if (!character) return null;
 
     return (

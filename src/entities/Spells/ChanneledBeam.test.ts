@@ -91,7 +91,7 @@ describe("channeled beam", () => {
         expect(f.caster.idle).toHaveBeenCalledOnce();
         expect(f.timers.map((t) => t.delay)).toEqual([500, 3000]);
         expect(f.onTouch).not.toHaveBeenCalled();
-        f.timers[0].callback();
+        f.timers[0]!.callback();
         expect(f.onTouch.mock.calls.map(([target]) => target)).toEqual([
             f.targets[0],
             f.targets[5],
@@ -100,17 +100,17 @@ describe("channeled beam", () => {
         f.aim.x = 0;
         f.aim.y = 10;
         f.events.emit(Scenes.Events.UPDATE);
-        expect(f.rectangles[0].setRotation).toHaveBeenLastCalledWith(Math.PI / 2);
-        expect(f.rectangles[0].setDisplaySize).toHaveBeenLastCalledWith(100, 6);
-        f.timers[0].callback();
+        expect(f.rectangles[0]!.setRotation).toHaveBeenLastCalledWith(Math.PI / 2);
+        expect(f.rectangles[0]!.setDisplaySize).toHaveBeenLastCalledWith(100, 6);
+        f.timers[0]!.callback();
         expect(f.onTouch).not.toHaveBeenCalled();
         f.centre.x = 45;
         f.centre.y = 25;
         f.aim.x = 100;
         f.aim.y = 25;
         f.events.emit(Scenes.Events.UPDATE);
-        expect(f.rectangles[0].setPosition).toHaveBeenLastCalledWith(45, 25);
-        f.timers[0].callback();
+        expect(f.rectangles[0]!.setPosition).toHaveBeenLastCalledWith(45, 25);
+        f.timers[0]!.callback();
         expect(f.onTouch).toHaveBeenCalledExactlyOnceWith(f.targets[1]);
     });
 
@@ -119,7 +119,7 @@ describe("channeled beam", () => {
         (path) => {
             const f = fixture();
             if (path === "interrupt") f.beam.interrupt();
-            if (path === "complete") f.timers[1].callback();
+            if (path === "complete") f.timers[1]!.callback();
             if (path === "shutdown") f.events.emit(Scenes.Events.SHUTDOWN);
             if (path === "destroy") f.owner.emit(GameObjects.Events.DESTROY);
             f.beam.cleanup();
@@ -147,7 +147,7 @@ describe("channeled beam", () => {
     it("stops touching remaining enemies if a payload interrupts the channel", () => {
         const f = fixture();
         f.onTouch.mockImplementation(() => f.beam.interrupt());
-        f.timers[0].callback();
+        f.timers[0]!.callback();
         expect(f.onTouch).toHaveBeenCalledOnce();
     });
 

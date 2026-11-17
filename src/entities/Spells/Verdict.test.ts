@@ -92,7 +92,7 @@ describe("Verdict", () => {
             [],
             controller
         );
-        timers[0].callback();
+        timers[0]!.callback();
         expect(enemy.hit).toHaveBeenCalledWith({
             power: 100,
             type: "magic",
@@ -120,7 +120,7 @@ describe("Verdict", () => {
         const { spell, enemy, player, controller, timers } = fixture();
         controller.request(spell);
         controller.interruptForMove();
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(enemy.hit).not.toHaveBeenCalled();
         expect(player.resource.adjustValue).not.toHaveBeenCalled();
     });

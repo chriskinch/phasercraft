@@ -18,7 +18,8 @@ const ErrorOverlay: React.FC = () => {
         return subscribeSettings(sync);
     }, []);
 
-    if (!enabled || errors.length === 0) return null;
+    const latest = errors[0];
+    if (!enabled || !latest) return null;
 
     return (
         <div className={styles.overlay} role="alert" aria-label="Captured errors">
@@ -26,7 +27,7 @@ const ErrorOverlay: React.FC = () => {
                 Clear
             </button>
             <ul className={styles.list}>
-                <ErrorEntry key={errors[0].id} error={errors[0]} />
+                <ErrorEntry key={latest.id} error={latest} />
             </ul>
             {errors.length > 1 && (
                 <div className={styles.more}>+{errors.length - 1} earlier (Clear to see next)</div>

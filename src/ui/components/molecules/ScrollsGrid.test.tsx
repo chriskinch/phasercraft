@@ -21,10 +21,13 @@ describe("ScrollsGrid", () => {
             "Fireball Scroll L2 ×1",
             "Whirlwind Scroll L1 ×2",
         ]);
-        expect(tiles[1].querySelector("[data-frame]")).toHaveAttribute("data-frame", "Fireball_l2");
-        expect(within(tiles[0]).getByText("3")).toBeInTheDocument();
+        expect(tiles[1]!.querySelector("[data-frame]")).toHaveAttribute(
+            "data-frame",
+            "Fireball_l2"
+        );
+        expect(within(tiles[0]!).getByText("3")).toBeInTheDocument();
         // No level number on the tile: colour carries the level.
-        expect(within(tiles[1]).queryByText(/L2/)).not.toBeInTheDocument();
+        expect(within(tiles[1]!).queryByText(/L2/)).not.toBeInTheDocument();
     });
 
     it("reflects the controlled selection and reports clicks", () => {
@@ -36,7 +39,7 @@ describe("ScrollsGrid", () => {
         const tiles = within(screen.getByTestId("scrolls-grid")).getAllByRole("button");
         expect(tiles[2]).toHaveAttribute("aria-pressed", "true");
         expect(tiles[0]).toHaveAttribute("aria-pressed", "false");
-        fireEvent.click(tiles[0]);
+        fireEvent.click(tiles[0]!);
         expect(picked).toEqual(["Fireball_l1"]);
     });
 

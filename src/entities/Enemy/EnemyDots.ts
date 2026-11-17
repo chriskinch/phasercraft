@@ -123,8 +123,9 @@ class EnemyDots<TTarget extends DotTarget = DotTarget> {
                 intervalMs: interval,
                 remainingMs: Math.max(0, ...remaining),
                 remainingDamage: slot.stacks.reduce((sum, stack, i) => {
-                    const ticks =
-                        remaining[i] >= next ? Math.floor((remaining[i] - next) / interval) + 1 : 0;
+                    // remaining is mapped 1:1 from slot.stacks.
+                    const left = remaining[i]!;
+                    const ticks = left >= next ? Math.floor((left - next) / interval) + 1 : 0;
                     return sum + ticks * stack.damage;
                 }, 0),
             };

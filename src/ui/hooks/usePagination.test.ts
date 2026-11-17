@@ -155,10 +155,10 @@ describe("useMeasuredPageSize", () => {
         expect(result.current.pageSize).toBe(4);
 
         size.width = 200;
-        act(() => instances[0].cb());
+        act(() => instances[0]!.cb());
         expect(result.current).toMatchObject({ cols: 4, rows: 2, pageSize: 8 });
 
         unmount();
-        expect(instances[0].disconnect).toHaveBeenCalled();
+        expect(instances[0]!.disconnect).toHaveBeenCalled();
     });
 });

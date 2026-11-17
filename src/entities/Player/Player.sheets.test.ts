@@ -105,7 +105,7 @@ describe("committed player spritesheets", () => {
                 .toBuffer({ resolveWithObject: true });
             for (let y = 0; y < info.height; y++) {
                 for (let x = 0; x < info.width; x++) {
-                    if (data[(y * info.width + x) * info.channels + 3] > 0) {
+                    if (data[(y * info.width + x) * info.channels + 3]! > 0) {
                         topRow = Math.min(topRow, y % CELL_H);
                     }
                 }
@@ -149,7 +149,7 @@ describe("ascension", () => {
             generateFrameNumbers: vi.fn((texture: string) => [{ key: texture }]),
             create: vi.fn((config: { key: string; frames: { key: string }[] }) => {
                 if (!anims.has(config.key)) {
-                    anims.set(config.key, { frames: [{ textureKey: config.frames[0].key }] });
+                    anims.set(config.key, { frames: [{ textureKey: config.frames[0]!.key }] });
                 }
             }),
         };
@@ -182,7 +182,7 @@ describe("ascension", () => {
             makePlayer(anims).createAnimations("paladin");
             expect(anims.remove).not.toHaveBeenCalled();
             ANIM_KEYS.forEach((key) =>
-                expect(anims.anims.get(key)?.frames[0].textureKey).toBe("paladin")
+                expect(anims.anims.get(key)?.frames[0]!.textureKey).toBe("paladin")
             );
         });
 
@@ -191,7 +191,7 @@ describe("ascension", () => {
             makePlayer(anims).createAnimations("paladin");
             expect(anims.remove).toHaveBeenCalledTimes(ANIM_KEYS.length);
             ANIM_KEYS.forEach((key) =>
-                expect(anims.anims.get(key)?.frames[0].textureKey).toBe("paladin")
+                expect(anims.anims.get(key)?.frames[0]!.textureKey).toBe("paladin")
             );
         });
 

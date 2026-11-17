@@ -91,7 +91,7 @@ function makeWorld() {
         parts,
         attacks,
         tween,
-        fire: () => timers[0].callback(),
+        fire: () => timers[0]!.callback(),
         setElapsed: (ms: number) => {
             elapsed = ms;
         },
@@ -157,14 +157,14 @@ describe("trial boss nuke", () => {
 
         setElapsed(5000);
         handle.update();
-        expect(bar.setScale).toHaveBeenLastCalledWith(0.5, 1);
+        expect(bar!.setScale).toHaveBeenLastCalledWith(0.5, 1);
         // 50 px radius in world px, halved by the boss's 2× scale.
-        expect(fill.setDisplaySize).toHaveBeenLastCalledWith(50, 50);
-        const calm = ring.setTint.mock.lastCall?.[0];
+        expect(fill!.setDisplaySize).toHaveBeenLastCalledWith(50, 50);
+        const calm = ring!.setTint.mock.lastCall?.[0];
 
         setElapsed(9000);
         handle.update();
-        expect(ring.setTint.mock.lastCall?.[0]).not.toBe(calm);
+        expect(ring!.setTint.mock.lastCall?.[0]).not.toBe(calm);
     });
 
     it("cleanup removes the timer and telegraph, once (idempotent)", () => {
@@ -189,6 +189,6 @@ describe("trial boss nuke", () => {
         handle.cleanup();
 
         expect(tween.remove).toHaveBeenCalled();
-        expect(blast.destroy).toHaveBeenCalled();
+        expect(blast!.destroy).toHaveBeenCalled();
     });
 });

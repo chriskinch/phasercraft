@@ -35,7 +35,8 @@ export default class PlayerStateHistory {
         if (!Number.isFinite(msAgo) || !this.samples.length) return undefined;
         const age = Math.min(this.samples.length - 1, Math.ceil(Math.max(0, msAgo) / INTERVAL_MS));
         const index = (this.next - 1 - age + this.samples.length) % this.samples.length;
-        return { ...this.samples[index] };
+        // index is reduced modulo samples.length, which is non-zero here.
+        return { ...this.samples[index]! };
     }
 
     cleanup(): void {

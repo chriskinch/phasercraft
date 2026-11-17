@@ -46,11 +46,11 @@ describe("Faith refresh lifecycle", () => {
         const { spell, target, timers, callbacks } = setup();
         spell.effect(target);
         expect(target.health.adjustValue).toHaveBeenCalledTimes(1);
-        timers[0].callback();
+        timers[0]!.callback();
         for (const refresh of callbacks) refresh();
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(target.health.adjustValue).toHaveBeenCalledTimes(2);
-        for (let i = 0; i < 5; i++) timers[1].callback();
+        for (let i = 0; i < 5; i++) timers[1]!.callback();
         expect(callbacks.size).toBe(0);
     });
 

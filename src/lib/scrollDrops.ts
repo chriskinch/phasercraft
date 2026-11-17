@@ -93,5 +93,5 @@ export const rollScrollSpell = (
         left -= weight;
     }
     // Only float rounding at the very top of the range gets here.
-    return pool[pool.length - 1][0];
+    return pool[pool.length - 1]![0];
 };

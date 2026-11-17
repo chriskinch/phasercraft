@@ -146,11 +146,11 @@ describe("SanguinePact", () => {
     it("clears the tint when the boon ends, not while it is still active", () => {
         const { spell, timers, hero, end } = setup();
         spell.effect();
-        expect(timers[0].delay).toBe(10001);
-        timers[0].callback.call(timers[0].callbackScope);
+        expect(timers[0]!.delay).toBe(10001);
+        timers[0]!.callback.call(timers[0]!.callbackScope);
         expect(hero.clearTint).not.toHaveBeenCalled();
         end();
-        timers[0].callback.call(timers[0].callbackScope);
+        timers[0]!.callback.call(timers[0]!.callbackScope);
         expect(hero.clearTint).toHaveBeenCalledTimes(1);
     });
 
@@ -159,7 +159,7 @@ describe("SanguinePact", () => {
         spell.effect();
         spell.cleanup();
         spell.cleanup();
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
         expect(spell.timer).toBeUndefined();
     });
 
@@ -198,7 +198,7 @@ describe("SanguinePact", () => {
             const { spell, timers, health, emit, handlers, end } = setup();
             spell.effect();
             end();
-            timers[0].callback.call(timers[0].callbackScope);
+            timers[0]!.callback.call(timers[0]!.callbackScope);
             health.adjustValue.mockClear();
             emit(100, { kind: "weapon" });
             expect(handlers.size).toBe(0);

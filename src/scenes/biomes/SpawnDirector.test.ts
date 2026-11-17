@@ -116,7 +116,7 @@ describe("SpawnDirector pacing", () => {
         director.tick();
 
         expect(host.pickRegular).toHaveBeenCalled();
-        expect(spawnRegular.mock.calls[0][0]).toBe("imp");
+        expect(spawnRegular.mock.calls[0]![0]).toBe("imp");
     });
 });
 
@@ -134,7 +134,7 @@ describe("SpawnDirector placement", () => {
 
         director.tick();
 
-        expect(distance(regulars()[0], player)).toBeCloseTo(200);
+        expect(distance(regulars()[0]!, player)).toBeCloseTo(200);
     });
 
     it("spawns within the cone ahead of a moving player", () => {
@@ -159,8 +159,8 @@ describe("SpawnDirector placement", () => {
 
         director.tick();
 
-        expect(regulars()[0].x).toBeCloseTo(player.x - RADIUS);
-        expect(regulars()[0].y).toBeCloseTo(player.y);
+        expect(regulars()[0]!.x).toBeCloseTo(player.x - RADIUS);
+        expect(regulars()[0]!.y).toBeCloseTo(player.y);
     });
 
     it("checks the creature's whole footprint, centred on the spawn point", () => {
@@ -173,8 +173,8 @@ describe("SpawnDirector placement", () => {
 
         const enemy = regulars()[0];
         expect(host.isSpawnable).toHaveBeenCalledWith({
-            x: enemy.x - 20,
-            y: enemy.y - 10,
+            x: enemy!.x - 20,
+            y: enemy!.y - 10,
             width: 40,
             height: 20,
         });
@@ -415,7 +415,7 @@ describe("SpawnDirector pack odds and safe pocket", () => {
 
         director.tick();
 
-        const trial = distanceFromStart.mock.calls[0][0];
+        const trial = distanceFromStart.mock.calls[0]![0];
         expect(distance(trial, player)).toBeCloseTo(RADIUS);
         expect(Math.abs(offAngle(player, trial, velocity))).toBeLessThanOrEqual(Math.PI / 4);
         // At the far edge the whole group share has gone to packs.
@@ -600,10 +600,10 @@ describe("SpawnDirector despawning", () => {
         player.x += 2000;
 
         director.update(999);
-        expect(enemy.despawn).not.toHaveBeenCalled();
+        expect(enemy!.despawn).not.toHaveBeenCalled();
 
         director.update(1);
-        expect(enemy.despawn).toHaveBeenCalledTimes(1);
+        expect(enemy!.despawn).toHaveBeenCalledTimes(1);
         expect(director.regularsAlive).toBe(0);
     });
 
@@ -619,7 +619,7 @@ describe("SpawnDirector despawning", () => {
         player.x += 2000;
         director.update(900);
 
-        expect(enemy.despawn).not.toHaveBeenCalled();
+        expect(enemy!.despawn).not.toHaveBeenCalled();
     });
 
     it("does not start the clock for an enemy sitting exactly on the radius", () => {
@@ -628,7 +628,7 @@ describe("SpawnDirector despawning", () => {
 
         director.update(5000);
 
-        expect(regulars()[0].despawn).not.toHaveBeenCalled();
+        expect(regulars()[0]!.despawn).not.toHaveBeenCalled();
     });
 
     it("frees a slot for a new spawn when an enemy despawns", () => {
@@ -788,7 +788,7 @@ describe("SpawnDirector miniboss", () => {
         director.tick();
 
         expect(spawnMiniboss).toHaveBeenCalledTimes(1);
-        expect(spawnMiniboss.mock.calls[0][0]).toBe("ghoul");
+        expect(spawnMiniboss.mock.calls[0]![0]).toBe("ghoul");
         expect(host.footprint).toHaveBeenLastCalledWith("ghoul", true);
         expect(spawnRegular).not.toHaveBeenCalled();
     });
@@ -817,7 +817,7 @@ describe("SpawnDirector miniboss", () => {
         expect(minibosses()).toHaveLength(1);
 
         explore(director, player, 4);
-        director.onEnemyDead(minibosses()[0]);
+        director.onEnemyDead(minibosses()[0]!);
         expect(director.cellsExplored).toBe(0);
 
         // Back over the cells crossed during the fight: already visited.
@@ -835,7 +835,7 @@ describe("SpawnDirector miniboss", () => {
         director.tick();
         expect(spawnMiniboss).toHaveBeenCalledTimes(1);
 
-        director.onEnemyDead(minibosses()[0]);
+        director.onEnemyDead(minibosses()[0]!);
 
         expect(director.minibossActive).toBe(false);
         expect(director.cellsExplored).toBe(0);
@@ -864,7 +864,7 @@ describe("SpawnDirector miniboss", () => {
         director.tick();
         explore(director, player, 2);
 
-        director.onEnemyDead(regulars()[0]);
+        director.onEnemyDead(regulars()[0]!);
 
         expect(director.cellsExplored).toBe(2);
     });
@@ -924,14 +924,14 @@ describe("SpawnDirector miniboss", () => {
 
         player.x += 5000;
         director.update(10);
-        expect(minibosses()[0].despawn).toHaveBeenCalledTimes(1);
+        expect(minibosses()[0]!.despawn).toHaveBeenCalledTimes(1);
         expect(director.minibossActive).toBe(true);
 
         director.tick();
         director.tick();
 
         expect(spawnMiniboss).toHaveBeenCalledTimes(2);
-        expect(spawnMiniboss.mock.calls[1][0]).toBe("ghoul");
+        expect(spawnMiniboss.mock.calls[1]![0]).toBe("ghoul");
         expect(host.pickMiniboss).toHaveBeenCalledTimes(1);
     });
 
@@ -947,10 +947,10 @@ describe("SpawnDirector miniboss", () => {
         director.tick();
 
         // The first miniboss is gone; a stale death event for it must not count.
-        director.onEnemyDead(minibosses()[0]);
+        director.onEnemyDead(minibosses()[0]!);
         expect(director.minibossActive).toBe(true);
 
-        director.onEnemyDead(minibosses()[1]);
+        director.onEnemyDead(minibosses()[1]!);
         expect(director.minibossActive).toBe(false);
     });
 });
@@ -1085,7 +1085,7 @@ describe("SpawnDirector.stop", () => {
 
         expect(spawnRegular).toHaveBeenCalledTimes(1);
         expect(spawnMiniboss).not.toHaveBeenCalled();
-        expect(enemy.despawn).not.toHaveBeenCalled();
+        expect(enemy!.despawn).not.toHaveBeenCalled();
         expect(director.cellsExplored).toBe(0);
     });
 });

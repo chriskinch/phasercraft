@@ -54,8 +54,8 @@ const icons: RgbaImage[] = [];
 for (const name of names) {
     const recipe = PART_ICON_RECIPES[name];
     const source =
-        recipe.src === undefined ? null : await decode(path.join(RAVEN_DIR, `${recipe.src}.png`));
-    const icon = buildPartIcon(source, recipe);
+        recipe!.src === undefined ? null : await decode(path.join(RAVEN_DIR, `${recipe!.src}.png`));
+    const icon = buildPartIcon(source, recipe!);
     const { frame } = layout.frames.find((f) => f.filename === name)!;
     blitIcon(atlas, icon, frame.x, frame.y);
     writeFileSync(path.join(LOOT_DIR, `${name}.png`), encodePng(icon));
@@ -83,7 +83,7 @@ console.log(`wrote monster-parts atlas (${names.length} frames) + ${names.length
 
 const previewIdx = process.argv.indexOf("--preview");
 if (previewIdx > 0 && process.argv[previewIdx + 1]) {
-    const out = path.resolve(process.argv[previewIdx + 1]);
+    const out = path.resolve(process.argv[previewIdx + 1]!);
     const strip: RgbaImage = {
         width: icons.length * ICON_SIZE,
         height: ICON_SIZE,

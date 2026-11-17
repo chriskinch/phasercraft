@@ -36,7 +36,7 @@ console.log(
 
 const previewIdx = process.argv.indexOf("--preview");
 if (previewIdx > 0 && process.argv[previewIdx + 1]) {
-    const out = path.resolve(process.argv[previewIdx + 1]);
+    const out = path.resolve(process.argv[previewIdx + 1]!);
     await sharp(png)
         .resize(image.width * 4, image.height * 4, { kernel: "nearest" })
         .flatten({ background: "#3a6ea5" })

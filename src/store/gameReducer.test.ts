@@ -307,7 +307,7 @@ describe("gameReducer", () => {
             const next = gameReducer(initial, addComponent("scrap"));
             expect(next.components).toHaveLength(1);
             expect(next.components[0]).toMatchObject({ type: "scrap", quantity: 1 });
-            expect(typeof next.components[0].id).toBe("string");
+            expect(typeof next.components[0]!.id).toBe("string");
         });
 
         it("addComponent stacks onto an existing non-full stack of the same type", () => {
@@ -315,7 +315,7 @@ describe("gameReducer", () => {
             const once = gameReducer(initial, addComponent("scrap"));
             const twice = gameReducer(once, addComponent("scrap"));
             expect(twice.components).toHaveLength(1);
-            expect(twice.components[0].quantity).toBe(2);
+            expect(twice.components[0]!.quantity).toBe(2);
         });
 
         it("addComponent keeps different types in separate stacks", () => {
@@ -334,8 +334,8 @@ describe("gameReducer", () => {
                 state = gameReducer(state, addComponent("ichor"));
             }
             expect(state.components).toHaveLength(2);
-            expect(state.components[0].quantity).toBe(max);
-            expect(state.components[1].quantity).toBe(1);
+            expect(state.components[0]!.quantity).toBe(max);
+            expect(state.components[1]!.quantity).toBe(1);
         });
 
         it("addComponent ignores unknown component types", () => {
@@ -351,7 +351,7 @@ describe("gameReducer", () => {
             const stateWithStack = { ...initial, components: [stack] };
 
             const next = gameReducer(stateWithStack, sellComponent("stack-1", 3));
-            expect(next.components[0].quantity).toBe(2);
+            expect(next.components[0]!.quantity).toBe(2);
             expect(next.coins).toBe(initial.coins + COMPONENT_DEFS.cloth.sellValue * 3);
             // Selling raises the Merchant's stock for the type by the count sold.
             expect(next.merchant.partsDelta.cloth).toBe(3);
@@ -417,7 +417,7 @@ describe("gameReducer", () => {
 
             const next = gameReducer(stateWithStack, buyComponent("scrap"));
             expect(next.components).toHaveLength(1);
-            expect(next.components[0].quantity).toBe(6);
+            expect(next.components[0]!.quantity).toBe(6);
             expect(next.coins).toBe(100 - componentBuyPrice("scrap"));
         });
 
@@ -442,7 +442,7 @@ describe("gameReducer", () => {
                 sellComponent("stack-1", 2)
             );
             expect(next.coins).toBe(initial.coins + COMPONENT_DEFS["dino-scale"].sellValue * 2);
-            expect(next.components[0].quantity).toBe(1);
+            expect(next.components[0]!.quantity).toBe(1);
         });
 
         it("picks up a monster part into its own stack", () => {
@@ -576,13 +576,13 @@ describe("gameReducer", () => {
             const once = gameReducer(stocked(2), craftItem(RECIPE_ID));
             const twice = gameReducer(once, craftItem(RECIPE_ID));
             expect(twice.inventory).toHaveLength(2);
-            expect(twice.inventory[0].id).not.toBe(twice.inventory[1].id);
+            expect(twice.inventory[0]!.id).not.toBe(twice.inventory[1]!.id);
         });
 
         it("craftItem drains partial stacks before breaking into a full one", () => {
             const base = stocked(1);
             const [first] = Object.entries(recipe.materials) as Array<["scrap", number]>;
-            const [type, count] = first;
+            const [type, count] = first!;
             // Same total, split into a small partial stack and a larger one.
             const split = {
                 ...base,
@@ -630,14 +630,14 @@ describe("gameReducer", () => {
         describe("buySchematic", () => {
             const WINDOW = 20_000;
             const [onSale] = schematicStock(WINDOW);
-            const price = schematicPrice(recipeById(onSale)!);
+            const price = schematicPrice(recipeById(onSale!)!);
             const notOnSale = RECIPES.find(
                 (r) => !INITIAL_RECIPES.includes(r.id) && !schematicStock(WINDOW).includes(r.id)
             )!.id;
 
             it("learns a stocked schematic and charges its price", () => {
                 const before = stocked(1, price);
-                const next = gameReducer(before, buySchematic(onSale, WINDOW));
+                const next = gameReducer(before, buySchematic(onSale!, WINDOW));
                 expect(next.recipes).toEqual([...before.recipes, onSale]);
                 expect(next.coins).toBe(0);
             });
@@ -645,10 +645,10 @@ describe("gameReducer", () => {
             it("refuses one not on sale this window, already known, or unaffordable", () => {
                 const rich = stocked(1, 9999);
                 expect(gameReducer(rich, buySchematic(notOnSale, WINDOW))).toEqual(rich);
-                const known = gameReducer(rich, learnRecipe(onSale));
-                expect(gameReducer(known, buySchematic(onSale, WINDOW))).toEqual(known);
+                const known = gameReducer(rich, learnRecipe(onSale!));
+                expect(gameReducer(known, buySchematic(onSale!, WINDOW))).toEqual(known);
                 const poor = stocked(1, price - 1);
-                expect(gameReducer(poor, buySchematic(onSale, WINDOW))).toEqual(poor);
+                expect(gameReducer(poor, buySchematic(onSale!, WINDOW))).toEqual(poor);
             });
         });
 
@@ -687,10 +687,10 @@ describe("gameReducer", () => {
                     craftItem(RECIPE_ID, "void-pearl")
                 );
                 expect(next.specials).toEqual({});
-                const crit = next.inventory[0].stats.filter((s) => s.name === pearl.bonus.name);
+                const crit = next.inventory[0]!.stats.filter((s) => s.name === pearl.bonus.name);
                 const base = recipe.result.stats.find((s) => s.name === pearl.bonus.name)!;
                 expect(crit).toHaveLength(1);
-                expect(crit[0].value).toBe(base.value + pearl.bonus.value);
+                expect(crit[0]!.value).toBe(base.value + pearl.bonus.value);
             });
 
             it("appends a bonus stat the recipe does not roll", () => {
@@ -699,8 +699,8 @@ describe("gameReducer", () => {
                     craftItem(RECIPE_ID, "frost-shard")
                 );
                 expect(next.specials).toEqual({ "frost-shard": 1 });
-                expect(next.inventory[0].stats).toHaveLength(recipe.result.stats.length + 1);
-                expect(next.inventory[0].stats.at(-1)).toMatchObject(shard.bonus);
+                expect(next.inventory[0]!.stats).toHaveLength(recipe.result.stats.length + 1);
+                expect(next.inventory[0]!.stats.at(-1)).toMatchObject(shard.bonus);
             });
 
             it("adds the special's worth to the crafted item's cost", () => {
@@ -708,7 +708,7 @@ describe("gameReducer", () => {
                     withSpecials({ "void-pearl": 1 }),
                     craftItem(RECIPE_ID, "void-pearl")
                 );
-                expect(next.inventory[0].cost).toBe(recipe.result.cost + pearl.cost);
+                expect(next.inventory[0]!.cost).toBe(recipe.result.cost + pearl.cost);
             });
 
             it("refuses the whole craft when the special is not owned", () => {
@@ -1065,7 +1065,7 @@ describe("starterScrolls", () => {
             expect(scrollOnly).toContain("RaiseUndead");
             for (const spell of scrollOnly) expect(own[spell]).toEqual({ 1: 1 });
             // Kit grants are untouched by the rule.
-            expect(own[CLASS_KITS[character][0]]).toEqual({ 1: 3, 2: 1 });
+            expect(own[CLASS_KITS[character][0]!]).toEqual({ 1: 3, 2: 1 });
         }
     );
 
@@ -1315,6 +1315,13 @@ describe("abilities", () => {
             const before = mage({ abilityLoadout: ["Fireball", null, null, null, null] });
             const state = gameReducer(before, equipAbility(4, "Fireball"));
             expect(state.abilityLoadout).toEqual([null, null, null, null, "Fireball"]);
+        });
+
+        it("leaves null, not undefined, when moving out of a short (legacy) loadout", () => {
+            const before = mage({ abilityLoadout: ["Fireball", null, null] });
+            const state = gameReducer(before, equipAbility(4, "Fireball"));
+            expect(state.abilityLoadout[0]).toBeNull();
+            expect(state.abilityLoadout[4]).toBe("Fireball");
         });
 
         it("empties a slot with null", () => {

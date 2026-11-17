@@ -64,8 +64,8 @@ describe("Searing Ray pixel visual", () => {
     it("omits contact flares on bodies outside the beam or dead targets", () => {
         const f = fixture();
         const count = f.rectangles.length;
-        f.targets[0].alive = false;
-        f.targets[1].body.y = 50;
+        f.targets[0]!.alive = false;
+        f.targets[1]!.body.y = 50;
         f.events.emit(Scenes.Events.UPDATE, 0, 0);
         expect(f.rectangles.length).toBeLessThan(count);
         f.visual.cleanup();

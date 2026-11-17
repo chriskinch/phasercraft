@@ -74,8 +74,8 @@ describe("Petrify", () => {
         spell.effect(enemy);
         expect(enemy.banes.consumeAll()).toBe(1);
         expect(enemy.banes.contains(spell)).toBe(false);
-        expect(timers[0].remove).toHaveBeenCalledOnce();
-        expect(timers[1].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
+        expect(timers[1]!.remove).toHaveBeenCalledOnce();
         expect(spell.timers.size).toBe(0);
         expect(enemy.monster.clearTint).toHaveBeenCalledOnce();
         expect(enemy.banes.consumeAll()).toBe(0);
@@ -89,7 +89,7 @@ describe("Petrify", () => {
         expect(enemy.banes.stunned).toBe(true);
         expect(enemy.monster.setTint).toHaveBeenCalledWith(PETRIFY_TINT);
         expect(enemy.health.adjustValue).not.toHaveBeenCalled();
-        expect(timers[0].delay).toBe(4000);
+        expect(timers[0]!.delay).toBe(4000);
         expect(spell.cooldown).toBe(20);
     });
 
@@ -109,8 +109,8 @@ describe("Petrify", () => {
     it("halves the duration on a boss", () => {
         const { spell, enemy, timers } = setup(1, 0.5);
         spell.effect(enemy);
-        expect(timers[0].delay).toBe(2000);
-        expect(timers[1].delay).toBe(2001);
+        expect(timers[0]!.delay).toBe(2000);
+        expect(timers[1]!.delay).toBe(2001);
     });
 
     it("recast refreshes instead of stacking", () => {
@@ -118,17 +118,17 @@ describe("Petrify", () => {
         spell.effect(enemy);
         spell.effect(enemy);
         expect(enemy.banes.getChildren()).toHaveLength(1);
-        expect(timers[0].remove).toHaveBeenCalled();
-        expect(timers[2].remove).not.toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
+        expect(timers[2]!.remove).not.toHaveBeenCalled();
         expect(spell.timers.size).toBe(1);
     });
 
     it("thaws and clears the tint on expiry", () => {
         const { spell, enemy, timers, fire } = setup();
         spell.effect(enemy);
-        fire(timers[0]);
+        fire(timers[0]!);
         expect(enemy.banes.frozen).toBe(false);
-        fire(timers[1]);
+        fire(timers[1]!);
         expect(enemy.monster.clearTint).toHaveBeenCalled();
         expect(spell.timers.size).toBe(0);
     });
@@ -141,7 +141,7 @@ describe("Petrify", () => {
         enemy.alive = true;
         spell.effect(enemy);
         enemy.alive = false;
-        fire(timers[1]);
+        fire(timers[1]!);
         expect(enemy.monster.clearTint).not.toHaveBeenCalled();
     });
 
@@ -150,7 +150,7 @@ describe("Petrify", () => {
         spell.effect(enemy);
         spell.cleanup();
         spell.cleanup();
-        expect(timers[1].remove).toHaveBeenCalledTimes(1);
+        expect(timers[1]!.remove).toHaveBeenCalledTimes(1);
         expect(spell.timers.size).toBe(0);
     });
 

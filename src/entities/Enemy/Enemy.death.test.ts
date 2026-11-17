@@ -109,7 +109,7 @@ describe("Enemy death context (#701)", () => {
         enemy.death();
 
         expect(listener).toHaveBeenCalledOnce();
-        const context = listener.mock.calls[0][0];
+        const context = listener.mock.calls[0]![0];
         expect(context).toMatchObject({
             id: "enemy-1",
             x: 120,
@@ -149,7 +149,7 @@ describe("Enemy death context (#701)", () => {
         enemy.hit({ power: 100, by: { killer: "enemy", tags: ["death-blast"] } });
         enemy.death();
 
-        expect(listener.mock.calls[0][0]).toMatchObject({
+        expect(listener.mock.calls[0]![0]).toMatchObject({
             killer: "enemy",
             killedBy: ["death-blast"],
         });
@@ -164,7 +164,7 @@ describe("Enemy death context (#701)", () => {
         enemy.health.adjustValue(-60);
         enemy.death();
 
-        expect(listener.mock.calls[0][0]).toMatchObject({ killer: "player", killedBy: [] });
+        expect(listener.mock.calls[0]![0]).toMatchObject({ killer: "player", killedBy: [] });
     });
 
     it("flags a miniboss corpse as a boss", () => {
@@ -175,7 +175,7 @@ describe("Enemy death context (#701)", () => {
 
         enemy.death();
 
-        expect(listener.mock.calls[0][0]).toMatchObject({ boss: true });
+        expect(listener.mock.calls[0]![0]).toMatchObject({ boss: true });
     });
 });
 
@@ -187,13 +187,13 @@ describe("Enemy corpse (#701)", () => {
         enemy.death();
 
         expect(scene.tweens.add).toHaveBeenCalledOnce();
-        expect(scene.tweens.add.mock.calls[0][0]).toMatchObject({
+        expect(scene.tweens.add.mock.calls[0]![0]).toMatchObject({
             targets: enemy,
             alpha: 0,
             ease: "Power1",
             duration: 10000,
         });
-        tweens[0].config.onComplete();
+        tweens[0]!.config.onComplete();
         expect(enemy.destroy).toHaveBeenCalledOnce();
         Corpses.peek(scene as never)?.cleanup();
     });
@@ -208,7 +208,7 @@ describe("Enemy corpse (#701)", () => {
         expect(registry.list()).toEqual([corpse]);
         expect(corpse.context.id).toBe("enemy-1");
 
-        tweens[0].config.onComplete();
+        tweens[0]!.config.onComplete();
         // destroy() runs cleanup() on DESTROY; the fake destroy doesn't, so call it.
         enemy.cleanup();
 
@@ -227,7 +227,7 @@ describe("Enemy corpse (#701)", () => {
         expect(registry.consume(corpse)?.id).toBe("enemy-1");
         expect(registry.consume(corpse)).toBeNull();
 
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         expect(enemy.destroy).toHaveBeenCalledOnce();
         expect(registry.list()).toEqual([]);
         registry.cleanup();
@@ -247,7 +247,7 @@ describe("Enemy corpse (#701)", () => {
         expect(corpse.present).toBe(false);
         expect(registry.list()).toEqual([]);
         expect(Corpses.peek(scene as never)).toBeUndefined();
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         expect(events.listenerCount(Scenes.Events.SHUTDOWN)).toBe(0);
     });
 });

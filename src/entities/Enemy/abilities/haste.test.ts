@@ -12,7 +12,7 @@ describe("haste", () => {
         attachHaste(makeEnemy(), def);
 
         expect(timers).toHaveLength(1);
-        expect(timers[0].delay).toBe(HASTE_SCAN_MS);
+        expect(timers[0]!.delay).toBe(HASTE_SCAN_MS);
     });
 
     it("boons allies in range, not itself or allies out of range", () => {
@@ -84,7 +84,7 @@ describe("haste", () => {
 
         expect(ally.stats.speed).toBe(100);
         expect(ally.banes.hasBoon(support)).toBe(false);
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
     });
 
     it("cleanup releases timer, listener and boons, and is idempotent", () => {
@@ -100,7 +100,7 @@ describe("haste", () => {
 
         expect(handle.kind).toBe("haste");
         expect(ally.stats.speed).toBe(100);
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
         expect(support.listenerCount("enemy:dead")).toBe(0);
     });
 });

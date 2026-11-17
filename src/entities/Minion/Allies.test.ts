@@ -131,10 +131,10 @@ describe("Allies", () => {
             [group, layer],
         ]);
         expect(group.add).toHaveBeenCalledWith(first);
-        expect(minions[0].options).toMatchObject({ x: 1, y: 2, source: "test-undead", slot: 0 });
-        expect(minions[1].options).toMatchObject({ slot: 1 });
+        expect(minions[0]!.options).toMatchObject({ x: 1, y: 2, source: "test-undead", slot: 0 });
+        expect(minions[1]!.options).toMatchObject({ slot: 1 });
         // The cap is the source's business, not the minion's.
-        expect(minions[0].options).not.toHaveProperty("cap");
+        expect(minions[0]!.options).not.toHaveProperty("cap");
     });
 
     it("every minion passes through the player and non-target enemies but collides with its live target", () => {
@@ -148,7 +148,7 @@ describe("Allies", () => {
         });
         const calls = scene.physics.add.collider.mock.calls as unknown[][];
         for (const call of [calls[1], calls[2]]) {
-            const process = call[3] as (first: unknown, second: unknown) => boolean;
+            const process = call![3] as (first: unknown, second: unknown) => boolean;
             for (const minion of [plain, other]) {
                 const combatant = {};
                 expect(process(minion, combatant)).toBe(false);
@@ -174,7 +174,7 @@ describe("Allies", () => {
     it("passes an unlimited duration through untouched", () => {
         const { allies } = setup();
         allies.summon(undead({ source: "pet", cap: 1, duration: null }), { x: 0, y: 0 });
-        expect(minions[0].options.duration).toBeNull();
+        expect(minions[0]!.options.duration).toBeNull();
     });
 
     it("at the cap, replaces the oldest of that source only", () => {
@@ -283,8 +283,8 @@ describe("Allies", () => {
     it("skips a collider whose world is already gone (scene torn down)", () => {
         const { allies, colliders } = setup();
         allies.summon(undead(), { x: 0, y: 0 });
-        colliders[0].world = null;
+        colliders[0]!.world = null;
         expect(() => allies.cleanup()).not.toThrow();
-        expect(colliders[0].destroy).not.toHaveBeenCalled();
+        expect(colliders[0]!.destroy).not.toHaveBeenCalled();
     });
 });

@@ -45,7 +45,7 @@ describe("Retaliation", () => {
         expect(spell.player.boons.addEffect).toHaveBeenCalledWith(spell);
         expect(spell.player.hero.setTint).toHaveBeenCalledWith(0x6699ff);
         expect(spell.scene.events.on).toHaveBeenCalledWith("player:damaged", spell.counter, spell);
-        expect(spell.scene.time.addEvent.mock.calls[0][0].delay).toBe(5001);
+        expect(spell.scene.time.addEvent.mock.calls[0]![0].delay).toBe(5001);
     });
 
     it("re-cast does not double-register the listener", () => {

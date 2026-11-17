@@ -75,8 +75,8 @@ describe("RangerPet", () => {
         expect(minion.focus).toHaveBeenCalledWith(target);
         expect(minion.stats.attack_power).toBeCloseTo(46);
         expect(minion.stats.attack_speed).toBeCloseTo(1.7);
-        expect(delayedCall.mock.calls[0][0]).toBe(3000);
-        delayedCall.mock.results[0].value.fire();
+        expect(delayedCall.mock.calls[0]![0]).toBe(3000);
+        delayedCall.mock.results[0]!.value.fire();
         expect(minion.stats.attack_power).toBe(40);
         expect(minion.stats.attack_speed).toBe(2);
         expect(pet.timer).toBeUndefined();
@@ -99,7 +99,7 @@ describe("RangerPet", () => {
     it("refreshes without stacking and ignores dead targets/pets", () => {
         const { pet, minion, delayedCall } = make();
         pet.command(enemy(), 0.15, 3);
-        const first = delayedCall.mock.results[0].value;
+        const first = delayedCall.mock.results[0]!.value;
         pet.command(enemy(), 0.24, 4.5);
         expect(first.remove).toHaveBeenCalledOnce();
         expect(minion.stats.attack_power).toBeCloseTo(49.6);
@@ -120,7 +120,7 @@ describe("RangerPet", () => {
             pet.cleanup();
             expect(minion.stats.attack_power).toBe(40);
             expect(minion.stats.attack_speed).toBe(2);
-            expect(delayedCall.mock.results[0].value.remove).toHaveBeenCalledOnce();
+            expect(delayedCall.mock.results[0]!.value.remove).toHaveBeenCalledOnce();
             expect(onGone).toHaveBeenCalledOnce();
             expect(minion.listenerCount("minion:dead")).toBe(0);
             expect(minion.listenerCount(GameObjects.Events.DESTROY)).toBe(0);
@@ -134,7 +134,7 @@ describe("RangerPet", () => {
         events.emit(Scenes.Events.SHUTDOWN);
         pet.cleanup();
         minion.emit("minion:dead");
-        expect(delayedCall.mock.results[0].value.remove).toHaveBeenCalledOnce();
+        expect(delayedCall.mock.results[0]!.value.remove).toHaveBeenCalledOnce();
         expect(minion.stats.attack_power).toBe(40);
         expect(minion.stats.attack_speed).toBe(2);
         expect(onGone).not.toHaveBeenCalled();

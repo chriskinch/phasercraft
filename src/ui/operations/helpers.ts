@@ -27,7 +27,8 @@ export const statsArrayToObject = (stats: StatItem[]): StatObject =>
 // their declared type), reading the keyed value through a string-index view.
 type Comparable = number | string;
 
-const readKey = (obj: unknown, key: string): Comparable => (obj as Record<string, Comparable>)[key];
+const readKey = (obj: unknown, key: string): Comparable =>
+    (obj as Record<string, Comparable>)[key]!;
 
 export const sortAscending =
     (key: string) =>

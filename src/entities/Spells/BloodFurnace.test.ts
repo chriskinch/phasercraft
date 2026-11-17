@@ -63,10 +63,10 @@ describe("BloodFurnace", () => {
         const { spell, timers, health, resource, fire } = setup();
         spell.effect();
         const [tick] = timers;
-        expect(tick.delay).toBe(500);
-        expect(tick.repeat).toBe(9);
-        fire(tick);
-        fire(tick);
+        expect(tick!.delay).toBe(500);
+        expect(tick!.repeat).toBe(9);
+        fire(tick!);
+        fire(tick!);
         expect(health.value).toBe(964);
         expect(resource.value).toBe(36);
         expect(health.adjustValue).toHaveBeenCalledWith(-18, "physical", false);
@@ -75,9 +75,9 @@ describe("BloodFurnace", () => {
     it("stops at duration end and releases timers", () => {
         const { spell, timers, scene, fire } = setup();
         spell.effect();
-        fire(timers[1]);
-        expect(timers[0].remove).toHaveBeenCalled();
-        expect(timers[1].remove).toHaveBeenCalled();
+        fire(timers[1]!);
+        expect(timers[0]!.remove).toHaveBeenCalled();
+        expect(timers[1]!.remove).toHaveBeenCalled();
         expect(scene.events.off).toHaveBeenCalledWith("player:dead", spell.endFurnace, spell);
         expect(spell.tickTimer).toBeUndefined();
     });
@@ -85,10 +85,10 @@ describe("BloodFurnace", () => {
     it("never kills the player: stops instead of a lethal tick", () => {
         const { spell, timers, health, resource, fire } = setup(18);
         spell.effect();
-        fire(timers[0]);
+        fire(timers[0]!);
         expect(health.adjustValue).not.toHaveBeenCalled();
         expect(resource.value).toBe(0);
-        expect(timers[0].remove).toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
     });
 
     it("stops on player death", () => {
@@ -96,9 +96,9 @@ describe("BloodFurnace", () => {
         spell.effect();
         expect(scene.events.once).toHaveBeenCalledWith("player:dead", spell.endFurnace, spell);
         player.alive = false;
-        fire(timers[0]);
+        fire(timers[0]!);
         expect(health.adjustValue).not.toHaveBeenCalled();
-        expect(timers[0].remove).toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
     });
 
     it("cleanup is idempotent and releases both timers once", () => {
@@ -106,7 +106,7 @@ describe("BloodFurnace", () => {
         spell.effect();
         spell.cleanup();
         spell.cleanup();
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
-        expect(timers[1].remove).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
+        expect(timers[1]!.remove).toHaveBeenCalledTimes(1);
     });
 });

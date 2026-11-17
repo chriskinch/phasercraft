@@ -190,7 +190,7 @@ export const DEFAULT_CONVERSION: StatConversion = Object.freeze({
  */
 export const conversionFor = (name: string): StatConversion =>
     Object.prototype.hasOwnProperty.call(CONVERSIONS, name)
-        ? CONVERSIONS[name]
+        ? CONVERSIONS[name]!
         : DEFAULT_CONVERSION;
 
 /** Percent stats keep 2dp; everything else is a whole number. Always rounds up. */

@@ -172,7 +172,7 @@ describe("Equipment template", () => {
             fireEvent.click(screen.getByRole("button", { name: "Sell 3" }));
 
             const state = store.getState().game;
-            expect(state.components[0].quantity).toBe(2);
+            expect(state.components[0]!.quantity).toBe(2);
             expect(state.coins).toBe(24);
         });
 

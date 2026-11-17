@@ -65,6 +65,15 @@ describe("UI overlay close/back navigation", () => {
     });
 });
 
+describe("UI overlay unknown menu", () => {
+    it("falls back to Equipment for an unrecognised menu key", () => {
+        renderWithProviders(<UI />, {
+            preloadedGame: { showUi: true, menu: "no-such-menu" },
+        });
+        expect(screen.getByTestId("menu-container").id).toBe("equipment");
+    });
+});
+
 describe("UI overlay scrolling screens", () => {
     it("Settings scrolls inside a container that may shrink to the screen", () => {
         renderWithProviders(<UI />, {

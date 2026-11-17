@@ -117,12 +117,12 @@ describe("Turret", () => {
             expect.objectContaining({ target: children[1], speed: 300 })
         );
         expect(options.onImpact).not.toHaveBeenCalled();
-        const shot = vi.mocked(Projectile).mock.calls[0][0];
+        const shot = vi.mocked(Projectile).mock.calls[0]![0];
         shot.onImpact(shot.target);
         expect(options.onImpact).toHaveBeenCalledWith(children[1]);
-        children[0].x = 10;
+        children[0]!.x = 10;
         pulse();
-        expect(vi.mocked(Projectile).mock.calls[1][0].target).toBe(children[0]);
+        expect(vi.mocked(Projectile).mock.calls[1]![0].target).toBe(children[0]);
     });
 
     it("launches from the muzzle offset but measures range from the placement point", () => {
@@ -170,8 +170,8 @@ describe("Turret", () => {
                 delayedCall,
             } = setup();
             pulse();
-            const shot = vi.mocked(Projectile).mock.results[0].value as Projectile;
-            const impact = vi.mocked(Projectile).mock.calls[0][0];
+            const shot = vi.mocked(Projectile).mock.results[0]!.value as Projectile;
+            const impact = vi.mocked(Projectile).mock.calls[0]![0];
             expect(delayedCall).toHaveBeenCalledWith(5000, expect.any(Function));
             if (path === "expiry") expire();
             if (path === "destroy") turret.destroy();
@@ -194,8 +194,8 @@ describe("Turret", () => {
     it("does not hit an enemy that died during flight", () => {
         const { pulse, children, options } = setup();
         pulse();
-        children[1].alive = false;
-        const impact = vi.mocked(Projectile).mock.calls[0][0];
+        children[1]!.alive = false;
+        const impact = vi.mocked(Projectile).mock.calls[0]![0];
         impact.onImpact(impact.target);
         expect(options.onImpact).not.toHaveBeenCalled();
     });

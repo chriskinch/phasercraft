@@ -56,11 +56,11 @@ describe("EnemyDisplacement", () => {
         expect(displacement.active).toBe(true);
         expect(body.enable).toBe(false);
         expect(body.stop).toHaveBeenCalledOnce();
-        expect(tweens[0].config.duration).toBe(400);
-        tweens[0].advance(0.5);
+        expect(tweens[0]!.config.duration).toBe(400);
+        tweens[0]!.advance(0.5);
         expect([target.x, target.y]).toEqual([60, 40]);
         expect(body.reset).toHaveBeenLastCalledWith(60, 40);
-        tweens[0].advance(1);
+        tweens[0]!.advance(1);
         expect([target.x, target.y]).toEqual([110, 60]);
         expect(body.enable).toBe(true);
         expect(displacement.active).toBe(false);
@@ -71,21 +71,21 @@ describe("EnemyDisplacement", () => {
         const destination = { x: 110, y: 60 };
         displacement.pull(manager, destination, 800);
         destination.x = 900;
-        expect(tweens[0].config.duration).toBe(800);
-        tweens[0].advance(1);
+        expect(tweens[0]!.config.duration).toBe(800);
+        tweens[0]!.advance(1);
         expect(target.x).toBe(110);
     });
 
     it("replaces a pull from the current position and ignores stale callbacks", () => {
         const { body, target, manager, tweens, displacement } = setup();
         displacement.pull(manager, { x: 110, y: 60 });
-        tweens[0].advance(0.5);
+        tweens[0]!.advance(0.5);
         displacement.pull(manager, { x: 80, y: 80 });
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
-        tweens[0].advance(1);
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
+        tweens[0]!.advance(1);
         expect([target.x, target.y]).toEqual([60, 40]);
         expect(body.enable).toBe(false);
-        tweens[1].advance(1);
+        tweens[1]!.advance(1);
         expect([target.x, target.y]).toEqual([80, 80]);
         expect(body.enable).toBe(true);
     });
@@ -93,7 +93,7 @@ describe("EnemyDisplacement", () => {
     it("never enables a body that was disabled before the pull", () => {
         const { body, manager, tweens, displacement } = setup(false);
         displacement.pull(manager, { x: 0, y: 0 });
-        tweens[0].advance(1);
+        tweens[0]!.advance(1);
         expect(body.enable).toBe(false);
     });
 
@@ -101,8 +101,8 @@ describe("EnemyDisplacement", () => {
         const { body, target, manager, tweens, displacement } = setup();
         displacement.pull(manager, { x: 110, y: 60 });
         target.alive = false;
-        tweens[0].advance(0.5);
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        tweens[0]!.advance(0.5);
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         expect([target.x, target.y]).toEqual([10, 20]);
         expect(body.enable).toBe(false);
         expect(displacement.active).toBe(false);
@@ -114,8 +114,8 @@ describe("EnemyDisplacement", () => {
         target.body = undefined;
         displacement.stop(false);
         displacement.stop(false);
-        tweens[0].advance(1);
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        tweens[0]!.advance(1);
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         expect(body.reset).not.toHaveBeenCalled();
         expect(body.enable).toBe(false);
         expect(target.x).toBe(10);
@@ -174,8 +174,8 @@ describe("Enemy displacement integration", () => {
             enemy.update(0, 16);
             expect(movement.cancel).toHaveBeenCalledOnce();
             expect(movement.request).not.toHaveBeenCalled();
-            expect(tweens[0].config.duration).toBe(400);
-            tweens[0].advance(1);
+            expect(tweens[0]!.config.duration).toBe(400);
+            tweens[0]!.advance(1);
             expect([enemy.x, enemy.y]).toEqual([110, 60]);
             expect(body.enable).toBe(true);
             expect(enemy.roots).toBe(roots);
@@ -196,8 +196,8 @@ describe("Enemy displacement integration", () => {
         enemy.displaceTo({ x: 110, y: 60 });
         enemy.cleanup();
         enemy.cleanup();
-        tweens[0].advance(1);
-        expect(tweens[0].remove).toHaveBeenCalledOnce();
+        tweens[0]!.advance(1);
+        expect(tweens[0]!.remove).toHaveBeenCalledOnce();
         expect(enemy.isDisplaced()).toBe(false);
         expect(body.enable).toBe(false);
         expect(enemy.x).toBe(10);

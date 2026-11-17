@@ -155,7 +155,7 @@ describe("Doom", () => {
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.spell.setCooldown).toHaveBeenCalledOnce();
         expect(f.banes.hasKind("doom")).toBe(true);
-        expect(f.timers[0].delay).toBe(6000);
+        expect(f.timers[0]!.delay).toBe(6000);
         expect(f.scene.add.bitmapText).toHaveBeenCalledWith(0, -55, expect.any(String), "DOOM", 16);
     });
 
@@ -165,17 +165,17 @@ describe("Doom", () => {
             const f = fixture();
             f.spell.level = level;
             f.spell.castSpell(f.enemy);
-            f.timers[0].fire();
-            f.timers[0].fire();
+            f.timers[0]!.fire();
+            f.timers[0]!.fire();
             expect(f.enemy.hit).toHaveBeenCalledExactlyOnceWith({
-                power: expect.closeTo([370, 499.5, 666][level - 1]),
+                power: expect.closeTo([370, 499.5, 666][level - 1]!),
                 type: "magic",
                 crit: false,
                 source: { kind: "spell", id: "Doom" },
             });
             expect(f.mana()).toBe(420);
             expect(f.banes.hasKind("doom")).toBe(false);
-            expect(f.labels[0].destroy).toHaveBeenCalledOnce();
+            expect(f.labels[0]!.destroy).toHaveBeenCalledOnce();
         }
     );
 
@@ -186,7 +186,7 @@ describe("Doom", () => {
         const f = fixture();
         vi.mocked(Math.random).mockReturnValue(rng);
         f.spell.castSpell(f.enemy);
-        f.timers[0].fire();
+        f.timers[0]!.fire();
         expect(f.enemy.hit).toHaveBeenCalledWith(expect.objectContaining({ power, crit }));
         expect(f.player.isCritical).not.toHaveBeenCalled();
     });
@@ -196,11 +196,11 @@ describe("Doom", () => {
         f.spell.castSpell(f.enemy);
         expect(f.banes.consumeAll()).toBe(1);
         expect(f.banes.consumeAll()).toBe(0);
-        f.timers[0].fire();
+        f.timers[0]!.fire();
         f.death();
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.mana()).toBe(460);
-        expect(f.timers[0].removed).toBe(true);
+        expect(f.timers[0]!.removed).toBe(true);
         expect(f.banes.timers).toEqual({});
     });
 
@@ -210,7 +210,7 @@ describe("Doom", () => {
         const context = f.death();
         expect(diedWith(context, "doom")).toBe(true);
         f.scene.events.emit(ENEMY_KILLED, context);
-        f.timers[0].fire();
+        f.timers[0]!.fire();
         expect(f.mana()).toBe(460);
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.banes.hasKind("doom")).toBe(false);
@@ -220,8 +220,8 @@ describe("Doom", () => {
         const f = fixture();
         f.setHp(100);
         f.spell.castSpell(f.enemy);
-        f.timers[0].fire();
-        f.timers[0].fire();
+        f.timers[0]!.fire();
+        f.timers[0]!.fire();
         expect(f.hp()).toBe(0);
         expect(f.enemy.alive).toBe(true);
         expect(f.mana()).toBe(420);
@@ -235,7 +235,7 @@ describe("Doom", () => {
         const f = fixture();
         f.spell.castSpell(f.enemy);
         f.setHp(0);
-        f.timers[0].fire();
+        f.timers[0]!.fire();
         f.death();
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.mana()).toBe(460);
@@ -244,7 +244,7 @@ describe("Doom", () => {
     it("does not refund a later death after nonlethal natural expiry", () => {
         const f = fixture();
         f.spell.castSpell(f.enemy);
-        f.timers[0].fire();
+        f.timers[0]!.fire();
         f.death();
         expect(f.mana()).toBe(420);
     });
@@ -259,7 +259,7 @@ describe("Doom", () => {
                 f.spell.cleanup();
                 f.spell.cleanup();
             } else f.enemy.active = false;
-            f.timers[0].fire();
+            f.timers[0]!.fire();
             expect(f.enemy.hit).not.toHaveBeenCalled();
             expect(f.mana()).toBe(420);
             expect(f.banes.hasKind("doom")).toBe(false);
@@ -276,9 +276,9 @@ describe("Doom", () => {
         Object.assign(f.spell, { scene: undefined });
         f.spell.cleanup();
         expect(f.scene.events.listenerCount(ENEMY_KILLED)).toBe(0);
-        expect(f.timers[0].removed).toBe(true);
+        expect(f.timers[0]!.removed).toBe(true);
         expect(f.events.listenerCount(GameObjects.Events.DESTROY)).toBe(0);
-        expect(f.labels[0].destroy).toHaveBeenCalledOnce();
+        expect(f.labels[0]!.destroy).toHaveBeenCalledOnce();
         expect(cleanup).toHaveBeenCalledTimes(2);
     });
 
@@ -288,7 +288,7 @@ describe("Doom", () => {
         f.scene.events.emit(ENEMY_KILLED, { id: "other" });
         expect(f.mana()).toBe(420);
         f.spell.castSpell(f.enemy);
-        f.timers[0].fire();
+        f.timers[0]!.fire();
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.banes.consumeAll()).toBe(1);
         expect(f.mana()).toBe(380);
