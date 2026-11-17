@@ -1171,6 +1171,8 @@ export const schematicRestockRemaining = (now: number): number =>
     SCHEMATIC_RESTOCK_MS - (now % SCHEMATIC_RESTOCK_MS);
 
 export const schematicPrice = (recipe: Recipe): number => recipe.coins * SCHEMATIC_PRICE_MULTIPLIER;
+// A held schematic sells for its recipe's craft coins (a fifth of its price).
+export const schematicSellValue = (recipe: Recipe): number => recipe.coins;
 
 // The window's stock: the SCHEMATIC_SHOP_SIZE non-starter recipes whose
 // `window:id` hashes lowest — a stable per-window shuffle of the catalog.

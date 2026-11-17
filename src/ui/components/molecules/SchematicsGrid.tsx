@@ -15,10 +15,23 @@ import tooltipStyles from "./PartTooltip.module.css";
 
 const FALLBACK = 12;
 
-// The inventory's Schematics tab: held, unlearnt schematics, one tile per
-// recipe with its count. Display only — schematics are learnt at the Blacksmith.
-const SchematicsGrid: React.FC = () => {
-    const schematics = useSelector((state: RootState) => state.game.schematics);
+interface SchematicsGridProps {
+    // Controlled selection (a recipe id); the Equipment screen owns it because
+    // the Learn / Sell buttons act on it.
+    selectedId: string | null;
+    onSelect: (id: string) => void;
+}
+
+// The inventory's Schematics tab: held schematics, one tile per recipe with its
+// count. The tooltip says whether it can be learnt or is already known.
+const SchematicsGrid: React.FC<SchematicsGridProps> = ({ selectedId, onSelect }) => {
+    const { schematics, recipes } = useSelector(
+        (state: RootState) => ({
+            schematics: state.game.schematics,
+            recipes: state.game.recipes,
+        }),
+        (a, b) => a.schematics === b.schematics && a.recipes === b.recipes
+    );
     const held = RECIPES.filter((r) => (schematics[r.id] ?? 0) > 0);
 
     const { ref, cols, pageSize } = useMeasuredPageSize(
@@ -49,6 +62,8 @@ const SchematicsGrid: React.FC = () => {
                 {pageItems.map((recipe) => {
                     const { quality, name } = recipe.result;
                     const tooltipId = `schematic-${recipe.id}`;
+                    const known = recipes.includes(recipe.id);
+                    const isSelected = recipe.id === selectedId;
                     return (
                         <React.Fragment key={recipe.id}>
                             <Tooltip
@@ -62,23 +77,30 @@ const SchematicsGrid: React.FC = () => {
                                     style={{ borderColor: colorForQuality(quality) }}
                                 >
                                     <h3 className={tooltipStyles.title}>{name} Schematic</h3>
-                                    <p className={tooltipStyles.effect}>Learn at the Blacksmith</p>
+                                    <p className={tooltipStyles.effect}>
+                                        {known
+                                            ? "Already known: sell in town"
+                                            : "Learn to craft it"}
+                                    </p>
                                 </div>
                             </Tooltip>
-                            <div
+                            <button
+                                type="button"
                                 data-tooltip-id={tooltipId}
                                 className={styles.slot}
                                 onContextMenu={(e) => e.preventDefault()}
-                                role="img"
+                                aria-pressed={isSelected}
                                 aria-label={`${name} Schematic ×${schematics[recipe.id]}`}
+                                onClick={() => onSelect(recipe.id)}
                             >
                                 <LootIcon
                                     category={SCHEMATIC_ICON_CATEGORY}
                                     color={colorForQuality(quality)}
                                     icon={quality}
+                                    selected={isSelected}
                                 />
                                 <span className={styles.badge}>{schematics[recipe.id]}</span>
-                            </div>
+                            </button>
                         </React.Fragment>
                     );
                 })}

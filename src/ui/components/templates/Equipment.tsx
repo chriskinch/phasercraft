@@ -6,6 +6,8 @@ import {
     sellComponentStack,
     readScroll,
     sellScroll,
+    learnSchematic,
+    sellSchematic,
 } from "@store/gameReducer";
 import Button from "@components/Button";
 import GearGrid from "@components/GearGrid";
@@ -18,7 +20,7 @@ import DroppableSlot from "@components/DroppableSlot";
 import GroupedAttributes from "@components/GroupedAttributes";
 import StatBar from "@components/StatBar";
 import SellValuePopup from "@components/SellValuePopup";
-import { COMPONENT_DEFS, SCROLL_SELL_VALUE } from "@/types/game";
+import { COMPONENT_DEFS, SCROLL_SELL_VALUE, recipeById, schematicSellValue } from "@/types/game";
 import { ASCENDED_CLASS_DEFS } from "@/config/classes";
 import { learnToast, scrollStacks, scrollStatus } from "@/lib/scrollStatus";
 import type { RootState } from "@store";
@@ -30,9 +32,11 @@ type Tab = "gear" | "parts" | "special" | "scrolls" | "schematics";
 // Learn button colour (as the Blacksmith "Use item").
 const LEARN_COLOR = "#c9a3ff";
 
+// Filter button font size (em); the Button default is 1.5.
+const FILTER_SIZE = 1.1;
+
 // The equipment screen owns the inventory filter (Gear | Parts | Special | Scrolls |
-// Schematics) and the sell
-// controls together: both grids share the single Sell button in the actions
+// Schematics) and the sell controls together: both grids share the single Sell button in the actions
 // column, so the tab, the selected component stack and the sell quantity all
 // live here rather than inside the inventory panel.
 const Equipment: React.FC = () => {
@@ -50,7 +54,12 @@ const Equipment: React.FC = () => {
         learnedSpells,
         abilityLoadout,
         ascension,
+        schematics,
+        recipes,
+        currentArea,
     } = useSelector((state: RootState) => state.game);
+    // Scrolls and schematics only sell in town (no Sell button elsewhere).
+    const inTown = currentArea === "town";
     const portrait = ascension
         ? ASCENDED_CLASS_DEFS[ascension.class].texture
         : character?.toLowerCase();
@@ -61,6 +70,7 @@ const Equipment: React.FC = () => {
     // stack or a change of selection can never leave it out of range.
     const [rawQty, setRawQty] = useState(1);
     const [selectedScrollKey, setSelectedScrollKey] = useState<string | null>(null);
+    const [selectedSchematicId, setSelectedSchematicId] = useState<string | null>(null);
     const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
     const clearToast = useCallback(() => setToast(null), []);
 
@@ -72,8 +82,13 @@ const Equipment: React.FC = () => {
     // Specials are spent at the Blacksmith, never sold, so Sell is off here.
     const onSpecial = tab === "special";
     const onScrolls = tab === "scrolls";
-    // Schematics are learnt at the Blacksmith, never sold, like specials.
     const onSchematics = tab === "schematics";
+    // Resolved against the live store, so one learnt or sold out drops the selection.
+    const schematic =
+        selectedSchematicId && (schematics[selectedSchematicId] ?? 0) > 0
+            ? (recipeById(selectedSchematicId) ?? null)
+            : null;
+    const schematicKnown = !!schematic && recipes.includes(schematic.id);
 
     // Like `stack`: resolved against the live store so a scroll stack read or
     // sold down to zero drops the selection.
@@ -81,15 +96,28 @@ const Equipment: React.FC = () => {
     const abilities = { character, ascension, learnedSpells, abilityLoadout };
     const status = scroll ? scrollStatus(abilities, scroll.spell, scroll.level) : null;
 
+    const notify = (message: string) => setToast((t) => ({ id: (t?.id ?? 0) + 1, message }));
+
+    const learnSchematicItem = () => {
+        if (!schematic || schematicKnown) return;
+        dispatch(learnSchematic(schematic.id));
+        notify(`Learnt the ${schematic.result.name} recipe`);
+    };
+
     const learn = () => {
+        if (onSchematics) return learnSchematicItem();
         if (!scroll || !status?.readable) return;
         const message = learnToast(abilities, scroll.spell, scroll.level);
         dispatch(readScroll(scroll.spell, scroll.level));
-        setToast((t) => ({ id: (t?.id ?? 0) + 1, message }));
+        notify(message);
     };
 
     const sell = () => {
-        if (onSpecial || onSchematics) return;
+        if (onSpecial) return;
+        if (onSchematics) {
+            schematic && dispatch(sellSchematic(schematic.id));
+            return;
+        }
         if (onScrolls) {
             // One at a time (spec).
             scroll && dispatch(sellScroll(scroll.spell, scroll.level, 1));
@@ -134,7 +162,10 @@ const Equipment: React.FC = () => {
                 ) : onSpecial ? (
                     <SpecialsGrid />
                 ) : onSchematics ? (
-                    <SchematicsGrid />
+                    <SchematicsGrid
+                        selectedId={selectedSchematicId}
+                        onSelect={setSelectedSchematicId}
+                    />
                 ) : onScrolls ? (
                     <ScrollsGrid selectedKey={selectedScrollKey} onSelect={setSelectedScrollKey} />
                 ) : (
@@ -145,15 +176,47 @@ const Equipment: React.FC = () => {
                 {onParts && stack && (
                     <SellValuePopup value={COMPONENT_DEFS[stack.type].sellValue * qty} />
                 )}
-                {onScrolls && scroll && <SellValuePopup value={SCROLL_SELL_VALUE[scroll.level]} />}
+                {onScrolls && scroll && inTown && (
+                    <SellValuePopup value={SCROLL_SELL_VALUE[scroll.level]} />
+                )}
+                {onSchematics && schematic && inTown && (
+                    <SellValuePopup value={schematicSellValue(schematic)} />
+                )}
                 {toast && <Toast key={toast.id} message={toast.message} onDone={clearToast} />}
             </section>
+            {/* Five filters plus up to three actions share one column: the filters
+                render smaller so the actions still fit a landscape phone. */}
             <section className={styles.filtersSection} role="tablist">
-                <Button text="Gear" on={tab === "gear"} onClick={() => setTab("gear")} />
-                <Button text="Parts" on={onParts} onClick={() => setTab("parts")} />
-                <Button text="Special" on={onSpecial} onClick={() => setTab("special")} />
-                <Button text="Scrolls" on={onScrolls} onClick={() => setTab("scrolls")} />
-                <Button text="Schematics" on={onSchematics} onClick={() => setTab("schematics")} />
+                <Button
+                    text="Gear"
+                    size={FILTER_SIZE}
+                    on={tab === "gear"}
+                    onClick={() => setTab("gear")}
+                />
+                <Button
+                    text="Parts"
+                    size={FILTER_SIZE}
+                    on={onParts}
+                    onClick={() => setTab("parts")}
+                />
+                <Button
+                    text="Special"
+                    size={FILTER_SIZE}
+                    on={onSpecial}
+                    onClick={() => setTab("special")}
+                />
+                <Button
+                    text="Scrolls"
+                    size={FILTER_SIZE}
+                    on={onScrolls}
+                    onClick={() => setTab("scrolls")}
+                />
+                <Button
+                    text="Schematics"
+                    size={FILTER_SIZE}
+                    on={onSchematics}
+                    onClick={() => setTab("schematics")}
+                />
             </section>
             <section className={styles.actionsSection}>
                 {onParts && (
@@ -182,13 +245,27 @@ const Equipment: React.FC = () => {
                         onClick={learn}
                     />
                 )}
-                <Button
-                    text={onParts && qty > 1 ? `Sell ${qty}` : "Sell"}
-                    disabled={
-                        onSpecial || onSchematics || (onParts && !stack) || (onScrolls && !scroll)
-                    }
-                    onClick={sell}
-                />
+                {onSchematics && (
+                    <Button
+                        text={schematicKnown ? "Known" : "Learn"}
+                        bg_color={schematic && !schematicKnown ? LEARN_COLOR : undefined}
+                        disabled={!schematic || schematicKnown}
+                        onClick={learn}
+                    />
+                )}
+                {/* Scrolls and schematics sell in town only: no Sell button elsewhere. */}
+                {((!onScrolls && !onSchematics) || inTown) && (
+                    <Button
+                        text={onParts && qty > 1 ? `Sell ${qty}` : "Sell"}
+                        disabled={
+                            onSpecial ||
+                            (onParts && !stack) ||
+                            (onScrolls && !scroll) ||
+                            (onSchematics && !schematic)
+                        }
+                        onClick={sell}
+                    />
+                )}
                 {onParts && (
                     <Button
                         text="Sell All"

@@ -2,7 +2,7 @@ import { initializePickup, activatePickup, cleanupPickup, cancelDespawn } from "
 import { GameObjects, Scene, Physics, Time, Events } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addCoins, learnRecipe, recordDrop } from "@store/gameReducer";
+import { addCoins, addSchematic, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import coinValue from "@helpers/coinValue";
 import Gem, { GEM_BASE_VALUE } from "@entities/Loot/Gem";
@@ -51,8 +51,8 @@ export const dropSchematic = ({ tier, ...config }: DropConfig): Schematic | Gem 
 };
 
 // A Blacksmith schematic (Step 4b) dropped in the world. Collected by walking
-// over it, like a scroll; picking it up teaches its recipe. If that recipe was
-// learnt since it dropped (a second copy), it pays a gem's worth of coins instead.
+// over it, like a scroll; picking it up puts it in the inventory to learn later.
+// If its recipe was learnt since it dropped, it pays a gem's worth of coins instead.
 class Schematic extends GameObjects.Sprite {
     public body!: Physics.Arcade.Body;
     public activateTimer?: Time.TimerEvent;
@@ -100,7 +100,7 @@ class Schematic extends GameObjects.Sprite {
         store.dispatch(
             known
                 ? addCoins(coinValue(GEM_BASE_VALUE, this.coin_multiplier))
-                : learnRecipe(this.recipeId)
+                : addSchematic(this.recipeId)
         );
         if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
         playSfx("coin");

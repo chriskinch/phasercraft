@@ -33,6 +33,8 @@ import {
     addSpecial,
     learnRecipe,
     learnSchematic,
+    addSchematic,
+    sellSchematic,
     starterSchematics,
     buySchematic,
     grantStarterItems,
@@ -77,6 +79,7 @@ import {
     recipeById,
     RECIPES,
     schematicPrice,
+    schematicSellValue,
     schematicStock,
     specialById,
     SPELL_DEFS,
@@ -671,15 +674,44 @@ describe("gameReducer", () => {
                 expect(last.schematics).toEqual({});
             });
 
-            it("refuses outside town, unheld, already known or unknown ids", () => {
-                const away = holding(1, "forest");
-                expect(gameReducer(away, learnSchematic(ID))).toEqual(away);
+            it("learns outside town too", () => {
+                const next = gameReducer(holding(1, "forest"), learnSchematic(ID));
+                expect(next.recipes).toContain(ID);
+                expect(next.schematics).toEqual({});
+            });
+
+            it("refuses unheld, already known or unknown ids", () => {
                 const none = holding(0);
                 expect(gameReducer(none, learnSchematic(ID))).toEqual(none);
                 const known = gameReducer(holding(1), learnRecipe(ID));
                 expect(gameReducer(known, learnSchematic(ID))).toEqual(known);
                 const before = holding(1);
                 expect(gameReducer(before, learnSchematic("no-such-recipe"))).toEqual(before);
+            });
+        });
+
+        describe("addSchematic / sellSchematic", () => {
+            const ID = "frostfang-blade";
+
+            it("adds a held schematic, ignoring unknown ids", () => {
+                const before = stocked(1);
+                const once = gameReducer(before, addSchematic(ID));
+                expect(gameReducer(once, addSchematic(ID)).schematics).toEqual({ [ID]: 2 });
+                expect(gameReducer(before, addSchematic("nope"))).toEqual(before);
+            });
+
+            it("sells one in town for its sell value", () => {
+                const before = { ...stocked(1, 0), schematics: { [ID]: 1 } };
+                const next = gameReducer(before, sellSchematic(ID));
+                expect(next.schematics).toEqual({});
+                expect(next.coins).toBe(schematicSellValue(recipeById(ID)!));
+            });
+
+            it("refuses to sell outside town or when none is held", () => {
+                const away = { ...stocked(1, 0), currentArea: "forest", schematics: { [ID]: 1 } };
+                expect(gameReducer(away, sellSchematic(ID))).toEqual(away);
+                const none = stocked(1, 0);
+                expect(gameReducer(none, sellSchematic(ID))).toEqual(none);
             });
         });
 
@@ -1633,9 +1665,11 @@ describe("abilities", () => {
             expect(state.scrolls).toEqual({});
         });
 
-        it("ignores a non-positive count or a scroll not held", () => {
+        it("ignores a non-positive count, a scroll not held, or a sale outside town", () => {
             const before = mage({ scrolls: { Fireball: { 1: 1 } } });
             expect(gameReducer(before, sellScroll("Fireball", 1, 0))).toEqual(before);
+            const away = { ...before, currentArea: "forest" };
+            expect(gameReducer(away, sellScroll("Fireball", 1, 1))).toEqual(away);
             expect(gameReducer(before, sellScroll("Fireball", 1, NaN))).toEqual(before);
             expect(gameReducer(before, sellScroll("Fireball", 3, 1))).toEqual(before);
         });

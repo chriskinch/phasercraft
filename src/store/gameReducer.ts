@@ -24,6 +24,7 @@ import {
     INITIAL_RECIPES,
     RECIPES,
     schematicPrice,
+    schematicSellValue,
     schematicStock,
     componentBuyPrice,
     merchantWindow,
@@ -146,8 +147,9 @@ export interface GameState {
     // Special items the player owns (Blacksmith Step 4d), id → count. Persisted.
     // A special at 0 is removed rather than kept as a zero entry.
     specials: Record<string, number>;
-    // Unlearnt schematics the player holds, recipe id → count. Persisted. Learnt
-    // at the Blacksmith (learnSchematic). A 0 count is removed, like `specials`.
+    // Schematics the player holds, recipe id → count. Persisted. Learnt from the
+    // inventory or the Blacksmith (learnSchematic), sold in town. A 0 count is
+    // removed, like `specials`.
     schematics: Record<string, number>;
     equipment: GameEquipment;
     coins: number;
@@ -239,6 +241,11 @@ export const starterScrolls = (character: PlayerName | null): GameState["scrolls
         else if (!inAnyKit.has(spell)) scrolls[spell] ??= { 1: 1 };
     }
     return scrolls;
+};
+
+const takeSchematic = (schematics: Record<string, number>, id: string) => {
+    schematics[id] -= 1;
+    if (schematics[id] <= 0) delete schematics[id];
 };
 
 // Keep only known recipe ids with a positive integer count.
@@ -503,9 +510,19 @@ export const buySchematic = createAction("BUY_SCHEMATIC", (id: string, window: n
     payload: { id, window },
 }));
 
-// Learns the recipe of a held schematic at the Blacksmith, consuming it (like
-// trading a scroll at the Arcanum). Town only; refused if already known.
+// Learns the recipe of a held schematic, consuming it. Any time; refused if
+// already known.
 export const learnSchematic = createAction("LEARN_SCHEMATIC", (id: string) => ({
+    payload: { id },
+}));
+
+// Picks up a dropped schematic into the inventory (unknown ids ignored).
+export const addSchematic = createAction("ADD_SCHEMATIC", (id: string) => ({
+    payload: { id },
+}));
+
+// Sells one held schematic for schematicSellValue. Town only.
+export const sellSchematic = createAction("SELL_SCHEMATIC", (id: string) => ({
     payload: { id },
 }));
 
@@ -957,12 +974,23 @@ export const gameReducer = createReducer(initState, (builder) => {
         })
         .addCase(learnSchematic, (state, action: PayloadAction<{ id: string }>) => {
             const { id } = action.payload;
-            if (state.currentArea !== "town") return;
             if (!recipeById(id) || state.recipes.includes(id)) return;
             if ((state.schematics[id] ?? 0) < 1) return;
-            state.schematics[id] -= 1;
-            if (state.schematics[id] <= 0) delete state.schematics[id];
+            takeSchematic(state.schematics, id);
             state.recipes.push(id);
+        })
+        .addCase(addSchematic, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            if (!recipeById(id)) return;
+            state.schematics[id] = (state.schematics[id] ?? 0) + 1;
+        })
+        .addCase(sellSchematic, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            const recipe = recipeById(id);
+            if (state.currentArea !== "town") return;
+            if (!recipe || (state.schematics[id] ?? 0) < 1) return;
+            takeSchematic(state.schematics, id);
+            state.coins += schematicSellValue(recipe);
         })
         .addCase(learnRecipe, (state, action: PayloadAction<{ id: string }>) => {
             const { id } = action.payload;
@@ -1210,6 +1238,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 action: PayloadAction<{ spell: SpellType; level: SpellLevel; count: number }>
             ) => {
                 const { spell, level, count } = action.payload;
+                // Selling is a town action (the Sell button only shows there).
+                if (state.currentArea !== "town") return;
                 if (!isSpellLevel(level)) return;
                 // NaN/Infinity would slip past the clamp and corrupt coins.
                 if (!Number.isFinite(count)) return;
