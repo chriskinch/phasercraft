@@ -8,6 +8,8 @@
 /* Element + class so this beats the composed tile's display/padding (same
    specificity would leave its 12px padding, pushing the sprite down-right). */
 span.scrollIcon {
+    /* No white face: the scroll sprite stands on its own. */
+    background-color: transparent;
     display: flex;
     align-items: center;
     justify-content: center;

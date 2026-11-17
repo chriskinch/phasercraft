@@ -23,7 +23,7 @@ interface ScrollIconProps {
     bare?: boolean;
 }
 
-// A scroll item in the standard item tile: white face, the spell × level sprite
+// A scroll item in the standard item tile (no face), the spell × level sprite
 // centred. No border colour (the sprite's own colour shows the level); red when
 // selected.
 const ScrollIcon: React.FC<ScrollIconProps> = ({ spell, level, selected, bare }) => {

@@ -1,8 +1,9 @@
-/* Sort | filter | stock indent | fixed actions column (Equipment's width). */
+/* Sort | filter (sized to its 2 button columns so it never touches the
+   stock) | stock indent | fixed actions column (Equipment's width). */
 .armoryContainer {
     --actions-col: calc(6.5em + 1.5rem);
     display: grid;
-    grid-template-columns: 90px 90px minmax(0, 1fr) var(--actions-col);
+    grid-template-columns: 90px max-content minmax(0, 1fr) var(--actions-col);
     grid-gap: 1em;
     height: 100%;
     grid-template-rows: minmax(0, 1fr);
