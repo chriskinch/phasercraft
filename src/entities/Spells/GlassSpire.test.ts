@@ -93,6 +93,7 @@ describe("Glass Spire", () => {
                 range: 250,
                 cadence: 1000,
                 lifespan: 8,
+                muzzle: { x: 0, y: -84 },
             })
         );
         expect(spell.item?.setOrigin).toHaveBeenCalledWith(0.5, 50 / 52);
