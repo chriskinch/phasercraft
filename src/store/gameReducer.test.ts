@@ -1317,6 +1317,13 @@ describe("abilities", () => {
             expect(state.abilityLoadout).toEqual([null, null, null, null, "Fireball"]);
         });
 
+        it("leaves null, not undefined, when moving out of a short (legacy) loadout", () => {
+            const before = mage({ abilityLoadout: ["Fireball", null, null] });
+            const state = gameReducer(before, equipAbility(4, "Fireball"));
+            expect(state.abilityLoadout[0]).toBeNull();
+            expect(state.abilityLoadout[4]).toBe("Fireball");
+        });
+
         it("empties a slot with null", () => {
             const state = gameReducer(mage(), equipAbility(1, null));
             expect(state.abilityLoadout[1]).toBeNull();
