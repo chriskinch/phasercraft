@@ -102,6 +102,9 @@ const UI: React.FC = () => {
             title: "Blacksmith",
             titleColor: POI_ACTION_COLOR,
             close: true,
+            // Fits the screen: long recipe/schematic lists scroll inside, so the
+            // picker actions stay visible on phones.
+            scroll: true,
         },
         merchant: {
             component: asMenuComponent(Merchant),

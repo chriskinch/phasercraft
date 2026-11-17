@@ -866,3 +866,14 @@
         grid-column: auto;
     }
 }
+
+/* "Your schematics" / "For sale" headings in the schematic list: full row. */
+.listHeading {
+    grid-column: 1 / -1;
+    margin: 0.25rem 0 0.5rem;
+}
+
+/* Picker views: a long list scrolls inside its row so the actions stay on screen. */
+.blacksmith:has(> .pickerActions) {
+    grid-template-rows: minmax(0, 1fr) auto;
+}

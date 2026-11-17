@@ -22,7 +22,9 @@ import {
     COMPONENT_DEFS,
     isMonsterPart,
     INITIAL_RECIPES,
+    RECIPES,
     schematicPrice,
+    schematicSellValue,
     schematicStock,
     componentBuyPrice,
     merchantWindow,
@@ -145,6 +147,10 @@ export interface GameState {
     // Special items the player owns (Blacksmith Step 4d), id → count. Persisted.
     // A special at 0 is removed rather than kept as a zero entry.
     specials: Record<string, number>;
+    // Schematics the player holds, recipe id → count. Persisted. Learnt from the
+    // inventory or the Blacksmith (learnSchematic), sold in town. A 0 count is
+    // removed, like `specials`.
+    schematics: Record<string, number>;
     equipment: GameEquipment;
     coins: number;
     selected: LootItem | null;
@@ -235,6 +241,21 @@ export const starterScrolls = (character: PlayerName | null): GameState["scrolls
         else if (!inAnyKit.has(spell)) scrolls[spell] ??= { 1: 1 };
     }
     return scrolls;
+};
+
+const takeSchematic = (schematics: Record<string, number>, id: string) => {
+    schematics[id] -= 1;
+    if (schematics[id] <= 0) delete schematics[id];
+};
+
+// Keep only known recipe ids with a positive integer count.
+const migrateSchematics = (value: unknown): Record<string, number> => {
+    if (!isRecord(value)) return {};
+    return Object.fromEntries(
+        Object.entries(value).filter(
+            ([id, n]) => !!recipeById(id) && Number.isInteger(n) && (n as number) > 0
+        )
+    ) as Record<string, number>;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -392,6 +413,7 @@ const initState: GameState = {
     components: [],
     recipes: [...INITIAL_RECIPES],
     specials: {},
+    schematics: {},
     equipment: {
         amulet: null,
         body: null,
@@ -423,8 +445,23 @@ export const setCoins = createAction("SET_COINS", (value: number) => ({
 }));
 
 // The starter kit a new game gets when the Starter items setting is on: a
-// testing aid for shop/craft flows. Replaces the purse, parts and specials.
-export const STARTER_ITEMS = { coins: 10000, componentsEach: 100, specialsEach: 10 } as const;
+// testing aid for shop/craft flows. Replaces the purse, parts, specials and
+// schematics.
+export const STARTER_ITEMS = {
+    coins: 10000,
+    componentsEach: 100,
+    specialsEach: 10,
+    schematics: 10,
+} as const;
+
+// The starter schematics: one each of the first STARTER_ITEMS.schematics
+// recipes a new character does not know.
+export const starterSchematics = (): Record<string, number> =>
+    Object.fromEntries(
+        RECIPES.filter((r) => !INITIAL_RECIPES.includes(r.id))
+            .slice(0, STARTER_ITEMS.schematics)
+            .map((r) => [r.id, 1])
+    );
 
 export const grantStarterItems = createAction("GRANT_STARTER_ITEMS");
 
@@ -471,6 +508,22 @@ export const craftItem = createAction("CRAFT_ITEM", (recipeId: string, specialId
 // Buys a schematic from the Blacksmith's stock for `window` (Step 4c): learns it.
 export const buySchematic = createAction("BUY_SCHEMATIC", (id: string, window: number) => ({
     payload: { id, window },
+}));
+
+// Learns the recipe of a held schematic, consuming it. Any time; refused if
+// already known.
+export const learnSchematic = createAction("LEARN_SCHEMATIC", (id: string) => ({
+    payload: { id },
+}));
+
+// Picks up a dropped schematic into the inventory (unknown ids ignored).
+export const addSchematic = createAction("ADD_SCHEMATIC", (id: string) => ({
+    payload: { id },
+}));
+
+// Sells one held schematic for schematicSellValue. Town only.
+export const sellSchematic = createAction("SELL_SCHEMATIC", (id: string) => ({
+    payload: { id },
 }));
 
 // Learns a recipe from a schematic (Blacksmith Step 4b); permanent.
@@ -822,6 +875,7 @@ export const gameReducer = createReducer(initState, (builder) => {
             state.specials = Object.fromEntries(
                 SPECIAL_ITEMS.map((special) => [special.id, STARTER_ITEMS.specialsEach])
             );
+            state.schematics = starterSchematics();
             // Needs the class, so dispatch after selectCharacter (CharacterCard does).
             state.scrolls = starterScrolls(state.character);
             // Learn the first two kit spells' recipes so Craft/Dispel are
@@ -917,6 +971,26 @@ export const gameReducer = createReducer(initState, (builder) => {
             if (state.coins < price) return;
             state.coins -= price;
             state.recipes.push(id);
+        })
+        .addCase(learnSchematic, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            if (!recipeById(id) || state.recipes.includes(id)) return;
+            if ((state.schematics[id] ?? 0) < 1) return;
+            takeSchematic(state.schematics, id);
+            state.recipes.push(id);
+        })
+        .addCase(addSchematic, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            if (!recipeById(id)) return;
+            state.schematics[id] = (state.schematics[id] ?? 0) + 1;
+        })
+        .addCase(sellSchematic, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            const recipe = recipeById(id);
+            if (state.currentArea !== "town") return;
+            if (!recipe || (state.schematics[id] ?? 0) < 1) return;
+            takeSchematic(state.schematics, id);
+            state.coins += schematicSellValue(recipe);
         })
         .addCase(learnRecipe, (state, action: PayloadAction<{ id: string }>) => {
             const { id } = action.payload;
@@ -1056,6 +1130,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 recipes: loaded.recipes ?? [...INITIAL_RECIPES],
                 // Saves written before special items (Step 4d) own none.
                 specials: loaded.specials ?? {},
+                // Saves written before held schematics own none; bad entries drop.
+                schematics: migrateSchematics(loaded.schematics),
                 // Transient: a request captured mid-save would teleport the
                 // player on load.
                 travelRequest: null,
@@ -1162,6 +1238,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 action: PayloadAction<{ spell: SpellType; level: SpellLevel; count: number }>
             ) => {
                 const { spell, level, count } = action.payload;
+                // Selling is a town action (the Sell button only shows there).
+                if (state.currentArea !== "town") return;
                 if (!isSpellLevel(level)) return;
                 // NaN/Infinity would slip past the clamp and corrupt coins.
                 if (!Number.isFinite(count)) return;

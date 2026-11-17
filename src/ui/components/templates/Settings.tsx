@@ -472,7 +472,7 @@ const Settings: React.FC = () => {
                             "Starter items",
                             settings.starterItems,
                             toggle("starterItems"),
-                            `${STARTER_ITEMS.coins} coins, ${STARTER_ITEMS.componentsEach} of each part, ${STARTER_ITEMS.specialsEach} of each special`
+                            `${STARTER_ITEMS.coins} coins, ${STARTER_ITEMS.componentsEach} of each part, ${STARTER_ITEMS.specialsEach} of each special, ${STARTER_ITEMS.schematics} schematics`
                         )}
                         <div className={styles.row}>
                             <span className={styles.label}>Start location</span>
