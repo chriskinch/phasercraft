@@ -64,8 +64,8 @@ const B: RGB = [0, 0, 255];
 
 const cornersClear = (g: PixelGrid): boolean => {
     const h = g.length;
-    const w = g[0].length;
-    return !g[0][0] && !g[0][w - 1] && !g[h - 1][0] && !g[h - 1][w - 1];
+    const w = g[0]!.length;
+    return !g[0]![0] && !g[0]![w - 1] && !g[h - 1]![0] && !g[h - 1]![w - 1];
 };
 
 let icons: RgbaImage;
@@ -133,7 +133,7 @@ describe("glyph pipeline", () => {
         const full: PixelGrid = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => R));
         const g = prepareGlyph(full);
         expect(cornersClear(g)).toBe(true);
-        expect(g[0][1]).toEqual(R);
+        expect(g[0]![1]).toEqual(R);
     });
 
     it("extractGlyph drops the panel background and corners, reading 2 × 2 logical pixels", () => {
@@ -160,7 +160,7 @@ describe("glyph pipeline", () => {
             expect(g.length).toBeLessThanOrEqual(GLYPH_MAX);
             for (const row of g) expect(row.length).toBeLessThanOrEqual(GLYPH_MAX);
             expect(g.flat().some(Boolean)).toBe(true);
-            if (g.length > 2 && g[0].length > 2) expect(cornersClear(g)).toBe(true);
+            if (g.length > 2 && g[0]!.length > 2) expect(cornersClear(g)).toBe(true);
         }
     );
 
@@ -171,12 +171,12 @@ describe("glyph pipeline", () => {
             const override = GLYPH_OVERRIDES[spell]!;
             expect(override.rows.length).toBeLessThanOrEqual(GLYPH_MAX);
             for (const row of override.rows) {
-                expect(row.length).toBe(override.rows[0].length);
+                expect(row.length).toBe(override.rows[0]!.length);
                 for (const ch of row.replace(/\./g, ""))
                     expect(override.colours).toHaveProperty(ch);
             }
             const g = resolveGlyph(spell, icons, iconFrame(SPELL_ICON_NAMES[spell]));
-            expect(g[1].filter(Boolean)[0]).toEqual(hexToRgb(Object.values(override.colours)[0]));
+            expect(g[1]!.filter(Boolean)[0]).toEqual(hexToRgb(Object.values(override.colours)[0]!));
         }
     });
 });
@@ -186,16 +186,16 @@ describe("composition", () => {
         const cells = composeScrollCells([[R]], 2);
         const outline = hexToRgb(SCROLL_PALETTES[2].O);
         // Page rows 4..10, centre column 7: a 1 × 1 glyph lands at (7, 7).
-        expect(cells[7][7]).toEqual(R);
+        expect(cells[7]![7]).toEqual(R);
         for (const [x, y] of [
             [6, 7],
             [8, 7],
             [7, 6],
             [7, 8],
         ]) {
-            expect(cells[y][x]).toEqual(outline);
+            expect(cells[y!]![x!]).toEqual(outline);
         }
-        expect(cells[0][0]).toBeNull();
+        expect(cells[0]![0]).toBeNull();
     });
 
     it("blitCells scales each cell to scale × scale opaque pixels", () => {
@@ -227,8 +227,8 @@ describe("committed atlas (public/graphics/atlas/scrolls.*)", () => {
             for (const level of SCROLL_LEVELS) {
                 const f = committed.frames[scrollFrameKey(spell, level)];
                 expect(f, scrollFrameKey(spell, level)).toBeDefined();
-                expect(f.frame.w).toBe(SCROLL_FRAME);
-                expect(f.frame.h).toBe(SCROLL_FRAME);
+                expect(f!.frame.w).toBe(SCROLL_FRAME);
+                expect(f!.frame.h).toBe(SCROLL_FRAME);
             }
         }
         expect(Object.keys(committed.frames)).toHaveLength(

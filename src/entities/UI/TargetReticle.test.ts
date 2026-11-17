@@ -105,7 +105,7 @@ describe("TargetReticle", () => {
         expect(reticle.graphics.strokeCircle).toHaveBeenCalledWith(0, 0, 40);
         const stroked = reticle.graphics.strokeCircle.mock.invocationCallOrder[0];
         const shown = reticle.graphics.setVisible.mock.invocationCallOrder[0];
-        expect(stroked).toBeLessThan(shown);
+        expect(stroked).toBeLessThan(shown!);
         expect(reticle.graphics.setVisible).toHaveBeenCalledWith(true);
     });
 

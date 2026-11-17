@@ -43,7 +43,7 @@ function setup() {
     };
     const enemy = Object.create(Enemy.prototype) as Enemy;
     Object.assign(enemy, { scene, alive: true, aggro_radius: 250, distance_to_player: 100 });
-    const tick = () => timers[0].config.callback();
+    const tick = () => timers[0]!.config.callback();
     return { enemy, timers, minions, spawnMinion, tick };
 }
 
@@ -53,7 +53,7 @@ describe("summon", () => {
         attachSummon(enemy, def);
 
         expect(timers).toHaveLength(1);
-        expect(timers[0].config).toMatchObject({ delay: 4000, startAt: 0, loop: true });
+        expect(timers[0]!.config).toMatchObject({ delay: 4000, startAt: 0, loop: true });
     });
 
     it("keeps the mushroom's first cast at 8s and repeats every 16s, including minibosses", () => {
@@ -62,7 +62,7 @@ describe("summon", () => {
             const { enemy, timers } = setup();
             attachSummon(enemy, ability);
 
-            const { delay, startAt, loop } = timers[0].config;
+            const { delay, startAt, loop } = timers[0]!.config;
             expect(delay - startAt).toBe(8000);
             expect(delay).toBe(16000);
             expect(loop).toBe(true);
@@ -98,7 +98,7 @@ describe("summon", () => {
         tick();
         expect(spawnMinion).toHaveBeenCalledTimes(3);
 
-        minions[0].alive = false;
+        minions[0]!.alive = false;
         tick();
         expect(spawnMinion).toHaveBeenCalledTimes(4);
         expect(minions.filter((m) => m.alive)).toHaveLength(3);
@@ -123,7 +123,7 @@ describe("summon", () => {
         tick();
 
         expect(spawnMinion).not.toHaveBeenCalled();
-        expect(timers[0].remove).toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
     });
 
     it("cleanup removes its timer and is idempotent", () => {
@@ -134,7 +134,7 @@ describe("summon", () => {
         expect(() => handle.cleanup()).not.toThrow();
 
         expect(handle.kind).toBe("summon");
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
     });
 
     it("registers nothing in a scene that cannot spawn minions", () => {

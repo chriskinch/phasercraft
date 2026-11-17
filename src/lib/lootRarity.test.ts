@@ -60,7 +60,7 @@ describe("monster part rarity (#630)", () => {
 
     it("boosts a monster part by its rarity", () => {
         const table: LootTable = [{ name: "grave-dust", rate: 10, bonus: 1 }];
-        expect(boostLootTable(table, 3)[0].rate).toBe(50); // epic: 1 + 2 × 2
+        expect(boostLootTable(table, 3)[0]!.rate).toBe(50); // epic: 1 + 2 × 2
     });
 });
 

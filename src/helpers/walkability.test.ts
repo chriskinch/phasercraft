@@ -7,7 +7,7 @@ import { buildWalkability, isFootprintSpawnable, type WalkabilityGrid } from "./
 // land. Tiles are 10px square to keep the footprint arithmetic readable.
 function grid(rows: string[]): WalkabilityGrid {
     const height = rows.length;
-    const width = rows[0].length;
+    const width = rows[0]!.length;
     const cells = rows.join("").split("");
     const s = cells.indexOf("S");
     return buildWalkability({

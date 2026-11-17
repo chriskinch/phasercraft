@@ -72,7 +72,7 @@ const Save: React.FC = () => {
                                     <Button
                                         text={"Select"}
                                         onClick={() => {
-                                            dispatch(setSaveSlot(slots[i]));
+                                            dispatch(setSaveSlot(slots[i]!));
                                             dispatch(switchUi("select"));
                                         }}
                                     />

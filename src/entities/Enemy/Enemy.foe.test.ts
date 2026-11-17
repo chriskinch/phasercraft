@@ -205,7 +205,7 @@ describe("Enemy minion targeting", () => {
 
         enemy.attack();
 
-        const opts = ProjectileMock.mock.calls[0][0];
+        const opts = ProjectileMock.mock.calls[0]![0];
         expect(opts.target).toBe(minion);
         opts.onImpact(minion);
         expect(minion.hit).toHaveBeenCalledWith(9, enemy);
@@ -310,7 +310,7 @@ describe("playerDamage", () => {
             enemy.hit({ power: 5, by: { killer: "minion", tags: [] } });
             enemy.hit({ power: 5, by: { killer: "enemy", tags: ["death-blast"] } });
             expect(emitted).toHaveLength(2);
-            expect(emitted[1].source).toEqual({ kind: "minion" });
+            expect(emitted[1]!.source).toEqual({ kind: "minion" });
         });
 
         it.each([
@@ -347,7 +347,7 @@ describe("playerDamage", () => {
             const { enemy, emitted } = makeEnemy();
             vi.mocked(Projectile).mockClear();
             attacker(ranged).attack(enemy);
-            if (ranged) vi.mocked(Projectile).mock.calls[0][0].onImpact(enemy as never);
+            if (ranged) vi.mocked(Projectile).mock.calls[0]![0].onImpact(enemy as never);
             expect(emitted).toEqual([
                 expect.objectContaining({ amount: 10, crit: false, source: WEAPON_SOURCE }),
             ]);
@@ -431,7 +431,7 @@ describe("playerDamage", () => {
             minion.attack(enemy);
             if (ranged) {
                 expect(emitted).toEqual([]);
-                vi.mocked(Projectile).mock.calls[0][0].onImpact(enemy as never);
+                vi.mocked(Projectile).mock.calls[0]![0].onImpact(enemy as never);
             }
             expect(adjustValue).toHaveBeenCalledOnce();
             expect(emitted).toEqual([

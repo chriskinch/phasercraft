@@ -155,7 +155,7 @@ describe("Enemy.attack", () => {
 
         expect(enemy.weapon.swoosh).not.toHaveBeenCalled();
         expect(ProjectileMock).toHaveBeenCalledTimes(1);
-        const opts = ProjectileMock.mock.calls[0][0];
+        const opts = ProjectileMock.mock.calls[0]![0];
         expect(opts.key).toBe("enemy-bolt");
         expect(opts.target).toBe(enemy.scene.player);
         expect(enemy.scene.events.emit).not.toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe("Enemy.attack", () => {
 
         expect(enemy.scene.events.emit).toHaveBeenCalledWith("enemy:attack", 12, "ranged", enemy);
         expect(enemy.scene.add.sprite).toHaveBeenCalledWith(0, 100, "enemy-bolt", 0);
-        const burst = enemy.scene.add.sprite.mock.results[0].value;
+        const burst = enemy.scene.add.sprite.mock.results[0]!.value;
         expect(burst.play).toHaveBeenCalledWith("enemy-bolt-impact");
     });
 
@@ -173,7 +173,7 @@ describe("Enemy.attack", () => {
         enemy.attack();
         expect(playSfx).not.toHaveBeenCalled();
 
-        ProjectileMock.mock.calls[0][0].onImpact(enemy.scene.player);
+        ProjectileMock.mock.calls[0]![0].onImpact(enemy.scene.player);
 
         expect(playSfx).toHaveBeenCalledTimes(1);
         expect(playSfx).toHaveBeenCalledWith("explosion");
@@ -182,8 +182,8 @@ describe("Enemy.attack", () => {
     it("ranged impact burst removes itself when its animation completes", () => {
         const enemy = makeEnemy("ranged");
         enemy.attack();
-        ProjectileMock.mock.calls[0][0].onImpact(enemy.scene.player);
-        const burst = enemy.scene.add.sprite.mock.results[0].value;
+        ProjectileMock.mock.calls[0]![0].onImpact(enemy.scene.player);
+        const burst = enemy.scene.add.sprite.mock.results[0]!.value;
 
         const [, onComplete] = burst.once.mock.calls[0];
         onComplete();
@@ -315,7 +315,7 @@ describe("Enemy.cleanup", () => {
         expect(wandering_looped_timer!.remove).toHaveBeenCalled();
         expect(swing!.remove).toHaveBeenCalled();
         expect(circling!.remove).toHaveBeenCalled();
-        expect(bane.remove).toHaveBeenCalled();
+        expect(bane!.remove).toHaveBeenCalled();
         expect(enemy.banes.clearDots).toHaveBeenCalledWith();
         expect(player_collider!.destroy).toHaveBeenCalledTimes(1);
     });
@@ -563,7 +563,7 @@ describe("Enemy.enemySpawned", () => {
             enemy.scene.player.hero,
             enemy
         );
-        expect(enemy.player_collider).toBe(enemy.scene.physics.add.collider.mock.results[0].value);
+        expect(enemy.player_collider).toBe(enemy.scene.physics.add.collider.mock.results[0]!.value);
         expect(enemy.state).toBe("spawned");
     });
 });
@@ -577,7 +577,7 @@ describe("Enemy.setWandering", () => {
 
         expect(first.remove).toHaveBeenCalledTimes(1);
         expect(enemy.wandering_looped_timer).not.toBe(first);
-        expect(enemy.wandering_looped_timer).toBe(enemy.scene.time.addEvent.mock.results[0].value);
+        expect(enemy.wandering_looped_timer).toBe(enemy.scene.time.addEvent.mock.results[0]!.value);
     });
 });
 

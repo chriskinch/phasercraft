@@ -48,7 +48,7 @@ abstract class StatusEffects<TEntity = unknown> extends GameObjects.Group {
     }
 
     addEffect(effect: StatusEffect): void {
-        if (this.timers[effect.name]) this.timers[effect.name].remove();
+        this.timers[effect.name]?.remove();
 
         const timer_config = {
             delay: this.durationFor(effect) * 1000,
@@ -84,7 +84,7 @@ abstract class StatusEffects<TEntity = unknown> extends GameObjects.Group {
     ): Record<string, number> {
         const resolved: Record<string, number> = {};
         Object.keys(keys).forEach((key) => {
-            const entry = keys[key];
+            const entry = keys[key]!;
             resolved[key] = typeof entry === "function" ? entry(stats[key] as number) : entry;
         });
         return resolved;

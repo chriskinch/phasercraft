@@ -305,7 +305,7 @@ describe("SpellButton construction", () => {
 
         expect(hud.on).toHaveBeenCalledWith(HUD_LAYOUT, SpellButton.prototype.align, button);
         bottomLeft.mockClear();
-        const [, relayout, context] = hud.on.mock.calls[0];
+        const [, relayout, context] = hud.on.mock.calls[0]!;
         relayout.call(context);
         expect(bottomLeft).toHaveBeenCalledWith(sprite, frames[1]);
 
@@ -356,20 +356,20 @@ describe("SpellButton.swapIcon", () => {
         button.swapIcon("icon-b");
 
         expect(pops).toHaveLength(1);
-        expect(pops[0].config).toMatchObject({
+        expect(pops[0]!.config).toMatchObject({
             targets: sprite,
             scale: BUTTON_SCALE * SWAP_POP_SCALE,
             yoyo: true,
         });
         // Half up, half back: 0.3 s in all.
-        expect(pops[0].config.duration * 2).toBe(SWAP_POP_MS);
+        expect(pops[0]!.config.duration * 2).toBe(SWAP_POP_MS);
         expect(SWAP_POP_MS).toBe(300);
         expect(sprite.setFrame).not.toHaveBeenCalled();
 
-        pops[0].config.onYoyo();
+        pops[0]!.config.onYoyo();
         expect(sprite.setFrame).toHaveBeenCalledWith("icon-b");
 
-        pops[0].config.onComplete();
+        pops[0]!.config.onComplete();
         expect(sprite.setScale).toHaveBeenLastCalledWith(BUTTON_SCALE);
         expect(align).toHaveBeenCalled();
     });
@@ -380,7 +380,7 @@ describe("SpellButton.swapIcon", () => {
 
         button.swapIcon("icon-a");
 
-        expect(pops[0].stop).toHaveBeenCalled();
+        expect(pops[0]!.stop).toHaveBeenCalled();
         expect(sprite.setFrame).toHaveBeenCalledWith("icon-b");
         expect(sprite.setScale).toHaveBeenLastCalledWith(BUTTON_SCALE);
         expect(pops).toHaveLength(2);
@@ -393,6 +393,6 @@ describe("SpellButton.swapIcon", () => {
         button.cleanup();
         button.cleanup();
 
-        expect(pops[0].stop).toHaveBeenCalledTimes(1);
+        expect(pops[0]!.stop).toHaveBeenCalledTimes(1);
     });
 });

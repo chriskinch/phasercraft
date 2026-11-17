@@ -128,7 +128,7 @@ describe("Enemy control-state lifecycle", () => {
         enemy.cleanup();
         enemy.cleanup();
 
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(enemy.isRooted()).toBe(false);
     });
 

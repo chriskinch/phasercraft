@@ -35,7 +35,7 @@ const LootIcon: React.FC<LootIconProps> = ({
     if (styles.override) {
         const [prop, ...rest] = styles.override.split(":");
         const value = rest.join(":").replace(/;/g, "").trim();
-        const camel = prop.trim().replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+        const camel = prop!.trim().replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
         (overrideStyle as Record<string, string>)[camel] = value;
     }
 

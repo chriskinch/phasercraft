@@ -160,7 +160,7 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
     // The newest scene-clock delayed call, fired by hand.
     const fireLastDelayed = () => {
         const results = scene.time.delayedCall.mock.results;
-        (results[results.length - 1].value as { fire: () => void }).fire();
+        (results[results.length - 1]!.value as { fire: () => void }).fire();
     };
     return { minion, scene, player, emitted, completeDeath, fireLastDelayed };
 }
@@ -229,7 +229,7 @@ describe("Minion lifespan", () => {
             [],
             minion
         );
-        const fallback = scene.time.delayedCall.mock.results[0].value as { remove: Fn };
+        const fallback = scene.time.delayedCall.mock.results[0]!.value as { remove: Fn };
         expect(scene.tweens.add).not.toHaveBeenCalled();
         completeDeath();
         // Completion wins: the fallback is cancelled.
@@ -298,7 +298,7 @@ describe("Minion lifespan", () => {
         const { minion, scene, completeDeath } = makeMinion();
         minion.die();
         completeDeath();
-        const hold = scene.time.delayedCall.mock.results[1].value as {
+        const hold = scene.time.delayedCall.mock.results[1]!.value as {
             remove: Fn;
             fire: () => void;
         };
@@ -314,7 +314,7 @@ describe("Minion lifespan", () => {
     it("cleanup while the animation still plays drops the listener and the fallback", () => {
         const { minion, scene } = makeMinion();
         minion.die();
-        const fallback = scene.time.delayedCall.mock.results[0].value as { remove: Fn };
+        const fallback = scene.time.delayedCall.mock.results[0]!.value as { remove: Fn };
         minion.cleanup();
         minion.cleanup();
         expect(fallback.remove).toHaveBeenCalledTimes(1);
@@ -713,7 +713,10 @@ describe("Minion movement", () => {
             });
             for (let a = 0; a < points.length; a++) {
                 for (let b = a + 1; b < points.length; b++) {
-                    const gap = Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
+                    const gap = Math.hypot(
+                        points[a]!.x - points[b]!.x,
+                        points[a]!.y - points[b]!.y
+                    );
                     expect(gap).toBeGreaterThanOrEqual(spacing - 1e-6);
                 }
             }
@@ -731,7 +734,7 @@ describe("Minion movement", () => {
             [4, Number.NaN, 48],
             [50, 40, 1],
         ]) {
-            const { offset, radius } = formationSlot(slot, distance, spacing);
+            const { offset, radius } = formationSlot(slot!, distance!, spacing!);
             expect(Number.isFinite(offset)).toBe(true);
             expect(Number.isFinite(radius)).toBe(true);
         }
@@ -796,12 +799,12 @@ describe("Minion pathfinding (scene navigation)", () => {
         minion.update(0, 16);
         expect(paths).toHaveLength(1);
         const [path] = paths;
-        expect(path.entity).toBe(minion);
-        expect(path.request).toHaveBeenLastCalledWith(
+        expect(path!.entity).toBe(minion);
+        expect(path!.request).toHaveBeenLastCalledWith(
             { x: expect.closeTo(0, 6), y: MINION_DEFAULTS.follow_distance },
             8
         );
-        expect(path.follow).toHaveBeenLastCalledWith(120, 16);
+        expect(path!.follow).toHaveBeenLastCalledWith(120, 16);
         expect(scene.physics.moveToObject).not.toHaveBeenCalled();
     });
 
@@ -809,14 +812,14 @@ describe("Minion pathfinding (scene navigation)", () => {
         const { minion } = navigating();
         const enemy = makeEnemy(0, 300);
         minion.engage(enemy as unknown as Enemy, 16);
-        expect(paths[0].request).toHaveBeenCalledWith(enemy, 8);
+        expect(paths[0]!.request).toHaveBeenCalledWith(enemy, 8);
     });
 
     it("a detour (heading for a waypoint, away from the goal) is not a snag", () => {
         const { minion } = navigating();
         minion.update(0, 100);
         // Waypoint off to the side; it moves there at full speed, no closer to the goal.
-        paths[0].target = { x: 500, y: 200 };
+        paths[0]!.target = { x: 500, y: 200 };
         for (let frame = 0; frame < 30; frame++) {
             minion.x += 12;
             minion.update(0, 100);
@@ -828,7 +831,7 @@ describe("Minion pathfinding (scene navigation)", () => {
     it("its route stalled or unreachable: counts towards stuck_ms, then reappears behind", () => {
         const { minion } = navigating();
         minion.update(0, 100);
-        paths[0].follow.mockReturnValue(false);
+        paths[0]!.follow.mockReturnValue(false);
         // Inching forward (headway) does not reset it while the route has ended.
         for (let elapsed = 100; elapsed < MINION_DEFAULTS.stuck_ms; elapsed += 100) {
             minion.y -= 4;
@@ -841,17 +844,17 @@ describe("Minion pathfinding (scene navigation)", () => {
             expect.closeTo(0, 6),
             MINION_DEFAULTS.follow_distance
         );
-        expect(paths[0].cancel).toHaveBeenCalled();
+        expect(paths[0]!.cancel).toHaveBeenCalled();
         expect(minion.stalled_ms).toBe(0);
     });
 
     it("its route ending at the point: stops (cancels), stuck clock reset", () => {
         const { minion } = navigating({ y: MINION_DEFAULTS.follow_distance + 12 });
         minion.update(0, 100);
-        paths[0].follow.mockReturnValue(false);
+        paths[0]!.follow.mockReturnValue(false);
         minion.stalled_ms = 400;
         minion.update(0, 100);
-        expect(paths[0].cancel).toHaveBeenCalled();
+        expect(paths[0]!.cancel).toHaveBeenCalled();
         expect(minion.stalled_ms).toBe(0);
         expect(minion.body.reset).not.toHaveBeenCalled();
     });
@@ -860,9 +863,9 @@ describe("Minion pathfinding (scene navigation)", () => {
         const { minion, player } = navigating();
         minion.update(0, 16);
         minion.stop();
-        expect(paths[0].cancel).toHaveBeenCalledTimes(1);
+        expect(paths[0]!.cancel).toHaveBeenCalledTimes(1);
         minion.teleportBehind(player);
-        expect(paths[0].cancel).toHaveBeenCalledTimes(2);
+        expect(paths[0]!.cancel).toHaveBeenCalledTimes(2);
     });
 
     it("a trail point inside an obstacle is pulled in to just short of it", () => {
@@ -879,7 +882,7 @@ describe("Minion pathfinding (scene navigation)", () => {
         expect(point.y).toBeLessThan(MINION_DEFAULTS.follow_distance / 2);
         expect(point.y).toBeGreaterThan(MINION_DEFAULTS.follow_distance / 2 - 0.01);
         minion.update(0, 16);
-        expect(paths[0].request).toHaveBeenLastCalledWith(point, 8);
+        expect(paths[0]!.request).toHaveBeenLastCalledWith(point, 8);
     });
 
     it("reappears just short of an obstacle, not inside it", () => {
@@ -910,7 +913,7 @@ describe("Minion pathfinding (scene navigation)", () => {
         minion.update(0, 16);
         minion.cleanup();
         minion.cleanup();
-        expect(paths[0].cleanup).toHaveBeenCalledTimes(1);
+        expect(paths[0]!.cleanup).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -954,7 +957,7 @@ describe("Minion combat", () => {
         const enemy = makeEnemy(0, 70);
         minion.attack(enemy as unknown as Enemy);
         expect(ProjectileMock).toHaveBeenCalledTimes(1);
-        const opts = ProjectileMock.mock.calls[0][0];
+        const opts = ProjectileMock.mock.calls[0]![0];
         expect(opts.target).toBe(enemy);
         expect(enemy.hit).not.toHaveBeenCalled();
         opts.onImpact(enemy);
@@ -1036,7 +1039,7 @@ describe("Minion banes", () => {
             kind: "poison",
             tick: { damage: 20, intervalMs: 1000, type: "poison" },
         });
-        const tick = scene.time.addEvent.mock.results[0].value as {
+        const tick = scene.time.addEvent.mock.results[0]!.value as {
             config: {
                 callback: (...a: unknown[]) => void;
                 callbackScope: unknown;

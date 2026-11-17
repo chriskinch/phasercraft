@@ -238,7 +238,7 @@ describe("constructor assembly", () => {
         expect(item.set).toBe("weapon");
         expect(item.uuid).toBe("test-uuid");
         // Allocations conserve the pool.
-        const allocated = (item.stats.attack_power.value ?? 0) + (item.stats.defence.value ?? 0);
+        const allocated = (item.stats.attack_power!.value ?? 0) + (item.stats.defence!.value ?? 0);
         expect(allocated).toBe(item.stat_pool);
     });
 

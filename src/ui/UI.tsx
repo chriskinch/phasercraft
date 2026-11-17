@@ -184,7 +184,8 @@ const UI: React.FC = () => {
         },
     };
 
-    const CurrentMenu = menu ? config[menu] : config.equipment;
+    // Unknown keys fall back to Equipment, like no menu at all.
+    const CurrentMenu = (menu ? config[menu] : undefined) ?? config.equipment!;
     const isSystem = menu === "system";
     // The title screen (#382) is not a menu: it drops the header chrome and the
     // framed pixel-background panel, filling the overlay as a plain full-screen

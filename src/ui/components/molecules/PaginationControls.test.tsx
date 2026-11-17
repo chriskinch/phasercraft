@@ -77,8 +77,8 @@ describe("PaginationControls", () => {
             />
         );
         const [prev, next] = screen.getAllByRole("button");
-        fireEvent.click(prev);
-        fireEvent.click(next);
+        fireEvent.click(prev!);
+        fireEvent.click(next!);
         expect(onPrev).toHaveBeenCalledTimes(1);
         expect(onNext).toHaveBeenCalledTimes(1);
     });

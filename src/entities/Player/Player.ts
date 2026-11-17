@@ -389,7 +389,7 @@ class Player extends GameObjects.Container {
 
     update(
         mouse: Phaser.Input.Pointer,
-        keys: Phaser.Types.Input.Keyboard.CursorKeys & Record<string, Phaser.Input.Keyboard.Key>,
+        keys: Phaser.Types.Input.Keyboard.CursorKeys & { esc?: Phaser.Input.Keyboard.Key },
         time: number,
         delta: number
     ): void {
@@ -420,7 +420,7 @@ class Player extends GameObjects.Container {
             this.scene.events.emit("pointerdown:player", this);
         }
 
-        if (keys.esc.isDown) {
+        if (keys.esc?.isDown) {
             this.scene.events.emit("keypress:esc");
         }
     }

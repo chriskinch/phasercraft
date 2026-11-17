@@ -179,7 +179,7 @@ describe("Entangle damage and root", () => {
         const { spell, addEnemy, timers } = setup(level);
         addEnemy(10);
         spell.effect(at(0, 0));
-        expect(timers[0].delay).toBeCloseTo(ms);
+        expect(timers[0]!.delay).toBeCloseTo(ms);
     });
 
     it("halves the root on a boss (CC resistance)", () => {
@@ -187,7 +187,7 @@ describe("Entangle damage and root", () => {
         const boss = addEnemy(10, 0, { cc_duration_mult: 0.5 });
         spell.effect(at(0, 0));
         expect(boss.isRooted()).toBe(true);
-        expect(timers[0].delay).toBe(1500);
+        expect(timers[0]!.delay).toBe(1500);
     });
 
     it("holds the enemy still until the root expires", () => {
@@ -195,7 +195,7 @@ describe("Entangle damage and root", () => {
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
         expect(enemy.body?.setMaxVelocity).toHaveBeenCalledWith(0, 0);
-        timers[0].fire();
+        timers[0]!.fire();
         expect(enemy.isRooted()).toBe(false);
     });
 
@@ -228,9 +228,9 @@ describe("Entangle HoT", () => {
         [10, 20, 30].forEach((x) => addEnemy(x));
         spell.effect(at(0, 0));
         const [hot] = ticks();
-        expect(hot.delay).toBe(1000);
-        expect(hot.config?.repeat).toBe(3);
-        hot.fire();
+        expect(hot!.delay).toBe(1000);
+        expect(hot!.config?.repeat).toBe(3);
+        hot!.fire();
         expect(player.health.adjustValue).toHaveBeenCalledWith(48, "heal", false);
     });
 
@@ -238,16 +238,16 @@ describe("Entangle HoT", () => {
         const { spell, addEnemy, player, ticks } = setup(3);
         addEnemy(10);
         spell.effect(at(0, 0));
-        ticks()[0].fire();
+        ticks()[0]!.fire();
         expect(player.health.adjustValue).toHaveBeenCalledWith(expect.closeTo(28.8), "heal", false);
-        expect(ticks()[0].config?.repeat).toBe(3);
+        expect(ticks()[0]!.config?.repeat).toBe(3);
     });
 
     it("counts at most 5 contributors", () => {
         const { spell, addEnemy, player, ticks } = setup();
         for (let i = 0; i < 8; i++) addEnemy(i * 5);
         spell.effect(at(0, 0));
-        ticks()[0].fire();
+        ticks()[0]!.fire();
         expect(player.health.adjustValue).toHaveBeenCalledWith(80, "heal", false);
     });
 
@@ -257,7 +257,7 @@ describe("Entangle HoT", () => {
         spell.effect(at(0, 0));
         const first = ticks()[0];
         spell.effect(at(0, 0));
-        expect(first.remove).toHaveBeenCalled();
+        expect(first!.remove).toHaveBeenCalled();
         expect(ticks()).toHaveLength(2);
     });
 
@@ -267,7 +267,7 @@ describe("Entangle HoT", () => {
         spell.effect(at(0, 0));
         enemy.alive = false;
         spell.effect(at(0, 0));
-        expect(ticks()[0].remove).not.toHaveBeenCalled();
+        expect(ticks()[0]!.remove).not.toHaveBeenCalled();
         expect(ticks()).toHaveLength(1);
     });
 });
@@ -292,7 +292,7 @@ describe("Entangle lifecycle", () => {
         spell.effect(at(0, 0));
         expect(scene.events.on).toHaveBeenCalledWith("player:dead", spell.clearHot, spell);
         spell.clearHot();
-        expect(ticks()[0].remove).toHaveBeenCalled();
+        expect(ticks()[0]!.remove).toHaveBeenCalled();
     });
 
     it("removes each enemy's tufts at its own root expiry (boss earlier)", () => {
@@ -304,11 +304,11 @@ describe("Entangle lifecycle", () => {
         expect(graphics).toHaveLength(3);
         const tufts = timers.filter((t) => !t.config).slice(2);
         expect(tufts.map((t) => t.delay)).toEqual([3000, 1500]);
-        tufts[1].fire();
-        expect(graphics[2].destroy).toHaveBeenCalledTimes(1);
-        expect(graphics[1].destroy).not.toHaveBeenCalled();
-        tufts[0].fire();
-        expect(graphics[1].destroy).toHaveBeenCalledTimes(1);
+        tufts[1]!.fire();
+        expect(graphics[2]!.destroy).toHaveBeenCalledTimes(1);
+        expect(graphics[1]!.destroy).not.toHaveBeenCalled();
+        tufts[0]!.fire();
+        expect(graphics[1]!.destroy).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -316,14 +316,14 @@ it("refreshes the active HoT snapshot and releases its registration on expiry", 
     const { spell, player, addEnemy, ticks } = setup();
     addEnemy(10);
     spell.effect(at(0, 0));
-    const refresh = player.boons.registerHot.mock.calls[0][0] as unknown as () => void;
-    const release = player.boons.registerHot.mock.results[0].value;
-    ticks()[0].fire();
+    const refresh = player.boons.registerHot.mock.calls[0]![0] as unknown as () => void;
+    const release = player.boons.registerHot.mock.results[0]!.value;
+    ticks()[0]!.fire();
     const heal = player.health.adjustValue.mock.calls[0];
     refresh();
-    expect(ticks()[0].remove).toHaveBeenCalled();
+    expect(ticks()[0]!.remove).toHaveBeenCalled();
     expect(player.health.adjustValue).toHaveBeenCalledTimes(1);
-    for (let i = 0; i < 4; i++) ticks()[1].fire();
+    for (let i = 0; i < 4; i++) ticks()[1]!.fire();
     expect(player.health.adjustValue.mock.calls[4]).toEqual(heal);
     expect(release).toHaveBeenCalledOnce();
 });

@@ -117,9 +117,8 @@ class AreaEffect extends GameObjects.Sprite {
     // Arcade overlap process-callback. Same Player|Enemy target as overlap().
     throttle(object: ArcadeCollisionObject): boolean {
         const target = object as OverlapTarget;
-        return this.timestamps![target.uuid]
-            ? this.scene.game.getTime() - this.timestamps![target.uuid] > this.interval * 1000
-            : !this.timestamps![target.uuid];
+        const last = this.timestamps![target.uuid];
+        return last ? this.scene.game.getTime() - last > this.interval * 1000 : !last;
     }
 
     // Idempotent. Collider.destroy() removes it from the world, so each

@@ -97,7 +97,7 @@ describe("AimedShot", () => {
         cb.call(ctx);
 
         expect(Projectile).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Projectile).mock.calls[0][0].target).toBe(enemy);
+        expect(vi.mocked(Projectile).mock.calls[0]![0].target).toBe(enemy);
         expect(adjustResource).toHaveBeenCalledWith(-50);
     });
 
@@ -112,7 +112,7 @@ describe("AimedShot", () => {
         controller.request(spell);
         const { cb, ctx } = timers.at(-1)!;
         cb.call(ctx);
-        vi.mocked(Projectile).mock.calls[0][0].onImpact(enemy as never);
+        vi.mocked(Projectile).mock.calls[0]![0].onImpact(enemy as never);
 
         expect(effect).toHaveBeenCalledWith(enemy);
         expect(startAnimation).not.toHaveBeenCalled();

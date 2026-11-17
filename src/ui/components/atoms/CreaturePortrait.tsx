@@ -22,7 +22,7 @@ export interface PortraitFrame extends Rect {
 
 // Each species' atlas frame is a whole spritesheet; the portrait is the first
 // cell of its idle row (#636).
-const enemySheets = enemyAtlas.textures[0];
+const enemySheets = enemyAtlas.textures[0]!;
 const enemyFrames = new Map<string, Rect>(enemySheets.frames.map((f) => [f.filename, f.frame]));
 const bestiaryFrames = new Map<string, Rect>(
     bestiaryAtlas.frames.map((f) => [f.filename, f.frame])

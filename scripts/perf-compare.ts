@@ -46,8 +46,8 @@ function main(): void {
         console.error("usage: perf-compare <base.json> [head.json]");
         process.exit(1);
     }
-    const head = read(args[args.length - 1]);
-    const base = args.length === 2 ? read(args[0]) : null;
+    const head = read(args[args.length - 1]!);
+    const base = args.length === 2 ? read(args[0]!) : null;
     const base_by_key = new Map((base?.results ?? []).map((r) => [key(r), r]));
 
     const short = (sha: string | null) => (sha ? sha.slice(0, 7) : "unknown");

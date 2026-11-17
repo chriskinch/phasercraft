@@ -134,7 +134,7 @@ describe("EnemyDots poison (independent stacks)", () => {
         expect(hits()).toEqual([6, 6, 12]);
         // The first stack is not refreshed by the second.
         at(8000);
-        expect(dots.list()[0].stacks).toBe(1);
+        expect(dots.list()[0]!.stacks).toBe(1);
         at(10500);
         expect(dots.has("poison")).toBe(false);
         expect(total()).toBe(8 * 6 + 8 * 6);
@@ -156,7 +156,7 @@ describe("EnemyDots bleed (group stacks)", () => {
         dots.apply({ kind: "bleed", source: "player" });
         expect(dots.list()[0]).toMatchObject({ stacks: 2, remainingMs: 4000 });
         at(5500);
-        expect(dots.list()[0].stacks).toBe(2);
+        expect(dots.list()[0]!.stacks).toBe(2);
         at(6000);
         expect(hits()).toEqual([8, 8, 16, 16, 16, 16]);
         expect(dots.has("bleed")).toBe(false);
@@ -226,7 +226,7 @@ describe("EnemyDots API", () => {
         dots.refresh();
         expect(dots.list().map((dot) => dot.remainingMs)).toEqual([3000, 8000]);
         dots.refresh("burn");
-        expect(dots.list()[0].remainingMs).toBe(3000);
+        expect(dots.list()[0]!.remainingMs).toBe(3000);
         at(5000);
         expect(dots.has("burn")).toBe(false);
         expect(total()).toBe(10 * 20 + 5 * 6);

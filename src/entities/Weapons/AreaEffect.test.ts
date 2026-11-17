@@ -122,7 +122,7 @@ describe("AreaEffect lifecycle", () => {
         effect.destroy();
 
         expect(timer.remove).toHaveBeenCalledTimes(1);
-        expect(colliders[0].destroy).toHaveBeenCalledTimes(1);
+        expect(colliders[0]!.destroy).toHaveBeenCalledTimes(1);
         expect(scene.events.listenerCount(Scenes.Events.SHUTDOWN)).toBe(0);
     });
 

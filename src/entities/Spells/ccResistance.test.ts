@@ -200,12 +200,12 @@ it("refreshes a boss bane from its base duration and cleans up pending expiry", 
     const first = gameClock.timers[0];
     gameClock.advance(1000);
     banes.addEffect(spell);
-    expect(first.remove).toHaveBeenCalledOnce();
+    expect(first!.remove).toHaveBeenCalledOnce();
     gameClock.advance(spell.duration * 500 - 1);
     expect(enemy.stats.speed).toBe(50);
     banes.cleanup();
     banes.cleanup();
-    expect(gameClock.timers[1].remove).toHaveBeenCalledOnce();
+    expect(gameClock.timers[1]!.remove).toHaveBeenCalledOnce();
     gameClock.advance(1);
     expect(enemy.stats.speed).toBe(50);
     expect(spell.duration).toBe(SPELL_VALUES.Frostbolt.duration);
@@ -248,7 +248,7 @@ it.each(["interrupt", "cleanup"] as const)("cancels Siphon's root timer on %s", 
     if (action === "interrupt") spell.interruptChannel();
     else spell.cleanup();
     spell.cleanup();
-    expect(timer.remove).toHaveBeenCalledOnce();
+    expect(timer!.remove).toHaveBeenCalledOnce();
     expect(enemy.body.checkCollision.none).toBe(false);
     expect(enemy.monster.anims.resume).toHaveBeenCalledOnce();
     gameClock.advance(5000);

@@ -108,9 +108,9 @@ describe("Eruption telegraph", () => {
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
         expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
-        expect(timers[0].delay).toBe(1500);
+        expect(timers[0]!.delay).toBe(1500);
         expect(hitOf(enemy)).toHaveLength(0);
-        timers[0].fire();
+        timers[0]!.fire();
         expect(hitOf(enemy)).toHaveLength(1);
     });
 
@@ -120,15 +120,15 @@ describe("Eruption telegraph", () => {
         expect(graphics).toHaveLength(0);
         spell.effect(at(40, 60));
         expect(graphics).toHaveLength(1);
-        expect(graphics[0].scaleY).toBe(0.5);
+        expect(graphics[0]!.scaleY).toBe(0.5);
         expect(timers).toHaveLength(1);
     });
 
     it("swaps the ring for the burst when it lands", () => {
         const { spell, graphics, timers } = setup();
         spell.effect(at(0, 0));
-        timers[0].fire();
-        expect(graphics[0].destroy).toHaveBeenCalled();
+        timers[0]!.fire();
+        expect(graphics[0]!.destroy).toHaveBeenCalled();
         expect(spell.pending).toHaveLength(0);
         expect(graphics).toHaveLength(2);
     });
@@ -143,10 +143,10 @@ describe("Eruption damage", () => {
         const dead = addEnemy(1, 0, { alive: false });
         spell.effect(at(0, 0));
         walksOut.x = 200;
-        timers[0].fire();
+        timers[0]!.fire();
         expect(hitOf(inside)).toHaveLength(1);
         for (const enemy of [walksOut, outside, dead]) expect(hitOf(enemy)).toHaveLength(0);
-        expect(hitOf(inside)[0][0]).toEqual({
+        expect(hitOf(inside)[0]![0]).toEqual({
             power: 130,
             type: "magic",
             crit: false,
@@ -164,8 +164,8 @@ describe("Eruption damage", () => {
         const { spell, timers, addEnemy } = setup(true);
         const enemy = addEnemy(0);
         spell.effect(at(0, 0));
-        timers[0].fire();
-        expect(hitOf(enemy)[0][0]).toEqual({
+        timers[0]!.fire();
+        expect(hitOf(enemy)[0]![0]).toEqual({
             power: 195,
             type: "magic",
             crit: true,
@@ -177,14 +177,14 @@ describe("Eruption damage", () => {
         const five = setup();
         const fiveEnemies = [0, 1, 2, 3, 4].map((x) => five.addEnemy(x));
         five.spell.effect(at(0, 0));
-        five.timers[0].fire();
-        fiveEnemies.forEach((e) => expect(hitOf(e)[0][0].power).toBe(130));
+        five.timers[0]!.fire();
+        fiveEnemies.forEach((e) => expect(hitOf(e)[0]![0].power).toBe(130));
 
         const ten = setup();
         const tenEnemies = Array.from({ length: 10 }, (_, i) => ten.addEnemy(i));
         ten.spell.effect(at(0, 0));
-        ten.timers[0].fire();
-        tenEnemies.forEach((e) => expect(hitOf(e)[0][0].power).toBe(65));
+        ten.timers[0]!.fire();
+        tenEnemies.forEach((e) => expect(hitOf(e)[0]![0].power).toBe(65));
     });
 
     it("counts only enemies in range toward the cap", () => {
@@ -192,8 +192,8 @@ describe("Eruption damage", () => {
         const near = addEnemy(0);
         for (let i = 0; i < 8; i++) addEnemy(500 + i);
         spell.effect(at(0, 0));
-        timers[0].fire();
-        expect(hitOf(near)[0][0].power).toBe(130);
+        timers[0]!.fire();
+        expect(hitOf(near)[0]![0].power).toBe(130);
     });
 });
 
@@ -207,9 +207,9 @@ describe("Eruption control reaction", () => {
         const controlled = addEnemy(0, 0, extra);
         const free = addEnemy(1);
         spell.effect(at(0, 0));
-        timers[0].fire();
-        expect(hitOf(controlled)[0][0].power).toBe(162.5);
-        expect(hitOf(free)[0][0].power).toBe(130);
+        timers[0]!.fire();
+        expect(hitOf(controlled)[0]![0].power).toBe(162.5);
+        expect(hitOf(free)[0]![0].power).toBe(130);
     });
 
     it("applies the bonus once when an enemy is in several control states", () => {
@@ -220,8 +220,8 @@ describe("Eruption control reaction", () => {
             isFrozen: () => true,
         });
         spell.effect(at(0, 0));
-        timers[0].fire();
-        expect(hitOf(enemy)[0][0].power).toBe(162.5);
+        timers[0]!.fire();
+        expect(hitOf(enemy)[0]![0].power).toBe(162.5);
     });
 
     it("stacks the bonus on top of the pack cap", () => {
@@ -229,8 +229,8 @@ describe("Eruption control reaction", () => {
         const controlled = addEnemy(0, 0, { isRooted: () => true });
         for (let i = 1; i < 10; i++) addEnemy(i);
         spell.effect(at(0, 0));
-        timers[0].fire();
-        expect(hitOf(controlled)[0][0].power).toBe(81.25);
+        timers[0]!.fire();
+        expect(hitOf(controlled)[0]![0].power).toBe(81.25);
     });
 });
 
@@ -240,9 +240,9 @@ describe("Eruption lifecycle", () => {
         const enemy = addEnemy(0);
         spell.effect(at(0, 0));
         spell.cleanup();
-        expect(timers[0].remove).toHaveBeenCalled();
-        expect(tweens[0].remove).toHaveBeenCalled();
-        expect(graphics[0].destroy).toHaveBeenCalled();
+        expect(timers[0]!.remove).toHaveBeenCalled();
+        expect(tweens[0]!.remove).toHaveBeenCalled();
+        expect(graphics[0]!.destroy).toHaveBeenCalled();
         expect(spell.pending).toHaveLength(0);
         expect(hitOf(enemy)).toHaveLength(0);
     });
@@ -250,22 +250,22 @@ describe("Eruption lifecycle", () => {
     it("cleanup releases a burst still fading and is idempotent", () => {
         const { spell, timers, graphics, tweens } = setup();
         spell.effect(at(0, 0));
-        timers[0].fire();
+        timers[0]!.fire();
         const burst = graphics[1];
         const burstTween = tweens[1];
         spell.cleanup();
         spell.cleanup();
-        expect(burst.destroy).toHaveBeenCalledTimes(1);
-        expect(burstTween.remove).toHaveBeenCalledTimes(1);
+        expect(burst!.destroy).toHaveBeenCalledTimes(1);
+        expect(burstTween!.remove).toHaveBeenCalledTimes(1);
         expect(spell.burstVfx).toHaveLength(0);
     });
 
     it("destroys the burst when its fade completes", () => {
         const { spell, timers, graphics, tweens } = setup();
         spell.effect(at(0, 0));
-        timers[0].fire();
-        (tweens[1].config.onComplete as () => void)();
-        expect(graphics[1].destroy).toHaveBeenCalled();
+        timers[0]!.fire();
+        (tweens[1]!.config.onComplete as () => void)();
+        expect(graphics[1]!.destroy).toHaveBeenCalled();
         expect(spell.burstVfx).toHaveLength(0);
     });
 });
@@ -279,7 +279,7 @@ describe("Eruption burn", () => {
         const dead = addEnemy(5, 0, { alive: false });
         spell.effect(at(0, 0));
         expect(hit.banes.applyDot).not.toHaveBeenCalled();
-        timers[0].fire();
+        timers[0]!.fire();
         expect(hit.banes.applyDot).toHaveBeenCalledExactlyOnceWith({
             kind: "burn",
             source: "player",
@@ -296,7 +296,7 @@ describe("Eruption burn", () => {
             enemy.alive = false;
         });
         spell.effect(at(0, 0));
-        timers[0].fire();
+        timers[0]!.fire();
         expect(enemy.banes.applyDot).not.toHaveBeenCalled();
     });
 
@@ -306,9 +306,9 @@ describe("Eruption burn", () => {
             addEnemy(i, 0, { isRooted: () => true })
         );
         spell.effect(at(0, 0));
-        timers[0].fire();
+        timers[0]!.fire();
         for (const e of enemies) {
-            expect(hitOf(e)[0][0].power).toBe(121.875); // 130 × 1.5 crit × 0.5 cap × 1.25 control
+            expect(hitOf(e)[0]![0].power).toBe(121.875); // 130 × 1.5 crit × 0.5 cap × 1.25 control
             expect(e.banes.applyDot).toHaveBeenCalledWith({
                 kind: "burn",
                 source: "player",
@@ -325,7 +325,7 @@ describe("Eruption burn", () => {
         spell.applyLevel();
         spell.applyLevel();
         spell.effect(at(0, 0));
-        timers[0].fire();
+        timers[0]!.fire();
         expect(enemy.banes.applyDot).toHaveBeenCalledWith({
             kind: "burn",
             source: "player",
@@ -369,7 +369,7 @@ describe("Eruption burn", () => {
         banes.applyDot({ kind: "burn", source: "player", damage: 20, durationMs: 5000 });
         expect(banes.remainingDotDamage("burn")).toBe(200);
         spell.effect(at(0, 0));
-        timers[0].fire();
+        timers[0]!.fire();
         expect(banes.dots()).toEqual([
             expect.objectContaining({
                 kind: "burn",

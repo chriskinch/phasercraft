@@ -144,6 +144,7 @@ export const generateItem = (data?: ItemInput): GeneratedItem => {
     const set = data?.set || getSet(category);
     const quality = data?.quality || getQuality();
     const qualityLevel = qualityMap[quality];
+    if (!qualityLevel) throw new Error(`Unknown item quality: ${quality}`);
     const qualitySort = data?.qualitySort || qualityLevel.qualitySort;
     const cost = data?.cost || qualityLevel.cost;
     const pool = data?.pool || qualityLevel.pool;

@@ -37,9 +37,9 @@ describe("BaneIndicator.renderBanes", () => {
 
         expect(indicator.removeAll).toHaveBeenCalledWith(true);
         expect(labels.map((l) => l.text)).toEqual(["POISON", "SLOW"]);
-        expect(labels[0].x).toBe(0);
-        expect(labels[1].x).toBeGreaterThan(0);
-        expect(labels[0].setTint).toHaveBeenCalledWith(BANE_LABELS.poison.tint);
+        expect(labels[0]!.x).toBe(0);
+        expect(labels[1]!.x).toBeGreaterThan(0);
+        expect(labels[0]!.setTint).toHaveBeenCalledWith(BANE_LABELS.poison.tint);
     });
 
     it("clears the row when nothing is active", () => {

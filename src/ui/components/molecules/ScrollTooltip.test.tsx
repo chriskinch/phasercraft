@@ -38,7 +38,7 @@ describe("ScrollTooltip cost", () => {
             },
         });
         const tip = screen.getAllByRole("tooltip")[0];
-        expect(within(tip).getByText(/^Cost /)).toHaveTextContent(
+        expect(within(tip!).getByText(/^Cost /)).toHaveTextContent(
             `Cost ${SPELL_DEFS.AimedShot.cost.rage} rage`
         );
     });

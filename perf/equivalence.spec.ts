@@ -104,11 +104,11 @@ test.describe("perf: gameplay equivalence", () => {
             const failures =
                 MODE === "tolerance"
                     ? compareTolerance(
-                          golden[golden.length - 1].aggregates,
-                          checkpoints[checkpoints.length - 1].aggregates,
+                          golden![golden!.length - 1]!.aggregates,
+                          checkpoints[checkpoints.length - 1]!.aggregates,
                           TOLERANCE
                       )
-                    : compareExact(golden, checkpoints);
+                    : compareExact(golden!, checkpoints);
             expect(failures, `${name} diverged from the goldens`).toEqual([]);
         });
     }

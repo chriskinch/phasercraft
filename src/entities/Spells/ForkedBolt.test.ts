@@ -93,7 +93,7 @@ describe("ForkedBolt", () => {
         const [a, b, c] = [enemy(0), enemy(100), enemy(200)];
         setup([a, b, c]).spell.effect(a);
         [a, b, c].forEach((e) =>
-            expect(e.hit.mock.calls[0][0].source).toEqual(spellSource("ForkedBolt"))
+            expect(e.hit.mock.calls[0]![0].source).toEqual(spellSource("ForkedBolt"))
         );
     });
 

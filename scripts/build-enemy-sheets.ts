@@ -192,7 +192,7 @@ async function load(sheet: string): Promise<Raster> {
 }
 
 const alphaAt = (img: Raster, x: number, y: number): number =>
-    img.data[(y * img.width + x) * 4 + 3];
+    img.data[(y * img.width + x) * 4 + 3]!;
 
 /** Opaque bounds of the given rows' frames, in source-cell coordinates. */
 function contentBounds(img: Raster, creature: Creature, rows: Row[]) {
@@ -276,7 +276,7 @@ const frames = CREATURES.map((creature, i) => {
     const y = Math.floor(i / ATLAS_COLS) * sheetH;
     for (let row = 0; row < sheetH; row++) {
         const src = row * sheetW * 4;
-        sheets[i].data.copy(atlas, ((y + row) * atlasW + x) * 4, src, src + sheetW * 4);
+        sheets[i]!.data.copy(atlas, ((y + row) * atlasW + x) * 4, src, src + sheetW * 4);
     }
     return {
         filename: creature.id,

@@ -12,7 +12,7 @@ export function collisionRectangles(layers: readonly Tilemaps.TilemapLayer[]): R
                 const first = row[x];
                 if (!first?.collides) continue;
                 let last = first;
-                while (row[x + 1]?.collides) last = row[++x];
+                while (row[x + 1]?.collides) last = row[++x]!;
                 const rect = {
                     x: layer.x + first.pixelX * layer.scaleX,
                     y: layer.y + first.pixelY * layer.scaleY,

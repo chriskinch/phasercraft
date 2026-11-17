@@ -152,16 +152,16 @@ describe("SummonBeast", () => {
         const { spell, scene } = make();
         spell.setLevel(level);
         spell.effect();
-        const definition = scene.allies.summon.mock.calls[0][0];
-        expect(definition.stats.attack_power).toBeCloseTo([40, 50, 60][level - 1]);
+        const definition = scene.allies.summon.mock.calls[0]![0];
+        expect(definition.stats.attack_power).toBeCloseTo([40, 50, 60][level - 1]!);
         expect(definition.stats.health_max).toBe(400);
         expect(spell.duration).toBe([3, 3.75, 4.5][level - 1]);
-        expect(spell.buff).toBeCloseTo([0.15, 0.195, 0.24][level - 1]);
+        expect(spell.buff).toBeCloseTo([0.15, 0.195, 0.24][level - 1]!);
         spell.setLevel(1);
         expect(spell.duration).toBe(3);
         expect(spell.buff).toBe(0.15);
         // Living pet stats stay at summon-time values even when the slot levels.
-        expect(definition.stats.attack_power).toBeCloseTo([40, 50, 60][level - 1]);
+        expect(definition.stats.attack_power).toBeCloseTo([40, 50, 60][level - 1]!);
     });
 
     it("death starts a full summon cooldown and cancels the Command cooldown", () => {
@@ -180,14 +180,14 @@ describe("SummonBeast", () => {
         expect(spell.checkReady()).toBe(false);
         expect(spell.enabled).toBe(false);
         expect(spell.button.setEnabled).toHaveBeenLastCalledWith(false);
-        expect(commandCooldown.stop).toHaveBeenCalledOnce();
+        expect(commandCooldown!.stop).toHaveBeenCalledOnce();
         expect(scene.tweens.addCounter).toHaveBeenLastCalledWith(
             expect.objectContaining({ duration: 30000 })
         );
         // The subsequent destroy event must not restart the cooldown.
         minion.emit("destroy");
         expect(scene.tweens.addCounter).toHaveBeenCalledTimes(2);
-        counters[1].value = 30;
+        counters[1]!.value = 30;
         expect(spell.checkCooldown()).toBe(true);
     });
 
@@ -217,7 +217,7 @@ describe("SummonBeast", () => {
         const { spell, minion, scene, counters } = make();
         spell.castSpell();
         spell.castSpell({ alive: true, monster: {} } as Enemy);
-        const timer = scene.time.delayedCall.mock.results[0].value;
+        const timer = scene.time.delayedCall.mock.results[0]!.value;
         spell.cleanup();
         spell.cleanup();
         scene.events.emit(Scenes.Events.SHUTDOWN);
@@ -226,7 +226,7 @@ describe("SummonBeast", () => {
         expect(timer.remove).toHaveBeenCalledOnce();
         expect(minion.dismiss).toHaveBeenCalledOnce();
         expect(minion.listenerCount("minion:dead")).toBe(0);
-        expect(counters[0].stop).toHaveBeenCalledOnce();
+        expect(counters[0]!.stop).toHaveBeenCalledOnce();
         expect(counters).toHaveLength(1);
         expect(spell.pet).toBeUndefined();
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();

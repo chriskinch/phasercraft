@@ -27,7 +27,7 @@ export function quadrantGrid(
     for (let cy = 0; cy < rows; cy++) {
         for (let cx = 0; cx < cols; cx++) {
             const mask = masks[(cy >> 1) * width + (cx >> 1)];
-            if (mask) cells[cy * cols + cx] = (mask & QUADRANTS[cy & 1][cx & 1]) !== 0;
+            if (mask) cells[cy * cols + cx] = (mask & QUADRANTS[cy & 1]![cx & 1]!) !== 0;
         }
     }
     return { cols, rows, cells };

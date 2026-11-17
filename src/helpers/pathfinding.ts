@@ -17,8 +17,8 @@ class MinHeap {
         this.items.push(entry);
         while (i > 0) {
             const parent = (i - 1) >> 1;
-            if (this.items[parent].cost <= entry.cost) break;
-            this.items[i] = this.items[parent];
+            if (this.items[parent]!.cost <= entry.cost) break;
+            this.items[i] = this.items[parent]!;
             i = parent;
         }
         this.items[i] = entry;
@@ -33,11 +33,11 @@ class MinHeap {
             let child = i * 2 + 1;
             if (
                 child + 1 < this.items.length &&
-                this.items[child + 1].cost < this.items[child].cost
+                this.items[child + 1]!.cost < this.items[child]!.cost
             )
                 child++;
-            if (last.cost <= this.items[child].cost) break;
-            this.items[i] = this.items[child];
+            if (last.cost <= this.items[child]!.cost) break;
+            this.items[i] = this.items[child]!;
             i = child;
         }
         this.items[i] = last;
@@ -254,20 +254,22 @@ export default class NavigationMap {
                 closed[id] = 1;
                 for (let next = 1; next < points.length; next++) {
                     if (closed[next]) continue;
-                    const cost = costs[id] + distance(points[id], points[next]);
-                    if (cost >= costs[next]) continue;
+                    const cost = costs[id]! + distance(points[id]!, points[next]!);
+                    if (cost >= costs[next]!) continue;
                     if (
-                        obstacles.some((rect) => entryTime(points[id], points[next], rect) !== null)
+                        obstacles.some(
+                            (rect) => entryTime(points[id]!, points[next]!, rect) !== null
+                        )
                     )
                         continue;
                     costs[next] = cost;
                     previous[next] = id;
-                    open.push({ id: next, cost: cost + distance(points[next], to) });
+                    open.push({ id: next, cost: cost + distance(points[next]!, to) });
                 }
             }
             if (!found) return fallback();
             const path: Point[] = [];
-            for (let id = 1; id !== 0; id = previous[id]) path.push(points[id]);
+            for (let id = 1; id !== 0; id = previous[id]!) path.push(points[id]!);
             path.reverse();
             let start = from;
             let revealed = false;

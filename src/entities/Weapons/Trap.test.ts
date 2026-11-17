@@ -86,6 +86,6 @@ describe("Trap.collide", () => {
         trap.spawnedHandler();
 
         expect(collider).toHaveBeenCalledTimes(2);
-        expect(collider.mock.calls[1][2]).toBeUndefined();
+        expect(collider.mock.calls[1]![2]).toBeUndefined();
     });
 });

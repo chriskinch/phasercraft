@@ -69,8 +69,8 @@ describe("monster parts catalog (#630)", () => {
             (a, b) => MONSTER_PART_SOURCES[a].tier - MONSTER_PART_SOURCES[b].tier
         );
         for (let i = 1; i < byTier.length; i++) {
-            const prev = COMPONENT_DEFS[byTier[i - 1]];
-            const cur = COMPONENT_DEFS[byTier[i]];
+            const prev = COMPONENT_DEFS[byTier[i - 1]!];
+            const cur = COMPONENT_DEFS[byTier[i]!];
             expect(cur.sellValue).toBeGreaterThanOrEqual(prev.sellValue);
             expect(cur.stackMax).toBeLessThanOrEqual(prev.stackMax);
         }

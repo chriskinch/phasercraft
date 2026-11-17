@@ -1,4 +1,4 @@
-import { DEPTH_GROUP } from "@config/depth";
+import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
 import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -109,7 +109,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     private spawn_overlay?: SpawnDebugOverlay<Enemy>;
     // Debug-only miniboss odds readout; same lifecycle as the spawn overlay.
     private miniboss_readout?: MinibossChanceReadout;
-    public depth_group: Record<string, number> = { ...DEPTH_GROUP };
+    public depth_group: DepthGroup = { ...DEPTH_GROUP };
     private area_cleared_ui!: Phaser.GameObjects.Container;
     private config!: GameSceneConfig;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys & { esc?: Phaser.Input.Keyboard.Key };
@@ -482,7 +482,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             insertNull: true,
         });
         // The layer is never drawn; any image will do as its tileset.
-        const tileset = map.addTilesetImage(name, this.biome.map.tilesets[0].image, cell, cell);
+        const tileset = map.addTilesetImage(name, this.biome.map.tilesets[0]!.image, cell, cell);
         const layer = tileset ? map.createLayer(0, tileset, offset, offset) : null;
         if (!layer || !(layer instanceof Tilemaps.TilemapLayer)) {
             throw Error(`${this.biome.id}: could not build the ${name} collision layer`);

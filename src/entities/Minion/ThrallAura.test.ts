@@ -86,8 +86,8 @@ describe("ThrallAura", () => {
         ]);
         tick();
         const [near, far, dead] = members;
-        expect(near.banes.addEffect).toHaveBeenCalledTimes(2);
-        const applied = near.banes.addEffect.mock.calls.map(
+        expect(near!.banes.addEffect).toHaveBeenCalledTimes(2);
+        const applied = near!.banes.addEffect.mock.calls.map(
             ([bane]) => bane as { name: string; kind: string; cc?: string; duration: number }
         );
         expect(applied).toEqual(
@@ -96,8 +96,8 @@ describe("ThrallAura", () => {
                 expect.objectContaining({ kind: "weaken", duration: 3 }),
             ])
         );
-        expect(far.banes.addEffect).not.toHaveBeenCalled();
-        expect(dead.banes.addEffect).not.toHaveBeenCalled();
+        expect(far!.banes.addEffect).not.toHaveBeenCalled();
+        expect(dead!.banes.addEffect).not.toHaveBeenCalled();
     });
 
     it("slows 15% and weakens 10%, and a later pulse only refreshes (no stacking)", () => {
@@ -125,14 +125,14 @@ describe("ThrallAura", () => {
         expect(entity.stats).toMatchObject({ speed: 85, damage: 45 });
         expect(banes.getLength()).toBe(2);
         // The first slow's expiry timer was replaced, not left running.
-        expect(timers[0].remove).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
     });
 
     it("stops pulsing once the thrall is dead", () => {
         const { tick, minion, members } = make([{ x: 100, y: 100 }]);
         (minion as { alive: boolean }).alive = false;
         tick();
-        expect(members[0].banes.addEffect).not.toHaveBeenCalled();
+        expect(members[0]!.banes.addEffect).not.toHaveBeenCalled();
     });
 
     it.each(["minion:dead", GameObjects.Events.DESTROY, Scenes.Events.SHUTDOWN])(
@@ -147,7 +147,7 @@ describe("ThrallAura", () => {
             aura.cleanup();
             expect(timer.remove).toHaveBeenCalledOnce();
             tick();
-            expect(members[0].banes.addEffect).not.toHaveBeenCalled();
+            expect(members[0]!.banes.addEffect).not.toHaveBeenCalled();
         }
     );
 });

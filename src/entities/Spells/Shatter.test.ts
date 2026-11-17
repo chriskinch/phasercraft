@@ -80,7 +80,7 @@ describe("Shatter effect", () => {
         spell.effect(enemy);
         expect([...effects]).toEqual([other]);
         expect(enemy.stats.speed).toBe(80);
-        for (const timer of timers) expect(timer.remove).toHaveBeenCalledOnce();
+        for (const timer of timers) expect(timer!.remove).toHaveBeenCalledOnce();
         expect(cleanup).toHaveBeenCalledWith(enemy);
     });
 

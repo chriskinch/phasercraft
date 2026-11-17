@@ -106,7 +106,7 @@ function spawnAround(scene: BiomeScene, count: number): void {
     // Every creature in a pool shares the regular footprint closely enough for
     // placement; size the ring by the first pick.
     const ids: EnemyType[] = Array.from({ length: count }, () => scene["pickFromPool"]());
-    const size = scene["enemyFootprint"](ids[0], false);
+    const size = scene["enemyFootprint"](ids[0]!, false);
     const grid = scene["spawn_grid"];
     const points = ringPlacements({
         centre: { x: scene.player.x, y: scene.player.y },
@@ -117,7 +117,7 @@ function spawnAround(scene: BiomeScene, count: number): void {
         random: Math.random,
         accept: (rect) => isFootprintSpawnable(grid, rect),
     });
-    points.forEach((point, i) => scene.spawnEnemy(ids[i], point));
+    points.forEach((point, i) => scene.spawnEnemy(ids[i]!, point));
 }
 
 // Taps the nearest live enemy (the real select path) if nothing live is
@@ -130,7 +130,7 @@ function drive(scene: BiomeScene): void {
         const enemies = liveEnemies(scene);
         const points: Point[] = enemies.map((enemy) => ({ x: enemy.x, y: enemy.y }));
         const index = nearestIndex(player, points);
-        if (index >= 0) enemies[index].emit("pointerdown");
+        if (index >= 0) enemies[index]!.emit("pointerdown");
     }
 
     if (player.casting.getState() !== "idle") return;

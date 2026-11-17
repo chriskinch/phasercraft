@@ -41,6 +41,12 @@ describe("generateItem", () => {
         expect(item.cost).toBe(200);
     });
 
+    it("rejects an unknown quality override", () => {
+        // Request bodies are untyped JSON at runtime.
+        const input = { quality: "mythic" } as unknown as Parameters<typeof generateItem>[0];
+        expect(() => generateItem(input)).toThrow("Unknown item quality: mythic");
+    });
+
     it("converts a stats override into id'd stat entries", () => {
         const item = generateItem({ stats: { attack_power: 12, defence: 7 } });
         const byName = Object.fromEntries(item.stats.map((s) => [s.name, s]));

@@ -115,7 +115,7 @@ describe("Miasma cloud", () => {
         spell.effect(at(40, 60));
         expect(areas).toHaveLength(1);
         expect(areas[0]).toMatchObject({ x: 40, y: 60, lifespan: expect.closeTo(7.2), range: 90 });
-        expect(areas[0].options).toEqual({
+        expect(areas[0]!.options).toEqual({
             texture: "miasma",
             targets: "enemies",
             interval: SPELL_VALUES.Miasma.interval,
@@ -137,7 +137,7 @@ describe("Miasma cloud", () => {
     it("forgets a cloud when it is destroyed", () => {
         const { spell } = setup();
         spell.effect(at(0, 0));
-        areas[0].destroy();
+        areas[0]!.destroy();
         expect(spell.clouds).toHaveLength(0);
     });
 });
@@ -147,7 +147,7 @@ describe("Miasma poison", () => {
         const { spell, addEnemy } = setup(2);
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
-        areas[0].emit("enemy:area:overlap", enemy);
+        areas[0]!.emit("enemy:area:overlap", enemy);
         expect(enemy.banes.applyDot).toHaveBeenCalledWith({
             kind: "poison",
             source: "player",
@@ -163,7 +163,7 @@ describe("Miasma poison", () => {
         spell.effect(at(0, 0));
         for (const now of [0, 500, 1000, 1500, 2000]) {
             scene.time.now = now;
-            areas[0].emit("enemy:area:overlap", enemy);
+            areas[0]!.emit("enemy:area:overlap", enemy);
         }
         expect(enemy.banes.applyDot).toHaveBeenCalledTimes(1);
         expect(enemy.banes.refreshDots).toHaveBeenCalledTimes(4);
@@ -175,9 +175,9 @@ describe("Miasma poison", () => {
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
         spell.effect(at(20, 0));
-        areas[0].emit("enemy:area:overlap", enemy);
+        areas[0]!.emit("enemy:area:overlap", enemy);
         scene.time.now = 100;
-        areas[1].emit("enemy:area:overlap", enemy);
+        areas[1]!.emit("enemy:area:overlap", enemy);
         expect(enemy.banes.applyDot).toHaveBeenCalledTimes(1);
     });
 
@@ -185,9 +185,9 @@ describe("Miasma poison", () => {
         const { spell, scene, addEnemy } = setup();
         const enemy = addEnemy(10);
         spell.effect(at(0, 0));
-        areas[0].emit("enemy:area:overlap", enemy);
+        areas[0]!.emit("enemy:area:overlap", enemy);
         scene.time.now = 4000;
-        areas[0].emit("enemy:area:overlap", enemy);
+        areas[0]!.emit("enemy:area:overlap", enemy);
         expect(enemy.banes.applyDot).toHaveBeenCalledTimes(2);
         expect(enemy.banes.refreshDots).not.toHaveBeenCalled();
     });
@@ -198,7 +198,7 @@ describe("Miasma poison", () => {
         const b = addEnemy(5);
         const dead = addEnemy(1, 0, { alive: false });
         spell.effect(at(0, 0));
-        for (const e of [a, b, dead]) areas[0].emit("enemy:area:overlap", e);
+        for (const e of [a, b, dead]) areas[0]!.emit("enemy:area:overlap", e);
         expect(a.banes.applyDot).toHaveBeenCalledTimes(1);
         expect(b.banes.applyDot).toHaveBeenCalledTimes(1);
         expect(dead.banes.applyDot).not.toHaveBeenCalled();
@@ -248,7 +248,7 @@ describe("Miasma DoT bonus", () => {
         const enemy = addEnemy(0);
         tick(enemy);
         spell.effect(at(0, 0));
-        areas[0].destroy();
+        areas[0]!.destroy();
         tick(enemy);
         expect(enemy.hit).not.toHaveBeenCalled();
     });
@@ -275,8 +275,8 @@ describe("Miasma lifecycle", () => {
         spell.cleanup();
         spell.cleanup();
         expect(scene.events.listenerCount(ENEMY_DOT_TICK)).toBe(0);
-        expect(areas[0].destroy).toHaveBeenCalledTimes(1);
-        expect(areas[1].destroy).toHaveBeenCalledTimes(1);
+        expect(areas[0]!.destroy).toHaveBeenCalledTimes(1);
+        expect(areas[1]!.destroy).toHaveBeenCalledTimes(1);
         expect(spell.clouds).toHaveLength(0);
         expect(spell.lastSeen.size).toBe(0);
         tick(enemy);

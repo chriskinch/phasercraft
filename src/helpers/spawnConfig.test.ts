@@ -13,7 +13,7 @@ import {
 // Returns each value in turn, then repeats the last.
 const sequence = (...values: number[]) => {
     let i = 0;
-    return () => values[Math.min(i++, values.length - 1)];
+    return () => values[Math.min(i++, values.length - 1)]!;
 };
 
 const TUNING: SpawnConfigTuning = {
@@ -110,7 +110,7 @@ describe("sampleInDisc", () => {
             [0.5, 0.5],
             [0.9999, 1],
         ]) {
-            const p = sampleInDisc(centre, 60, sequence(a, b));
+            const p = sampleInDisc(centre, 60, sequence(a!, b!));
             expect(Math.hypot(p.x - centre.x, p.y - centre.y)).toBeLessThanOrEqual(60 + 1e-9);
         }
     });

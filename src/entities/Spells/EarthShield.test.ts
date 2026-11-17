@@ -133,7 +133,7 @@ describe("EarthShield.throttle", () => {
         const shield = makeShield({ ready: false });
         shield.throttle();
 
-        const config = shield.scene.time.addEvent.mock.calls[0][0] as {
+        const config = shield.scene.time.addEvent.mock.calls[0]![0] as {
             delay: number;
             callback: () => void;
         };

@@ -276,7 +276,7 @@ describe("Spell.launchProjectile", () => {
         spell.launchProjectile(target);
         expect(playSfx).not.toHaveBeenCalled();
 
-        vi.mocked(Projectile).mock.calls[0][0].onImpact(target as never);
+        vi.mocked(Projectile).mock.calls[0]![0].onImpact(target as never);
 
         expect(playSfx).toHaveBeenCalledWith("explosion");
         expect(spell.effect).toHaveBeenCalledWith(target);

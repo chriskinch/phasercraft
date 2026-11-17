@@ -39,7 +39,7 @@ describe("Focus", () => {
 
         expect(spell.player.boons.addEffect).toHaveBeenCalledWith(spell);
         expect(spell.player.hero.setTint).toHaveBeenCalledTimes(1);
-        const cfg = spell.scene.time.addEvent.mock.calls[0][0];
+        const cfg = spell.scene.time.addEvent.mock.calls[0]![0];
         expect(cfg.delay).toBe(6001);
         expect(cfg.callback).toBe(spell.clearEffect);
         expect(spell.timer).toBeDefined();

@@ -12,7 +12,7 @@ describe("shieldAllies", () => {
         attachShieldAllies(makeEnemy(), def);
 
         expect(timers).toHaveLength(1);
-        expect(timers[0].delay).toBe(4000);
+        expect(timers[0]!.delay).toBe(4000);
     });
 
     it("shields allies in range (not itself) for amount × max health, with a bubble", () => {
@@ -44,7 +44,7 @@ describe("shieldAllies", () => {
         ally.health.adjustValue(-25);
         expect(ally.health.stats.value).toBe(85);
         expect(shieldOf(ally)).toBe(0);
-        expect(images[0].destroy).toHaveBeenCalledTimes(1);
+        expect(images[0]!.destroy).toHaveBeenCalledTimes(1);
 
         ally.health.adjustValue(-5);
         expect(ally.health.stats.value).toBe(80);
@@ -126,8 +126,8 @@ describe("shieldAllies", () => {
         support.emit("enemy:dead", support);
 
         expect(shieldOf(ally)).toBe(0);
-        expect(images[0].destroy).toHaveBeenCalledTimes(1);
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
+        expect(images[0]!.destroy).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
         ally.health.adjustValue(-10);
         expect(ally.health.stats.value).toBe(90);
     });
@@ -159,7 +159,7 @@ describe("shieldAllies", () => {
         expect(handle.kind).toBe("shieldAllies");
         expect(shieldOf(ally)).toBe(0);
         expect((ally.health as Health).absorb).toBeNull();
-        expect(timers[0].remove).toHaveBeenCalledTimes(1);
+        expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
         expect(support.listenerCount("enemy:dead")).toBe(0);
         expect(() => breakShield(ally)).not.toThrow();
     });

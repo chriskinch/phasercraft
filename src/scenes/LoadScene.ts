@@ -390,7 +390,7 @@ export default class LoadScene extends Scene {
             ["caveObjects", "caveObjects_.png"],
             ["caveStructures", "caveStructures_ [fountainPortalBridge].png"],
             ["poiSkulls", "skulls_.png"],
-        ]) {
+        ] as const) {
             this.load.image(key, `tilesets/cave_/${file}`);
         }
 

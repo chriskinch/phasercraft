@@ -367,8 +367,8 @@ const applyRespec = (state: GameState, second: PlayerName): void => {
     if (state.currentArea !== "town") return;
     if (respecShortfall(state).length > 0) return;
     state.coins -= RESPEC_COST.coins;
-    state.specials[RESPEC_COST.special] -= RESPEC_COST.specials;
-    if (state.specials[RESPEC_COST.special] <= 0) delete state.specials[RESPEC_COST.special];
+    state.specials[RESPEC_COST.special]! -= RESPEC_COST.specials;
+    if (state.specials[RESPEC_COST.special]! <= 0) delete state.specials[RESPEC_COST.special];
     setAscension(state, state.character, second);
 };
 
@@ -958,8 +958,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 }
                 state.coins -= recipe.coins;
                 if (special) {
-                    state.specials[special.id] -= 1;
-                    if (state.specials[special.id] <= 0) delete state.specials[special.id];
+                    state.specials[special.id]! -= 1;
+                    if (state.specials[special.id]! <= 0) delete state.specials[special.id];
                 }
                 state.inventory.push(craftedItem(recipe, special));
             }
@@ -1151,7 +1151,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                 const from = state.abilityLoadout.indexOf(spell);
                 // Swap: the slot's previous occupant (or empty) moves to where the
                 // spell was.
-                if (from !== -1) state.abilityLoadout[from] = state.abilityLoadout[slot];
+                if (from !== -1) state.abilityLoadout[from] = state.abilityLoadout[slot] ?? null;
                 state.abilityLoadout[slot] = spell;
             }
         )
@@ -1209,8 +1209,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 consumeComponent(state.components, type, count);
             }
             state.coins -= recipe.coins;
-            state.specials[recipe.special] -= 1;
-            if (state.specials[recipe.special] <= 0) delete state.specials[recipe.special];
+            state.specials[recipe.special]! -= 1;
+            if (state.specials[recipe.special]! <= 0) delete state.specials[recipe.special];
             giveScroll(state.scrolls, spell, 1);
         })
         .addCase(craftSpecial, (state, action: PayloadAction<{ id: SpecialCraftId }>) => {
@@ -1220,8 +1220,8 @@ export const gameReducer = createReducer(initState, (builder) => {
             if (!specialCraftStatus(state, id).enabled) return;
             const recipe = SPECIAL_RECIPES[id];
             for (const [sid, count] of Object.entries(recipe.specials)) {
-                state.specials[sid] -= count;
-                if (state.specials[sid] <= 0) delete state.specials[sid];
+                state.specials[sid]! -= count;
+                if (state.specials[sid]! <= 0) delete state.specials[sid];
             }
             state.coins -= recipe.coins;
             state.specials[id] = (state.specials[id] ?? 0) + 1;

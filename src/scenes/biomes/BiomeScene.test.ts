@@ -288,7 +288,7 @@ describe("BiomeScene.startArea", () => {
 
         expect(scene.director).not.toBe(stale);
         expect(scene.time.addEvent).toHaveBeenCalledTimes(1);
-        const config = scene.time.addEvent.mock.calls[0][0];
+        const config = scene.time.addEvent.mock.calls[0]![0];
         expect(config).toMatchObject({ delay: SPAWN_INTERVAL_MS, loop: true });
         expect(scene.spawn_timer).toBe(spawnTimer);
     });
@@ -380,7 +380,7 @@ describe("BiomeScene.onEnemyDead", () => {
         (scene.events as unknown as Events.EventEmitter).emit("enemy:dead", enemy);
 
         expect(onEnemyDead).toHaveBeenCalledTimes(1);
-        expect(onEnemyDead.mock.calls[0][0]).toBe(enemy);
+        expect(onEnemyDead.mock.calls[0]![0]).toBe(enemy);
     });
 
     it("hands the death to the director", () => {
@@ -433,11 +433,11 @@ describe("BiomeScene.spawnHost", () => {
 
         // Tundra: egbert tier 3 (weakest), bonecaller tier 6 (strongest, #633).
         const start = draw(0);
-        expect(start.egbert / start.bonecaller).toBeCloseTo(2, 1);
+        expect(start.egbert! / start.bonecaller!).toBeCloseTo(2, 1);
         const edge = draw(1000);
-        expect(edge.bonecaller / edge.egbert).toBeCloseTo(3, 1);
+        expect(edge.bonecaller! / edge.egbert!).toBeCloseTo(3, 1);
         const middle = draw(500);
-        expect(middle.bonecaller / middle.egbert).toBeCloseTo(1, 1);
+        expect(middle.bonecaller! / middle.egbert!).toBeCloseTo(1, 1);
     });
 
     it("sizes a creature by its sprite's default frame, and a miniboss at miniboss scale", () => {
@@ -455,7 +455,7 @@ describe("BiomeScene.spawnHost", () => {
 
     it("sizes a creature at its own scale, but a miniboss at miniboss scale only", () => {
         const imp = (enemyTypes as Record<string, EnemyConfig>).imp;
-        imp.scale = 1.5;
+        imp!.scale = 1.5;
         try {
             const { scene } = makeScene();
             scene.textures = { getFrame: vi.fn(() => ({ width: 20, height: 24 })) };
@@ -467,7 +467,7 @@ describe("BiomeScene.spawnHost", () => {
                 height: 24 * MINIBOSS_SCALE,
             });
         } finally {
-            delete imp.scale;
+            delete imp!.scale;
         }
     });
 
@@ -540,7 +540,7 @@ describe("BiomeScene.onDebugSpawnRequest (#623)", () => {
         expect(store.dispatch).toHaveBeenCalledWith(clearDebugSpawnRequest());
         expect(scene.spawnMiniboss).not.toHaveBeenCalled();
         expect(scene.spawnEnemy).toHaveBeenCalledTimes(1);
-        const [id, at, difficulty] = scene.spawnEnemy.mock.calls[0];
+        const [id, at, difficulty] = scene.spawnEnemy.mock.calls[0]!;
         expect(id).toBe("satyr");
         expect(Math.hypot(at.x - 640, at.y - 640)).toBeGreaterThan(24);
         expect(difficulty).toBe(scene.difficultyAt(at));
@@ -553,7 +553,7 @@ describe("BiomeScene.onDebugSpawnRequest (#623)", () => {
 
         expect(scene.spawnEnemy).not.toHaveBeenCalled();
         expect(scene.spawnMiniboss).toHaveBeenCalledTimes(1);
-        expect(scene.spawnMiniboss.mock.calls[0][0]).toBe("ghoul");
+        expect(scene.spawnMiniboss.mock.calls[0]![0]).toBe("ghoul");
         // Sized at miniboss scale for the spot search.
         expect(scene.textures.getFrame).toHaveBeenCalledWith("ghoul");
     });
@@ -644,7 +644,7 @@ describe("BiomeScene.areaCleared", () => {
 
         expect(setTimeoutSpy).not.toHaveBeenCalled();
         expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
-        expect(scene.time.delayedCall.mock.calls[0][0]).toBe(1500);
+        expect(scene.time.delayedCall.mock.calls[0]![0]).toBe(1500);
         setTimeoutSpy.mockRestore();
     });
 
@@ -1016,7 +1016,7 @@ describe("BiomeScene.sortCharactersByFeet", () => {
 
         scene.sortCharactersByFeet();
 
-        const player_depth = player.setDepth.mock.calls[0][0];
+        const player_depth = player.setDepth.mock.calls[0]![0];
         const prop_base_between_middle_and_feet = 510;
         expect(player_depth).toBeGreaterThan(prop_base_between_middle_and_feet);
     });

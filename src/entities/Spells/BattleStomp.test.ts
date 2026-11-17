@@ -142,7 +142,7 @@ describe("BattleStomp shockwave VFX", () => {
         expect(emitters).toHaveLength(3);
         emitters.forEach((e) => expect(e.explode).toHaveBeenCalled());
 
-        calls[calls.length - 1]();
+        calls[calls.length - 1]!();
 
         emitters.forEach((e) => expect(e.destroy).toHaveBeenCalled());
         timers.forEach((t) => expect(t.remove).toHaveBeenCalled());
@@ -158,7 +158,7 @@ describe("BattleStomp shockwave VFX", () => {
         spell.startAnimation();
         spell.cleanup();
 
-        expect(emitters[0].destroy).toHaveBeenCalled();
+        expect(emitters[0]!.destroy).toHaveBeenCalled();
         timers.forEach((t) => expect(t.remove).toHaveBeenCalled());
     });
 });

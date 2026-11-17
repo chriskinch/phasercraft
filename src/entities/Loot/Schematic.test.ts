@@ -88,7 +88,7 @@ describe("Schematic", () => {
         schematic.destroy = vi.fn();
 
         schematic.collect();
-        const [tween] = schematic.scene.tweens.add.mock.calls[0];
+        const [tween] = schematic.scene.tweens.add.mock.calls[0]!;
         expect(tween.targets).toBe(schematic);
         expect(schematic.destroy).not.toHaveBeenCalled();
         tween.onComplete();

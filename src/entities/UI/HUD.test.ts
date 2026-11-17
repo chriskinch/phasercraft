@@ -219,10 +219,10 @@ describe("UI.layout", () => {
         hud.layout();
 
         // Right edge 757, five 60px slots: slot 0 at 757 - 4 * 60.
-        expect(frames[0].setPosition).toHaveBeenCalledWith(517, 329);
-        expect(frames[1].setPosition).toHaveBeenCalledWith(577, 329);
-        expect(buttons[0].setPosition).toHaveBeenCalledWith(87, 329);
-        expect(buttons[1].setPosition).toHaveBeenCalledWith(122, 329);
+        expect(frames[0]!.setPosition).toHaveBeenCalledWith(517, 329);
+        expect(frames[1]!.setPosition).toHaveBeenCalledWith(577, 329);
+        expect(buttons[0]!.setPosition).toHaveBeenCalledWith(87, 329);
+        expect(buttons[1]!.setPosition).toHaveBeenCalledWith(122, 329);
         expect(hud.emit).toHaveBeenCalledWith(HUD_LAYOUT);
     });
 });
