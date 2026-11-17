@@ -283,6 +283,37 @@ describe("Blacksmith schematic shop", () => {
         expect(detail.textContent).toContain(`Craft cost: ${stock[0].coins} coins`);
     });
 
+    it("learns a held schematic, consuming it", () => {
+        const held = RECIPES.find((r) => !INITIAL_RECIPES.includes(r.id))!;
+        const { store } = render({
+            recipes: [...INITIAL_RECIPES],
+            schematics: { [held.id]: 1 },
+        });
+        openShop();
+        const row = screen.getByTestId("held-schematic");
+        expect(row.textContent).toContain(held.result.name);
+        fireEvent.click(row);
+        expect(screen.getByTestId("shop-detail").textContent).toContain(held.result.name);
+        expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Learn" }));
+        const game = store.getState().game;
+        expect(game.recipes).toContain(held.id);
+        expect(game.schematics).toEqual({});
+        expect(screen.queryByTestId("held-schematic")).toBeNull();
+    });
+
+    it("marks a held schematic already known and disables Learn", () => {
+        const held = RECIPES.find((r) => !INITIAL_RECIPES.includes(r.id))!;
+        render({ recipes: [...INITIAL_RECIPES, held.id], schematics: { [held.id]: 1 } });
+        openShop();
+        fireEvent.click(screen.getByTestId("held-schematic"));
+        expect(screen.getByRole("button", { name: "Already known" })).toHaveProperty(
+            "disabled",
+            true
+        );
+    });
+
     it("disables Buy when the player cannot afford it", () => {
         render({ recipes: [...INITIAL_RECIPES], coins: schematicPrice(stock[0]) - 1 });
         openShop();

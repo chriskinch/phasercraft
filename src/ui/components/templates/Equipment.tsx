@@ -12,6 +12,7 @@ import GearGrid from "@components/GearGrid";
 import ComponentsGrid from "@components/ComponentsGrid";
 import SpecialsGrid from "@components/SpecialsGrid";
 import ScrollsGrid from "@components/ScrollsGrid";
+import SchematicsGrid from "@components/SchematicsGrid";
 import Toast from "@components/Toast";
 import DroppableSlot from "@components/DroppableSlot";
 import GroupedAttributes from "@components/GroupedAttributes";
@@ -24,12 +25,13 @@ import type { RootState } from "@store";
 import theme from "@ui/themes.module.css";
 import styles from "./Equipment.module.css";
 
-type Tab = "gear" | "parts" | "special" | "scrolls";
+type Tab = "gear" | "parts" | "special" | "scrolls" | "schematics";
 
 // Learn button colour (as the Blacksmith "Use item").
 const LEARN_COLOR = "#c9a3ff";
 
-// The equipment screen owns the inventory filter (Gear | Parts | Special | Scrolls) and the sell
+// The equipment screen owns the inventory filter (Gear | Parts | Special | Scrolls |
+// Schematics) and the sell
 // controls together: both grids share the single Sell button in the actions
 // column, so the tab, the selected component stack and the sell quantity all
 // live here rather than inside the inventory panel.
@@ -70,6 +72,8 @@ const Equipment: React.FC = () => {
     // Specials are spent at the Blacksmith, never sold, so Sell is off here.
     const onSpecial = tab === "special";
     const onScrolls = tab === "scrolls";
+    // Schematics are learnt at the Blacksmith, never sold, like specials.
+    const onSchematics = tab === "schematics";
 
     // Like `stack`: resolved against the live store so a scroll stack read or
     // sold down to zero drops the selection.
@@ -85,7 +89,7 @@ const Equipment: React.FC = () => {
     };
 
     const sell = () => {
-        if (onSpecial) return;
+        if (onSpecial || onSchematics) return;
         if (onScrolls) {
             // One at a time (spec).
             scroll && dispatch(sellScroll(scroll.spell, scroll.level, 1));
@@ -129,6 +133,8 @@ const Equipment: React.FC = () => {
                     />
                 ) : onSpecial ? (
                     <SpecialsGrid />
+                ) : onSchematics ? (
+                    <SchematicsGrid />
                 ) : onScrolls ? (
                     <ScrollsGrid selectedKey={selectedScrollKey} onSelect={setSelectedScrollKey} />
                 ) : (
@@ -147,6 +153,7 @@ const Equipment: React.FC = () => {
                 <Button text="Parts" on={onParts} onClick={() => setTab("parts")} />
                 <Button text="Special" on={onSpecial} onClick={() => setTab("special")} />
                 <Button text="Scrolls" on={onScrolls} onClick={() => setTab("scrolls")} />
+                <Button text="Schematics" on={onSchematics} onClick={() => setTab("schematics")} />
             </section>
             <section className={styles.actionsSection}>
                 {onParts && (
@@ -177,7 +184,9 @@ const Equipment: React.FC = () => {
                 )}
                 <Button
                     text={onParts && qty > 1 ? `Sell ${qty}` : "Sell"}
-                    disabled={onSpecial || (onParts && !stack) || (onScrolls && !scroll)}
+                    disabled={
+                        onSpecial || onSchematics || (onParts && !stack) || (onScrolls && !scroll)
+                    }
                     onClick={sell}
                 />
                 {onParts && (

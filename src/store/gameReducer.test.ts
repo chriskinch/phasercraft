@@ -32,6 +32,8 @@ import {
     setBaseStats,
     addSpecial,
     learnRecipe,
+    learnSchematic,
+    starterSchematics,
     buySchematic,
     grantStarterItems,
     starterScrolls,
@@ -652,6 +654,35 @@ describe("gameReducer", () => {
             });
         });
 
+        describe("learnSchematic", () => {
+            const ID = "frostfang-blade";
+            const holding = (count: number, area = "town") => ({
+                ...stocked(1),
+                currentArea: area,
+                schematics: { [ID]: count },
+            });
+
+            it("consumes one held schematic and learns its recipe", () => {
+                const before = holding(2);
+                const next = gameReducer(before, learnSchematic(ID));
+                expect(next.recipes).toEqual([...before.recipes, ID]);
+                expect(next.schematics).toEqual({ [ID]: 1 });
+                const last = gameReducer(holding(1), learnSchematic(ID));
+                expect(last.schematics).toEqual({});
+            });
+
+            it("refuses outside town, unheld, already known or unknown ids", () => {
+                const away = holding(1, "forest");
+                expect(gameReducer(away, learnSchematic(ID))).toEqual(away);
+                const none = holding(0);
+                expect(gameReducer(none, learnSchematic(ID))).toEqual(none);
+                const known = gameReducer(holding(1), learnRecipe(ID));
+                expect(gameReducer(known, learnSchematic(ID))).toEqual(known);
+                const before = holding(1);
+                expect(gameReducer(before, learnSchematic("no-such-recipe"))).toEqual(before);
+            });
+        });
+
         it("learnRecipe adds an unlearnt recipe once and ignores unknown ids", () => {
             const before = stocked(1);
             const learnt = gameReducer(before, learnRecipe("frostfang-blade"));
@@ -884,6 +915,17 @@ describe("gameReducer", () => {
             expect(next.specials).toEqual({});
         });
 
+        it("defaults missing schematics to none and drops bad entries", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            const legacySave = { ...initial } as Record<string, unknown>;
+            delete legacySave.schematics;
+            const load = (save: Record<string, unknown>) =>
+                gameReducer(initial, loadGame(save as Parameters<typeof loadGame>[0]));
+            expect(load(legacySave).schematics).toEqual({});
+            const bad = { ...initial, schematics: { "frostfang-blade": 2, nope: 1, x: -1 } };
+            expect(load(bad).schematics).toEqual({ "frostfang-blade": 2 });
+        });
+
         it("seeds the starter recipes into a save written before the Blacksmith", () => {
             const initial = gameReducer(undefined, { type: "@@INIT" });
             const legacySave = { ...initial } as Record<string, unknown>;
@@ -1004,6 +1046,20 @@ describe("grantStarterItems", () => {
         expect(state.specials).toEqual(
             Object.fromEntries(SPECIAL_ITEMS.map((s) => [s.id, STARTER_ITEMS.specialsEach]))
         );
+        expect(state.schematics).toEqual(starterSchematics());
+    });
+});
+
+describe("starterSchematics", () => {
+    it("holds one each of STARTER_ITEMS.schematics unknown recipes", () => {
+        const held = starterSchematics();
+        const ids = Object.keys(held);
+        expect(ids).toHaveLength(STARTER_ITEMS.schematics);
+        expect(Object.values(held).every((n) => n === 1)).toBe(true);
+        for (const id of ids) {
+            expect(recipeById(id)).toBeDefined();
+            expect(INITIAL_RECIPES).not.toContain(id);
+        }
     });
 });
 

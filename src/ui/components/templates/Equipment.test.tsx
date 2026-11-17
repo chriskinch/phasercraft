@@ -251,6 +251,17 @@ describe("Equipment template", () => {
         expect(screen.queryByRole("button", { name: "Sell All" })).not.toBeInTheDocument();
     });
 
+    it("shows held schematics under the Schematics tab, with Sell disabled", () => {
+        seed({ character: "Warrior", stats: {} as never, schematics: { "frostfang-blade": 2 } });
+        renderWithProviders(<Equipment />, { store });
+
+        fireEvent.click(screen.getByRole("button", { name: "Schematics" }));
+
+        expect(screen.getByTestId("schematics-grid")).toBeInTheDocument();
+        expect(screen.getByRole("img", { name: /Schematic ×2$/ })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Sell" })).toBeDisabled();
+    });
+
     describe("Scrolls tab", () => {
         function openScrolls(partial: Partial<GameState>) {
             seed({
@@ -271,7 +282,7 @@ describe("Equipment template", () => {
             const filters = screen.getByRole("tablist");
             expect(
                 Array.from(filters.querySelectorAll("button")).map((b) => b.textContent)
-            ).toEqual(["Gear", "Parts", "Special", "Scrolls"]);
+            ).toEqual(["Gear", "Parts", "Special", "Scrolls", "Schematics"]);
             expect(screen.getByTestId("scrolls-grid")).toBeInTheDocument();
             expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();
             expect(screen.getByRole("button", { name: "Sell" })).toBeDisabled();

@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { buySchematic, craftItem, componentTotal, missingMaterials } from "@store/gameReducer";
+import {
+    buySchematic,
+    craftItem,
+    learnSchematic,
+    componentTotal,
+    missingMaterials,
+} from "@store/gameReducer";
 import Button from "@components/Button";
 import ForgeSlot from "@components/ForgeSlot";
 import {
@@ -93,7 +99,9 @@ const Slot = ForgeSlot;
 
 const Blacksmith: React.FC = () => {
     const dispatch = useDispatch();
-    const { coins, components, recipes, specials } = useSelector((state: RootState) => state.game);
+    const { coins, components, recipes, specials, schematics } = useSelector(
+        (state: RootState) => state.game
+    );
 
     const [view, setView] = useState<"forge" | "picker" | "specials" | "shop">("forge");
     // The recipe on the forge line, and the one highlighted inside the picker.
@@ -123,6 +131,12 @@ const Blacksmith: React.FC = () => {
         .filter((id) => !recipes.includes(id))
         .map((id) => recipeById(id)!);
     const shopPreview = shopStock.find((r) => r.id === shopPreviewed) ?? null;
+    // Held schematics (inventory → Schematics), learnt here like a scroll is
+    // traded at the Arcanum: one is consumed, the recipe is known for good.
+    const [heldPreviewed, setHeldPreviewed] = useState<string | null>(null);
+    const held = RECIPES.filter((r) => (schematics[r.id] ?? 0) > 0);
+    const heldPreview = held.find((r) => r.id === heldPreviewed) ?? null;
+    const heldKnown = !!heldPreview && recipes.includes(heldPreview.id);
     const restock = `New stock in ${formatCountdown(schematicRestockRemaining(now))}`;
 
     // One craft sound per accepted craft, on the hammer's impact frame. Keyed
@@ -246,6 +260,41 @@ const Blacksmith: React.FC = () => {
         return (
             <div className={styles.blacksmith} style={STAT_VARS} data-testid="schematic-shop">
                 <section className={styles.pickerList} role="listbox" aria-label="Schematics">
+                    {held.length > 0 && (
+                        <h4 className={`${styles.sectionLabel} ${styles.listHeading}`}>
+                            Your schematics
+                        </h4>
+                    )}
+                    {held.map((r) => (
+                        <button
+                            key={`held-${r.id}`}
+                            type="button"
+                            role="option"
+                            aria-selected={r.id === heldPreviewed}
+                            className={styles.pickerRow}
+                            data-testid="held-schematic"
+                            onClick={() => {
+                                setHeldPreviewed(r.id);
+                                setShopPreviewed(null);
+                            }}
+                        >
+                            <Slot
+                                quality={r.result.quality}
+                                category={SCHEMATIC_ICON_CATEGORY}
+                                icon={r.result.quality}
+                            />
+                            <span className={styles.pickerText}>
+                                <span className={styles.pickerName}>{r.result.name}</span>
+                                <span className={styles.muted}>
+                                    x{schematics[r.id]}
+                                    {recipes.includes(r.id) ? " · Known" : ""}
+                                </span>
+                            </span>
+                        </button>
+                    ))}
+                    {held.length > 0 && (
+                        <h4 className={`${styles.sectionLabel} ${styles.listHeading}`}>For sale</h4>
+                    )}
                     <p className={`${styles.muted} ${styles.restock}`} data-testid="restock">
                         {shopStock.length === 0 ? `Sold out. ${restock}` : restock}
                     </p>
@@ -256,7 +305,10 @@ const Blacksmith: React.FC = () => {
                             role="option"
                             aria-selected={r.id === shopPreviewed}
                             className={styles.pickerRow}
-                            onClick={() => setShopPreviewed(r.id)}
+                            onClick={() => {
+                                setShopPreviewed(r.id);
+                                setHeldPreviewed(null);
+                            }}
                         >
                             <Slot
                                 quality={r.result.quality}
@@ -278,7 +330,9 @@ const Blacksmith: React.FC = () => {
                 </section>
 
                 <section className={styles.pickerDetail} data-testid="shop-detail">
-                    {shopPreview ? (
+                    {heldPreview ? (
+                        recipeDetail(heldPreview, "Craft cost: ")
+                    ) : shopPreview ? (
                         recipeDetail(shopPreview, "Craft cost: ")
                     ) : (
                         <p className={styles.muted}>
@@ -288,15 +342,28 @@ const Blacksmith: React.FC = () => {
                 </section>
 
                 <section className={styles.pickerActions}>
-                    <Button
-                        text={buyLabel}
-                        disabled={!shopPreview || coins < price}
-                        onClick={() => {
-                            if (!shopPreview) return;
-                            dispatch(buySchematic(shopPreview.id, shopWindow));
-                            setShopPreviewed(null);
-                        }}
-                    />
+                    {heldPreview && (
+                        <Button
+                            text={heldKnown ? "Already known" : "Learn"}
+                            bg_color={heldKnown ? undefined : SPECIAL_BUTTON}
+                            disabled={heldKnown}
+                            onClick={() => {
+                                dispatch(learnSchematic(heldPreview.id));
+                                setHeldPreviewed(null);
+                            }}
+                        />
+                    )}
+                    {!heldPreview && (
+                        <Button
+                            text={buyLabel}
+                            disabled={!shopPreview || coins < price}
+                            onClick={() => {
+                                if (!shopPreview) return;
+                                dispatch(buySchematic(shopPreview.id, shopWindow));
+                                setShopPreviewed(null);
+                            }}
+                        />
+                    )}
                     <Button text="Back" onClick={() => setView("picker")} />
                 </section>
             </div>
