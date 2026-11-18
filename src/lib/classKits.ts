@@ -18,7 +18,7 @@ export const CLASS_KITS: Record<PlayerName, readonly SpellType[]> = {
 // The one spell each class starts with, learned at L1 in the first slot. The
 // Player builds its spells from the stored `abilityLoadout` (seeded from this).
 export const STARTING_SPELL: Record<PlayerName, SpellType> = {
-    Cleric: "Heal",
+    Cleric: "Smite",
     Mage: "Fireball",
     Occultist: "Frostbolt",
     Ranger: "SnareTrap",
