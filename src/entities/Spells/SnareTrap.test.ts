@@ -14,6 +14,7 @@ interface FakeEnemy {
     };
     monster: { anims: { pause: ReturnType<typeof vi.fn>; resume: ReturnType<typeof vi.fn> } };
     health: { adjustValue: ReturnType<typeof vi.fn> };
+    banes: { applyDot: ReturnType<typeof vi.fn> };
 }
 
 function setup() {
@@ -22,6 +23,9 @@ function setup() {
     trap.type = "bleed";
     trap.duration = 6;
     trap.trapDamage = 20;
+    trap.level = 1;
+    trap.spellType = "SnareTrap";
+    Object.assign(trap, { player: { banes: { modify: () => ({ attack_power: 0 }) } } });
     (trap as unknown as { scene: object }).scene = {
         time: {
             delayedCall: vi.fn((_delay: number, cb: () => void) => {
@@ -33,6 +37,7 @@ function setup() {
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
         ...hittable(),
+        banes: { applyDot: vi.fn() },
     };
     trap.triggerTrap(enemy as unknown as Enemy);
     return { enemy, release: () => release!() };

@@ -2,6 +2,7 @@ import { costResource } from "./spellCost";
 import { levelFactor, scaleEffect } from "./levelScaling";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 
 export interface SpellValueOptions {
     base: number;
@@ -173,7 +174,8 @@ export const SPELL_VALUES = {
         interval: 0.15,
     },
     Smite: { damage: magic(30), healing: magic(15) },
-    SnareTrap: { damage: 20, duration: 6, lifespan: 20 },
+    // Keep the opening hit; add an equal base budget as attack-power-scaled bleed.
+    SnareTrap: { damage: 20, bleed: physical(20), duration: 6, lifespan: 20 },
     SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
     // Thrall: attack power = `damageShare` of magic power, health = `healthShare`
     // of max health (both snapshotted at cast). Its aura pulses every `interval`
@@ -234,6 +236,11 @@ interface Effects {
 }
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
 
+/** Total bleed per application; shares the trap's existing damage level curve. */
+export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): number =>
+    scaledSpellValue(SPELL_VALUES.SnareTrap.bleed, stats, undefined, 1) *
+    levelFactor("SnareTrap", "damage", level);
+
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
@@ -278,6 +285,14 @@ export function spellPreview(
                       : spell === "GlassSpire"
                         ? "per shard"
                         : "per hit"
+        );
+    }
+    if (spell === "SnareTrap") {
+        add("Bleed", snareTrapBleedDamage(stats, level), "over full duration");
+        add("Bleed duration", ENEMY_DOT_DEFS.bleed.durationMs / 1000, "s");
+        add("Tick interval", ENEMY_DOT_DEFS.bleed.tick.intervalMs / 1000, "s");
+        notes.push(
+            "Bleed scales with attack power and cannot crit. Repeated bleeds stack and extend their shared duration."
         );
     }
     if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
