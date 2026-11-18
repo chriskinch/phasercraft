@@ -54,10 +54,9 @@ function render(partial: Partial<GameState>, mode: MerchantMode = "buy") {
 const actions = () => within(screen.getByTestId("merchant-actions"));
 
 describe("Merchant template", () => {
-    it("shows the coin balance, tabs and (in Buy/Parts) the shop grid + countdown", () => {
+    it("shows the tabs and (in Buy/Parts) the shop grid + countdown", () => {
         render({ coins: 42 });
 
-        expect(screen.getByTestId("merchant-coins")).toHaveTextContent("42");
         expect(screen.getByRole("tab", { name: "Gear" })).toBeInTheDocument();
         expect(screen.getByRole("tab", { name: "Parts" })).toBeInTheDocument();
         // Buy + Parts (defaults) shows the shop grid and a restock countdown.

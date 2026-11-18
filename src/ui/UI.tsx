@@ -51,6 +51,8 @@ interface MenuConfig {
     navigation?: boolean;
     props?: Record<string, unknown>;
     close?: boolean;
+    // Shows the coin balance in the header (shops and the inventory).
+    coins?: boolean;
     // When set, the close button navigates back to the previous screen instead
     // of closing the whole overlay (e.g. Settings opened from the main menu).
     back?: boolean;
@@ -90,18 +92,21 @@ const UI: React.FC = () => {
             // Merge / Craft tabs beside the title (#582).
             headerControls: ArcanumTabs,
             close: true,
+            coins: true,
         },
         armory: {
             component: asMenuComponent(Armory),
             title: "Armory",
             titleColor: POI_ACTION_COLOR,
             close: true,
+            coins: true,
         },
         blacksmith: {
             component: asMenuComponent(Blacksmith),
             title: "Blacksmith",
             titleColor: POI_ACTION_COLOR,
             close: true,
+            coins: true,
             // Fits the screen: long recipe/schematic lists scroll inside, so the
             // picker actions stay visible on phones.
             scroll: true,
@@ -113,6 +118,7 @@ const UI: React.FC = () => {
             titleColor: POI_ACTION_COLOR,
             headerControls: MerchantModeToggle,
             close: true,
+            coins: true,
         },
         // Altar of Ascension path picker (ascension step 6): POI-only, no
         // navigation tabs, so the loadout cannot be edited at the altar.
@@ -121,6 +127,7 @@ const UI: React.FC = () => {
             title: "Altar of Ascension",
             titleColor: POI_ACTION_COLOR,
             close: true,
+            coins: true,
             // Fits the screen: the path list scrolls inside, so the cost line
             // and the Begin Trial / Respec button stay visible on phones.
             scroll: true,
@@ -140,16 +147,19 @@ const UI: React.FC = () => {
             component: asMenuComponent(Character),
             title: "Character",
             navigation: true,
+            coins: true,
         },
         equipment: {
             component: asMenuComponent(Equipment),
             title: "Equipment",
             navigation: true,
+            coins: true,
         },
         abilities: {
             component: asMenuComponent(Abilities),
             title: "Abilities",
             navigation: true,
+            coins: true,
             scroll: true,
         },
         // Personal screen, like Character/Equipment/Abilities (#636).
@@ -157,6 +167,7 @@ const UI: React.FC = () => {
             component: asMenuComponent(Bestiary),
             title: "Bestiary",
             navigation: true,
+            coins: true,
             scroll: true,
         },
         menu: {

@@ -132,3 +132,24 @@ describe("UI overlay navigation tabs", () => {
         expect(screen.getByText("Passive · coming soon")).toBeInTheDocument();
     });
 });
+
+describe("UI overlay header coin balance", () => {
+    it.each(["merchant", "blacksmith", "armory", "arcanum", "altar", "equipment"])(
+        "shows the coin balance on %s",
+        (menu) => {
+            renderWithProviders(<UI />, {
+                preloadedGame: { showUi: true, menu, coins: 42 },
+            });
+
+            expect(screen.getByTestId("header-coins")).toHaveTextContent("42");
+        }
+    );
+
+    it("omits the coin balance on non-trading screens", () => {
+        renderWithProviders(<UI />, {
+            preloadedGame: { showUi: true, menu: "settings", previousMenu: "menu" },
+        });
+
+        expect(screen.queryByTestId("header-coins")).toBeNull();
+    });
+});

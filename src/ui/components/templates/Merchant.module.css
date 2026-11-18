@@ -9,16 +9,8 @@
        with slack for the monospace fallback (0.5em/char → 6em). */
     --actions-col: calc(6.5em + 1.5rem);
     grid-template-columns: 1fr var(--actions-col);
-    grid-template-areas:
-        "stock coins"
-        "stock act";
-    grid-template-rows: min-content minmax(0, 1fr);
-}
-
-.coinsSection {
-    grid-area: coins;
-    align-self: center;
-    justify-self: end;
+    grid-template-areas: "stock act";
+    grid-template-rows: minmax(0, 1fr);
 }
 
 .listPanel {
