@@ -3,16 +3,26 @@ import type { SpellType } from "@entities/Spells/AssignSpell";
 import { playerSchools, type AnySchool, type Ascension } from "@/config/classes";
 import { SPELL_DEFS } from "@/types/game";
 
-// Each class's starting spells, in HUD order. Phaser-free so the store can read
-// class membership and seed new characters without importing the Player
-// classes. Seed source only: the Player builds its spells from the stored
-// `abilityLoadout` (seeded from this kit).
+// Each class's kit spells. Phaser-free so the store can read class membership
+// without importing the Player classes. A new character learns only its
+// STARTING_SPELL; the rest of the kit is found as scrolls (or granted by the
+// god-mode starter items).
 export const CLASS_KITS: Record<PlayerName, readonly SpellType[]> = {
     Cleric: ["Heal", "Smite", "PowerInfusion", "Consecration", "Faith"],
     Mage: ["Fireball", "Frostbolt", "EarthShield", "ManaShield", "Invocation"],
     Occultist: ["Frostbolt", "SiphonSoul", "Enfeeble", "BloodFurnace"],
     Ranger: ["SnareTrap", "Multishot", "AimedShot", "Focus", "SummonBeast"],
     Warrior: ["Whirlwind", "Enrage", "BattleStomp", "Retaliation", "Charge"],
+};
+
+// The one spell each class starts with, learned at L1 in the first slot. The
+// Player builds its spells from the stored `abilityLoadout` (seeded from this).
+export const STARTING_SPELL: Record<PlayerName, SpellType> = {
+    Cleric: "Smite",
+    Mage: "Fireball",
+    Occultist: "Frostbolt",
+    Ranger: "SnareTrap",
+    Warrior: "Whirlwind",
 };
 
 // Every spell id the game knows. A Record keyed by SpellType so the compiler

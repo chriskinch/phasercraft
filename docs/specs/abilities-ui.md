@@ -36,7 +36,7 @@ level happens at the **Arcanum** (#386).
 | Passives         | 5 slots shown **locked** ("Coming soon"). Store, types and save field plumbed with an empty registry. No effects.                                     |
 | Tooltip / card   | Name, level, description + effect text, cost / cooldown / range, next-level preview. **No** scroll-progress readout.                                  |
 | Acquisition      | Out of scope here: ship with seeded spells only; drops land via #385. Arcanum may sell scrolls later.                                                 |
-| Seed + migration | New characters and existing saves: class kit learned at **L1**, loadout = kit in current order. No visible change in play.                            |
+| Seed + migration | New characters and saves without abilities: the class's `STARTING_SPELL` learned at **L1** in slot 1; the rest of the kit is found as scrolls.        |
 
 ## Screens
 
