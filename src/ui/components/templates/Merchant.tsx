@@ -12,7 +12,6 @@ import Button from "@components/Button";
 import ListTabs from "@components/ListTabs";
 import { PagerSlotContext } from "@components/PaginationControls";
 import type { ListTab } from "@components/ListTabs";
-import Coins from "@components/Coins";
 import GearGrid from "@components/GearGrid";
 import ComponentsGrid from "@components/ComponentsGrid";
 import PartsShopGrid from "@components/PartsShopGrid";
@@ -129,9 +128,6 @@ const Merchant: React.FC = () => {
     return (
         <PagerSlotContext.Provider value={pagerSlot}>
             <div className={styles.merchantContainer}>
-                <section className={styles.coinsSection}>
-                    <Coins data-testid="merchant-coins" />
-                </section>
                 <div className={styles.listPanel}>
                     {/* List tabs sit on top of the list they switch (same as Equipment). */}
                     <ListTabs
