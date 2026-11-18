@@ -563,16 +563,17 @@ export type BossKey = "ascension-boss";
 // miniboss scaler (src/config/enemyAbilities.ts) — the mapped types there fail
 // to compile until all three exist.
 //
-// enrage: a one-off self-buff once health drops to `threshold` × max
-// (0 < threshold < 1); speed is multiplied by `speed`.
+// enrage: a maintained self-buff (#639) while health is at or below
+// `threshold` × max (0 < threshold < 1); speed is multiplied by `speed`.
 export interface EnrageAbilityDef {
     kind: "enrage";
     threshold: number;
     speed: number;
 }
 // haste (#629): allies within `radius` px move `speed` × and attack
-// `attack_speed` × as fast while in range (multipliers, ≥ 1). Does not stack
-// across hasters: each stat takes the strongest.
+// `attack_speed` × as fast while in range (multipliers, ≥ 1); a maintained
+// buff (#639) that lapses out of range. Does not stack across hasters: each
+// stat takes the strongest.
 export interface HasteAbilityDef {
     kind: "haste";
     radius: number;

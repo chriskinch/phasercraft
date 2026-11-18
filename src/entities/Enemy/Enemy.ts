@@ -30,6 +30,7 @@ import Scroll from "@entities/Loot/Scroll";
 import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
+import Effects from "@entities/Effects/Effects";
 import Banes from "@entities/UI/Banes";
 import SelectionRing from "@entities/UI/SelectionRing";
 import Weapon from "@entities/Weapon";
@@ -131,6 +132,7 @@ class Enemy extends GameObjects.Container {
     public states: EnemyStates;
     public health: AssignResourceType;
     public banes: Banes;
+    public effects: Effects;
     // Independently owned roots (#698), created by the first rootEnemy().
     public roots?: EnemyRoots;
     // Where the enemy was spawned; it wanders around this point while idle.
@@ -252,6 +254,10 @@ class Enemy extends GameObjects.Container {
         if (config.sprite_scale && config.sprite_scale !== 1) this.scaleSprite(config.sprite_scale);
 
         this.banes = new Banes(this.scene, this);
+        // Unified status effects (#639); stats recompute through the banes.
+        this.effects = new Effects(this.scene.time, () =>
+            this.banes.calculate(this.banes.getChildren() as StatusEffect[])
+        );
         // After health and banes: handlers watch the one and buff through the other.
         this.abilities = attachAbilities(this, config.abilities);
 
@@ -782,6 +788,7 @@ class Enemy extends GameObjects.Container {
         // Bane expiry timers live on the scene clock but only touch this enemy.
         Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
         this.banes?.clearDots();
+        this.effects?.cleanup();
         this.roots?.clear();
         // Destroyed or torn down mid-fade: no longer a corpse anything can claim.
         this.decay?.remove();
