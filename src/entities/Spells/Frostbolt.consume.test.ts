@@ -33,7 +33,7 @@ function fixture() {
         ({
             alive: true,
             ...hittable(),
-            banes: { addEffect: vi.fn() },
+            effects: { apply: vi.fn(), has: vi.fn(() => false) },
             monster: {
                 setTint: vi.fn(),
                 clearTint: vi.fn(),

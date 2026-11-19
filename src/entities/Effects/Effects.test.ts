@@ -139,6 +139,62 @@ describe("Effects", () => {
     });
 });
 
+describe("Effects: control and consumption", () => {
+    it("scales only cc durations by the owner's cc_duration_mult", () => {
+        const { clock, live } = makeClock();
+        const effects = new Effects(clock as never, () => {}, { ccDurationMult: () => 0.5 });
+        effects.apply({ id: "petrify", durationMs: 4000 });
+        effects.apply({ id: "enfeeble", durationMs: 4000 });
+        expect(live().map((timer) => timer.delay)).toEqual([2000, 4000]);
+    });
+
+    it("reports cc tags and matches definitions with `where`", () => {
+        const { effects } = setup();
+        effects.apply({ id: "petrify", durationMs: 1000 });
+        effects.apply({ id: "thrall-slow", durationMs: 1000 });
+        expect(effects.hasCC("frozen")).toBe(true);
+        expect(effects.hasCC("stun")).toBe(false);
+        expect(effects.some({ where: (def) => def.kind === "slow" })).toBe(true);
+        expect(effects.list({ where: (def) => def.cc === "frozen" })).toEqual([
+            { def: expect.objectContaining({ id: "petrify" }), source: undefined },
+        ]);
+    });
+
+    it("consume() removes, then runs each consumed application's callback once", () => {
+        const { effects, onChange } = setup();
+        const order: string[] = [];
+        onChange.mockImplementation(() => order.push("recalc"));
+        const consumed = vi.fn(() => order.push("callback"));
+        effects.apply({ id: "frostbolt", durationMs: 1000, onConsumed: consumed });
+        effects.apply({ id: "haste", durationMs: 1000 });
+        order.length = 0;
+
+        const result = effects.consume({ polarity: "debuff" });
+
+        expect(result.map(({ def }) => def.id)).toEqual(["frostbolt"]);
+        expect(order).toEqual(["recalc", "callback"]);
+        expect(effects.consume({ polarity: "debuff" })).toEqual([]);
+        expect(consumed).toHaveBeenCalledOnce();
+        expect(effects.has("haste")).toBe(true);
+    });
+
+    it("never runs onConsumed on expiry or plain removal", () => {
+        const { effects, live } = setup();
+        const consumed = vi.fn();
+        effects.apply({ id: "frostbolt", durationMs: 1000, onConsumed: consumed });
+        live()[0]!.callback();
+        effects.apply({ id: "frostbolt", durationMs: 1000, onConsumed: consumed });
+        effects.remove({ id: "frostbolt" });
+        expect(consumed).not.toHaveBeenCalled();
+    });
+
+    it("ignores a spell effect applied without a duration", () => {
+        const { effects } = setup();
+        effects.apply({ id: "frostbolt" });
+        expect(effects.has("frostbolt")).toBe(false);
+    });
+});
+
 describe("maintain", () => {
     it("pulses on a looping scene-clock timer; release is idempotent", () => {
         const { clock, timers } = makeClock();

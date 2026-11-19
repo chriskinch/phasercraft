@@ -25,7 +25,7 @@ function setup(enemyX = 200, obstacles?: Rect[]) {
         x: enemyX,
         y: 0,
         hit: vi.fn(),
-        banes: { addEffect: vi.fn() },
+        effects: { apply: vi.fn() },
     };
     const player = {
         x: 0,
@@ -54,7 +54,6 @@ function setup(enemyX = 200, obstacles?: Rect[]) {
         type: "physical",
         spellType: "Charge",
         duration: 1,
-        stun: true,
         player,
         scene: {
             selected: enemy,
@@ -112,7 +111,7 @@ describe("Charge", () => {
         complete();
         expect(player.x).toBe(stoppedX);
         expect(enemy.hit).not.toHaveBeenCalled();
-        expect(enemy.banes.addEffect).not.toHaveBeenCalled();
+        expect(enemy.effects.apply).not.toHaveBeenCalled();
     });
 
     it("stops if a moving target redirects the dash through terrain", () => {
@@ -202,7 +201,11 @@ describe("Charge", () => {
             crit: false,
             source: { kind: "spell", id: "Charge" },
         });
-        expect(enemy.banes.addEffect).toHaveBeenCalledWith(spell);
+        expect(enemy.effects.apply).toHaveBeenCalledWith({
+            id: "charge",
+            source: spell,
+            durationMs: spell.duration * 1000,
+        });
         expect(tween.remove).toHaveBeenCalled();
         expect(spell.dashTween).toBeUndefined();
         expect(player.dashing).toBe(false);
@@ -218,7 +221,7 @@ describe("Charge", () => {
         expect(player.dashing).toBe(false);
         complete();
         expect(enemy.hit).not.toHaveBeenCalled();
-        expect(enemy.banes.addEffect).not.toHaveBeenCalled();
+        expect(enemy.effects.apply).not.toHaveBeenCalled();
     });
 
     it("cleanup releases the dash and is idempotent", () => {

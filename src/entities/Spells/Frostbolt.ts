@@ -8,7 +8,7 @@ import { applyCC } from "@entities/Enemy/applyCC";
 import { spellSource } from "@entities/Enemy/events";
 
 // Index signature lets the concrete stat-modifier map satisfy the
-// `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
+// `Record<string, EffectValue>` that an effect's stats take.
 interface FrostboltValue {
     [key: string]: EffectValue;
     speed: (baseSpeed: number) => number;
@@ -17,7 +17,6 @@ interface FrostboltValue {
 export const FROSTBOLT_TINT = 0x9999ff;
 
 class Frostbolt extends Spell {
-    public readonly cc = "slow";
     public type: string;
     public duration: number;
     public value: FrostboltValue;
@@ -49,7 +48,13 @@ class Frostbolt extends Spell {
             source: spellSource(this.spellType),
         });
 
-        target.banes.addEffect(this);
+        target.effects.apply({
+            id: "frostbolt",
+            source: this,
+            durationMs: this.duration * 1000,
+            stats: this.value,
+            onConsumed: () => this.onSlowConsumed(target),
+        });
         target.monster.setTint(FROSTBOLT_TINT);
 
         const timers = this.slowTintTimers.get(target) ?? new Set<Phaser.Time.TimerEvent>();
@@ -93,10 +98,10 @@ class Frostbolt extends Spell {
         if (
             this.target &&
             typeof this.target === "object" &&
-            "banes" in this.target &&
+            "effects" in this.target &&
             "monster" in this.target
         ) {
-            if (!(this.target as Enemy).banes.contains(this))
+            if (!(this.target as Enemy).effects.has("frostbolt"))
                 (this.target as Enemy).monster.clearTint();
         }
     }

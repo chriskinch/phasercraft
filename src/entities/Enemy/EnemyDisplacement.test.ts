@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { stubEffects } from "@entities/Effects/testEffects";
 import type { Physics, Tweens, Types } from "phaser";
 import EnemyDisplacement from "./EnemyDisplacement";
 import type EnemyType from "./Enemy";
@@ -146,17 +147,15 @@ describe("Enemy displacement integration", () => {
             Object.setPrototypeOf(target, Enemy.prototype);
             const enemy = target as unknown as EnemyType;
             const roots = { has: () => state === "rooted" };
-            const banes = {
-                stunned: state === "stunned" || state === "frozen",
-                frozen: state === "frozen",
-            };
+            const stunned = state === "stunned" || state === "frozen";
+            const effects = stubEffects({ stun: stunned, frozen: state === "frozen" });
             const movement = { cancel: vi.fn(), request: vi.fn(), cleanup: vi.fn() };
             const scene = { tweens: manager, player: { x: 200, y: 200 } };
             Object.assign(enemy, {
                 scene,
                 target: scene.player,
                 roots,
-                banes,
+                effects,
                 movement,
                 state: "spawned",
                 health: { update: vi.fn(), getValue: () => 100 },
@@ -179,11 +178,11 @@ describe("Enemy displacement integration", () => {
             expect([enemy.x, enemy.y]).toEqual([110, 60]);
             expect(body.enable).toBe(true);
             expect(enemy.roots).toBe(roots);
-            expect(enemy.banes).toBe(banes);
+            expect(enemy.effects).toBe(effects);
             expect(enemy.isRooted()).toBe(state === "rooted");
-            expect(enemy.isStunned()).toBe(banes.stunned);
+            expect(enemy.isStunned()).toBe(stunned);
             enemy.update(400, 16);
-            if (!banes.stunned) expect(movement.request).toHaveBeenCalled();
+            if (!stunned) expect(movement.request).toHaveBeenCalled();
         }
     );
 

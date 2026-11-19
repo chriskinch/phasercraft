@@ -1,37 +1,35 @@
-import StatusEffects, { StatusEffect } from "./StatusEffects";
+import type { Scene } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
+import type { EffectDefinition } from "@entities/Effects/effectDefs";
 import { DOT_KINDS } from "./baneDefs";
 import type { EnemyBaneKind, DotKind, DotSource } from "./baneDefs";
-import { applyCC } from "@entities/Enemy/applyCC";
 import EnemyDots from "@entities/Enemy/EnemyDots";
 import type { ActiveDot, DotRequest } from "@entities/Enemy/EnemyDots";
-
-// EnemyStats has fixed keys (no index signature); banes resolve into a
-// dynamic stat map, so read/write through a string-indexable view. This is a
-// type-only narrowing — the runtime values are the same numeric stats.
-type IndexableStats = Record<string, number | string | undefined>;
 
 const isDotKind = (kind: string): kind is DotKind =>
     (DOT_KINDS as readonly string[]).includes(kind);
 
-const isSlowBane = (bane: StatusEffect) => bane.cc === "slow" || bane.kind === "slow";
-const isFrozenBane = (bane: StatusEffect) => bane.frozen === true;
+/** A slow by its cc or by its interaction tag. */
+export const isSlowEffect = (def: EffectDefinition): boolean =>
+    def.cc === "slow" || def.kind === "slow";
 
-class Banes extends StatusEffects<Enemy> {
-    public stunned = false;
-    // A frozen bane is active (#698); always also `stunned`.
-    public frozen = false;
+/**
+ * An enemy's DoTs (#702) and the bane reactions that span its effects, DoTs
+ * and roots. Stat and control banes live on `enemy.effects` (#639).
+ */
+class Banes {
     // DoTs (#702): created on the first application, so an enemy that never
     // carries one has no timers or state for them.
     private dotTracker: EnemyDots<Enemy> | undefined;
 
-    addEffect(bane: StatusEffect): void {
-        super.addEffect(bane);
-    }
+    constructor(
+        public scene: Scene,
+        public entity: Enemy
+    ) {}
 
     hasKind(kind: EnemyBaneKind | DotKind): boolean {
         if (isDotKind(kind) && this.dotTracker?.has(kind)) return true;
-        return (this.getChildren() as StatusEffect[]).some((bane) => bane.kind === kind);
+        return this.entity.effects?.some({ where: (def) => def.kind === kind }) ?? false;
     }
 
     /** Applies a burn, poison or bleed DoT; ignored once the enemy is dead. */
@@ -67,80 +65,13 @@ class Banes extends StatusEffects<Enemy> {
 
     /** Consume distinct harmful effects, including DoTs and independently held roots. */
     consumeAll(): number {
-        const effects = this.getChildren() as StatusEffect[];
-        const kinds = new Set(
-            effects.map(
-                (effect) =>
-                    effect.kind ??
-                    effect.cc ??
-                    (effect.frozen ? "frozen" : effect.stun ? "stun" : effect.name)
-            )
-        );
-        for (const dot of this.dots()) kinds.add(dot.kind);
+        const kinds = new Set<string>(this.dots().map((dot) => dot.kind));
         if (this.entity.roots?.has()) kinds.add("root");
         this.clearDots();
         this.entity.roots?.releaseAll();
-        const removed = this.removeWhere(() => true);
-        for (const effect of removed) {
-            if (effect.onConsumed) effect.onConsumed(this.entity);
-            else if (isSlowBane(effect)) effect.onSlowConsumed?.(this.entity);
-        }
+        const consumed = this.entity.effects?.consume({ polarity: "debuff" }) ?? [];
+        for (const { def } of consumed) kinds.add(def.kind ?? def.cc ?? def.id);
         return kinds.size;
-    }
-
-    hasSlow(): boolean {
-        return (this.getChildren() as StatusEffect[]).some(isSlowBane);
-    }
-
-    /** Consume every explicitly tagged slow, keeping stuns and other modifiers. */
-    consumeSlows(): void {
-        const slows = this.removeWhere(isSlowBane);
-        for (const bane of slows) bane.onSlowConsumed?.(this.entity);
-    }
-
-    /** Ends every frozen bane early (#698), keeping other stuns and modifiers. */
-    endFrozen(): void {
-        this.removeWhere(isFrozenBane);
-    }
-
-    // Removes matching banes and their expiry timers, then recalculates once.
-    private removeWhere(match: (bane: StatusEffect) => boolean): StatusEffect[] {
-        const matched = (this.getChildren() as StatusEffect[]).filter(match);
-        for (const bane of matched) {
-            this.timers[bane.name]?.remove();
-            delete this.timers[bane.name];
-            this.remove(bane);
-        }
-        if (matched.length) this.calculate(this.getChildren() as StatusEffect[]);
-        return matched;
-    }
-
-    protected override durationFor(bane: StatusEffect): number {
-        return bane.cc || bane.stun || bane.frozen
-            ? applyCC(this.entity, bane.duration)
-            : bane.duration;
-    }
-
-    calculate(banes: StatusEffect[]): void {
-        // Rebuild from a fresh copy of the base stats every time: aliasing
-        // base_stats let later banes overwrite it permanently, and stale
-        // modifiers from expired banes lingered while others were active.
-        this.entity.stats = { ...this.entity.base_stats };
-        this.frozen = banes.some(isFrozenBane);
-        this.stunned = this.frozen || banes.some((bane) => bane.stun === true);
-        const stats = this.entity.stats as unknown as IndexableStats;
-        const base_stats = this.entity.base_stats as unknown as IndexableStats;
-        banes.forEach((bane) => {
-            Object.entries(this.resolveStats(bane.value, base_stats)).forEach((stat) => {
-                stats[stat[0]] = (base_stats[stat[0]] as number) + stat[1];
-            });
-        });
-        // Unified effects (#639) add their summed deltas on top, floored at 0.
-        const deltas = this.entity.effects?.deltas(base_stats) ?? {};
-        Object.entries(deltas).forEach(([key, delta]) => {
-            if (typeof stats[key] === "number") stats[key] = Math.max(0, stats[key] + delta);
-        });
-        this.entity.syncFrozenPhysics?.();
     }
 }
 

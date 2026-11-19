@@ -11,7 +11,6 @@ import { drawUndertowFrame, UNDERTOW_FRAME_COUNT } from "./undertowVfx";
 
 class Undertow extends Spell {
     public type = "magic";
-    public readonly cc = "slow";
     public duration = SPELL_VALUES.Undertow.duration;
     public radius = SPELL_VALUES.Undertow.radius;
     public value = { speed: (base: number) => -base * SPELL_VALUES.Undertow.slow };
@@ -73,7 +72,12 @@ class Undertow extends Spell {
                 source: spellSource(this.spellType),
             });
             if (!enemy.alive) continue;
-            enemy.banes.addEffect(this);
+            enemy.effects.apply({
+                id: "undertow",
+                source: this,
+                durationMs: this.duration * 1000,
+                stats: this.value,
+            });
             enemy.displaceTo(point, SPELL_VALUES.Undertow.pullMs);
         }
         for (const burst of bursts) {

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { stubEffects } from "@entities/Effects/testEffects";
 import { Events, Scenes } from "phaser";
 import Enemy from "./Enemy";
 import Miniboss from "./Miniboss";
@@ -75,9 +76,10 @@ function makeEnemy(scene: ReturnType<typeof makeScene>["scene"], proto: object =
             getValue: () => health,
             adjustValue: (adj: number) => (health = Math.max(0, health + adj)),
         },
+        effects: stubEffects({
+            debuffs: [{ id: "thrall-slow", polarity: "debuff", kind: "slow", cc: "slow" }],
+        }),
         banes: {
-            timers: {},
-            getChildren: () => [{ name: "frostbolt", kind: "slow", cc: "slow" }],
             dots: () => dots,
             clearDots: vi.fn(() => (dots = [])),
         },
@@ -118,7 +120,7 @@ describe("Enemy death context (#701)", () => {
             sprite_scale: 2,
             boss: false,
             minion: true,
-            banes: [{ name: "frostbolt", kind: "slow", cc: "slow", stun: false, frozen: false }],
+            banes: [{ name: "thrall-slow", kind: "slow", cc: "slow", stun: false, frozen: false }],
             dots: [burning],
             marks: [],
             killer: "player",

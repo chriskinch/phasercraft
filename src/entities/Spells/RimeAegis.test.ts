@@ -2,8 +2,7 @@ import { Events } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 import Enemy from "@entities/Enemy/Enemy";
 import Miniboss from "@entities/Enemy/Miniboss";
-import Banes from "@entities/UI/Banes";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import { attachEffects } from "@entities/Effects/testEffects";
 import type { SpellLevel, SpellOptions } from "@/types/game";
 import { scaledSpellValue } from "@/lib/spellValues";
 import RimeAegis from "./RimeAegis";
@@ -90,25 +89,14 @@ function fakeShield(max: number, value = 0) {
 
 function makeEnemy(Entity: typeof Enemy, gameClock: ReturnType<typeof clock>) {
     const enemy = Object.create(Entity.prototype) as Enemy;
-    const banes = Object.create(Banes.prototype) as Banes;
-    const children = new Set<StatusEffect>();
-    Object.assign(banes, {
-        entity: enemy,
-        scene: { time: gameClock.time },
-        timers: {},
-        add: (effect: StatusEffect) => children.add(effect),
-        remove: (effect: StatusEffect) => children.delete(effect),
-        getChildren: () => [...children],
-        contains: (effect: StatusEffect) => children.has(effect),
-    });
     Object.assign(enemy, {
         alive: true,
-        banes,
         base_stats: { speed: 100, attack_speed: 1.5 },
         stats: { speed: 100, attack_speed: 1.5 },
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
     });
+    attachEffects(enemy, gameClock.time as never);
     return enemy;
 }
 
@@ -254,11 +242,11 @@ describe("Rime Aegis", () => {
             spell.effect();
             hit(enemy);
             expect(enemy.stats.speed).toBeCloseTo(100 * (1 - slow));
-            expect(enemy.banes.hasSlow()).toBe(true);
+            expect(enemy.isSlowed()).toBe(true);
             gameClock.advance(3999);
-            expect(enemy.banes.hasSlow()).toBe(true);
+            expect(enemy.isSlowed()).toBe(true);
             gameClock.advance(2);
-            expect(enemy.banes.hasSlow()).toBe(false);
+            expect(enemy.isSlowed()).toBe(false);
             expect(enemy.stats.speed).toBe(100);
             expect(enemy.monster.clearTint).toHaveBeenCalled();
         });
@@ -285,9 +273,9 @@ describe("Rime Aegis", () => {
         spell.effect();
         hit(boss);
         gameClock.advance(1999);
-        expect(boss.banes.hasSlow()).toBe(true);
+        expect(boss.isSlowed()).toBe(true);
         gameClock.advance(2);
-        expect(boss.banes.hasSlow()).toBe(false);
+        expect(boss.isSlowed()).toBe(false);
     });
 
     it("slows on the hit that depletes the shield, but not afterwards", () => {
@@ -296,9 +284,9 @@ describe("Rime Aegis", () => {
         const late = makeEnemy(Enemy, gameClock);
         spell.effect();
         hit(last, 999);
-        expect(last.banes.hasSlow()).toBe(true);
+        expect(last.isSlowed()).toBe(true);
         hit(late);
-        expect(late.banes.hasSlow()).toBe(false);
+        expect(late.isSlowed()).toBe(false);
     });
 
     it("does not slow when damage has no attacker (DoT) or the attacker is dead", () => {
@@ -308,7 +296,7 @@ describe("Rime Aegis", () => {
         spell.effect();
         hit(undefined);
         hit(dead);
-        expect(dead.banes.hasSlow()).toBe(false);
+        expect(dead.isSlowed()).toBe(false);
         expect(shield.value).toBe(310);
     });
 
@@ -316,7 +304,7 @@ describe("Rime Aegis", () => {
         const { gameClock, hit } = fixture();
         const enemy = makeEnemy(Enemy, gameClock);
         hit(enemy);
-        expect(enemy.banes.hasSlow()).toBe(false);
+        expect(enemy.isSlowed()).toBe(false);
     });
 
     it("keeps the slow running after the ward ends", () => {
@@ -327,9 +315,9 @@ describe("Rime Aegis", () => {
         hit(enemy);
         gameClock.advance(1000); // ward expires
         expect(shield.value).toBe(0);
-        expect(enemy.banes.hasSlow()).toBe(true);
+        expect(enemy.isSlowed()).toBe(true);
         gameClock.advance(3000);
-        expect(enemy.banes.hasSlow()).toBe(false);
+        expect(enemy.isSlowed()).toBe(false);
     });
 
     it("clears the chill tint when the slow is consumed early", () => {
@@ -337,8 +325,8 @@ describe("Rime Aegis", () => {
         const enemy = makeEnemy(Enemy, gameClock);
         spell.effect();
         hit(enemy);
-        enemy.banes.consumeSlows();
-        expect(enemy.banes.hasSlow()).toBe(false);
+        enemy.consumeSlow();
+        expect(enemy.isSlowed()).toBe(false);
         expect(enemy.monster.clearTint).toHaveBeenCalled();
     });
 

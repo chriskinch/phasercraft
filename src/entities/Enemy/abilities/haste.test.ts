@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
 import { EFFECT_PULSE_MS } from "@entities/Effects/effectDefs";
 import type { HasteAbilityDef } from "@/types/game";
 import { attachHaste } from "./haste";
@@ -75,17 +74,19 @@ describe("haste", () => {
         expect(ally.stats.speed).toBe(150);
     });
 
-    it("adds to banes, and survives their recalculation", () => {
+    it("adds to banes, and reverts exactly when they end", () => {
         const { makeEnemy, tick } = makeWorld();
         const ally = makeEnemy(10, 0);
         attachHaste(makeEnemy(), def);
         tick();
-        const slow = { name: "slow", duration: 1, value: { speed: (bs: number) => -bs * 0.5 } };
-
-        ally.banes.calculate([slow as unknown as StatusEffect]);
+        ally.effects.apply({
+            id: "undertow",
+            durationMs: 1000,
+            stats: { speed: (bs: number) => -bs * 0.5 },
+        });
         expect(ally.stats.speed).toBe(100);
 
-        ally.banes.calculate([]);
+        ally.effects.remove({ id: "undertow" });
         expect(ally.stats.speed).toBe(150);
     });
 

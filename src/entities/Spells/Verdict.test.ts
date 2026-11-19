@@ -30,7 +30,8 @@ function fixture(weakened = false) {
         y: 100,
         alive: true,
         hit: vi.fn(),
-        banes: { hasKind: vi.fn(() => weakened), addEffect: vi.fn() },
+        banes: { hasKind: vi.fn(() => weakened) },
+        effects: { apply: vi.fn() },
     };
     const timers: { callback: () => void; remove: ReturnType<typeof vi.fn> }[] = [];
     const scene = {
@@ -99,7 +100,11 @@ describe("Verdict", () => {
             crit: true,
             source: { kind: "spell", id: "Verdict" },
         });
-        expect(enemy.banes.addEffect).toHaveBeenCalledWith(spell);
+        expect(enemy.effects.apply).toHaveBeenCalledWith({
+            id: "verdict",
+            source: spell,
+            durationMs: spell.duration * 1000,
+        });
         expect(player.resource.adjustValue).toHaveBeenCalledExactlyOnceWith(-60);
         expect(spell.showImpact).toHaveBeenCalledWith(enemy.x, enemy.y);
     });
@@ -135,7 +140,7 @@ describe("Verdict", () => {
             enemy.alive = false;
         });
         spell.effect(enemy as never);
-        expect(enemy.banes.addEffect).not.toHaveBeenCalled();
+        expect(enemy.effects.apply).not.toHaveBeenCalled();
     });
 
     it("recomputes stun duration from its base at each level without changing cost or cooldown", () => {

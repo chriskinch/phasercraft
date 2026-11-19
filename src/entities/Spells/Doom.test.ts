@@ -1,11 +1,11 @@
 import { Events, GameObjects } from "phaser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Doom from "./Doom";
+import Doom, { DOOM_GRACE_MS } from "./Doom";
 import Spell from "./Spell";
 import Banes from "@entities/UI/Banes";
 import Enemy from "@entities/Enemy/Enemy";
 import { ENEMY_KILLED, diedWith } from "@entities/Enemy/death";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
 import { SPELL_DEFS, SPELL_RECIPES, type SpellOptions } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
 import store from "@store";
@@ -90,18 +90,12 @@ function fixture() {
         once: events.once.bind(events),
         off: events.off.bind(events),
     });
-    // Real Banes consumption, timers, snapshots and stat recalculation.
-    const children = new Set<StatusEffect>();
-    const banes = Object.assign(Object.create(Banes.prototype) as Banes, {
-        scene,
-        entity: enemy,
-        timers: {},
-        add: (bane: StatusEffect) => children.add(bane),
-        remove: (bane: StatusEffect) => children.delete(bane),
-        contains: (bane: StatusEffect) => children.has(bane),
-        getChildren: () => [...children],
-    });
+    // Real Banes consumption, Effects, snapshots and stat recalculation; the
+    // effects run on their own clock so `timers` holds only Doom's delay.
+    const banes = new Banes(scene as never, enemy);
     enemy.banes = banes;
+    const effectClock = fakeClock();
+    attachEffects(enemy, effectClock.clock);
     const player = {
         resource: {
             name: "mana",
@@ -125,6 +119,7 @@ function fixture() {
         spell,
         enemy,
         banes,
+        effectClock,
         player,
         scene,
         events,
@@ -156,6 +151,8 @@ describe("Doom", () => {
         expect(f.spell.setCooldown).toHaveBeenCalledOnce();
         expect(f.banes.hasKind("doom")).toBe(true);
         expect(f.timers[0]!.delay).toBe(6000);
+        // The effect outlives the delay, so the hit and a lethal death still see it.
+        expect(f.effectClock.live()[0]!.delay).toBe(6000 + DOOM_GRACE_MS);
         expect(f.scene.add.bitmapText).toHaveBeenCalledWith(0, -55, expect.any(String), "DOOM", 16);
     });
 
@@ -201,7 +198,7 @@ describe("Doom", () => {
         expect(f.enemy.hit).not.toHaveBeenCalled();
         expect(f.mana()).toBe(460);
         expect(f.timers[0]!.removed).toBe(true);
-        expect(f.banes.timers).toEqual({});
+        expect(f.effectClock.live()).toEqual([]);
     });
 
     it("refunds death while active, preserving the bane in the death snapshot", () => {

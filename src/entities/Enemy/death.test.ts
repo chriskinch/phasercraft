@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { KillLedger, PLAYER_CREDIT, diedWith, snapshotBane } from "./death";
 import type { DeathContext } from "./death";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import type { EffectDefinition } from "@entities/Effects/effectDefs";
 import type { ActiveDot } from "./EnemyDots";
 
 const dot = (kind: ActiveDot["kind"], source: ActiveDot["source"] = "player"): ActiveDot => ({
@@ -83,20 +83,21 @@ describe("diedWith (#701)", () => {
 
 describe("snapshotBane", () => {
     it("copies the tags, not the live effect", () => {
-        const bane = {
-            name: "stomp",
-            kind: undefined,
-            cc: "stun",
-            stun: true,
-            duration: 2,
-            value: {},
-        } as unknown as StatusEffect;
-        expect(snapshotBane(bane)).toEqual({
-            name: "stomp",
+        const def: EffectDefinition = { id: "battle-stomp", polarity: "debuff", cc: "stun" };
+        expect(snapshotBane({ def, source: {} })).toEqual({
+            name: "battle-stomp",
             kind: undefined,
             cc: "stun",
             stun: true,
             frozen: false,
+        });
+    });
+
+    it("counts a frozen effect as stunned", () => {
+        const def: EffectDefinition = { id: "petrify", polarity: "debuff", cc: "frozen" };
+        expect(snapshotBane({ def, source: undefined })).toMatchObject({
+            stun: true,
+            frozen: true,
         });
     });
 });

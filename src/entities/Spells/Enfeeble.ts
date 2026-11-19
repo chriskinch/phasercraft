@@ -16,7 +16,6 @@ interface EnfeebleValue {
 export const ENFEEBLE_TINT = 0xaa66cc;
 
 class Enfeeble extends Spell {
-    public kind = "weaken" as const;
     public type: string;
     public duration: number;
     public value: EnfeebleValue;
@@ -51,7 +50,13 @@ class Enfeeble extends Spell {
     }
 
     effect(target: Enemy): void {
-        target.banes.addEffect(this);
+        target.effects.apply({
+            id: "enfeeble",
+            source: this,
+            durationMs: this.duration * 1000,
+            stats: this.value,
+            onConsumed: () => this.onConsumed(target),
+        });
         target.monster.setTint(ENFEEBLE_TINT);
 
         this.timers.get(target)?.remove();
@@ -73,7 +78,7 @@ class Enfeeble extends Spell {
         this.timers.delete(target);
         // A dead/despawned enemy's banes are torn down with it; leave it alone.
         if (!target.alive) return;
-        if (!target.banes.contains(this)) target.monster.clearTint();
+        if (!target.effects.has("enfeeble")) target.monster.clearTint();
     }
 
     cleanup(): void {

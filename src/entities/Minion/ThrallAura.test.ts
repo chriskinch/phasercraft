@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { Events, GameObjects, Scenes } from "phaser";
 import ThrallAura, { THRALL_TINT, thrallDefinition } from "./ThrallAura";
 import type Minion from "./Minion";
-import type Enemy from "@entities/Enemy/Enemy";
-import Banes from "@entities/UI/Banes";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
 
 type Callback = () => void;
 
@@ -13,7 +13,7 @@ function make(enemies: { x: number; y: number; alive?: boolean }[] = []) {
     let tick: Callback = () => {};
     const members = enemies.map((e) => ({
         alive: true,
-        banes: { addEffect: vi.fn() },
+        effects: { apply: vi.fn() },
         ...e,
     }));
     const scene = {
@@ -86,44 +86,34 @@ describe("ThrallAura", () => {
         ]);
         tick();
         const [near, far, dead] = members;
-        expect(near!.banes.addEffect).toHaveBeenCalledTimes(2);
-        const applied = near!.banes.addEffect.mock.calls.map(
-            ([bane]) => bane as { name: string; kind: string; cc?: string; duration: number }
-        );
-        expect(applied).toEqual(
-            expect.arrayContaining([
-                expect.objectContaining({ kind: "slow", cc: "slow", duration: 3 }),
-                expect.objectContaining({ kind: "weaken", duration: 3 }),
-            ])
-        );
-        expect(far!.banes.addEffect).not.toHaveBeenCalled();
-        expect(dead!.banes.addEffect).not.toHaveBeenCalled();
+        expect(near!.effects.apply).toHaveBeenCalledTimes(2);
+        const applied = near!.effects.apply.mock.calls.map(([request]) => request as object);
+        expect(applied).toEqual([
+            expect.objectContaining({ id: "thrall-slow", durationMs: 3000 }),
+            expect.objectContaining({ id: "thrall-weaken", durationMs: 3000 }),
+        ]);
+        expect(far!.effects.apply).not.toHaveBeenCalled();
+        expect(dead!.effects.apply).not.toHaveBeenCalled();
     });
 
     it("slows 15% and weakens 10%, and a later pulse only refreshes (no stacking)", () => {
-        const { aura } = make();
-        const entity = { stats: {}, base_stats: { speed: 100, damage: 50 }, cc_duration_mult: 1 };
-        const timers: { remove: ReturnType<typeof vi.fn> }[] = [];
-        const scene = {
-            time: {
-                addEvent: vi.fn(() => {
-                    const t = { remove: vi.fn() };
-                    timers.push(t);
-                    return t;
-                }),
-            },
-            sys: { queueDepthSort: vi.fn() },
-        };
-        const banes = new Banes(scene as never, entity as unknown as Enemy);
-        banes.addEffect(aura.slow);
-        banes.addEffect(aura.weaken);
-        expect(entity.stats).toMatchObject({ speed: 85, damage: 45 });
-        expect(banes.hasSlow()).toBe(true);
-        expect(banes.hasKind("weaken")).toBe(true);
-        banes.addEffect(aura.slow);
-        banes.addEffect(aura.weaken);
-        expect(entity.stats).toMatchObject({ speed: 85, damage: 45 });
-        expect(banes.getLength()).toBe(2);
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        Object.assign(enemy, {
+            alive: true,
+            x: 100,
+            y: 100,
+            base_stats: { speed: 100, damage: 50 },
+        });
+        const { clock, timers } = fakeClock();
+        const effects = attachEffects(enemy, clock);
+        const { tick } = make([enemy as never]);
+        tick();
+        expect(enemy.stats).toMatchObject({ speed: 85, damage: 45 });
+        expect(enemy.isSlowed()).toBe(true);
+        expect(effects.some({ where: (def) => def.kind === "weaken" })).toBe(true);
+        tick();
+        expect(enemy.stats).toMatchObject({ speed: 85, damage: 45 });
+        expect(effects.list()).toHaveLength(2);
         // The first slow's expiry timer was replaced, not left running.
         expect(timers[0]!.remove).toHaveBeenCalledOnce();
     });
@@ -132,7 +122,7 @@ describe("ThrallAura", () => {
         const { tick, minion, members } = make([{ x: 100, y: 100 }]);
         (minion as { alive: boolean }).alive = false;
         tick();
-        expect(members[0]!.banes.addEffect).not.toHaveBeenCalled();
+        expect(members[0]!.effects.apply).not.toHaveBeenCalled();
     });
 
     it.each(["minion:dead", GameObjects.Events.DESTROY, Scenes.Events.SHUTDOWN])(
@@ -147,7 +137,7 @@ describe("ThrallAura", () => {
             aura.cleanup();
             expect(timer.remove).toHaveBeenCalledOnce();
             tick();
-            expect(members[0]!.banes.addEffect).not.toHaveBeenCalled();
+            expect(members[0]!.effects.apply).not.toHaveBeenCalled();
         }
     );
 });
