@@ -42,6 +42,7 @@ interface Entry extends ActiveEffect {
     /** Shared expiry (every effect but `independent` ticking ones). */
     timer?: Time.TimerEvent;
     onConsumed?: () => void;
+    onRefresh?: () => void;
     /** The duration it was (last) applied with. */
     durationMs: number;
     // Ticking effects only.
@@ -128,6 +129,7 @@ class Effects {
             key,
             durationMs,
             onConsumed: request.onConsumed,
+            onRefresh: request.onRefresh,
         };
         this.setExpiry(entry, durationMs);
         slots.set(key, entry);
@@ -216,6 +218,17 @@ class Effects {
         }
     }
 
+    /**
+     * Restarts matching (non-ticking) effects at the duration they were
+     * applied with, then runs each one's onRefresh.
+     */
+    refresh(filter: EffectFilter = {}): void {
+        const entries = this.matching(filter).filter((entry) => !entry.stacks);
+        for (const entry of entries) this.setExpiry(entry, entry.durationMs);
+        for (const entry of entries) entry.onRefresh?.();
+        if (entries.length) this.onChange();
+    }
+
     /** Removes every match (all if no filter); returns how many. */
     remove(filter: EffectFilter = {}): number {
         return this.drop(this.matching(filter));
@@ -244,16 +257,18 @@ class Effects {
     deltas(base: StatRecord): Record<string, number> {
         const total: Record<string, number> = {};
         for (const slots of this.active.values()) {
-            const strongest: Record<string, number> = {};
+            const per: Record<string, number> = {};
             for (const { def } of slots.values()) {
+                const strongest = def.stacking === "strongest";
                 for (const [key, value] of Object.entries(def.stats ?? {})) {
                     const stat = base[key];
                     if (typeof stat !== "number") continue;
                     const delta = typeof value === "function" ? value(stat) : value;
-                    if (Math.abs(delta) > Math.abs(strongest[key] ?? 0)) strongest[key] = delta;
+                    if (!strongest) per[key] = (per[key] ?? 0) + delta;
+                    else if (Math.abs(delta) > Math.abs(per[key] ?? 0)) per[key] = delta;
                 }
             }
-            for (const [key, delta] of Object.entries(strongest)) {
+            for (const [key, delta] of Object.entries(per)) {
                 total[key] = (total[key] ?? 0) + delta;
             }
         }

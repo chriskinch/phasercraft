@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import Health from "./Health";
 import Shield from "./Shield";
 import Boons from "@entities/UI/Boons";
+import { boonView } from "@entities/UI/testBoons";
 import type { StatusEffect } from "@entities/UI/StatusEffects";
 import type Player from "@entities/Player/Player";
 import Heal from "@entities/Spells/Heal";
@@ -46,15 +47,8 @@ function setup() {
             }),
         },
     };
-    const children = new Set<StatusEffect>();
-    const boons = Object.assign(Object.create(Boons.prototype) as Boons, {
-        scene,
-        timers: {},
-        add: (effect: StatusEffect) => children.add(effect),
-        remove: (effect: StatusEffect) => children.delete(effect),
-        contains: (effect: StatusEffect) => children.has(effect),
-        getChildren: () => [...children],
-    });
+    const boons = new Boons(scene as never, {} as never);
+    const children = boonView(boons);
     const player = Object.assign(Object.create(null) as Player, {
         name: "player",
         boons,
@@ -100,6 +94,7 @@ function setup() {
         name: "granitesigil",
         spellType: "GraniteSigil",
         level: 1,
+        duration: 8,
         value: {},
         scene,
         player,
@@ -216,7 +211,7 @@ describe("sustain ownership", () => {
         boons.cleanup();
         boons.cleanup();
         expect(boons.shieldGainMultiplier).toBe(1);
-        expect(boons.timers).toEqual({});
+        timers.forEach((timer) => expect(timer.remove).toHaveBeenCalled());
     });
 
     it.each(["enemy", "minion"])("never boosts a %s resource even if it has boons", (name) => {

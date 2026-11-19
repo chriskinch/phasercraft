@@ -14,7 +14,6 @@ export default class Rewind extends Spell {
     public maxHealthBonus = 0;
     public duration = SPELL_VALUES.Rewind.duration;
     public value: Record<string, EffectValue> = {};
-    private buffTimer?: Phaser.Time.TimerEvent;
     private tintTimer?: Phaser.Time.TimerEvent;
     private flashes: Phaser.GameObjects.Graphics[] = [];
     private flashTweens: Phaser.Tweens.Tween[] = [];
@@ -64,7 +63,6 @@ export default class Rewind extends Spell {
         );
         player.restorePosition(sample);
         player.boons.addEffect(this);
-        this.buffTimer = player.boons.timers[this.name];
         this.tintTimer?.remove();
         player.hero.setTint(BUFF_TINT);
         this.tintTimer = this.scene.time.addEvent({
@@ -117,11 +115,7 @@ export default class Rewind extends Spell {
         this.tintTimer?.remove();
         this.tintTimer = undefined;
         this.clearBuffTint();
-        this.buffTimer?.remove();
-        if (this.buffTimer && this.player.boons.timers[this.name] === this.buffTimer)
-            delete this.player.boons.timers[this.name];
-        this.buffTimer = undefined;
-        if (this.player.boons.contains(this)) this.player.boons.removeEffect(this);
+        this.player.boons.removeEffect(this);
 
         this.flashTweens.forEach((tween) => tween.remove());
         this.flashTweens = [];

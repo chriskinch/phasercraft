@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import GraniteSigil from "./GraniteSigil";
 import Boon from "./Boon";
 import Boons from "@entities/UI/Boons";
+import { boonView } from "@entities/UI/testBoons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import store from "@store";
 import { setBaseStats } from "@store/gameReducer";
@@ -43,16 +44,8 @@ function makeSigil(level: SpellLevel = 1) {
         events: new Events.EventEmitter(),
         add: { graphics: vi.fn(() => graphics()) },
     };
-    const children = new Set<StatusEffect>();
-    const boons = Object.create(Boons.prototype) as Boons;
-    Object.assign(boons, {
-        scene,
-        timers: {},
-        add: (effect: StatusEffect) => children.add(effect),
-        remove: (effect: StatusEffect) => children.delete(effect),
-        contains: (effect: StatusEffect) => children.has(effect),
-        getChildren: () => [...children],
-    });
+    const boons = new Boons(scene as never, {} as never);
+    const children = boonView(boons);
     const banes = new PlayerBanes(
         scene as never,
         {
@@ -185,11 +178,9 @@ describe("Granite Sigil", () => {
             value: { defence: 7 },
         } as unknown as StatusEffect;
         boons.addEffect(other);
-        const otherTimer = boons.timers.other;
         spell.effect();
         scene.events.emit("player:dead");
         expect([...children]).toEqual([other]);
-        expect(boons.timers.other).toBe(otherTimer);
         expect(timers[0]!.remove).not.toHaveBeenCalled();
         expect(store.getState().game.stats.defence).toBe(27);
         expect(banes.has("slow")).toBe(false);

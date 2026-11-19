@@ -2,6 +2,7 @@ import { Events } from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Harmony from "./Harmony";
 import Boons from "@entities/UI/Boons";
+import { boonView } from "@entities/UI/testBoons";
 import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { DamageSourceKind } from "@entities/Enemy/events";
 import type { StatusEffect } from "@entities/UI/StatusEffects";
@@ -70,16 +71,8 @@ function setup(level: SpellLevel = 1) {
             }),
         },
     };
-    const children = new Set<StatusEffect>();
-    const boons = Object.create(Boons.prototype) as Boons;
-    Object.assign(boons, {
-        scene,
-        timers: {},
-        add: (effect: StatusEffect) => children.add(effect),
-        remove: (effect: StatusEffect) => children.delete(effect),
-        contains: (effect: StatusEffect) => children.has(effect),
-        getChildren: () => [...children],
-    });
+    const boons = new Boons(scene as never, {} as never);
+    const children = boonView(boons);
     let hp = 100;
     const health = {
         getValue: () => hp,
@@ -208,7 +201,7 @@ describe("Harmony", () => {
             expect(scene.events.listenerCount("player:dead")).toBe(0);
             expect(scene.events.listenerCount("update")).toBe(0);
             expect(children.has(spell)).toBe(false);
-            expect(Object.keys(spell.player.boons.timers)).toEqual([]);
+            expect(spell.player.boons.getChildren()).toEqual([]);
             timers.forEach((timer) => expect(timer.remove).toHaveBeenCalledOnce());
             expect(aura.destroy).toHaveBeenCalledOnce();
             expect(scene.add.graphics.mock.results[1]!.value.destroy).toHaveBeenCalledOnce();
@@ -226,7 +219,6 @@ describe("Harmony", () => {
         Object.assign(spell, { scene: undefined });
         expect(() => spell.cleanup()).not.toThrow();
         expect(children.has(other)).toBe(true);
-        expect(boons.timers.other).toBeDefined();
         expect(scene.events.listenerCount(PLAYER_DAMAGE_DEALT)).toBe(0);
     });
 

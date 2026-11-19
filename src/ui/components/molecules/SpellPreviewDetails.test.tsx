@@ -5,6 +5,7 @@ import store from "@store";
 import { loadGame, setBaseStats, setStats, readScroll, addScroll } from "@store/gameReducer";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import Boons from "@entities/UI/Boons";
+import type { StatusEffect } from "@entities/UI/StatusEffects";
 import AbilityCard from "./AbilityCard";
 import Abilities from "../templates/Abilities";
 import ScrollTooltip from "./ScrollTooltip";
@@ -51,9 +52,14 @@ describe("live ability previews", () => {
             store.dispatch(setStats({ magic_power: 200 }));
         });
         expect(current()).toHaveTextContent("Damage: 155 per hit");
-        const boons = Object.create(Boons.prototype) as Boons;
-        const boon = { value: SPELL_VALUES.PowerInfusion.modifiers };
-        act(() => boons.calculate([boon as unknown as Parameters<Boons["calculate"]>[0][number]]));
+        const time = { now: 1000, addEvent: () => ({ remove: vi.fn(), getRemaining: () => 0 }) };
+        const boons = new Boons({ time } as never, {} as never);
+        const boon = {
+            name: "powerinfusion",
+            duration: 10,
+            value: SPELL_VALUES.PowerInfusion.modifiers,
+        } as unknown as StatusEffect;
+        act(() => boons.addEffect(boon));
         expect(current()).toHaveTextContent("Damage: 177 per hit");
         act(() => banes.apply({ kind: "weaken", stats: { magic_power: (power) => -power * 0.5 } }));
         expect(current()).toHaveTextContent("Damage: 111 per hit");
@@ -64,8 +70,9 @@ describe("live ability previews", () => {
         expect(banes.modify(store.getState().game.stats).magic_power).toBe(150);
         act(() => banes.expire("weaken"));
         expect(current()).toHaveTextContent("Damage: 210 per hit");
-        act(() => boons.calculate([]));
+        act(() => boons.removeEffect(boon));
         expect(current()).toHaveTextContent("Damage: 155 per hit");
+        boons.cleanup();
     });
     it("refreshes custom stat functions, floors at zero, and clears on cleanup", () => {
         store.dispatch(loadGame({ character: "Mage", stats: { magic_power: 100 } }));
