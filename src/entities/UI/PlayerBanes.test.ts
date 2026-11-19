@@ -14,10 +14,10 @@ import TimedBanes from "./TimedBanes";
 interface FakeTimer {
     config: {
         delay: number;
-        repeat?: number;
+        loop?: boolean;
         callback: (...args: unknown[]) => void;
-        callbackScope: unknown;
-        args: unknown[];
+        callbackScope?: unknown;
+        args?: unknown[];
     };
     remove: ReturnType<typeof vi.fn>;
     fire(): void;
@@ -30,6 +30,8 @@ interface FakePlayer {
     refreshSpeed: ReturnType<typeof vi.fn>;
 }
 
+const isLive = (timer: FakeTimer) => timer.remove.mock.calls.length === 0;
+
 function makeBanes() {
     const created: FakeTimer[] = [];
     const time = {
@@ -38,27 +40,37 @@ function makeBanes() {
             const timer: FakeTimer = {
                 config,
                 remove: vi.fn(),
-                fire: () => config.callback.apply(config.callbackScope, config.args),
+                fire: () => config.callback.apply(config.callbackScope, config.args ?? []),
             };
+            Object.assign(timer, { getRemaining: () => config.delay });
             created.push(timer);
             return timer;
         }),
     };
-    const banes = Object.create(PlayerBanes.prototype) as PlayerBanes;
     const entity: FakePlayer = {
         alive: true,
         stats: { speed: 100, attack_power: 40, magic_power: 20, defence: 10 },
         takeDamage: vi.fn(),
         refreshSpeed: vi.fn(),
     };
-    Object.assign(banes, {
-        scene: { time },
-        timers: {},
-        effects: new Map(),
-        entity,
-    });
-    const timerFor = (key: string) => (banes.timers as unknown as Record<string, FakeTimer>)[key];
-    return { banes, entity, time, created, timerFor };
+    const banes = new PlayerBanes({ time } as never, entity as unknown as Player);
+    // Tags each timer with the kind whose application created it: `kind` for
+    // its expiry, `kind:tick` for its tick timer.
+    const tagged: { key: string; timer: FakeTimer }[] = [];
+    const tag = (kind: string, run: () => void) => {
+        const before = created.length;
+        run();
+        for (const timer of created.slice(before))
+            tagged.push({ key: timer.config.loop ? `${kind}:tick` : kind, timer });
+    };
+    const apply = banes.apply.bind(banes);
+    banes.apply = (request) => tag(request.kind, () => apply(request));
+    const owned = banes.applyOwnedSlow.bind(banes);
+    banes.applyOwnedSlow = (source, request) => tag("slow", () => owned(source, request));
+    const timerFor = (key: string) =>
+        [...tagged].reverse().find((entry) => entry.key === key && isLive(entry.timer))?.timer;
+    const live = () => created.filter(isLive);
+    return { banes, entity, time, created, timerFor, live };
 }
 
 const mirror = () => store.getState().game.playerBanes;
@@ -80,7 +92,7 @@ describe("BANE_DEFS", () => {
 
 describe("PlayerBanes apply / expire / refresh", () => {
     it("applies a bane, mirrors it, and removes it on expiry", () => {
-        const { banes, timerFor } = makeBanes();
+        const { banes, timerFor, live } = makeBanes();
 
         banes.apply({ kind: "slow" });
 
@@ -93,7 +105,7 @@ describe("PlayerBanes apply / expire / refresh", () => {
         timerFor("slow")!.fire();
 
         expect(banes.has("slow")).toBe(false);
-        expect(banes.timers).toEqual({});
+        expect(live()).toEqual([]);
         expect(mirror()).toEqual([]);
     });
 
@@ -107,7 +119,7 @@ describe("PlayerBanes apply / expire / refresh", () => {
 
         expect(firstTick!.remove).toHaveBeenCalled();
         expect(firstExpiry!.remove).toHaveBeenCalled();
-        expect(banes.effects.size).toBe(1);
+        expect(banes.effects.list().length).toBe(1);
         expect(mirror()).toHaveLength(1);
         expect(mirror()[0]!.expiresAt).toBe(3000 + BANE_DEFS.poison.durationMs);
     });
@@ -122,7 +134,8 @@ describe("PlayerBanes apply / expire / refresh", () => {
         });
 
         expect(timerFor("burn")!.config.delay).toBe(1000);
-        expect(timerFor("burn:tick")!.config).toMatchObject({ delay: 250, repeat: 3 });
+        // Ticks loop until the expiry (added after them) ends the bane.
+        expect(timerFor("burn:tick")!.config).toMatchObject({ delay: 250, loop: true });
     });
 
     it("keeps different kinds independent", () => {
@@ -147,7 +160,8 @@ describe("PlayerBanes DoT ticks", () => {
         const timer = timerFor("poison:tick");
 
         expect(timer!.config.delay).toBe(tick!.intervalMs);
-        expect(timer!.config.repeat).toBe(durationMs / tick!.intervalMs - 1);
+        expect(timer!.config.loop).toBe(true);
+        expect(timerFor("poison")!.config.delay).toBe(durationMs);
         timer!.fire();
         expect(entity.takeDamage).toHaveBeenCalledWith(tick!.damage, "poison");
     });
@@ -219,15 +233,15 @@ describe("PlayerBanes stat mods", () => {
 
 describe("PlayerBanes.cleanup", () => {
     it("removes every timer, clears effects and the mirror", () => {
-        const { banes, created } = makeBanes();
+        const { banes, created, live } = makeBanes();
         banes.apply({ kind: "poison" });
         banes.apply({ kind: "slow" });
 
         banes.cleanup();
 
         created.forEach((timer) => expect(timer.remove).toHaveBeenCalledTimes(1));
-        expect(banes.timers).toEqual({});
-        expect(banes.effects.size).toBe(0);
+        expect(live()).toEqual([]);
+        expect(banes.effects.list().length).toBe(0);
         expect(mirror()).toEqual([]);
     });
 
@@ -272,7 +286,7 @@ describe("PlayerBanes.activeKinds", () => {
 
 describe("PlayerBanes.clearAll", () => {
     it("removes every kind incl. owned slows, releases every timer, reverts stats and the mirror", () => {
-        const { banes, entity, created } = makeBanes();
+        const { banes, entity, created, live } = makeBanes();
         banes.apply({ kind: "poison" });
         banes.apply({ kind: "burn" });
         banes.apply({ kind: "slow" });
@@ -286,8 +300,8 @@ describe("PlayerBanes.clearAll", () => {
 
         expect(banes.activeKinds()).toEqual([]);
         BANE_KINDS.forEach((kind) => expect(banes.has(kind)).toBe(false));
-        expect(banes.effects.size).toBe(0);
-        expect(banes.timers).toEqual({});
+        expect(banes.effects.list().length).toBe(0);
+        expect(live()).toEqual([]);
         created.forEach((timer) => expect(timer.remove).toHaveBeenCalled());
         expect(banes.modify(entity.stats)).toEqual(entity.stats);
         expect(modifyBaneStats(entity.stats, currentPlayerBaneModifiers())).toEqual(entity.stats);
@@ -355,7 +369,8 @@ describe("independently owned slows (#763)", () => {
             expect(banes.modify(entity.stats).speed).toBe(60);
             expect(modifyBaneStats(entity.stats, currentPlayerBaneModifiers()).speed).toBe(60);
             expect(mirror()).toEqual([{ kind: "slow", durationMs: 3000, expiresAt: 4000 }]);
-            expect(entity.refreshSpeed).toHaveBeenCalledTimes(2);
+            // The move is re-aimed whenever the effective speed changes.
+            expect(entity.refreshSpeed).toHaveBeenCalledTimes(order === "owned first" ? 2 : 1);
             banes.cleanup();
         }
     );
@@ -448,7 +463,8 @@ describe("independently owned slows (#763)", () => {
         banes.apply({ kind: "slow", durationMs: 1000, stats: { speed: -5 } });
         expect(oldExpiry!.remove).toHaveBeenCalledTimes(1);
         oldExpiry!.fire();
-        expect(banes.effects.size).toBe(1);
+        // One hostile slot (plus the owned slow).
+        expect(banes.effects.list().filter(({ source }) => !source)).toHaveLength(1);
         expect(banes.modify(entity.stats).speed).toBe(85);
         timerFor("slow")!.fire();
         expect(banes.modify(entity.stats).speed).toBe(85);
@@ -516,14 +532,14 @@ describe("independently owned slows (#763)", () => {
         banes.cleanup();
     });
 
-    it("preserves legacy movement refresh behavior without owned sources", () => {
+    it("re-aims movement when a hostile slow's replacement restores speed", () => {
         const { banes, entity } = makeBanes();
         banes.apply({ kind: "slow" });
         banes.apply({ kind: "slow", stats: {} });
         expect(banes.modify(entity.stats).speed).toBe(100);
-        expect(entity.refreshSpeed).toHaveBeenCalledTimes(1);
+        expect(entity.refreshSpeed).toHaveBeenCalledTimes(2);
         banes.refreshStats();
-        expect(entity.refreshSpeed).toHaveBeenCalledTimes(1);
+        expect(entity.refreshSpeed).toHaveBeenCalledTimes(2);
         banes.cleanup();
     });
 
@@ -541,7 +557,7 @@ describe("independently owned slows (#763)", () => {
     });
 
     it("works on the shared holder path and cleans every owned timer idempotently", () => {
-        const { banes: playerBanes, created, entity } = makeBanes();
+        const { banes: playerBanes, created, entity, live } = makeBanes();
         const banes = Object.setPrototypeOf(playerBanes, TimedBanes.prototype) as TimedBanes;
         const source = {};
         banes.apply({ kind: "burn" });
@@ -553,10 +569,10 @@ describe("independently owned slows (#763)", () => {
         banes.cleanup();
         created.forEach((timer) => expect(timer.remove).toHaveBeenCalledTimes(1));
         created.forEach((timer) => {
-            if (!timer.config.repeat) timer.fire();
+            if (!timer.config.loop) timer.fire();
         });
-        expect(banes.timers).toEqual({});
-        expect(banes.effects.size).toBe(0);
+        expect(live()).toEqual([]);
+        expect(banes.effects.list().length).toBe(0);
         expect(banes.has("slow")).toBe(false);
         banes.removeOwnedSlow(source);
         expect(banes.modify(entity.stats)).toBe(entity.stats);

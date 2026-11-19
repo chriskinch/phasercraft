@@ -1,9 +1,10 @@
-import { modifyBaneStats } from "@/lib/playerBaneStats";
-import StatusEffects from "./StatusEffects";
-import { resolveBane } from "./baneDefs";
-import type { BaneDef, BaneKind, BaneRequest, DotTick } from "./baneDefs";
+import type { Scene } from "phaser";
+import Effects from "@entities/Effects/Effects";
+import type { ActiveEffect } from "@entities/Effects/Effects";
+import { baneEffectId } from "@entities/Effects/effectDefs";
+import type { BaneKind, BaneRequest } from "./baneDefs";
 import type { EffectValue } from "./StatusEffects";
-import type { Time } from "phaser";
+import type { StatModifiers } from "@/lib/playerBaneStats";
 
 type StatRecord = Record<string, number | string | undefined>;
 
@@ -14,218 +15,136 @@ export interface BaneHolder {
     takeDamage(damage: number, type?: string): void;
 }
 
-export interface ActiveEntry {
-    def: BaneDef;
-    expiresAt: number;
-}
-
 /** One owner's speed penalty; no spell identity or persistent state is needed. */
 export interface OwnedSlowRequest {
     durationMs: number;
     speed: EffectValue;
 }
 
-interface OwnedSlowEntry extends ActiveEntry {
-    timer?: Time.TimerEvent;
+/** One active bane for a mirror: its kind, applied duration and time left. */
+export interface ActiveBaneEntry {
+    kind: BaneKind;
+    durationMs: number;
+    remainingMs: number;
 }
 
-const tickKey = (kind: BaneKind) => `${kind}:tick`;
+const SLOW = baneEffectId("slow");
 
 /**
- * Data-defined banes (BANE_DEFS, #624) on any BaneHolder, on the shared
- * StatusEffects base. Legacy calls keep one entry per kind; owned slows have
- * independent timers and only the strongest speed penalty applies. Stat deltas
- * are resolved on read (modify()), so they never touch the stored stats and
- * revert exactly on expiry. DoT ticks hit the holder through takeDamage.
- *
- * Timers live on the inherited `timers` map (keys `kind` and `kind:tick`) on
- * scene.time; owned slow entries keep their own timers on the same clock.
- * They pause with the scene and cleanup() removes them all.
+ * Data-defined banes (BANE_DEFS, #624) on any BaneHolder, over the unified
+ * Effects engine (#639). Hostile applications keep one slot per kind (a
+ * re-application refreshes it and restarts its ticks); owned slows hold their
+ * own slot per owner, and only the strongest speed penalty applies. Stat
+ * deltas resolve on read (modify()), so expiry reverts them exactly. DoT
+ * ticks hit the holder through takeDamage. Timers are on scene.time.
  * Subclasses hook `changed()` (PlayerBanes mirrors to Redux and re-issues
  * move speed).
  */
-class TimedBanes<TEntity extends BaneHolder = BaneHolder> extends StatusEffects<TEntity> {
-    public effects: Map<BaneKind, ActiveEntry> = new Map();
-    private ownedSlows: Map<object, OwnedSlowEntry> | undefined;
+class TimedBanes<TEntity extends BaneHolder = BaneHolder> {
+    public readonly effects: Effects;
 
-    apply(request: BaneRequest): void {
-        const def = resolveBane(request);
-        if (!(def.durationMs > 0)) return;
-        const { kind } = def;
-        this.clearTimers(kind);
-        const entry = { def, expiresAt: this.scene.time.now + def.durationMs };
-
-        // The tick timer is added before the expiry timer so that, when the
-        // last tick lands on the expiry frame, the clock fires it first.
-        const { tick } = def;
-        const ticks =
-            tick && tick.intervalMs > 0 ? Math.floor(def.durationMs / tick.intervalMs) : 0;
-        if (tick && ticks > 0) {
-            this.timers[tickKey(kind)] = this.scene.time.addEvent({
-                delay: tick.intervalMs,
-                repeat: ticks - 1,
-                callback: this.tick,
-                callbackScope: this,
-                args: [tick],
-            });
-        }
-        this.timers[kind] = this.scene.time.addEvent({
-            delay: def.durationMs,
-            callback: this.expireLegacy,
-            callbackScope: this,
-            args: [kind, entry],
+    constructor(
+        public scene: Scene,
+        public entity: TEntity
+    ) {
+        this.effects = new Effects(scene.time, () => this.changed(), {
+            onTick: (effect, damage) => this.tick(effect, damage),
         });
-
-        this.effects.set(kind, entry);
-        this.changed(def);
     }
 
-    /** Refresh only this owner's slow, independently of the legacy hostile slot. */
+    apply(request: BaneRequest): void {
+        const { kind, durationMs, stats, tick } = request;
+        this.effects.apply({ id: baneEffectId(kind), durationMs, stats, tick });
+    }
+
+    /** Refresh only this owner's slow, independently of the hostile slot. */
     applyOwnedSlow(source: object, request: OwnedSlowRequest): void {
-        if (!(request.durationMs > 0)) return;
-        this.ownedSlows ??= new Map();
-        this.ownedSlows.get(source)?.timer?.remove();
-        const def: BaneDef = {
-            kind: "slow",
+        this.effects.apply({
+            id: SLOW,
+            source,
             durationMs: request.durationMs,
             stats: { speed: request.speed },
-        };
-        const entry: OwnedSlowEntry = {
-            def,
-            expiresAt: this.scene.time.now + def.durationMs,
-        };
-        entry.timer = this.scene.time.addEvent({
-            delay: def.durationMs,
-            callback: () => {
-                // Removed/cleansed callbacks and old refreshes cannot touch a new entry.
-                if (this.ownedSlows?.get(source) === entry) this.removeOwnedSlow(source);
-            },
         });
-        this.ownedSlows.set(source, entry);
-        this.changed(def);
     }
 
     /** Remove only this owner's slow. Safe after expiry, cleanse or cleanup. */
     removeOwnedSlow(source: object): void {
-        const entry = this.ownedSlows?.get(source);
-        if (!entry) return;
-        entry.timer?.remove();
-        this.ownedSlows?.delete(source);
-        this.changed(entry.def);
+        this.effects.remove({ id: SLOW, source });
     }
 
     has(kind: BaneKind): boolean {
-        return this.effects.has(kind) || (kind === "slow" && this.hasOwnedSlows());
+        return this.effects.has(baneEffectId(kind));
     }
 
-    protected hasOwnedSlows(): boolean {
-        return !!this.ownedSlows?.size;
-    }
-
+    /** Ends every bane of `kind` (owned slows included for `slow`). */
     expire(kind: BaneKind): void {
-        const entry = this.effects.get(kind);
-        this.clearTimers(kind);
-        const hadOwnedSlows = kind === "slow" && !!this.ownedSlows?.size;
-        if (kind === "slow") this.clearOwnedSlows();
-        if (!entry && !hadOwnedSlows) return;
-        this.effects.delete(kind);
-        if (hadOwnedSlows) this.changed({ kind: "slow", durationMs: 0, stats: { speed: 0 } });
-        else if (entry) this.changed(entry.def);
-    }
-
-    tick(tick: DotTick): void {
-        if (!this.entity.alive) return;
-        this.entity.takeDamage(tick.damage, tick.type);
+        this.effects.remove({ id: baneEffectId(kind) });
     }
 
     /** `stats` with every active bane's deltas applied (floored at 0). */
     modify<T extends StatRecord>(stats: T): T {
-        return modifyBaneStats(stats, this.statModifiers());
-    }
-
-    protected statModifiers() {
-        const modifiers = [...this.effects.values()].map(({ def }) => {
-            if (def.kind !== "slow" || !def.stats) return def.stats ?? {};
-            // Other legacy slow modifiers retain their existing additive behavior.
-            const { speed: _speed, ...other } = def.stats;
-            return other;
-        });
-        const slows = this.slowEntries();
-        if (slows.length) {
-            // Snapshot entries, but resolve values on read: previews and runtime
-            // movement both use the current speed, including flat/percent crossings.
-            modifiers.push({
-                speed: (speed: number) => {
-                    const strongest = this.strongestSlow(speed, slows);
-                    return strongest ? this.slowDelta(strongest, speed) : 0;
-                },
-            });
+        const deltas = Object.entries(this.effects.deltas(stats));
+        if (deltas.length === 0) return stats;
+        const modified: StatRecord = { ...stats };
+        for (const [key, delta] of deltas) {
+            modified[key] = Math.max(0, (stats[key] as number) + delta);
         }
-        return modifiers;
+        return modified as T;
     }
 
-    /** A single HUD entry represents the strongest slow; stable ties favor legacy. */
-    protected mirroredEffects(speed: number): ActiveEntry[] {
-        const strongest = this.strongestSlow(speed, this.slowEntries());
-        const entries = [...this.effects.values()].map((entry) =>
-            entry.def.kind === "slow" ? (strongest ?? entry) : entry
+    /** The active deltas as stat modifiers, resolved on read against any stats. */
+    protected statModifiers(): StatModifiers[] {
+        const keys = new Set(
+            this.effects.list().flatMap(({ def }) => Object.keys(def.stats ?? {}))
         );
-        if (strongest && !this.effects.has("slow")) entries.push(strongest);
+        if (!keys.size) return [];
+        const modifier: StatModifiers = {};
+        for (const key of keys) {
+            modifier[key] = (value: number) => this.effects.deltas({ [key]: value })[key] ?? 0;
+        }
+        return [modifier];
+    }
+
+    /**
+     * One entry per active kind for a mirror. Slows show once: the strongest
+     * at `speed` (ties favour the hostile slot).
+     */
+    protected mirroredEffects(speed: number): ActiveBaneEntry[] {
+        const entries: ActiveBaneEntry[] = [];
+        let slow: { index: number; delta: number } | undefined;
+        for (const timed of this.effects.timed()) {
+            const kind = timed.def.kind as BaneKind;
+            const entry = { kind, durationMs: timed.durationMs, remainingMs: timed.remainingMs };
+            if (timed.def.id !== SLOW) {
+                entries.push(entry);
+                continue;
+            }
+            const value = timed.def.stats?.speed ?? 0;
+            const delta = typeof value === "function" ? value(speed) : value;
+            if (!slow) slow = { index: entries.push(entry) - 1, delta };
+            else if (delta < slow.delta || (delta === slow.delta && !timed.source)) {
+                entries[slow.index] = entry;
+                slow.delta = delta;
+            }
+        }
         return entries;
     }
 
-    // Recompute step: stat deltas are resolved on read, so nothing to do here.
+    // Recompute step: stat deltas resolve on read, so nothing to do here.
     calculate(): void {}
 
-    // Idempotent: timers removed by the base, effects cleared.
+    // Idempotent: every timer released; later applications are ignored.
     cleanup(): void {
-        super.cleanup();
-        this.effects.clear();
-        this.clearOwnedSlows();
+        this.effects.cleanup();
     }
 
-    protected changed(_def: BaneDef): void {
+    protected changed(): void {
         this.calculate();
     }
 
-    private clearTimers(kind: BaneKind): void {
-        [kind, tickKey(kind)].forEach((key) => {
-            this.timers[key]?.remove();
-            delete this.timers[key];
-        });
-    }
-
-    private expireLegacy(kind: BaneKind, entry: ActiveEntry): void {
-        if (this.effects.get(kind) !== entry) return;
-        this.clearTimers(kind);
-        this.effects.delete(kind);
-        this.changed(entry.def);
-    }
-
-    private slowEntries(): ActiveEntry[] {
-        const legacy = this.effects.get("slow");
-        return [...(legacy ? [legacy] : []), ...(this.ownedSlows?.values() ?? [])];
-    }
-
-    private slowDelta({ def }: ActiveEntry, speed: number): number {
-        const value = def.stats?.speed ?? 0;
-        return typeof value === "function" ? value(speed) : value;
-    }
-
-    private strongestSlow(speed: number, entries: ActiveEntry[]): ActiveEntry | undefined {
-        return entries.reduce<ActiveEntry | undefined>((strongest, entry) => {
-            if (!strongest) return entry;
-            return Math.max(0, speed + this.slowDelta(entry, speed)) <
-                Math.max(0, speed + this.slowDelta(strongest, speed))
-                ? entry
-                : strongest;
-        }, undefined);
-    }
-
-    private clearOwnedSlows(): void {
-        this.ownedSlows?.forEach(({ timer }) => timer?.remove());
-        this.ownedSlows?.clear();
-        this.ownedSlows = undefined;
+    private tick({ def }: ActiveEffect, damage: number): void {
+        if (!this.entity.alive) return;
+        this.entity.takeDamage(damage, def.tick?.type);
     }
 }
 
