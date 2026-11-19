@@ -30,7 +30,8 @@ import Scroll from "@entities/Loot/Scroll";
 import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
-import Effects from "@entities/Effects/Effects";
+import Effects, { isTicking } from "@entities/Effects/Effects";
+import type { ActiveEffect } from "@entities/Effects/Effects";
 import Banes, { isSlowEffect } from "@entities/UI/Banes";
 import SelectionRing from "@entities/UI/SelectionRing";
 import Weapon from "@entities/Weapon";
@@ -53,8 +54,9 @@ import Corpses from "./Corpses";
 import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
 import type { DeathContext, KillCredit } from "./death";
-import { PLAYER_DAMAGE_DEALT } from "./events";
-import type { DamageSource, PlayerDamageEvent } from "./events";
+import { ENEMY_DOT_TICK, PLAYER_DAMAGE_DEALT } from "./events";
+import type { DamageSource, DotTickEvent, PlayerDamageEvent } from "./events";
+import type { DotKind, DotSource } from "@entities/UI/baneDefs";
 
 interface EnemyStats extends EnemyAttributes {
     health_value?: number;
@@ -256,6 +258,7 @@ class Enemy extends GameObjects.Container {
         // Unified status effects (#639): buffs, stat and control banes.
         this.effects = new Effects(this.scene.time, () => this.recalculateStats(), {
             ccDurationMult: () => this.cc_duration_mult,
+            onTick: (effect, damage) => this.dotTick(effect, damage),
         });
         // After health and banes: handlers watch the one and buff through the other.
         this.abilities = attachAbilities(this, config.abilities);
@@ -454,6 +457,25 @@ class Enemy extends GameObjects.Container {
     /** Ends every slow on this enemy early (a reaction consuming it). */
     consumeSlow(): void {
         this.effects?.consume({ where: isSlowEffect });
+    }
+
+    /**
+     * One DoT pulse (#702): hits through the normal health path, credited to
+     * whoever applied it and tagged with its kind (#701), then emits
+     * ENEMY_DOT_TICK. No tick lands once dead or at 0 health.
+     */
+    dotTick({ def, source }: ActiveEffect, damage: number): void {
+        if (!this.alive || this.health.getValue() <= 0) return;
+        const kind = def.id as DotKind;
+        const killer = source as DotSource;
+        this.hit({
+            power: damage,
+            type: def.tick?.type,
+            by: { killer, tags: [kind] },
+            source: { kind: "dot", id: kind },
+        });
+        const event: DotTickEvent<Enemy> = { target: this, kind, source: killer, damage };
+        this.scene_events.emit(ENEMY_DOT_TICK, event);
     }
 
     /**
@@ -693,7 +715,9 @@ class Enemy extends GameObjects.Container {
             scale: this.scale,
             boss: this.boss,
             minion: this.minion,
-            banes: (this.effects?.list({ polarity: "debuff" }) ?? []).map(snapshotBane),
+            banes: (
+                this.effects?.list({ polarity: "debuff", where: (def) => !isTicking(def) }) ?? []
+            ).map(snapshotBane),
             dots: this.banes.dots(),
             // Reserved legacy field; delayed-damage effects use banes (#721).
             marks: [],

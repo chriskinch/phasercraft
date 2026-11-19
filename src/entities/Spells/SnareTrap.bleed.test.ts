@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { Events, Time } from "phaser";
 import SnareTrap from "./SnareTrap";
 import Banes from "@entities/UI/Banes";
-import type Enemy from "@entities/Enemy/Enemy";
+import Effects from "@entities/Effects/Effects";
+import Enemy from "@entities/Enemy/Enemy";
 import type { HitParams } from "@entities/Enemy/Enemy";
 import type { SpellLevel } from "@/types/game";
 import { spellPreview } from "@/lib/spellValues";
@@ -42,8 +43,14 @@ function setup(attackPower = 0, level: SpellLevel = 1, resistance = 1) {
             hp -= power;
         }),
     });
-    const banes = Object.create(Banes.prototype) as Banes;
-    Object.assign(banes, { entity: enemy, scene: { time: clock, events } });
+    // Real Effects (its DoTs) on the scene clock, ticking through Enemy.dotTick.
+    Object.assign(enemy, {
+        scene_events: events,
+        effects: new Effects(clock, () => {}, {
+            onTick: (effect, damage) => Enemy.prototype.dotTick.call(enemy, effect, damage),
+        }),
+    });
+    const banes = new Banes({} as never, enemy);
     enemy.banes = banes;
     const hit = vi.mocked(enemy.hit);
     const total = () => hit.mock.calls.reduce((sum, [params]) => sum + params.power, 0);

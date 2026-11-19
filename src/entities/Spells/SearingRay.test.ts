@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { Events, Time } from "phaser";
-import EnemyDots from "@entities/Enemy/EnemyDots";
+import Banes from "@entities/UI/Banes";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects } from "@entities/Effects/testEffects";
 import type { ChanneledBeamOptions, BeamTarget } from "./ChanneledBeam";
 import type { SpellOptions } from "@/types/game";
 
@@ -197,25 +199,31 @@ describe("Searing Ray", () => {
             const clock = new Time.Clock({
                 sys: { events: new Events.EventEmitter(), game: { loop: { time: 0 } } },
             } as unknown as ConstructorParameters<typeof Time.Clock>[0]);
-            const dots = new EnemyDots(clock, new Events.EventEmitter(), {
+            const carrier = Object.create(Enemy.prototype) as Enemy;
+            Object.assign(carrier, {
                 alive: true,
+                base_stats: {},
+                stats: {},
+                scene_events: new Events.EventEmitter(),
                 health: { getValue: () => 10000 },
                 hit: vi.fn(),
             });
+            attachEffects(carrier, clock as never);
+            const dots = new Banes({} as never, carrier);
             if (present) {
-                dots.apply({ kind: "burn", source: "player" });
-                dots.apply({ kind: "poison", source: "enemy" });
-                dots.apply({ kind: "bleed", source: "player" });
+                dots.applyDot({ kind: "burn", source: "player" });
+                dots.applyDot({ kind: "poison", source: "enemy" });
+                dots.applyDot({ kind: "bleed", source: "player" });
             }
             clock.preUpdate();
             clock.update(1000, 1000);
-            f.enemy.banes.refreshDots.mockImplementation(() => dots.refresh());
+            f.enemy.banes.refreshDots.mockImplementation(() => dots.refreshDots());
             f.cast();
             seam.options?.onTouch(f.enemy as unknown as BeamTarget);
-            expect(dots.list().map((dot) => dot.remainingMs)).toEqual(
+            expect(dots.dots().map((dot) => dot.remainingMs)).toEqual(
                 present ? [3000, 8000, 5000] : []
             );
-            dots.clear();
+            dots.clearDots();
         }
     );
 

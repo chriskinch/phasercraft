@@ -363,9 +363,18 @@ describe("Eruption burn", () => {
                 return timer;
             },
         });
-        const banes = Object.create(Banes.prototype) as InstanceType<typeof Banes>;
-        Object.assign(banes, { entity: enemy, scene });
-        Object.assign(enemy, { banes, health: { getValue: () => 1000 } });
+        const { default: Effects } = await import("@entities/Effects/Effects");
+        const { default: Enemy } = await import("@entities/Enemy/Enemy");
+        const banes = new Banes({} as never, enemy);
+        const effects = new Effects(scene.time as never, () => {}, {
+            onTick: (effect, damage) => Enemy.prototype.dotTick.call(enemy, effect, damage),
+        });
+        Object.assign(enemy, {
+            banes,
+            effects,
+            scene_events: scene.events,
+            health: { getValue: () => 1000 },
+        });
         banes.applyDot({ kind: "burn", source: "player", damage: 20, durationMs: 5000 });
         expect(banes.remainingDotDamage("burn")).toBe(200);
         spell.effect(at(0, 0));

@@ -10,22 +10,49 @@ import type {
 
 type StatRecord = Record<string, number | string | undefined>;
 type Clock = Pick<Time.Clock, "addEvent">;
+type Source = object | string;
 
 /** One live application: what it is and who applied it. */
 export interface ActiveEffect {
     readonly def: EffectDefinition;
-    readonly source: object | undefined;
+    readonly source: Source | undefined;
+}
+
+/** Read-only view of one ticking slot (a DoT from one source). */
+export interface ActiveTick extends ActiveEffect {
+    stacks: number;
+    /** Damage the next tick deals (every stack). */
+    damagePerTick: number;
+    intervalMs: number;
+    /** Until the last stack expires. */
+    remainingMs: number;
+    /** Damage still due before every stack expires. */
+    remainingDamage: number;
+}
+
+interface Stack {
+    damage: number;
+    durationMs: number;
+    // Only `independent` stacks own a timer; the others share the entry's.
+    expiry?: Time.TimerEvent;
 }
 
 interface Entry extends ActiveEffect {
-    timer: Time.TimerEvent;
+    readonly key: Source;
+    /** Shared expiry (every effect but `independent` ticking ones). */
+    timer?: Time.TimerEvent;
     onConsumed?: () => void;
+    /** The duration it was (last) applied with. */
+    durationMs: number;
+    // Ticking effects only.
+    tickTimer?: Time.TimerEvent;
+    stacks?: Stack[];
 }
 
 export interface EffectFilter {
     id?: EffectId;
     polarity?: EffectPolarity;
-    source?: object;
+    source?: Source;
     /** Any further test on the definition (e.g. a cc or kind tag). */
     where?: (def: EffectDefinition) => boolean;
 }
@@ -33,10 +60,12 @@ export interface EffectFilter {
 export interface EffectsOptions {
     /** CC durations are multiplied by this (boss resistance, #108). Default 1. */
     ccDurationMult?: () => number;
+    /** A ticking effect's pulse: `damage` is every stack's, summed. */
+    onTick?: (effect: ActiveEffect, damage: number) => void;
 }
 
-// Slot keys: `refresh` effects share one slot per id; `strongest` ones get one
-// per source (unsourced applications share NO_SOURCE).
+// Slot keys: `refresh` effects share one slot per id; `strongest` and
+// `perSource` ones get one per source (unsourced applications share NO_SOURCE).
 const SHARED = {};
 const NO_SOURCE = {};
 
@@ -47,15 +76,22 @@ const matches = (effect: ActiveEffect, filter: EffectFilter): boolean =>
     (filter.where === undefined || filter.where(effect.def));
 
 const dispellable = (effect: Entry): boolean => effect.def.dispellable !== false;
+const view = ({ def, source }: ActiveEffect): ActiveEffect => ({ def, source });
+
+/** True for effects that pulse damage (DoTs). */
+export const isTicking = (def: EffectDefinition): boolean => def.tick !== undefined;
 
 /**
  * Unified status effects (#639) on one entity. Every effect is timed (expiry
  * on the given scene clock); auras and conditions stay up by re-applying (see
  * maintain()). Stat deltas resolve on read, so expiry reverts them exactly.
- * `onChange` runs whenever the active set changes, for the owner to recompute.
+ * Ticking effects (DoTs, #702) keep one looping tick timer per slot, anchored
+ * to its first application, so re-applying never delays or skips a tick; the
+ * stacking rule only governs damage and expiry. `onChange` runs whenever the
+ * active set changes, for the owner to recompute.
  */
 class Effects {
-    private readonly active = new Map<EffectId, Map<object, Entry>>();
+    private readonly active = new Map<EffectId, Map<Source, Entry>>();
     private released = false;
 
     constructor(
@@ -75,32 +111,32 @@ class Effects {
         const durationMs = (def.durationMs ?? 0) * (def.cc ? this.ccDurationMult() : 1);
         if (!(durationMs > 0)) return;
 
-        const key = def.stacking === "strongest" ? (request.source ?? NO_SOURCE) : SHARED;
+        const key =
+            def.stacking === "strongest" || def.perSource ? (request.source ?? NO_SOURCE) : SHARED;
         let slots = this.active.get(def.id);
         if (!slots) this.active.set(def.id, (slots = new Map()));
+        if (def.tick) {
+            this.applyTick(slots, key, def, durationMs, request);
+            return;
+        }
         const previous = slots.get(key);
-        previous?.timer.remove();
+        previous?.timer?.remove();
 
         const entry: Entry = {
             def,
             source: request.source,
-            timer: undefined!,
+            key,
+            durationMs,
             onConsumed: request.onConsumed,
         };
-        const owned = slots;
-        entry.timer = this.clock.addEvent({
-            delay: durationMs,
-            callback: () => {
-                if (owned.get(key) === entry) this.drop([entry]);
-            },
-        });
+        this.setExpiry(entry, durationMs);
         slots.set(key, entry);
         // A maintained re-application with the same stats changes nothing.
         if (!previous || previous.def.stats !== def.stats || previous.source !== entry.source)
             this.onChange();
     }
 
-    has(id: EffectId, source?: object): boolean {
+    has(id: EffectId, source?: Source): boolean {
         return this.entries().some((effect) => matches(effect, { id, source }));
     }
 
@@ -115,21 +151,64 @@ class Effects {
 
     /** Snapshot of the active applications matching `filter` (all by default). */
     list(filter: EffectFilter = {}): ActiveEffect[] {
-        return this.entries()
-            .filter((effect) => matches(effect, filter))
-            .map(({ def, source }) => ({ def, source }));
+        return this.matching(filter).map(view);
+    }
+
+    /** Every matching ticking slot, with its stacks and the damage still due. */
+    ticks(filter: EffectFilter = {}): ActiveTick[] {
+        return this.matching(filter).flatMap((entry) => {
+            const { tick } = entry.def;
+            if (!tick || !entry.stacks || !entry.tickTimer) return [];
+            const remaining = entry.stacks.map((stack) => this.stackRemaining(entry, stack));
+            const next = entry.tickTimer.getRemaining();
+            const interval = tick.intervalMs;
+            return [
+                {
+                    ...view(entry),
+                    stacks: entry.stacks.length,
+                    damagePerTick: this.tickDamage(entry),
+                    intervalMs: interval,
+                    remainingMs: Math.max(0, ...remaining),
+                    remainingDamage: entry.stacks.reduce((sum, stack, i) => {
+                        // remaining is mapped 1:1 from entry.stacks.
+                        const left = remaining[i]!;
+                        const ticks = left >= next ? Math.floor((left - next) / interval) + 1 : 0;
+                        return sum + ticks * stack.damage;
+                    }, 0),
+                },
+            ];
+        });
+    }
+
+    /**
+     * Refreshes matching ticking effects: every timer goes back to the
+     * duration it was applied with, never shorter than it already is.
+     */
+    refreshTicks(filter: EffectFilter = {}): void {
+        for (const entry of this.matching(filter)) {
+            if (!entry.stacks) continue;
+            if (entry.timer) {
+                this.setExpiry(entry, Math.max(entry.timer.getRemaining(), entry.durationMs));
+            }
+            for (const stack of entry.stacks) {
+                if (!stack.expiry) continue;
+                this.setStackExpiry(
+                    entry,
+                    stack,
+                    Math.max(stack.expiry.getRemaining(), stack.durationMs)
+                );
+            }
+        }
     }
 
     /** Removes every match (all if no filter); returns how many. */
     remove(filter: EffectFilter = {}): number {
-        return this.drop(this.entries().filter((effect) => matches(effect, filter)));
+        return this.drop(this.matching(filter));
     }
 
     /** As remove(), but skips effects defined as not dispellable. */
     dispel(filter: EffectFilter = {}): number {
-        return this.drop(
-            this.entries().filter((effect) => dispellable(effect) && matches(effect, filter))
-        );
+        return this.drop(this.matching(filter).filter(dispellable));
     }
 
     /**
@@ -137,12 +216,10 @@ class Effects {
      * recompute so callbacks see the new state. Returns what was consumed.
      */
     consume(filter: EffectFilter = {}): ActiveEffect[] {
-        const consumed = this.entries().filter(
-            (effect) => dispellable(effect) && matches(effect, filter)
-        );
+        const consumed = this.matching(filter).filter(dispellable);
         this.drop(consumed);
         for (const effect of consumed) effect.onConsumed?.();
-        return consumed.map(({ def, source }) => ({ def, source }));
+        return consumed.map(view);
     }
 
     /**
@@ -171,8 +248,106 @@ class Effects {
     /** Idempotent: releases every timer; later applications are ignored. */
     cleanup(): void {
         this.released = true;
-        for (const effect of this.entries()) effect.timer.remove();
+        for (const effect of this.entries()) this.release(effect);
         this.active.clear();
+    }
+
+    private applyTick(
+        slots: Map<Source, Entry>,
+        key: Source,
+        def: EffectDefinition,
+        durationMs: number,
+        request: EffectRequest
+    ): void {
+        const tick = def.tick!;
+        if (!(tick.intervalMs > 0)) return;
+        const stack: Stack = { damage: request.damage ?? tick.damage, durationMs };
+        const entry = slots.get(key);
+        if (!entry) {
+            slots.set(key, this.open(def, request, key, stack));
+            this.onChange();
+            return;
+        }
+        switch (def.stacking) {
+            case "independent":
+                entry.stacks!.push(stack);
+                this.setStackExpiry(entry, stack, durationMs);
+                break;
+            case "group": {
+                if (entry.stacks!.length < (def.maxStacks ?? Infinity)) entry.stacks!.push(stack);
+                const remaining = entry.timer?.getRemaining() ?? 0;
+                this.setExpiry(entry, remaining + (def.extendMs ?? 0));
+                break;
+            }
+            default:
+                // Newer values win; the tick cadence stays the first application's.
+                entry.stacks = [stack];
+                entry.durationMs = durationMs;
+                this.setExpiry(entry, durationMs);
+        }
+    }
+
+    private open(def: EffectDefinition, request: EffectRequest, key: Source, stack: Stack): Entry {
+        const entry: Entry = {
+            def,
+            source: request.source,
+            key,
+            durationMs: stack.durationMs,
+            onConsumed: request.onConsumed,
+            stacks: [stack],
+        };
+        // The tick timer is added before any expiry timer so that, when the
+        // last tick lands on the expiry frame, the clock fires it first.
+        entry.tickTimer = this.clock.addEvent({
+            delay: def.tick!.intervalMs,
+            loop: true,
+            callback: () => this.tick(entry),
+        });
+        if (def.stacking === "independent") this.setStackExpiry(entry, stack, stack.durationMs);
+        else this.setExpiry(entry, stack.durationMs);
+        return entry;
+    }
+
+    private tick(entry: Entry): void {
+        if (!this.isLive(entry)) return;
+        const damage = this.tickDamage(entry);
+        if (damage > 0) this.options.onTick?.(view(entry), damage);
+    }
+
+    private tickDamage(entry: Entry): number {
+        return (entry.stacks ?? []).reduce((sum, stack) => sum + stack.damage, 0);
+    }
+
+    private stackRemaining(entry: Entry, stack: Stack): number {
+        return Math.max(0, (stack.expiry ?? entry.timer)?.getRemaining() ?? 0);
+    }
+
+    private setExpiry(entry: Entry, delay: number): void {
+        entry.timer?.remove();
+        const timer = this.clock.addEvent({
+            delay,
+            callback: () => {
+                if (entry.timer === timer && this.isLive(entry)) this.drop([entry]);
+            },
+        });
+        entry.timer = timer;
+    }
+
+    private setStackExpiry(entry: Entry, stack: Stack, delay: number): void {
+        stack.expiry?.remove();
+        const timer = this.clock.addEvent({
+            delay,
+            callback: () => {
+                if (stack.expiry !== timer || !entry.stacks) return;
+                entry.stacks = entry.stacks.filter((s) => s !== stack);
+                if (!entry.stacks.length && this.isLive(entry)) this.drop([entry]);
+            },
+        });
+        stack.expiry = timer;
+    }
+
+    private isLive(entry: Entry): boolean {
+        return this.active.get(entry.def.id)?.get(entry.key) === entry;
     }
 
     private ccDurationMult(): number {
@@ -183,13 +358,22 @@ class Effects {
         return [...this.active.values()].flatMap((slots) => [...slots.values()]);
     }
 
+    private matching(filter: EffectFilter): Entry[] {
+        return this.entries().filter((effect) => matches(effect, filter));
+    }
+
+    private release(entry: Entry): void {
+        entry.timer?.remove();
+        entry.tickTimer?.remove();
+        entry.stacks?.forEach((stack) => stack.expiry?.remove());
+        if (entry.stacks) entry.stacks = [];
+    }
+
     private drop(effects: Entry[]): number {
         for (const effect of effects) {
-            effect.timer.remove();
+            this.release(effect);
             const slots = this.active.get(effect.def.id);
-            slots?.forEach((entry, key) => {
-                if (entry === effect) slots.delete(key);
-            });
+            if (slots?.get(effect.key) === effect) slots.delete(effect.key);
             if (slots?.size === 0) this.active.delete(effect.def.id);
         }
         if (effects.length) this.onChange();

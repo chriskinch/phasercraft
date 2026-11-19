@@ -1,5 +1,6 @@
 import type { EffectValue } from "@entities/UI/StatusEffects";
-import type { EnemyBaneKind } from "@entities/UI/baneDefs";
+import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
+import type { DotKind, DotTick, EnemyBaneKind } from "@entities/UI/baneDefs";
 
 // Unified status effects (#639): one data-defined format for buffs and debuffs
 // on any entity. Callers apply by id with optional per-cast overrides.
@@ -13,11 +14,17 @@ export type EffectPolarity = "buff" | "debuff";
 
 /**
  * How re-application combines:
- * - `refresh`: one instance per id; re-applying replaces it and restarts its timer.
+ * - `refresh`: one instance per slot; re-applying replaces it and restarts its
+ *   timer (a ticking one keeps its first application's cadence).
  * - `strongest`: one instance per (id, source); per stat, only the
  *   largest-magnitude delta among them applies.
+ * Ticking effects only (#702):
+ * - `independent`: every application is its own stack with its own timer;
+ *   no refresh, no cap. Stacks tick together.
+ * - `group`: stacks (up to `maxStacks`) share one timer; every application
+ *   after the first adds `extendMs`; all drop together.
  */
-export type EffectStacking = "refresh" | "strongest";
+export type EffectStacking = "refresh" | "strongest" | "independent" | "group";
 
 /**
  * Crowd control. `stun`: no moving or attacking; `frozen`: a stun that is also
@@ -31,15 +38,22 @@ export interface EffectDefinition {
     /** Unset for effects whose caster always gives the (level-scaled) duration. */
     durationMs?: number;
     /** Semantic interaction tag (e.g. `weaken`), independent of the id. */
-    kind?: EnemyBaneKind;
+    kind?: EnemyBaneKind | DotKind;
     cc?: EffectCC;
     /**
      * Stat deltas while active: a flat number or a function of the base stat
      * (e.g. `(s) => s * 0.5`). Resolved on read, never written into stats.
      */
     stats?: Record<string, EffectValue>;
+    /** A damage pulse every `intervalMs` while active (per stack). */
+    tick?: DotTick;
     /** Defaults to `refresh`. */
     stacking?: EffectStacking;
+    /** `group` stacking: the cap and the time each later application adds. */
+    maxStacks?: number;
+    extendMs?: number;
+    /** One slot per source (as `strongest` always is), e.g. player vs enemy DoTs. */
+    perSource?: boolean;
     /** Defaults to true: dispel() may remove it. */
     dispellable?: boolean;
 }
@@ -58,8 +72,26 @@ export const EFFECT_IDS = [
     "thrall-slow",
     "thrall-weaken",
     "doom",
+    "burn",
+    "poison",
+    "bleed",
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
+
+function dotDef(kind: DotKind): EffectDefinition {
+    const { durationMs, tick, stacking, maxStacks, extendMs } = ENEMY_DOT_DEFS[kind];
+    return {
+        id: kind,
+        polarity: "debuff",
+        kind,
+        durationMs,
+        tick,
+        stacking,
+        maxStacks,
+        extendMs,
+        perSource: true,
+    };
+}
 
 /** Stats (and spell durations) are per cast: the applying ability scales them. */
 export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
@@ -87,13 +119,20 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     "thrall-weaken": { id: "thrall-weaken", polarity: "debuff", kind: "weaken" },
     // A delayed hit; Doom owns its timing and removes it (see Doom.ts).
     doom: { id: "doom", polarity: "debuff", kind: "doom" },
+    // Enemy DoTs (#702): one slot per source, values from ENEMY_DOT_DEFS.
+    burn: dotDef("burn"),
+    poison: dotDef("poison"),
+    bleed: dotDef("bleed"),
 };
 
 /** What a caller passes to apply(): the id, its source and optional overrides. */
 export interface EffectRequest {
     id: EffectId;
-    source?: object;
+    /** Who applied it: an object, or a tag such as a DoT's `player`/`enemy`. */
+    source?: object | string;
     durationMs?: number;
+    /** Ticking effects: damage per tick for this application (its stack). */
+    damage?: number;
     stats?: Record<string, EffectValue>;
     /** Runs if this application is consumed (consume()), not on expiry or plain removal. */
     onConsumed?: () => void;

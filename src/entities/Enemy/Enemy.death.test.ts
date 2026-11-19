@@ -6,7 +6,7 @@ import Miniboss from "./Miniboss";
 import Corpses from "./Corpses";
 import { ENEMY_KILLED } from "./death";
 import type { DeathContext } from "./death";
-import type { ActiveDot } from "./EnemyDots";
+import type { ActiveDot } from "@entities/UI/Banes";
 
 // Death context + corpse (#701), on the real prototype with constructor-free
 // fakes at the entity seam (AGENTS.md lifecycle tests).

@@ -1,14 +1,18 @@
 import { describe, it, expect, vi } from "vitest";
 import { Events, Time } from "phaser";
-import EnemyDots from "./EnemyDots";
-import type { DotTarget } from "./EnemyDots";
-import { ENEMY_DOT_TICK } from "./events";
-import type { DotTickEvent } from "./events";
-import { BANE_DEFS, DOT_KINDS, ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
+import Banes from "./Banes";
+import type { DotRequest } from "./Banes";
+import Enemy from "@entities/Enemy/Enemy";
+import { ENEMY_DOT_TICK } from "@entities/Enemy/events";
+import type { DotTickEvent } from "@entities/Enemy/events";
+import { attachEffects } from "@entities/Effects/testEffects";
+import { BANE_DEFS, DOT_KINDS, ENEMY_DOT_DEFS } from "./baneDefs";
+import type { DotKind, DotSource } from "./baneDefs";
 
 // The real Phaser scene clock, driven by hand in fixed 50ms frames (pre-update
 // then update, as the scene systems do), so cadence, pause and the order of
-// same-frame timers are Phaser's own. The enemy is a plain DotTarget fake.
+// same-frame timers are Phaser's own. The enemy is constructor-free on the
+// real prototype, with real Effects and Banes (its DoT API, #639).
 
 const FRAME = 50;
 
@@ -34,15 +38,32 @@ function setup() {
     const events = new Events.EventEmitter();
     const ticks: DotTickEvent[] = [];
     events.on(ENEMY_DOT_TICK, (event: DotTickEvent) => ticks.push(event));
-    const target: DotTarget & { hp: number; hit: ReturnType<typeof vi.fn> } = {
+    const target = Object.create(Enemy.prototype) as Enemy & {
+        hp: number;
+        hit: ReturnType<typeof vi.fn<(params: { power: number }) => void>>;
+    };
+    Object.assign(target, {
         alive: true,
         hp: 1000,
+        base_stats: {},
+        stats: {},
+        scene_events: events,
         health: { getValue: () => target.hp },
         hit: vi.fn(({ power }: { power: number }) => {
             target.hp -= power;
         }),
+    });
+    attachEffects(target, clock as never);
+    const banes = new Banes({} as never, target);
+    const dots = {
+        apply: (request: DotRequest) => banes.applyDot(request),
+        list: () => banes.dots(),
+        has: (kind: DotKind, source?: DotSource) => banes.hasDot(kind, source),
+        remainingDamage: (kind?: DotKind, source?: DotSource) =>
+            banes.remainingDotDamage(kind, source),
+        refresh: (kind?: DotKind) => banes.refreshDots(kind),
+        clear: (kind?: DotKind) => banes.clearDots(kind),
     };
-    const dots = new EnemyDots(clock, events, target);
     const at = (ms: number) => advance(ms - now);
     const hits = () => target.hit.mock.calls.map(([params]) => params.power as number);
     const total = () => hits().reduce((sum, n) => sum + n, 0);
@@ -79,7 +100,7 @@ describe("ENEMY_DOT_DEFS", () => {
     });
 });
 
-describe("EnemyDots burn (refresh)", () => {
+describe("Enemy DoTs burn (refresh)", () => {
     it("ticks 20 every 0.5s for 3s through the health path, then expires", () => {
         const { dots, target, advance, hits } = setup();
         dots.apply({ kind: "burn", source: "player" });
@@ -124,7 +145,7 @@ describe("EnemyDots burn (refresh)", () => {
     });
 });
 
-describe("EnemyDots poison (independent stacks)", () => {
+describe("Enemy DoTs poison (independent stacks)", () => {
     it("stacks in potency, each stack running out on its own 8s timer", () => {
         const { dots, at, hits, total } = setup();
         dots.apply({ kind: "poison", source: "player" });
@@ -148,7 +169,7 @@ describe("EnemyDots poison (independent stacks)", () => {
     });
 });
 
-describe("EnemyDots bleed (group stacks)", () => {
+describe("Enemy DoTs bleed (group stacks)", () => {
     it("adds 1s per application from the 2nd stack and drops every stack together", () => {
         const { dots, at, hits } = setup();
         dots.apply({ kind: "bleed", source: "player" });
@@ -171,7 +192,7 @@ describe("EnemyDots bleed (group stacks)", () => {
     });
 });
 
-describe("EnemyDots API", () => {
+describe("Enemy DoTs API", () => {
     it("keeps player and enemy sources apart and reports the source on each tick", () => {
         const { dots, at, ticks, target } = setup();
         dots.apply({ kind: "burn", source: "player" });
@@ -243,7 +264,7 @@ describe("EnemyDots API", () => {
     });
 });
 
-describe("EnemyDots lifecycle", () => {
+describe("Enemy DoTs lifecycle", () => {
     it("never ticks after death or at 0 health, and ignores new applications on a dead target", () => {
         const { dots, target, advance, hits } = setup();
         dots.apply({ kind: "burn", source: "player" });

@@ -1,7 +1,7 @@
 import type { EnemyBaneKind, DotKind } from "@entities/UI/baneDefs";
 import type { ActiveEffect } from "@entities/Effects/Effects";
 import type { EffectCC } from "@entities/Effects/effectDefs";
-import type { ActiveDot } from "./EnemyDots";
+import type { ActiveDot } from "@entities/UI/Banes";
 import type { CombatType, EnemyAttributes } from "@/types/game";
 
 /**
@@ -31,7 +31,7 @@ export const PLAYER_CREDIT: KillCredit = Object.freeze({ killer: "player", tags:
 /** One bane (stat/control effect) the enemy carried when it died. */
 export interface BaneSnapshot {
     name: string;
-    kind?: EnemyBaneKind;
+    kind?: EnemyBaneKind | DotKind;
     cc?: EffectCC;
     stun: boolean;
     frozen: boolean;
