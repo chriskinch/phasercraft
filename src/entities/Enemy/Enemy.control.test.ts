@@ -1,26 +1,17 @@
 import { describe, it, expect, vi } from "vitest";
 import Enemy from "./Enemy";
 import Banes from "@entities/UI/Banes";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import type { EffectId } from "@entities/Effects/effectDefs";
+import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
 import { rootEnemy } from "./EnemyRoots";
 import type { RootClock } from "./EnemyRoots";
 import Player from "@entities/Player/Player";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 
-const bane = (extra: Partial<StatusEffect>) =>
-    ({ name: "b", duration: 1, value: {}, ...extra }) as StatusEffect;
-
-function makeEnemy(effects: StatusEffect[] = []) {
+function makeEnemy(ids: EffectId[] = []) {
     const enemy = Object.create(Enemy.prototype) as Enemy;
-    const banes = Object.create(Banes.prototype) as Banes;
-    const children = new Set(effects);
-    Object.assign(banes, {
-        entity: enemy,
-        timers: {},
-        getChildren: () => [...children],
-        remove: (effect: StatusEffect) => children.delete(effect),
-    });
+    const banes = new Banes({} as never, enemy);
     const timers: { remove: ReturnType<typeof vi.fn> }[] = [];
     const time = {
         delayedCall: vi.fn(() => {
@@ -37,8 +28,9 @@ function makeEnemy(effects: StatusEffect[] = []) {
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { anims: { pause: vi.fn(), resume: vi.fn() }, death: vi.fn() },
     });
-    banes.calculate([...children]);
-    return { enemy, children, time, timers };
+    const effects = attachEffects(enemy);
+    for (const id of ids) effects.apply({ id, durationMs: 1000 });
+    return { enemy, effects, time, timers };
 }
 
 describe("Enemy control-state queries", () => {
@@ -60,10 +52,7 @@ describe("Enemy control-state queries", () => {
     });
 
     it("reads stunned, frozen and slowed from banes by tag", () => {
-        const { enemy } = makeEnemy([
-            bane({ name: "any-freeze", frozen: true }),
-            bane({ name: "any-slow", kind: "slow" }),
-        ]);
+        const { enemy } = makeEnemy(["petrify", "thrall-slow"]);
         expect(enemy.isFrozen()).toBe(true);
         expect(enemy.isStunned()).toBe(true);
         expect(enemy.isSlowed()).toBe(true);
@@ -71,11 +60,7 @@ describe("Enemy control-state queries", () => {
     });
 
     it("consumeSlow and endFrozen end only their own state", () => {
-        const { enemy, children } = makeEnemy([
-            bane({ name: "freeze", frozen: true }),
-            bane({ name: "stomp", stun: true }),
-            bane({ name: "chill", cc: "slow" }),
-        ]);
+        const { enemy, effects } = makeEnemy(["petrify", "battle-stomp", "frostbolt"]);
 
         enemy.consumeSlow();
         expect(enemy.isSlowed()).toBe(false);
@@ -84,7 +69,32 @@ describe("Enemy control-state queries", () => {
         enemy.endFrozen();
         expect(enemy.isFrozen()).toBe(false);
         expect(enemy.isStunned()).toBe(true);
-        expect([...children].map((effect) => effect.name)).toEqual(["stomp"]);
+        expect(effects.list().map(({ def }) => def.id)).toEqual(["battle-stomp"]);
+    });
+});
+
+describe("Enemy stats from effects (#639)", () => {
+    it("sums every effect's delta off the base stat, floored at 0", () => {
+        const { enemy, effects } = makeEnemy();
+        effects.apply({
+            id: "frostbolt",
+            durationMs: 1000,
+            stats: { speed: (s: number) => -s * 0.5 },
+        });
+        effects.apply({
+            id: "thrall-slow",
+            durationMs: 1000,
+            stats: { speed: (s: number) => -s * 0.15 },
+        });
+        expect(enemy.stats.speed).toBe(35);
+
+        effects.apply({ id: "undertow", durationMs: 1000, stats: { speed: -80 } });
+        expect(enemy.stats.speed).toBe(0);
+
+        effects.remove({ id: "undertow" });
+        effects.remove({ id: "frostbolt" });
+        expect(enemy.stats.speed).toBe(85);
+        expect(enemy.base_stats.speed).toBe(100);
     });
 });
 
@@ -142,38 +152,21 @@ describe("Enemy control-state lifecycle", () => {
 });
 
 describe("frozenPhysics", () => {
-    const freeze = {
-        name: "petrify",
-        duration: 4,
-        value: {},
-        frozen: true,
-        stun: true,
-    } as StatusEffect;
-    const stomp = { name: "stomp", duration: 1, value: {}, stun: true } as StatusEffect;
+    const freeze: EffectId = "petrify";
+    const stomp: EffectId = "battle-stomp";
 
     function makeEnemy(immovable = false) {
         const enemy = Object.create(Enemy.prototype) as Enemy;
-        const banes = Object.create(Banes.prototype) as Banes;
-        const children = new Set<StatusEffect>();
-        Object.assign(banes, {
-            entity: enemy,
-            timers: {},
-            getChildren: () => [...children],
-            remove: (e: StatusEffect) => children.delete(e),
-        });
         Object.assign(enemy, {
             alive: true,
-            banes,
             base_stats: { speed: 100 },
             stats: { speed: 100 },
             body: { immovable },
         });
-        const apply = (e: StatusEffect) => {
-            children.add(e);
-            banes.calculate([...children]);
-        };
-        const expire = (e: StatusEffect) => banes.removeEffect(e);
-        return { enemy, banes, apply, expire };
+        const effects = attachEffects(enemy, fakeClock().clock);
+        const apply = (id: EffectId) => effects.apply({ id, durationMs: 1000 });
+        const expire = (id: EffectId) => effects.remove({ id });
+        return { enemy, apply, expire };
     }
 
     describe("Enemy frozen physics", () => {

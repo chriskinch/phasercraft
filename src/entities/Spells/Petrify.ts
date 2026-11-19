@@ -11,14 +11,11 @@ export const PETRIFY_TINT = 0x9aa3ad;
 
 // Applies a frozen bane (#698): a full stun for its whole duration. Damage does
 // not break it (maintainer decision). Boss duration resistance is applied by
-// Banes.durationFor; the tint timer uses the same adjusted duration.
+// the effect (cc_duration_mult); the tint timer uses the same adjusted duration.
 class Petrify extends Spell {
     public type = "magic";
     public duration: number = SPELL_VALUES.Petrify.duration;
     public value: Record<string, EffectValue> = {};
-    public stun = true;
-    public frozen = true;
-    public cc = "frozen" as const;
     // One clear-tint timer per frozen enemy; recasting refreshes it.
     public timers = new Map<Enemy, Phaser.Time.TimerEvent>();
 
@@ -36,8 +33,13 @@ class Petrify extends Spell {
     effect(target: TargetType | undefined): void {
         const enemy = target as Enemy | undefined;
         if (!enemy?.alive) return;
-        // Same bane name: Banes replaces the expiry timer, so a recast refreshes.
-        enemy.banes.addEffect(this);
+        // One instance per enemy: a recast refreshes it.
+        enemy.effects.apply({
+            id: "petrify",
+            source: this,
+            durationMs: this.duration * 1000,
+            onConsumed: () => this.onConsumed(enemy),
+        });
         enemy.monster.setTint(PETRIFY_TINT);
         this.timers.get(enemy)?.remove();
         this.timers.set(
@@ -59,7 +61,7 @@ class Petrify extends Spell {
     clearEffect(enemy: Enemy): void {
         this.timers.delete(enemy);
         if (!enemy.alive) return;
-        if (!enemy.banes.contains(this)) enemy.monster.clearTint();
+        if (!enemy.effects.has("petrify")) enemy.monster.clearTint();
     }
 
     cleanup(): void {

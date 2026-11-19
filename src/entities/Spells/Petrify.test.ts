@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import Petrify, { PETRIFY_TINT } from "./Petrify";
 import Banes from "@entities/UI/Banes";
-import type Enemy from "@entities/Enemy/Enemy";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects } from "@entities/Effects/testEffects";
 import type { SpellOptions } from "@/types/game";
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam.
@@ -37,26 +38,17 @@ const makeScene = () => {
 };
 
 const makeEnemy = (scene: unknown, cc_duration_mult = 1) => {
-    const enemy = {
+    const enemy = Object.create(Enemy.prototype) as Enemy;
+    Object.defineProperty(enemy, "cc_duration_mult", { value: cc_duration_mult });
+    Object.assign(enemy, {
         alive: true,
-        cc_duration_mult,
         base_stats: { speed: 50 },
         stats: { speed: 50 },
         health: { adjustValue: vi.fn() },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
-    } as unknown as Enemy;
-    const banes = Object.create(Banes.prototype) as Banes;
-    const children = new Set<unknown>();
-    Object.assign(banes, {
-        scene,
-        entity: enemy,
-        timers: {},
-        add: (c: unknown) => children.add(c),
-        remove: (c: unknown) => children.delete(c),
-        contains: (c: unknown) => children.has(c),
-        getChildren: () => [...children],
     });
-    enemy.banes = banes;
+    enemy.banes = new Banes(scene as never, enemy);
+    attachEffects(enemy, (scene as { time: never }).time);
     return enemy;
 };
 
@@ -73,7 +65,7 @@ describe("Petrify", () => {
         const { spell, enemy, timers } = setup();
         spell.effect(enemy);
         expect(enemy.banes.consumeAll()).toBe(1);
-        expect(enemy.banes.contains(spell)).toBe(false);
+        expect(enemy.effects.has("petrify")).toBe(false);
         expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(timers[1]!.remove).toHaveBeenCalledOnce();
         expect(spell.timers.size).toBe(0);
@@ -85,8 +77,8 @@ describe("Petrify", () => {
     it("freezes the target as a full stun, tinted, with a 20 s cooldown and no damage", () => {
         const { spell, enemy, timers } = setup();
         spell.effect(enemy);
-        expect(enemy.banes.frozen).toBe(true);
-        expect(enemy.banes.stunned).toBe(true);
+        expect(enemy.isFrozen()).toBe(true);
+        expect(enemy.isStunned()).toBe(true);
         expect(enemy.monster.setTint).toHaveBeenCalledWith(PETRIFY_TINT);
         expect(enemy.health.adjustValue).not.toHaveBeenCalled();
         expect(timers[0]!.delay).toBe(4000);
@@ -97,7 +89,7 @@ describe("Petrify", () => {
         const { spell, enemy } = setup();
         spell.effect(enemy);
         enemy.health.adjustValue(-500, "physical");
-        expect(enemy.banes.frozen).toBe(true);
+        expect(enemy.isFrozen()).toBe(true);
     });
 
     it("scales duration with level (x1, x1.35, x1.8)", () => {
@@ -117,7 +109,7 @@ describe("Petrify", () => {
         const { spell, enemy, timers } = setup();
         spell.effect(enemy);
         spell.effect(enemy);
-        expect(enemy.banes.getChildren()).toHaveLength(1);
+        expect(enemy.effects.list()).toHaveLength(1);
         expect(timers[0]!.remove).toHaveBeenCalled();
         expect(timers[2]!.remove).not.toHaveBeenCalled();
         expect(spell.timers.size).toBe(1);
@@ -127,7 +119,7 @@ describe("Petrify", () => {
         const { spell, enemy, timers, fire } = setup();
         spell.effect(enemy);
         fire(timers[0]!);
-        expect(enemy.banes.frozen).toBe(false);
+        expect(enemy.isFrozen()).toBe(false);
         fire(timers[1]!);
         expect(enemy.monster.clearTint).toHaveBeenCalled();
         expect(spell.timers.size).toBe(0);

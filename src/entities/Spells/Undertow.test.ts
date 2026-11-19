@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import Undertow from "./Undertow";
-import Banes from "@entities/UI/Banes";
-import type Enemy from "@entities/Enemy/Enemy";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects } from "@entities/Effects/testEffects";
 import type { SpellOptions, SpellLevel } from "@/types/game";
 import { SPELL_DEFS, SPELL_RECIPES } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
@@ -74,8 +74,8 @@ function setup() {
                 hasDot: vi.fn((kind: string) => kind === "burn" && burn > 0),
                 remainingDotDamage: vi.fn(() => burn),
                 clearDots: vi.fn(),
-                addEffect: vi.fn(),
             },
+            effects: { apply: vi.fn() },
         };
         enemies.push(e as unknown as Enemy);
         return e;
@@ -96,13 +96,17 @@ describe("Undertow", () => {
         expect(edge.hit).toHaveBeenCalledWith(
             expect.objectContaining({ power: 20, type: "magic" })
         );
-        expect(edge.banes.addEffect).toHaveBeenCalledWith(spell);
+        expect(edge.effects.apply).toHaveBeenCalledWith({
+            id: "undertow",
+            source: spell,
+            durationMs: spell.duration * 1000,
+            stats: spell.value,
+        });
         expect(edge.displaceTo).toHaveBeenCalledWith({ x: 0, y: 0 }, 400);
         for (const e of [outside, dead, inactive]) expect(e.hit).not.toHaveBeenCalled();
-        const banes = Object.create(Banes.prototype) as Banes;
-        const enemy = { base_stats: { speed: 100 }, stats: { speed: 100 } };
-        Object.assign(banes, { entity: enemy });
-        banes.calculate([spell]);
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        Object.assign(enemy, { base_stats: { speed: 100 }, stats: { speed: 100 } });
+        attachEffects(enemy).apply(edge.effects.apply.mock.calls[0]![0]);
         expect(enemy.stats.speed).toBe(60);
     });
     it("quenches burn before a lethal direct hit and bursts its unscaled remaining damage", () => {

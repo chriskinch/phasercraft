@@ -24,7 +24,6 @@ class BattleStomp extends Spell {
     public cap: number;
     public duration: number;
     public value: Record<string, EffectValue> = {};
-    public stun = true;
     public emitters: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
     public vfxTimers: Phaser.Time.TimerEvent[] = [];
 
@@ -67,7 +66,11 @@ class BattleStomp extends Spell {
                 crit: value.crit,
                 source: spellSource(this.spellType),
             });
-            enemy.banes.addEffect(this);
+            enemy.effects.apply({
+                id: "battle-stomp",
+                source: this,
+                durationMs: this.duration * 1000,
+            });
         });
     }
 

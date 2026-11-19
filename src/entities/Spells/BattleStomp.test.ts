@@ -17,7 +17,7 @@ interface FakeEnemy {
         position: { clone(): { subtract(p: { x: number; y: number }): { x: number; y: number } } };
     };
     health: { adjustValue: ReturnType<typeof vi.fn> };
-    banes: { addEffect: ReturnType<typeof vi.fn>; contains: ReturnType<typeof vi.fn> };
+    effects: { apply: ReturnType<typeof vi.fn>; has: ReturnType<typeof vi.fn> };
     monster: { setTint: ReturnType<typeof vi.fn>; clearTint: ReturnType<typeof vi.fn> };
     vector?: { range: number };
 }
@@ -27,7 +27,7 @@ function makeEnemy(x: number): FakeEnemy {
         active: true,
         body: { position: { clone: () => ({ subtract: (p) => ({ x: x - p.x, y: -p.y }) }) } },
         ...hittable(),
-        banes: { addEffect: vi.fn(), contains: vi.fn(() => false) },
+        effects: { apply: vi.fn(), has: vi.fn(() => false) },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
     };
 }
@@ -68,9 +68,11 @@ describe("BattleStomp.effect", () => {
         spell.effect();
 
         expect(near.health.adjustValue).toHaveBeenCalledWith(-25, "physical", false);
-        expect(near.banes.addEffect).toHaveBeenCalledWith(spell);
+        expect(near.effects.apply).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "battle-stomp", source: spell })
+        );
         expect(far.health.adjustValue).not.toHaveBeenCalled();
-        expect(far.banes.addEffect).not.toHaveBeenCalled();
+        expect(far.effects.apply).not.toHaveBeenCalled();
     });
 
     it("caps total damage against packs larger than the cap", () => {
@@ -81,7 +83,9 @@ describe("BattleStomp.effect", () => {
 
         pack.forEach((e) => {
             expect(e.health.adjustValue).toHaveBeenCalledWith(-12.5, "physical", false);
-            expect(e.banes.addEffect).toHaveBeenCalledWith(spell);
+            expect(e.effects.apply).toHaveBeenCalledWith(
+                expect.objectContaining({ id: "battle-stomp", source: spell })
+            );
         });
     });
 

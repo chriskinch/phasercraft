@@ -3,7 +3,8 @@ import Enemy from "@entities/Enemy/Enemy";
 import Miniboss from "@entities/Enemy/Miniboss";
 import AscensionBoss from "@entities/Enemy/boss/AscensionBoss";
 import Banes from "@entities/UI/Banes";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import { attachEffects } from "@entities/Effects/testEffects";
+import type { EffectId } from "@entities/Effects/effectDefs";
 import type { SpellOptions } from "@/types/game";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Frostbolt from "./Frostbolt";
@@ -15,7 +16,7 @@ import Enfeeble from "./Enfeeble";
 import Verdict from "./Verdict";
 import { hittable } from "@entities/Enemy/hittable.testutil";
 
-// Keep real spell constructors/metadata and Banes application; replace only
+// Keep real spell constructors/metadata and Effects application; replace only
 // the Sprite/scene UI seam. The clock executes expiry at exact game times.
 vi.mock("./Spell", () => ({
     default: class {
@@ -78,18 +79,8 @@ function clock() {
 function fixture(Entity: typeof Enemy) {
     const gameClock = clock();
     const enemy = Object.create(Entity.prototype) as Enemy;
-    const banes = Object.create(Banes.prototype) as Banes;
-    const children = new Set<StatusEffect>();
-    Object.assign(banes, {
-        entity: enemy,
-        applyDot: vi.fn(),
-        scene: { time: gameClock.time },
-        timers: {},
-        add: (effect: StatusEffect) => children.add(effect),
-        remove: (effect: StatusEffect) => children.delete(effect),
-        getChildren: () => [...children],
-        contains: (effect: StatusEffect) => children.has(effect),
-    });
+    const banes = new Banes({ time: gameClock.time } as never, enemy);
+    banes.applyDot = vi.fn();
     Object.assign(enemy, {
         banes,
         base_stats: { speed: 100, damage: 100 },
@@ -102,6 +93,7 @@ function fixture(Entity: typeof Enemy) {
         },
         ...hittable(),
     });
+    const effects = attachEffects(enemy, gameClock.time as never);
     const player = {
         banes: { modify: () => ({ attack_power: 0 }) },
         body: { setMaxVelocity: vi.fn() },
@@ -111,7 +103,7 @@ function fixture(Entity: typeof Enemy) {
     };
     const scene = { time: gameClock.time, events: { emit: vi.fn() } };
     const config = (spellType: string) => ({ player, scene, spellType }) as unknown as SpellOptions;
-    return { enemy, banes, gameClock, config, player, scene };
+    return { enemy, banes, effects, gameClock, config, player, scene };
 }
 
 const entities = [
@@ -121,22 +113,23 @@ const entities = [
 ] as const;
 
 describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
-    it.each([BattleStomp, Charge, Verdict])(
-        "expires real stun metadata at the resisted duration",
-        (SpellClass) => {
-            const { banes, gameClock, config } = fixture(Entity);
-            const spell = new SpellClass(config(SpellClass.name));
-            banes.addEffect(spell);
-            expect(banes.stunned).toBe(true);
-            gameClock.advance(spell.duration * mult * 1000 - 1);
-            expect(banes.stunned).toBe(true);
-            gameClock.advance(1);
-            expect(banes.stunned).toBe(false);
-        }
-    );
+    it.each([
+        [BattleStomp, "battle-stomp"],
+        [Charge, "charge"],
+        [Verdict, "verdict"],
+    ] as const)("expires a real stun at the resisted duration", (SpellClass, id) => {
+        const { enemy, effects, gameClock, config } = fixture(Entity);
+        const spell = new SpellClass(config(SpellClass.name));
+        effects.apply({ id, source: spell, durationMs: spell.duration * 1000 });
+        expect(enemy.isStunned()).toBe(true);
+        gameClock.advance(spell.duration * mult * 1000 - 1);
+        expect(enemy.isStunned()).toBe(true);
+        gameClock.advance(1);
+        expect(enemy.isStunned()).toBe(false);
+    });
 
     it("shortens Frostbolt's slow and tint together, retaining full strength", () => {
-        const { enemy, banes, gameClock, config } = fixture(Entity);
+        const { enemy, effects, gameClock, config } = fixture(Entity);
         const spell = new Frostbolt(config("Frostbolt"));
         spell.target = enemy;
         spell.effect(enemy);
@@ -146,7 +139,7 @@ describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
         expect(enemy.stats.speed).toBe(50);
         gameClock.advance(1);
         expect(enemy.stats.speed).toBe(100);
-        expect(banes.contains(spell)).toBe(false);
+        expect(effects.has("frostbolt")).toBe(false);
         gameClock.advance(1);
         expect(enemy.monster.clearTint).toHaveBeenCalledOnce();
         expect(spell.duration).toBe(duration);
@@ -184,7 +177,7 @@ describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
     it("retains non-CC Enfeeble duration and strength", () => {
         const { enemy, banes, gameClock, config } = fixture(Entity);
         const spell = new Enfeeble(config("Enfeeble"));
-        banes.addEffect(spell);
+        spell.effect(enemy);
         expect(enemy.stats.damage).toBe(10);
         expect(banes.hasKind("weaken")).toBe(true);
         gameClock.advance(spell.duration * 1000 - 1);
@@ -196,46 +189,59 @@ describe.each(entities)("%s CC duration", (_name, Entity, mult) => {
 });
 
 it("refreshes a boss bane from its base duration and cleans up pending expiry", () => {
-    const { enemy, banes, gameClock, config } = fixture(Miniboss);
+    const { enemy, effects, gameClock, config } = fixture(Miniboss);
     const spell = new Frostbolt(config("Frostbolt"));
-    banes.addEffect(spell);
+    const apply = () =>
+        effects.apply({
+            id: "frostbolt",
+            source: spell,
+            durationMs: spell.duration * 1000,
+            stats: spell.value,
+        });
+    apply();
     const first = gameClock.timers[0];
     gameClock.advance(1000);
-    banes.addEffect(spell);
+    apply();
     expect(first!.remove).toHaveBeenCalledOnce();
     gameClock.advance(spell.duration * 500 - 1);
     expect(enemy.stats.speed).toBe(50);
-    banes.cleanup();
-    banes.cleanup();
+    effects.cleanup();
+    effects.cleanup();
     expect(gameClock.timers[1]!.remove).toHaveBeenCalledOnce();
     gameClock.advance(1);
     expect(enemy.stats.speed).toBe(50);
     expect(spell.duration).toBe(SPELL_VALUES.Frostbolt.duration);
 });
 
-it.each(["slow", "root", "stun", "frozen"] as const)(
-    "resists future tagged %s effects centrally",
-    (cc) => {
-        const { banes, gameClock } = fixture(AscensionBoss);
-        const effect = { name: "future-effect", cc, duration: 8, value: {} } as StatusEffect;
-        banes.addEffect(effect);
-        gameClock.advance(3999);
-        expect(banes.contains(effect)).toBe(true);
-        gameClock.advance(1);
-        expect(banes.contains(effect)).toBe(false);
-    }
-);
+it.each([
+    ["slow", "thrall-slow"],
+    ["stun", "charge"],
+    ["frozen", "petrify"],
+] as const)("resists every %s effect centrally, by its cc tag", (_cc, id: EffectId) => {
+    const { effects, gameClock } = fixture(AscensionBoss);
+    effects.apply({ id, durationMs: 8000 });
+    gameClock.advance(3999);
+    expect(effects.has(id)).toBe(true);
+    gameClock.advance(1);
+    expect(effects.has(id)).toBe(false);
+});
 
 it("does not mutate a shared stun duration when applied to a mixed pack", () => {
     const normal = fixture(Enemy);
     const boss = fixture(Miniboss);
     const spell = new BattleStomp(normal.config("BattleStomp"));
-    boss.banes.addEffect(spell);
-    normal.banes.addEffect(spell);
+    const request = {
+        id: "battle-stomp",
+        source: spell,
+        durationMs: spell.duration * 1000,
+    } as const;
+    boss.effects.apply(request);
+    normal.effects.apply(request);
     boss.gameClock.advance(spell.duration * 500);
     normal.gameClock.advance(spell.duration * 500);
-    expect(boss.banes.stunned).toBe(false);
-    expect(normal.banes.stunned).toBe(true);
+    expect(boss.enemy.isStunned()).toBe(false);
+    expect(normal.enemy.isStunned()).toBe(true);
+    expect(spell.duration).toBe(SPELL_VALUES.BattleStomp.duration);
 });
 
 it.each(["interrupt", "cleanup"] as const)("cancels Siphon's root timer on %s", (action) => {

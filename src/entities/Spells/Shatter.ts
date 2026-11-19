@@ -30,10 +30,10 @@ class Shatter extends Spell {
         if (!enemy?.alive) return;
         this.target = enemy;
         // Read control when cast. Multiple control sources earn the bonus once.
-        const controlled = enemy.banes.hasSlow() || enemy.banes.stunned;
+        const controlled = enemy.isSlowed() || enemy.isStunned();
         const value = this.setValue(SPELL_VALUES.Shatter.damage);
         const amount = value.amount * (controlled ? 1 + this.shatterBonus : 1);
-        enemy.banes.consumeSlows();
+        enemy.consumeSlow();
         enemy.hit({
             power: amount,
             type: this.type,

@@ -31,7 +31,7 @@ import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
 import Effects from "@entities/Effects/Effects";
-import Banes from "@entities/UI/Banes";
+import Banes, { isSlowEffect } from "@entities/UI/Banes";
 import SelectionRing from "@entities/UI/SelectionRing";
 import Weapon from "@entities/Weapon";
 import Projectile from "@entities/Weapons/Projectile";
@@ -49,7 +49,6 @@ import type { GameSceneLike } from "@/types/scene";
 import MovementPath from "@entities/MovementPath";
 import type Minion from "@entities/Minion/Minion";
 import { ENEMY_HIT_MINION } from "@entities/Minion/events";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
 import Corpses from "./Corpses";
 import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
@@ -254,10 +253,10 @@ class Enemy extends GameObjects.Container {
         if (config.sprite_scale && config.sprite_scale !== 1) this.scaleSprite(config.sprite_scale);
 
         this.banes = new Banes(this.scene, this);
-        // Unified status effects (#639); stats recompute through the banes.
-        this.effects = new Effects(this.scene.time, () =>
-            this.banes.calculate(this.banes.getChildren() as StatusEffect[])
-        );
+        // Unified status effects (#639): buffs, stat and control banes.
+        this.effects = new Effects(this.scene.time, () => this.recalculateStats(), {
+            ccDurationMult: () => this.cc_duration_mult,
+        });
         // After health and banes: handlers watch the one and buff through the other.
         this.abilities = attachAbilities(this, config.abilities);
 
@@ -436,7 +435,7 @@ class Enemy extends GameObjects.Container {
 
     // Control-state queries (#698): reactions read these by tag, never by spell.
     isStunned(): boolean {
-        return this.banes?.stunned === true;
+        return (this.effects?.hasCC("stun") || this.effects?.hasCC("frozen")) ?? false;
     }
 
     isRooted(): boolean {
@@ -445,16 +444,30 @@ class Enemy extends GameObjects.Container {
 
     /** Frozen is a stun state, so a frozen enemy is also isStunned(). */
     isFrozen(): boolean {
-        return this.banes?.frozen === true;
+        return this.effects?.hasCC("frozen") ?? false;
     }
 
     isSlowed(): boolean {
-        return this.banes?.hasSlow() ?? false;
+        return this.effects?.some({ where: isSlowEffect }) ?? false;
     }
 
     /** Ends every slow on this enemy early (a reaction consuming it). */
     consumeSlow(): void {
-        this.banes?.consumeSlows();
+        this.effects?.consume({ where: isSlowEffect });
+    }
+
+    /**
+     * Rebuilds `stats` from `base_stats` plus every active effect's summed
+     * deltas (floored at 0), then syncs frozen physics. Runs on every change.
+     */
+    recalculateStats(): void {
+        const stats: Record<string, unknown> = { ...this.base_stats };
+        const deltas = this.effects?.deltas(stats as Record<string, number>) ?? {};
+        for (const [key, delta] of Object.entries(deltas)) {
+            stats[key] = Math.max(0, (stats[key] as number) + delta);
+        }
+        this.stats = stats as unknown as EnemyStats;
+        this.syncFrozenPhysics();
     }
 
     /**
@@ -478,7 +491,7 @@ class Enemy extends GameObjects.Container {
 
     /** Ends the frozen state early; other stuns keep running. */
     endFrozen(): void {
-        this.banes?.endFrozen();
+        this.effects?.remove({ where: (def) => def.cc === "frozen" });
     }
 
     /** Forced movement preserves control effects and ignores boss CC resistance (#707). */
@@ -680,7 +693,7 @@ class Enemy extends GameObjects.Container {
             scale: this.scale,
             boss: this.boss,
             minion: this.minion,
-            banes: (this.banes.getChildren() as StatusEffect[]).map(snapshotBane),
+            banes: (this.effects?.list({ polarity: "debuff" }) ?? []).map(snapshotBane),
             dots: this.banes.dots(),
             // Reserved legacy field; delayed-damage effects use banes (#721).
             marks: [],
@@ -785,8 +798,6 @@ class Enemy extends GameObjects.Container {
         this.swing = null;
         this.circling?.remove();
         this.circling = null;
-        // Bane expiry timers live on the scene clock but only touch this enemy.
-        Object.values(this.banes?.timers ?? {}).forEach((timer) => timer.remove());
         this.banes?.clearDots();
         this.effects?.cleanup();
         this.roots?.clear();

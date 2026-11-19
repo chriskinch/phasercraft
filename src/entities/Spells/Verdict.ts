@@ -12,7 +12,6 @@ import { spellSource } from "@entities/Enemy/events";
 class Verdict extends Spell {
     public type = "magic";
     public duration: number;
-    public stun = true;
     public value: Record<string, EffectValue> = {};
     public impactGraphic?: Phaser.GameObjects.Graphics;
     public impactTween?: Phaser.Tweens.Tween;
@@ -45,7 +44,8 @@ class Verdict extends Spell {
             crit: value.crit,
             source: spellSource(this.spellType),
         });
-        if (enemy.alive) enemy.banes.addEffect(this);
+        if (enemy.alive)
+            enemy.effects.apply({ id: "verdict", source: this, durationMs: this.duration * 1000 });
         this.showImpact(enemy.x, enemy.y);
     }
 

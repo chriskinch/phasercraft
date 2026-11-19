@@ -1,13 +1,10 @@
 import { describe, it, expect } from "vitest";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
 import { EFFECT_PULSE_MS } from "@entities/Effects/effectDefs";
 import type { EnrageAbilityDef } from "@/types/game";
 import { attachEnrage } from "./enrage";
 import { makeWorld } from "./testFixtures";
 
 const def: EnrageAbilityDef = { kind: "enrage", threshold: 0.5, speed: 1.5 };
-
-const slow = { name: "slow", duration: 1, value: { speed: (bs: number) => -bs * 0.5 } };
 
 function setup() {
     const world = makeWorld();
@@ -71,14 +68,18 @@ describe("enrage", () => {
         expect(enemy.stats.speed).toBe(100);
     });
 
-    it("adds to banes, both off base stats", () => {
+    it("adds to banes, both off base stats; reverts exactly", () => {
         const { enemy, setHealth } = setup();
         setHealth(10);
 
-        enemy.banes.calculate([slow as unknown as StatusEffect]);
+        enemy.effects.apply({
+            id: "undertow",
+            durationMs: 1000,
+            stats: { speed: (bs: number) => -bs * 0.5 },
+        });
         expect(enemy.stats.speed).toBe(100);
 
-        enemy.banes.calculate([]);
+        enemy.effects.remove({ id: "undertow" });
         expect(enemy.stats.speed).toBe(150);
     });
 

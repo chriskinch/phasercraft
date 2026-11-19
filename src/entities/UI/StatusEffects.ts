@@ -1,6 +1,4 @@
 import { GameObjects, Scene, Time } from "phaser";
-import type Enemy from "@entities/Enemy/Enemy";
-import type { EnemyBaneKind } from "./baneDefs";
 
 // A stat modifier is either a flat value or a function of the matching base
 // stat (e.g. `(bs) => bs * 0.2`). resolveStats() collapses these against a
@@ -18,25 +16,11 @@ export interface StatusEffect extends GameObjects.GameObject {
     // Player boons: incoming sustain only; never written into global stats.
     healingReceivedMultiplier?: number;
     shieldGainMultiplier?: number;
-    // Banes only: while any active bane sets this, the enemy can neither move
-    // nor attack (see Banes.stunned / Enemy.update).
-    stun?: boolean;
-    // Banes only: a stun that is also `frozen` (#698). Frozen counts as
-    // stunned; reactions can read it (Enemy.isFrozen) or end it early.
-    frozen?: boolean;
-    // Semantic interaction tag, independent of the source spell name.
-    kind?: EnemyBaneKind;
-    // Duration resistance only; frozen belongs to the stun family (#108).
-    cc?: "slow" | "root" | "stun" | "frozen";
-    // Source-owned cleanup when any enemy bane is consumed early.
-    onConsumed?(enemy: Enemy): void;
-    // Optional source-owned visual cleanup when an enemy slow is consumed early.
-    onSlowConsumed?(enemy: Enemy): void;
 }
 
-// The owning entity is the Player (for Boons) or an Enemy (for Banes); it is
-// kept generic so each subclass can read its own concrete stats shape. Boons
-// ignore the entity entirely in favour of the store; Banes read its stats.
+// The owning entity is the Player (Boons, PlayerBanes) or a minion
+// (TimedBanes); it is kept generic so each subclass can read its own concrete
+// stats shape. Enemy effects live on the unified Effects engine (#639).
 abstract class StatusEffects<TEntity = unknown> extends GameObjects.Group {
     public timers: Record<string, Time.TimerEvent>;
     public entity: TEntity;

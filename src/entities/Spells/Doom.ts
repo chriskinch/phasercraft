@@ -6,11 +6,16 @@ import { spellDefDefaults, type SpellOptions, type TargetType } from "@/types/ga
 import { ENEMY_KILLED, type DeathContext } from "@entities/Enemy/death";
 import { spellSource } from "@entities/Enemy/events";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
 import Spell from "./Spell";
 
+// The `doom` effect outlives the delay by this much, so it is still on the
+// enemy for the hit and, after a lethal one, for the death snapshot (#721).
+// Doom removes it itself once the hit (or the death) has landed.
+export const DOOM_GRACE_MS = 1000;
+
 interface PendingDoom {
-    bane: StatusEffect;
+    label: GameObjects.BitmapText;
+    timer?: Phaser.Time.TimerEvent;
     refund: number;
     expired: boolean;
     onDestroy(): void;
@@ -37,28 +42,24 @@ class Doom extends Spell {
             .bitmapText(0, -55, FONTS.outline, "DOOM", pixelFontSize(2))
             .setOrigin(0.5)
             .setTint(0xbb88ff);
-        const bane: StatusEffect = Object.assign(label, {
-            name: "doom",
-            kind: "doom" as const,
-            duration: SPELL_VALUES.Doom.duration,
-            value: {},
-            onConsumed: () => this.finish(enemy, true),
-        });
         enemy.add(label);
         const entry: PendingDoom = {
-            bane,
+            label,
             refund: this.typedCost / 2,
             expired: false,
             onDestroy: () => this.finish(enemy, false),
         };
         this.pending.set(enemy, entry);
         enemy.once(GameObjects.Events.DESTROY, entry.onDestroy);
-        // An ordinary Banes member with no stat delta. Its source owns expiry so
-        // the bane remains present through a lethal hit's deferred death snapshot.
-        enemy.banes.add(bane);
-        enemy.banes.timers[bane.name] = this.scene.time.delayedCall(bane.duration * 1000, () =>
-            this.expire(enemy, entry)
-        );
+        // A debuff with no stat delta; consuming it cancels the hit and refunds.
+        const delayMs = SPELL_VALUES.Doom.duration * 1000;
+        enemy.effects.apply({
+            id: "doom",
+            source: this,
+            durationMs: delayMs + DOOM_GRACE_MS,
+            onConsumed: () => this.finish(enemy, true),
+        });
+        entry.timer = this.scene.time.delayedCall(delayMs, () => this.expire(enemy, entry));
     }
 
     private expire(enemy: Enemy, entry: PendingDoom): void {
@@ -67,7 +68,7 @@ class Doom extends Spell {
         // Enemy.update observes zero health on a later frame. Preserve the paid
         // application until its death event, but never hit a zero-health target.
         if (enemy.alive && enemy.active !== false && enemy.health.getValue() <= 0) return;
-        if (!enemy.alive || enemy.active === false || !enemy.banes.contains(entry.bane)) {
+        if (!enemy.alive || enemy.active === false || !enemy.effects.has("doom", this)) {
             this.finish(enemy, false);
             return;
         }
@@ -104,10 +105,9 @@ class Doom extends Spell {
         // Remove bookkeeping before callbacks/resource events can reenter.
         this.pending.delete(enemy);
         enemy.off(GameObjects.Events.DESTROY, entry.onDestroy);
-        enemy.banes.timers[entry.bane.name]?.remove(false);
-        delete enemy.banes.timers[entry.bane.name];
-        if (enemy.banes.contains(entry.bane)) enemy.banes.removeEffect(entry.bane);
-        entry.bane.destroy();
+        entry.timer?.remove(false);
+        enemy.effects?.remove({ id: "doom", source: this });
+        entry.label.destroy();
         if (refund) this.player.resource.adjustValue(entry.refund);
     }
 

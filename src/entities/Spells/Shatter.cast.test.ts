@@ -45,13 +45,11 @@ function setup() {
         y: 50,
         alive: true,
         ...hittable(),
-        banes: {
-            hasSlow: () => slow,
-            stunned: false,
-            consumeSlows: vi.fn(() => {
-                slow = false;
-            }),
-        },
+        isSlowed: () => slow,
+        isStunned: () => false,
+        consumeSlow: vi.fn(() => {
+            slow = false;
+        }),
     } as unknown as Enemy;
     return { spell, enemy, mana: () => mana };
 }
@@ -63,8 +61,8 @@ describe("Shatter instant cast and lifecycle", () => {
         const { spell, enemy, mana } = setup();
         spell.castSpell(enemy);
         expect(enemy.health.adjustValue).toHaveBeenCalledWith(-60, "magic", false);
-        expect(enemy.banes.consumeSlows).toHaveBeenCalledOnce();
-        expect(enemy.banes.hasSlow()).toBe(false);
+        expect(enemy.consumeSlow).toHaveBeenCalledOnce();
+        expect(enemy.isSlowed()).toBe(false);
         expect(spell.player.resource.adjustValue).toHaveBeenCalledWith(-45);
         expect(mana()).toBe(55);
         expect(spell.scene.tweens.addCounter).toHaveBeenCalledWith(

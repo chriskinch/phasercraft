@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Veilstep from "./Veilstep";
 import Doom from "./Doom";
 import Banes from "@entities/UI/Banes";
+import Effects from "@entities/Effects/Effects";
+import { fakeClock } from "@entities/Effects/testEffects";
 import Spell from "./Spell";
 import CastingController from "./CastingController";
 import Player from "@entities/Player/Player";
@@ -411,19 +413,13 @@ describe("Veilstep bane consumption", () => {
         "counts and consumes a real Doom bane without triggering its damage (ranged=%s)",
         (ranged) => {
             const { spell, player, target, scene, timers } = setup(1, ranged);
-            const children = new Set<StatusEffect>();
-            const banes = Object.assign(Object.create(Banes.prototype) as Banes, {
-                scene,
-                entity: target,
-                timers: {},
-                add: (effect: StatusEffect) => children.add(effect),
-                remove: (effect: StatusEffect) => children.delete(effect),
-                contains: (effect: StatusEffect) => children.has(effect),
-                getChildren: () => [...children],
-            });
+            const banes = new Banes(scene as never, target);
+            // Effects on their own clock: `timers` keeps Doom's delay first.
+            const effects = new Effects(fakeClock().clock as never, () => {});
             const destroyEvents = new Events.EventEmitter();
             Object.assign(target, {
                 banes,
+                effects,
                 add: vi.fn(),
                 health: { getValue: () => 10000 },
                 once: destroyEvents.once.bind(destroyEvents),

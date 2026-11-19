@@ -21,12 +21,10 @@ const OUTLINE_COLOUR = 0x2f7bff;
 // portion lasts, every enemy that hits the player is slowed and attacks half as
 // fast. Rime's portion is spent first. The ward ends when its portion is spent or
 // after its duration (only what is left of it is removed; other shields keep their
-// own lifetime), and the cooldown starts then. As a spell it doubles as the bane on
-// attackers.
+// own lifetime), and the cooldown starts then. Attackers get its `rime-aegis` slow.
 class RimeAegis extends Spell {
-    public readonly cc = "slow";
     public type: string;
-    // The slow's duration (the Spell-as-bane contract); the ward's is wardDuration.
+    // The slow's duration; the ward's is wardDuration.
     public duration: number;
     public wardDuration: number;
     public slow: number;
@@ -126,7 +124,13 @@ class RimeAegis extends Spell {
         if (!this.warded || this.portion <= 0) return;
         const { attacker } = incoming;
         if (!attacker?.alive) return;
-        attacker.banes.addEffect(this);
+        attacker.effects.apply({
+            id: "rime-aegis",
+            source: this,
+            durationMs: this.duration * 1000,
+            stats: this.value,
+            onConsumed: () => this.onSlowConsumed(attacker),
+        });
         attacker.monster.setTint(FROSTBOLT_TINT);
         this.tintTimers.get(attacker)?.remove();
         const timer = this.scene.time.addEvent({
@@ -138,7 +142,7 @@ class RimeAegis extends Spell {
 
     private clearChill(enemy: Enemy): void {
         this.tintTimers.delete(enemy);
-        if (enemy.alive && !enemy.banes.contains(this)) enemy.monster.clearTint();
+        if (enemy.alive && !enemy.effects.has("rime-aegis")) enemy.monster.clearTint();
     }
 
     onSlowConsumed(enemy: Enemy): void {

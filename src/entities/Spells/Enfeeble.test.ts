@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import Enfeeble, { ENFEEBLE_TINT } from "./Enfeeble";
 import Banes from "@entities/UI/Banes";
-import type Enemy from "@entities/Enemy/Enemy";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects } from "@entities/Effects/testEffects";
 import type { SpellOptions } from "@/types/game";
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam.
@@ -38,24 +39,15 @@ const makeScene = () => {
 };
 
 const makeEnemy = (scene: unknown) => {
-    const enemy = {
+    const enemy = Object.create(Enemy.prototype) as Enemy;
+    Object.assign(enemy, {
         alive: true,
         base_stats: { damage: 100, speed: 50 },
         stats: { damage: 100, speed: 50 },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
-    } as unknown as Enemy;
-    const banes = Object.create(Banes.prototype) as Banes;
-    const children = new Set<unknown>();
-    Object.assign(banes, {
-        scene,
-        entity: enemy,
-        timers: {},
-        add: (c: unknown) => children.add(c),
-        remove: (c: unknown) => children.delete(c),
-        contains: (c: unknown) => children.has(c),
-        getChildren: () => [...children],
     });
-    enemy.banes = banes;
+    enemy.banes = new Banes(scene as never, enemy);
+    attachEffects(enemy, (scene as { time: never }).time);
     return enemy;
 };
 
@@ -72,7 +64,7 @@ describe("Enfeeble", () => {
         const { spell, enemy, timers } = setup();
         spell.effect(enemy);
         expect(enemy.banes.consumeAll()).toBe(1);
-        expect(enemy.banes.contains(spell)).toBe(false);
+        expect(enemy.effects.has("enfeeble")).toBe(false);
         expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(timers[1]!.remove).toHaveBeenCalledOnce();
         expect(spell.timers.size).toBe(0);

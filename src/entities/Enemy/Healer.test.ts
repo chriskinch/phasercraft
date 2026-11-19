@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { stubEffects } from "@entities/Effects/testEffects";
 import Healer, {
     HEAL_CAST_MS,
     HEAL_COOLDOWN_MS,
@@ -107,7 +108,7 @@ describe("Healer.update heal cast", () => {
         const addEvent = vi.fn();
         Object.assign(healer, {
             state: "spawned",
-            banes: { stunned: false },
+            effects: stubEffects(),
             aggro_radius: HEALER_AGGRO_RADIUS,
             chase_aggro_radius: HEALER_CHASE_RADIUS,
             last_standing: false,
@@ -180,14 +181,14 @@ describe("Healer.update heal cast", () => {
         healer.update(0, 16);
         expect(interrupt).not.toHaveBeenCalled();
 
-        healer.banes = { stunned: true } as Healer["banes"];
+        healer.effects = stubEffects({ stun: true });
         healer.update(0, 16);
         expect(interrupt).toHaveBeenCalledOnce();
     });
 
     it("does not cast while stunned, on cooldown, or not yet spawned", () => {
         const stunned = makeUpdatable("primed", [fake("a", 100, 10)]);
-        stunned.healer.banes = { stunned: true } as Healer["banes"];
+        stunned.healer.effects = stubEffects({ stun: true });
         stunned.healer.update(0, 16);
         expect(stunned.addEvent).not.toHaveBeenCalled();
 

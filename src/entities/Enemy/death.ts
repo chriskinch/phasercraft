@@ -1,5 +1,6 @@
 import type { EnemyBaneKind, DotKind } from "@entities/UI/baneDefs";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import type { ActiveEffect } from "@entities/Effects/Effects";
+import type { EffectCC } from "@entities/Effects/effectDefs";
 import type { ActiveDot } from "./EnemyDots";
 import type { CombatType, EnemyAttributes } from "@/types/game";
 
@@ -31,7 +32,7 @@ export const PLAYER_CREDIT: KillCredit = Object.freeze({ killer: "player", tags:
 export interface BaneSnapshot {
     name: string;
     kind?: EnemyBaneKind;
-    cc?: StatusEffect["cc"];
+    cc?: EffectCC;
     stun: boolean;
     frozen: boolean;
 }
@@ -82,12 +83,12 @@ export function diedWith(context: DeathContext, kind: EnemyBaneKind | DotKind): 
     );
 }
 
-export const snapshotBane = (bane: StatusEffect): BaneSnapshot => ({
-    name: bane.name,
-    kind: bane.kind,
-    cc: bane.cc,
-    stun: bane.stun === true,
-    frozen: bane.frozen === true,
+export const snapshotBane = ({ def }: ActiveEffect): BaneSnapshot => ({
+    name: def.id,
+    kind: def.kind,
+    cc: def.cc,
+    stun: def.cc === "stun" || def.cc === "frozen",
+    frozen: def.cc === "frozen",
 });
 
 /**

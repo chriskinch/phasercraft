@@ -18,10 +18,9 @@ export const CHARGE_STOP_DISTANCE = 30;
 
 class Charge extends Spell {
     public type: string;
-    // Bane metadata: a brief stun (root + no attacks; also breaks enemy casts).
+    // The stun's duration (root + no attacks; also breaks enemy casts).
     public duration: number;
     public value: Record<string, EffectValue> = {};
-    public stun = true;
     // Read by the CastingController: targets closer than this prime instead.
     public minCastRange = CHARGE_MIN_RANGE;
     public dashTween?: Phaser.Tweens.Tween;
@@ -134,8 +133,9 @@ class Charge extends Spell {
             crit: value.crit,
             source: spellSource(this.spellType),
         });
-        // Stun bane: Enemy.update roots it while stunned; Banes clears it on expiry.
-        if (enemy.alive) enemy.banes.addEffect(this);
+        // Stun: Enemy.update roots it while stunned; the effect expires on its own.
+        if (enemy.alive)
+            enemy.effects.apply({ id: "charge", source: this, durationMs: this.duration * 1000 });
     }
 
     // Idempotent: ends the dash and hands movement back to the player.

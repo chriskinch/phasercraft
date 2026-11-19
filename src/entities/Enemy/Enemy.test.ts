@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { stubEffects } from "@entities/Effects/testEffects";
 import Enemy from "./Enemy";
 import Miniboss from "./Miniboss";
 import Projectile from "@entities/Weapons/Projectile";
@@ -104,7 +105,7 @@ describe("Enemy path integration", () => {
             caution: 1,
             stats: { speed: 100 },
             health: { update: vi.fn(), getValue: () => 100 },
-            banes: { stunned: false },
+            effects: stubEffects(),
             monster,
             body,
             scene: {
@@ -213,8 +214,8 @@ interface LifecycleEnemy {
     selected: boolean;
     home: { x: number; y: number };
     states: { movement: string; attack: string };
+    effects: { cleanup: ReturnType<typeof vi.fn>; list: () => unknown[] };
     banes: {
-        timers: Record<string, { remove: ReturnType<typeof vi.fn> }>;
         clearDots: ReturnType<typeof vi.fn>;
         getChildren: ReturnType<typeof vi.fn>;
         dots: ReturnType<typeof vi.fn>;
@@ -267,8 +268,8 @@ function makeLifecycleEnemy(): LifecycleEnemy {
     enemy.selected = false;
     enemy.home = { x: 400, y: 300 };
     enemy.states = { movement: "idle", attack: "primed" };
+    enemy.effects = stubEffects() as unknown as typeof enemy.effects;
     enemy.banes = {
-        timers: { frostbolt: timer() },
         clearDots: vi.fn(),
         getChildren: vi.fn(() => []),
         dots: vi.fn(() => []),
@@ -305,17 +306,16 @@ function makeLifecycleEnemy(): LifecycleEnemy {
 }
 
 describe("Enemy.cleanup", () => {
-    it("releases its timers, bane timers and player collider", () => {
+    it("releases its timers, effects and player collider", () => {
         const enemy = makeLifecycleEnemy();
         const { wandering_looped_timer, swing, circling, player_collider } = enemy;
-        const bane = enemy.banes.timers.frostbolt;
 
         enemy.cleanup();
 
         expect(wandering_looped_timer!.remove).toHaveBeenCalled();
         expect(swing!.remove).toHaveBeenCalled();
         expect(circling!.remove).toHaveBeenCalled();
-        expect(bane!.remove).toHaveBeenCalled();
+        expect(enemy.effects.cleanup).toHaveBeenCalled();
         expect(enemy.banes.clearDots).toHaveBeenCalledWith();
         expect(player_collider!.destroy).toHaveBeenCalledTimes(1);
     });
@@ -771,7 +771,7 @@ describe("Enemy stun", () => {
             y: 0,
             attack_radius: 100,
             states: { attack: "primed", movement: "chasing" },
-            banes: { stunned },
+            effects: stubEffects({ stun: stunned }),
             health: { update: vi.fn(), getValue: () => 10 },
             body: { setAcceleration: vi.fn(), setVelocity: vi.fn(), maxVelocity: { x: 100 } },
             monster: { freeze: vi.fn(), unfreeze: vi.fn() },

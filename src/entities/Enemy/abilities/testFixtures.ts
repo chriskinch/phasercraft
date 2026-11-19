@@ -60,9 +60,7 @@ export function makeWorld() {
     function makeEnemy(x = 0, y = 0): Enemy {
         const enemy = Object.create(Enemy.prototype) as Enemy;
         const emitter = new Events.EventEmitter();
-        const banes = Object.create(Banes.prototype) as Banes;
-        banes.entity = enemy;
-        banes.getChildren = () => [];
+        const banes = new Banes(scene as never, enemy);
         const health = Object.create(Health.prototype) as Health;
         Object.assign(health, { scene });
         health.stats = { max: 100, value: 100, regen_rate: 0, regen_value: 0 };
@@ -70,9 +68,7 @@ export function makeWorld() {
         health.setValue = (value: number) => {
             health.stats.value = Math.max(0, value);
         };
-        const effects = new Effects(effectClock as never, () =>
-            banes.calculate(banes.getChildren() as never)
-        );
+        const effects = new Effects(effectClock as never, () => enemy.recalculateStats());
         Object.assign(enemy, {
             effects,
             scene,

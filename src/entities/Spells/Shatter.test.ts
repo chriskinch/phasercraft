@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import Shatter from "./Shatter";
-import Banes from "@entities/UI/Banes";
 import Spell from "./Spell";
-import type Enemy from "@entities/Enemy/Enemy";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
+import type { EffectId, EffectRequest } from "@entities/Effects/effectDefs";
 import type { SpellOptions } from "@/types/game";
 import { scaledSpellValue } from "@/lib/spellValues";
 import { hittable } from "@entities/Enemy/hittable.testutil";
@@ -21,37 +21,20 @@ vi.mock("./Spell", () => ({
 function setup() {
     const spell = new Shatter({} as SpellOptions);
     spell.setValue = vi.fn(() => ({ amount: 40, crit: true }));
-    const enemy = {
+    const enemy = Object.create(Enemy.prototype) as Enemy;
+    Object.assign(enemy, {
         alive: true,
         x: 50,
         y: 40,
         base_stats: { speed: 100 },
         stats: { speed: 100 },
         ...hittable(),
-    } as unknown as Enemy;
-    const banes = Object.create(Banes.prototype) as Banes;
-    const effects = new Set<StatusEffect>();
-    Object.assign(banes, {
-        entity: enemy,
-        stunned: false,
-        timers: {},
-        getChildren: () => [...effects],
-        remove: (effect: StatusEffect) => effects.delete(effect),
     });
-    enemy.banes = banes;
-    const add = (extra: Partial<StatusEffect>) => {
-        const effect = {
-            name: `source-${effects.size}`,
-            value: {},
-            duration: 5,
-            ...extra,
-        } as StatusEffect;
-        effects.add(effect);
-        banes.timers[effect.name] = { remove: vi.fn() } as unknown as Phaser.Time.TimerEvent;
-        banes.calculate([...effects]);
-        return effect;
-    };
-    return { spell, enemy, banes, effects, add };
+    const clock = fakeClock();
+    const effects = attachEffects(enemy, clock.clock);
+    const add = (id: EffectId, extra: Partial<EffectRequest> = {}) =>
+        effects.apply({ id, durationMs: 5000, ...extra });
+    return { spell, enemy, effects, clock, add };
 }
 
 describe("Shatter effect", () => {
@@ -61,58 +44,57 @@ describe("Shatter effect", () => {
         [false, true, 60],
         [true, true, 60],
     ])("slow %s / stun %s awards the bonus once", (slow, stun, damage) => {
-        const { spell, enemy, banes, add } = setup();
-        if (slow) add({ cc: "slow" });
-        if (stun) add({ stun: true });
+        const { spell, enemy, add } = setup();
+        if (slow) add("frostbolt");
+        if (stun) add("battle-stomp");
         spell.effect(enemy);
         expect(enemy.health.adjustValue).toHaveBeenCalledWith(-damage, "magic", true);
-        expect(banes.hasSlow()).toBe(false);
-        expect(banes.stunned).toBe(stun);
+        expect(enemy.isSlowed()).toBe(false);
+        expect(enemy.isStunned()).toBe(stun);
     });
 
     it("consumes all tagged slow sources and cancels their timers while preserving other modifiers", () => {
-        const { spell, enemy, banes, add, effects } = setup();
+        const { spell, enemy, add, effects, clock } = setup();
         const cleanup = vi.fn();
-        const first = add({ cc: "slow", onSlowConsumed: cleanup });
-        const second = add({ kind: "slow" });
-        const timers = [banes.timers[first.name], banes.timers[second.name]];
-        const other = add({ name: "frostbolt", value: { speed: -20 } });
+        add("frostbolt", { onConsumed: cleanup });
+        add("thrall-slow");
+        const timers = [...clock.timers];
+        add("enfeeble", { stats: { speed: -20 } });
         spell.effect(enemy);
-        expect([...effects]).toEqual([other]);
+        expect(effects.list().map(({ def }) => def.id)).toEqual(["enfeeble"]);
         expect(enemy.stats.speed).toBe(80);
-        for (const timer of timers) expect(timer!.remove).toHaveBeenCalledOnce();
-        expect(cleanup).toHaveBeenCalledWith(enemy);
+        for (const timer of timers) expect(timer.remove).toHaveBeenCalledOnce();
+        expect(cleanup).toHaveBeenCalledOnce();
     });
 
     it("ignores an untagged speed reduction and source name", () => {
         const { spell, enemy, add, effects } = setup();
-        add({ name: "frostbolt", value: { speed: -50 } });
+        add("enfeeble", { stats: { speed: -50 } });
         spell.effect(enemy);
         expect(enemy.health.adjustValue).toHaveBeenCalledWith(-40, "magic", true);
-        expect(effects.size).toBe(1);
+        expect(effects.list()).toHaveLength(1);
     });
 
     it("reads current control when cast, including expiry before casting", () => {
-        const { spell, enemy, banes, effects, add } = setup();
-        const slow = add({ cc: "slow" });
+        const { spell, enemy, clock, add } = setup();
+        add("frostbolt");
         const castEffect = () => spell.effect(enemy);
-        effects.delete(slow);
-        banes.calculate([...effects]);
+        clock.expireAll();
         castEffect();
         expect(enemy.health.adjustValue).toHaveBeenCalledWith(-40, "magic", true);
-        add({ stun: true });
+        add("battle-stomp");
         castEffect();
         expect(enemy.health.adjustValue).toHaveBeenLastCalledWith(-60, "magic", true);
     });
 
     it("ignores a dead target and absent target", () => {
-        const { spell, enemy, add, banes } = setup();
-        add({ cc: "slow" });
+        const { spell, enemy, add } = setup();
+        add("frostbolt");
         enemy.alive = false;
         spell.effect(enemy);
         spell.effect(undefined);
         expect(enemy.health.adjustValue).not.toHaveBeenCalled();
-        expect(banes.hasSlow()).toBe(true);
+        expect(enemy.isSlowed()).toBe(true);
     });
 
     it("scales power and additive bonus, preserving cost and cooldown", () => {
