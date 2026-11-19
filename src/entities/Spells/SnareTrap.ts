@@ -7,7 +7,7 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
-import { rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { rootEnemy } from "@entities/Enemy/roots";
 import { spellSource } from "@entities/Enemy/events";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
@@ -53,7 +53,7 @@ class SnareTrap extends Spell {
     triggerTrap(target: Enemy): void {
         // Shared enemy root (#698): owned by this spell, freed when it wears off
         // unless another source still holds the enemy.
-        rootEnemy(target, this, this.scene.time, this.duration);
+        rootEnemy(target, this, this.duration);
         // Using a flat value and false so trap cannot crit.
         target.hit({
             power: this.trapDamage,

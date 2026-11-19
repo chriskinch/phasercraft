@@ -3,8 +3,7 @@ import Enemy from "./Enemy";
 import Banes from "@entities/UI/Banes";
 import type { EffectId } from "@entities/Effects/effectDefs";
 import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
-import { rootEnemy } from "./EnemyRoots";
-import type { RootClock } from "./EnemyRoots";
+import { releaseRoot, rootEnemy } from "./roots";
 import Player from "@entities/Player/Player";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -12,14 +11,7 @@ vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 function makeEnemy(ids: EffectId[] = []) {
     const enemy = Object.create(Enemy.prototype) as Enemy;
     const banes = new Banes({} as never, enemy);
-    const timers: { remove: ReturnType<typeof vi.fn> }[] = [];
-    const time = {
-        delayedCall: vi.fn(() => {
-            const timer = { remove: vi.fn() };
-            timers.push(timer);
-            return timer;
-        }),
-    } as unknown as RootClock;
+    const { clock, timers } = fakeClock();
     Object.assign(enemy, {
         alive: true,
         banes,
@@ -28,9 +20,9 @@ function makeEnemy(ids: EffectId[] = []) {
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { anims: { pause: vi.fn(), resume: vi.fn() }, death: vi.fn() },
     });
-    const effects = attachEffects(enemy);
+    const effects = attachEffects(enemy, clock);
     for (const id of ids) effects.apply({ id, durationMs: 1000 });
-    return { enemy, effects, time, timers };
+    return { enemy, effects, timers };
 }
 
 describe("Enemy control-state queries", () => {
@@ -43,11 +35,11 @@ describe("Enemy control-state queries", () => {
     });
 
     it("reads rooted from the shared root helper", () => {
-        const { enemy, time } = makeEnemy();
+        const { enemy } = makeEnemy();
         const source = {};
-        rootEnemy(enemy, source, time, 2);
+        rootEnemy(enemy, source, 2);
         expect(enemy.isRooted()).toBe(true);
-        enemy.roots?.release(source);
+        releaseRoot(enemy, source);
         expect(enemy.isRooted()).toBe(false);
     });
 
@@ -100,7 +92,7 @@ describe("Enemy stats from effects (#639)", () => {
 
 describe("Enemy control-state lifecycle", () => {
     it("clears its roots and their timers on death without freeing the corpse", () => {
-        const { enemy, time, timers } = makeEnemy();
+        const { enemy, timers } = makeEnemy();
         Object.assign(enemy, {
             scene: {
                 events: { emit: vi.fn(), off: vi.fn() },
@@ -116,8 +108,8 @@ describe("Enemy control-state lifecycle", () => {
             minion: true,
         });
         enemy.banes.clearDots = vi.fn();
-        rootEnemy(enemy, {}, time, 3);
-        rootEnemy(enemy, {}, time, 4);
+        rootEnemy(enemy, {}, 3);
+        rootEnemy(enemy, {}, 4);
 
         enemy.death();
 
@@ -127,13 +119,13 @@ describe("Enemy control-state lifecycle", () => {
     });
 
     it("releases root timers in cleanup(), idempotently (DESTROY and SHUTDOWN)", () => {
-        const { enemy, time, timers } = makeEnemy();
+        const { enemy, timers } = makeEnemy();
         Object.assign(enemy, {
             abilities: [],
             scene_events: { off: vi.fn() },
         });
         enemy.banes.clearDots = vi.fn();
-        rootEnemy(enemy, {}, time, 3);
+        rootEnemy(enemy, {}, 3);
 
         enemy.cleanup();
         enemy.cleanup();
@@ -147,7 +139,7 @@ describe("Enemy control-state lifecycle", () => {
         Object.assign(enemy, { abilities: [], scene_events: { off: vi.fn() } });
         enemy.banes.clearDots = vi.fn();
         expect(() => enemy.cleanup()).not.toThrow();
-        expect(enemy.roots).toBeUndefined();
+        expect(enemy.isRooted()).toBe(false);
     });
 });
 

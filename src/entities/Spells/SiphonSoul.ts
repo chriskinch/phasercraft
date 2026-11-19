@@ -4,7 +4,7 @@ import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
-import { releaseRoot, rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { releaseRoot, rootEnemy } from "@entities/Enemy/roots";
 import { spellSource } from "@entities/Enemy/events";
 
 class SiphonSoul extends Spell {
@@ -49,7 +49,7 @@ class SiphonSoul extends Spell {
         this.channelCost = this.typedCost;
         // Root the target in place (shared enemy root, #698). Only enemy CC is
         // shortened; the channel, player lock and drain keep their full duration.
-        rootEnemy(target, this, this.scene.time, this.duration);
+        rootEnemy(target, this, this.duration);
         this.rootedTarget = target;
         // Also root the player until spell is over or click to move; the
         // CastingController breaks the channel on a move tap and calls

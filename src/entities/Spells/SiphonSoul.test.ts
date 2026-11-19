@@ -2,7 +2,17 @@ import { describe, it, expect, vi } from "vitest";
 import { Geom } from "phaser";
 import SiphonSoul from "./SiphonSoul";
 import type { SpellOptions } from "@/types/game";
-import type Enemy from "@entities/Enemy/Enemy";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
+
+/** A constructor-free Enemy with real Effects on `clock`, faked at the body/sprite seam. */
+function makeTarget<T extends object>(props: T, clock: unknown, ccMult = 1): Enemy & T {
+    const target = Object.create(Enemy.prototype) as Enemy & T;
+    Object.defineProperty(target, "cc_duration_mult", { value: ccMult });
+    Object.assign(target, { alive: true, base_stats: {}, stats: {}, ...props });
+    attachEffects(target, clock as never);
+    return target;
+}
 
 // Regression: the Occultist crashed on entering a biome. Biomes build the
 // player's abilities (the town passes `abilities: []`), and SiphonSoul's
@@ -42,14 +52,17 @@ describe("SiphonSoul constructor", () => {
 });
 
 it("keeps Siphon emission on a moving boss and attraction at the player after root expiry", () => {
-    let releaseRoot: () => void = () => {};
-    const target = {
-        x: 300,
-        y: 400,
-        cc_duration_mult: 0.5,
-        body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
-        monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
-    };
+    const effectClock = fakeClock();
+    const target = makeTarget(
+        {
+            x: 300,
+            y: 400,
+            body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
+            monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
+        },
+        effectClock.clock,
+        0.5
+    );
     const playerCentre = { x: 120, y: 180 };
     const player = {
         centre: () => playerCentre,
@@ -77,14 +90,7 @@ it("keeps Siphon emission on a moving boss and attraction at the player after ro
         onParticleDeath: vi.fn(),
     };
     const scene = {
-        time: {
-            delayedCall: vi.fn(
-                (_delay: number, callback: () => void, _args: unknown[], scope: unknown) => {
-                    releaseRoot = () => callback.call(scope);
-                    return { remove: vi.fn() };
-                }
-            ),
-        },
+        time: effectClock.clock,
         add: { particles: vi.fn(() => emitter) },
         events: { on: vi.fn() },
     };
@@ -93,8 +99,8 @@ it("keeps Siphon emission on a moving boss and attraction at the player after ro
     spell.effect(target as unknown as Parameters<SiphonSoul["effect"]>[0]);
     spell.setParticles();
 
-    expect(scene.time.delayedCall.mock.calls[0]![0]).toBe(2500);
-    releaseRoot();
+    expect(effectClock.timers[0]!.delay).toBe(2500);
+    effectClock.expireAll();
     expect(target.body.checkCollision.none).toBe(false);
     target.x += 80;
     target.y -= 40;
@@ -123,11 +129,14 @@ function makeChannel(progress = 0.5) {
         idle: vi.fn(),
         resource: { adjustValue: vi.fn() },
     };
-    const target = {
-        alive: true,
-        body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
-        monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
-    };
+    const clock = fakeClock().clock;
+    const target = makeTarget(
+        {
+            body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
+            monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
+        },
+        clock
+    );
     const spell = new SiphonSoul({ player } as unknown as SpellOptions);
     spell.typedCost = 30;
     spell.durationAnimationTimer = {
@@ -136,7 +145,7 @@ function makeChannel(progress = 0.5) {
     } as unknown as Phaser.Time.TimerEvent;
     spell.scene = {
         events: { emit: vi.fn() },
-        time: { delayedCall: vi.fn(() => ({ remove: vi.fn() })) },
+        time: clock,
     } as unknown as typeof spell.scene;
     spell.setCooldown = vi.fn();
     spell.emitter = { stop: vi.fn() } as unknown as typeof spell.emitter;

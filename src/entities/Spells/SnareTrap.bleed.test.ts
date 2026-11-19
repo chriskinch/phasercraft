@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Events, Time } from "phaser";
 import SnareTrap from "./SnareTrap";
 import Banes from "@entities/UI/Banes";
-import Effects from "@entities/Effects/Effects";
+import { attachEffects } from "@entities/Effects/testEffects";
 import Enemy from "@entities/Enemy/Enemy";
 import type { HitParams } from "@entities/Enemy/Enemy";
 import type { SpellLevel } from "@/types/game";
@@ -31,11 +31,13 @@ function setup(attackPower = 0, level: SpellLevel = 1, resistance = 1) {
         base: { duration: 6, lifespan: 20 },
     });
     trap.applyLevel();
-    const enemy = Object.create(null) as Enemy;
+    const enemy = Object.create(Enemy.prototype) as Enemy;
     let hp = 10000;
+    Object.defineProperty(enemy, "cc_duration_mult", { value: resistance });
     Object.assign(enemy, {
         alive: true,
-        cc_duration_mult: resistance,
+        base_stats: {},
+        stats: {},
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
         health: { getValue: () => hp },
@@ -43,13 +45,9 @@ function setup(attackPower = 0, level: SpellLevel = 1, resistance = 1) {
             hp -= power;
         }),
     });
-    // Real Effects (its DoTs) on the scene clock, ticking through Enemy.dotTick.
-    Object.assign(enemy, {
-        scene_events: events,
-        effects: new Effects(clock, () => {}, {
-            onTick: (effect, damage) => Enemy.prototype.dotTick.call(enemy, effect, damage),
-        }),
-    });
+    // Real Effects (its root and DoTs) on the scene clock, as Enemy wires them.
+    Object.assign(enemy, { scene_events: events });
+    attachEffects(enemy, clock as never);
     const banes = new Banes({} as never, enemy);
     enemy.banes = banes;
     const hit = vi.mocked(enemy.hit);

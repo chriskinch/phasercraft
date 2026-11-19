@@ -1,9 +1,8 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import Entangle from "./Entangle";
-import { releaseRoot } from "@entities/Enemy/EnemyRoots";
-import type EnemyRoots from "@entities/Enemy/EnemyRoots";
-import type Enemy from "@entities/Enemy/Enemy";
+import { releaseRoot, rootEnemy } from "@entities/Enemy/roots";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects } from "@entities/Effects/testEffects";
 import type { SpellLevel, SpellOptions } from "@/types/game";
 
 // Magic power 100: hit = 10 + 0.2 * 100 = 30; heal per root per tick = 3 + 0.13 * 100 = 16.
@@ -92,25 +91,29 @@ function setup(level: SpellLevel = 1) {
 
     let id = 0;
     const addEnemy = (x: number, y = 0, extra: Partial<Record<string, unknown>> = {}) => {
-        const enemy = {
+        const { cc_duration_mult, ...rest } = extra;
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        Object.assign(enemy, {
             id: id++,
             x,
             y,
             alive: true,
             active: true,
-            cc_duration_mult: 1,
+            base_stats: {},
+            stats: {},
             body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
             monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
             hit: vi.fn(),
-            isRooted() {
-                return (this as unknown as { roots?: EnemyRoots }).roots?.has() ?? false;
-            },
-            ...extra,
-        } as unknown as Enemy;
+            ...rest,
+        });
+        if (cc_duration_mult !== undefined)
+            Object.defineProperty(enemy, "cc_duration_mult", { value: cc_duration_mult });
+        attachEffects(enemy, time as never);
         enemies.push(enemy);
         return enemy;
     };
-    const ticks = () => timers.filter((t) => t.config);
+    // The HoT is the only repeating timer (root expiries are one-shot effects).
+    const ticks = () => timers.filter((t) => t.config?.repeat !== undefined);
     return { spell, scene, player, timers, graphics, tweens, addEnemy, ticks };
 }
 
@@ -204,7 +207,7 @@ describe("Entangle damage and root", () => {
         const enemy = addEnemy(10);
         const other = {};
         spell.effect(at(0, 0));
-        enemy.roots!.add(other, { delayedCall: vi.fn(() => ({ remove: vi.fn() })) } as never, 9);
+        rootEnemy(enemy, other, 9);
         releaseRoot(enemy, spell);
         expect(enemy.isRooted()).toBe(true);
     });
@@ -302,7 +305,7 @@ describe("Entangle lifecycle", () => {
         spell.effect(at(0, 0));
         // graphics: ring, normal tuft, boss tuft.
         expect(graphics).toHaveLength(3);
-        const tufts = timers.filter((t) => !t.config).slice(2);
+        const tufts = timers.filter((t) => !t.config);
         expect(tufts.map((t) => t.delay)).toEqual([3000, 1500]);
         tufts[1]!.fire();
         expect(graphics[2]!.destroy).toHaveBeenCalledTimes(1);

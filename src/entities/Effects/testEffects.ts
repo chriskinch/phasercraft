@@ -46,11 +46,10 @@ export function attachEffects(
 
 /** A read-only Effects stand-in reporting fixed control state and debuffs. */
 export function stubEffects(
-    state: { stun?: boolean; frozen?: boolean; debuffs?: EffectDefinition[] } = {}
+    state: { stun?: boolean; frozen?: boolean; root?: boolean; debuffs?: EffectDefinition[] } = {}
 ): Effects {
     return {
-        hasCC: (cc: EffectCC) =>
-            (cc === "stun" && state.stun === true) || (cc === "frozen" && state.frozen === true),
+        hasCC: (cc: EffectCC) => state[cc as "stun" | "frozen" | "root"] === true,
         some: () => false,
         list: () => (state.debuffs ?? []).map((def) => ({ def, source: undefined })),
         deltas: () => ({}),

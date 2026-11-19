@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import SnareTrap from "./SnareTrap";
-import type Enemy from "@entities/Enemy/Enemy";
+import Enemy from "@entities/Enemy/Enemy";
+import { attachEffects, fakeClock } from "@entities/Effects/testEffects";
 import { hittable } from "@entities/Enemy/hittable.testutil";
 
 // triggerTrap roots the enemy, then a scene-clock timer frees it. An enemy
@@ -18,7 +19,7 @@ interface FakeEnemy {
 }
 
 function setup() {
-    let release: (() => void) | undefined;
+    const clock = fakeClock();
     const trap = Object.create(SnareTrap.prototype) as SnareTrap;
     trap.type = "bleed";
     trap.duration = 6;
@@ -26,21 +27,20 @@ function setup() {
     trap.level = 1;
     trap.spellType = "SnareTrap";
     Object.assign(trap, { player: { banes: { modify: () => ({ attack_power: 0 }) } } });
-    (trap as unknown as { scene: object }).scene = {
-        time: {
-            delayedCall: vi.fn((_delay: number, cb: () => void) => {
-                release = cb;
-            }),
-        },
-    };
-    const enemy: FakeEnemy = {
+    (trap as unknown as { scene: object }).scene = { time: clock.clock };
+    const enemy = Object.create(Enemy.prototype) as Enemy & FakeEnemy;
+    Object.assign(enemy, {
+        alive: true,
+        base_stats: {},
+        stats: {},
         body: { setMaxVelocity: vi.fn(), checkCollision: { none: false } },
         monster: { anims: { pause: vi.fn(), resume: vi.fn() } },
         ...hittable(),
         banes: { applyDot: vi.fn() },
-    };
-    trap.triggerTrap(enemy as unknown as Enemy);
-    return { enemy, release: () => release!() };
+    });
+    attachEffects(enemy, clock.clock);
+    trap.triggerTrap(enemy);
+    return { enemy, release: () => clock.expireAll() };
 }
 
 describe("SnareTrap.triggerTrap", () => {
@@ -63,7 +63,7 @@ describe("SnareTrap.triggerTrap", () => {
     it("does not throw when the enemy was despawned before the snare wears off", () => {
         const { enemy, release } = setup();
 
-        enemy.body = undefined;
+        Object.assign(enemy, { body: undefined });
 
         expect(() => release()).not.toThrow();
         expect(enemy.monster.anims.resume).not.toHaveBeenCalled();

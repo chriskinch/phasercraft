@@ -146,15 +146,17 @@ describe("Enemy displacement integration", () => {
             const { target, manager, tweens, body } = setup();
             Object.setPrototypeOf(target, Enemy.prototype);
             const enemy = target as unknown as EnemyType;
-            const roots = { has: () => state === "rooted" };
             const stunned = state === "stunned" || state === "frozen";
-            const effects = stubEffects({ stun: stunned, frozen: state === "frozen" });
+            const effects = stubEffects({
+                stun: stunned,
+                frozen: state === "frozen",
+                root: state === "rooted",
+            });
             const movement = { cancel: vi.fn(), request: vi.fn(), cleanup: vi.fn() };
             const scene = { tweens: manager, player: { x: 200, y: 200 } };
             Object.assign(enemy, {
                 scene,
                 target: scene.player,
-                roots,
                 effects,
                 movement,
                 state: "spawned",
@@ -177,7 +179,6 @@ describe("Enemy displacement integration", () => {
             tweens[0]!.advance(1);
             expect([enemy.x, enemy.y]).toEqual([110, 60]);
             expect(body.enable).toBe(true);
-            expect(enemy.roots).toBe(roots);
             expect(enemy.effects).toBe(effects);
             expect(enemy.isRooted()).toBe(state === "rooted");
             expect(enemy.isStunned()).toBe(stunned);

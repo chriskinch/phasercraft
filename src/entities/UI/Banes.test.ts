@@ -4,7 +4,7 @@ import Enemy from "@entities/Enemy/Enemy";
 import Effects from "@entities/Effects/Effects";
 import { attachEffects } from "@entities/Effects/testEffects";
 import { Events, Time } from "phaser";
-import { rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { rootEnemy } from "@entities/Enemy/roots";
 
 // Constructor-free Enemy on the real prototype, with real Banes and Effects.
 function makeBanes(): Banes {
@@ -115,8 +115,8 @@ describe("consumeAll banes", () => {
         banes.applyDot({ kind: "burn", source: "player" });
         banes.applyDot({ kind: "burn", source: "enemy" });
         banes.applyDot({ kind: "poison", source: "player" });
-        rootEnemy(target, {}, clock, 10);
-        rootEnemy(target, {}, clock, 10);
+        rootEnemy(target, {}, 10);
+        rootEnemy(target, {}, 10);
         const debuffTimers = [...timers];
         // A buff is no bane: consumeAll leaves it alone.
         const boon = {};
@@ -125,7 +125,7 @@ describe("consumeAll banes", () => {
         expect(banes.consumeAll()).toBe(7);
         expect(effects.list({ polarity: "debuff" })).toEqual([]);
         expect(banes.dots()).toEqual([]);
-        expect(target.roots?.has()).toBe(false);
+        expect(target.isRooted()).toBe(false);
         expect(target.body.checkCollision.none).toBe(false);
         expect(target.monster.anims.resume).toHaveBeenCalledOnce();
         expect(target.isFrozen()).toBe(false);
