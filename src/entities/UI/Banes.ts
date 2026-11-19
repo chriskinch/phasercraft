@@ -50,7 +50,7 @@ const toDot = (tick: ActiveTick): ActiveDot => ({
 
 /**
  * An enemy's bane reactions, over its unified effects (#639): DoTs (#702)
- * by kind and source, and consumption across effects and roots.
+ * by kind and source, and consumption of every debuff.
  */
 class Banes {
     constructor(
@@ -100,11 +100,9 @@ class Banes {
         this.entity.effects?.remove(dotFilter(kind, source));
     }
 
-    /** Consume distinct harmful effects, including DoTs and independently held roots. */
+    /** Consume distinct harmful effects (stat, control, DoT and root), counting kinds. */
     consumeAll(): number {
         const kinds = new Set<string>();
-        if (this.entity.roots?.has()) kinds.add("root");
-        this.entity.roots?.releaseAll();
         const consumed = this.entity.effects?.consume({ polarity: "debuff" }) ?? [];
         for (const { def } of consumed) kinds.add(def.kind ?? def.cc ?? def.id);
         return kinds.size;

@@ -16,7 +16,6 @@ import { recordKill } from "@store/gameReducer";
 import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
-import type EnemyRoots from "./EnemyRoots";
 import EnemyDisplacement from "./EnemyDisplacement";
 import type { Point } from "@helpers/spawnGeometry";
 import { animationKeys } from "./animationKeys";
@@ -90,6 +89,8 @@ export interface HitParams {
     source?: DamageSource;
 }
 
+// Max velocity an unrooted enemy goes back to (its movement caps speed itself).
+const FREE_VELOCITY = 10000;
 const UNNAMED_SOURCE: DamageSource = Object.freeze({ kind: "spell" });
 const MINION_SOURCE: DamageSource = Object.freeze({ kind: "minion" });
 
@@ -134,8 +135,8 @@ class Enemy extends GameObjects.Container {
     public health: AssignResourceType;
     public banes: Banes;
     public effects: Effects;
-    // Independently owned roots (#698), created by the first rootEnemy().
-    public roots?: EnemyRoots;
+    // Whether the root lock (#698) is on the body and sprite.
+    private rootHeld = false;
     // Where the enemy was spawned; it wanders around this point while idle.
     public home: { x: number; y: number };
     public distance_to_player!: number;
@@ -442,7 +443,30 @@ class Enemy extends GameObjects.Container {
     }
 
     isRooted(): boolean {
-        return this.roots?.has() ?? false;
+        return this.effects?.hasCC("root") ?? false;
+    }
+
+    /**
+     * Holds a rooted enemy in place: no velocity, paused animation, no
+     * collisions. Frees it once no root is left, unless dead (death() keeps
+     * the corpse as it fell) or despawned (no body). `relock` re-applies the
+     * hold on an already-rooted enemy (rootEnemy, on every application).
+     */
+    syncRootPhysics(relock = false): void {
+        const rooted = this.isRooted();
+        if (rooted === (this.rootHeld === true) && !(rooted && relock)) return;
+        this.rootHeld = rooted;
+        const body = this.body as Physics.Arcade.Body | null | undefined;
+        if (rooted) {
+            body?.setMaxVelocity(0, 0);
+            this.monster.anims.pause();
+            if (body) body.checkCollision.none = true;
+            return;
+        }
+        if (!body || this.alive === false) return;
+        body.setMaxVelocity(FREE_VELOCITY, FREE_VELOCITY);
+        this.monster.anims.resume();
+        body.checkCollision.none = false;
     }
 
     /** Frozen is a stun state, so a frozen enemy is also isStunned(). */
@@ -490,6 +514,7 @@ class Enemy extends GameObjects.Container {
         }
         this.stats = stats as unknown as EnemyStats;
         this.syncFrozenPhysics();
+        this.syncRootPhysics();
     }
 
     /**
@@ -752,7 +777,7 @@ class Enemy extends GameObjects.Container {
         this.syncFrozenPhysics();
         this.banes.clearDots();
         // A corpse is not rooted; its body is disabled below, so nothing is freed.
-        this.roots?.clear();
+        this.effects?.remove({ id: "root" });
         this.active = false;
         if (this.input) this.input.enabled = false;
         this.scene.physics.world.disable(this);
@@ -824,7 +849,6 @@ class Enemy extends GameObjects.Container {
         this.circling = null;
         this.banes?.clearDots();
         this.effects?.cleanup();
-        this.roots?.clear();
         // Destroyed or torn down mid-fade: no longer a corpse anything can claim.
         this.decay?.remove();
         this.decay = null;

@@ -27,10 +27,11 @@ export type EffectPolarity = "buff" | "debuff";
 export type EffectStacking = "refresh" | "strongest" | "independent" | "group";
 
 /**
- * Crowd control. `stun`: no moving or attacking; `frozen`: a stun that is also
- * immovable (#698). Each scales its duration by the target's cc_duration_mult.
+ * Crowd control. `root`: held in place (#698); `stun`: no moving or attacking;
+ * `frozen`: a stun that is also immovable (#698). Each scales its duration by
+ * the target's cc_duration_mult.
  */
-export type EffectCC = "slow" | "stun" | "frozen";
+export type EffectCC = "slow" | "root" | "stun" | "frozen";
 
 export interface EffectDefinition {
     id: EffectId;
@@ -75,6 +76,7 @@ export const EFFECT_IDS = [
     "burn",
     "poison",
     "bleed",
+    "root",
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
 
@@ -123,6 +125,8 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     burn: dotDef("burn"),
     poison: dotDef("poison"),
     bleed: dotDef("bleed"),
+    // Roots (#698): each source holds its own; the enemy is free once none is left.
+    root: { id: "root", polarity: "debuff", cc: "root", perSource: true },
 };
 
 /** What a caller passes to apply(): the id, its source and optional overrides. */

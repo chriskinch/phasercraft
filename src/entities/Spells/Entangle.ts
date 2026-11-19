@@ -4,7 +4,7 @@ import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { PlayerStats, SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
-import { rootEnemy } from "@entities/Enemy/EnemyRoots";
+import { rootEnemy } from "@entities/Enemy/roots";
 import { applyCC } from "@entities/Enemy/applyCC";
 import type { GameSceneLike } from "@/types/scene";
 import Spell from "./Spell";
@@ -86,7 +86,7 @@ class Entangle extends Spell {
             });
             // A hit that kills ends the contribution: only survivors are rooted.
             if (!enemy.alive) continue;
-            rootEnemy(enemy, this, this.scene.time, this.duration);
+            rootEnemy(enemy, this, this.duration);
             rooted.push(enemy);
         }
 
