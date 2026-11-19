@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import Banes from "./Banes";
+import Effects from "@entities/Effects/Effects";
 import { Events, Time } from "phaser";
 import { rootEnemy } from "@entities/Enemy/EnemyRoots";
 import type { StatusEffect } from "./StatusEffects";
@@ -179,7 +180,7 @@ describe("Banes DoTs (#702)", () => {
 });
 
 describe("consumeAll banes", () => {
-    it("counts distinct DoTs/control/stat banes, frees roots, cancels timers and preserves boons", () => {
+    it("counts distinct DoTs/control/stat banes, frees roots, cancels timers and preserves buffs", () => {
         const banes = makeBanes();
         const effects = new Set<StatusEffect>();
         const sys = { events: new Events.EventEmitter(), game: { loop: { time: 0 } } };
@@ -239,7 +240,11 @@ describe("consumeAll banes", () => {
         rootEnemy(target, {}, clock, 10);
         rootEnemy(target, {}, clock, 10);
         const boon = {};
-        banes.setBoon(boon, { speed: 20 });
+        // Own clock: a buff is no bane, so consumeAll leaves its timer alone.
+        const buffClock = { addEvent: () => ({ remove: vi.fn() }) };
+        const buffs = new Effects(buffClock as never, () => banes.calculate([...effects]));
+        Object.assign(target, { effects: buffs });
+        buffs.apply({ id: "haste", source: boon, stats: { speed: 20 } });
         expect(banes.consumeAll()).toBe(7);
         expect(effects.size).toBe(0);
         expect(banes.dots()).toEqual([]);
@@ -249,7 +254,7 @@ describe("consumeAll banes", () => {
         expect(banes.frozen).toBe(false);
         expect(banes.stunned).toBe(false);
         expect(target.stats.speed).toBe(120);
-        expect(banes.hasBoon(boon)).toBe(true);
+        expect(buffs.has("haste", boon)).toBe(true);
         expect(slowCleanup).toHaveBeenCalledExactlyOnceWith(target);
         expect(cleanup).toHaveBeenCalledExactlyOnceWith(target);
         expect(timers.every((t) => vi.mocked(t.remove).mock.calls.length > 0)).toBe(true);

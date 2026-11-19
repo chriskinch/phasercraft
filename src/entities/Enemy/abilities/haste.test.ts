@@ -1,21 +1,22 @@
 import { describe, it, expect } from "vitest";
 import type { StatusEffect } from "@entities/UI/StatusEffects";
+import { EFFECT_PULSE_MS } from "@entities/Effects/effectDefs";
 import type { HasteAbilityDef } from "@/types/game";
-import { HASTE_SCAN_MS, attachHaste } from "./haste";
+import { attachHaste } from "./haste";
 import { makeWorld } from "./testFixtures";
 
 const def: HasteAbilityDef = { kind: "haste", radius: 100, speed: 1.5, attack_speed: 2 };
 
 describe("haste", () => {
-    it("scans on the scene clock", () => {
+    it("pulses on the scene clock", () => {
         const { makeEnemy, timers } = makeWorld();
         attachHaste(makeEnemy(), def);
 
         expect(timers).toHaveLength(1);
-        expect(timers[0]!.delay).toBe(HASTE_SCAN_MS);
+        expect(timers[0]!.delay).toBe(EFFECT_PULSE_MS);
     });
 
-    it("boons allies in range, not itself or allies out of range", () => {
+    it("buffs allies in range, not itself or allies out of range", () => {
         const { makeEnemy, tick } = makeWorld();
         const support = makeEnemy(0, 0);
         const near = makeEnemy(60, 80);
@@ -26,12 +27,13 @@ describe("haste", () => {
 
         expect(near.stats.speed).toBe(150);
         expect(near.stats.attack_speed).toBe(1);
+        expect(near.effects.has("haste", support)).toBe(true);
         expect(far.stats.speed).toBe(100);
         expect(support.stats.speed).toBe(100);
     });
 
-    it("expires when the ally leaves range, and returns when it comes back", () => {
-        const { makeEnemy, tick } = makeWorld();
+    it("lapses once the ally leaves range, and returns when it comes back", () => {
+        const { makeEnemy, tick, expireEffects } = makeWorld();
         const support = makeEnemy();
         const ally = makeEnemy(50, 0);
         attachHaste(support, def);
@@ -39,11 +41,26 @@ describe("haste", () => {
 
         ally.x = 150;
         tick();
+        expect(ally.stats.speed).toBe(150);
+        expireEffects();
         expect(ally.stats.speed).toBe(100);
         expect(ally.stats.attack_speed).toBe(2);
 
         ally.x = 50;
         tick();
+        expect(ally.stats.speed).toBe(150);
+    });
+
+    it("stays up while in range: each pulse refreshes it", () => {
+        const { makeEnemy, tick, expireEffects } = makeWorld();
+        const ally = makeEnemy(10, 0);
+        attachHaste(makeEnemy(), def);
+
+        tick();
+        tick();
+        expireEffects();
+        tick();
+
         expect(ally.stats.speed).toBe(150);
     });
 
@@ -58,7 +75,7 @@ describe("haste", () => {
         expect(ally.stats.speed).toBe(150);
     });
 
-    it("sits on top of banes, and survives their recalculation", () => {
+    it("adds to banes, and survives their recalculation", () => {
         const { makeEnemy, tick } = makeWorld();
         const ally = makeEnemy(10, 0);
         attachHaste(makeEnemy(), def);
@@ -72,8 +89,8 @@ describe("haste", () => {
         expect(ally.stats.speed).toBe(150);
     });
 
-    it("releases its boons when the support dies", () => {
-        const { makeEnemy, tick, timers } = makeWorld();
+    it("stops pulsing when the support dies; its buff lapses", () => {
+        const { makeEnemy, tick, timers, expireEffects } = makeWorld();
         const support = makeEnemy();
         const ally = makeEnemy(10, 0);
         attachHaste(support, def);
@@ -81,25 +98,22 @@ describe("haste", () => {
 
         support.alive = false;
         support.emit("enemy:dead", support);
+        expireEffects();
 
         expect(ally.stats.speed).toBe(100);
-        expect(ally.banes.hasBoon(support)).toBe(false);
+        expect(ally.effects.has("haste", support)).toBe(false);
         expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
     });
 
-    it("cleanup releases timer, listener and boons, and is idempotent", () => {
-        const { makeEnemy, tick, timers } = makeWorld();
+    it("cleanup releases timer and listener, and is idempotent", () => {
+        const { makeEnemy, timers } = makeWorld();
         const support = makeEnemy();
-        const ally = makeEnemy(10, 0);
         const handle = attachHaste(support, def);
-        tick();
 
         handle.cleanup();
         handle.cleanup();
-        tick();
 
         expect(handle.kind).toBe("haste");
-        expect(ally.stats.speed).toBe(100);
         expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
         expect(support.listenerCount("enemy:dead")).toBe(0);
     });
