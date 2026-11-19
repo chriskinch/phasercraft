@@ -1,0 +1,290 @@
+# Passives — design spec
+
+**Draft for maintainer edit. No code until approved.** It fills the 5 locked passive
+slots plumbed by the Abilities epic ([abilities-ui.md](abilities-ui.md): empty
+`PASSIVE_DEFS`, `PassiveType = never`, saved `passiveLoadout`). **Decisions** are
+maintainer-confirmed (design Q&A, 2026-11-19). Everything else is _proposed_.
+Numbers are placeholders and the maintainer sets balance.
+
+## Summary
+
+Passives are always-on bonuses that sit in the 5 passive slots. Each passive has a
+fixed **tier**, which matches the gear qualities (common · fine · rare · epic ·
+legendary). Tiers get stronger, and each tier adds a layer to the one below:
+
+- **Common–rare**: stat bonuses only (stats, duration, defence, resource, cooldown,
+  combat extras, CC reduction).
+- **Epic**: rare-level stats plus a **school-wide** augment ("fire spells …").
+- **Legendary**: stats plus a **named-ability** augment that changes how that ability
+  plays ("Immolate's jump splits to two targets"). Each ability gets **two**
+  legendaries, designed to stack.
+
+Passives drop as **passive scrolls** and are learned from the Scrolls tab like spells.
+They have no levels and no merging.
+
+## Decisions (maintainer-confirmed)
+
+| Topic           | Decision                                                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tier model      | **Separate per tier.** Every passive is its own id with one fixed tier. There is no upgrade line.                                                                                           |
+| Tier content    | Common = 1 stat · Fine = 1 stronger stat + 1 minor stat · Rare = 2 stats or 1 stat + 1 utility · Epic = rare-level stats + school augment · Legendary = stats + named-ability augment.      |
+| Stat form       | **% of total stat** (after gear and boons). Crit chance is in points, as it is today.                                                                                                       |
+| Stat pool       | Existing stats · duration + effect strength % · resource + cooldown · combat extras (crit damage, lifesteal, damage reduction, thorns) · **CC reduction**.                                  |
+| Augment targets | **Epic = school-wide. Legendary = named ability.** Passives are exempt from the ascended-spells "no named cross-references" rule; spells still never name each other.                       |
+| Legendary count | **2 per ability**, complementary, designed to stack.                                                                                                                                        |
+| Stacking        | **Unique by id**, no tier cap: any 5 distinct passives, 5 legendaries included.                                                                                                             |
+| Gating          | Stat passives (common–rare) are **universal**. Epic needs its school. Legendary needs the named ability's school. Off-school scrolls can't be read ("Fire school"), so sell or dispel them. |
+| Missing ability | A legendary whose ability isn't in the active loadout can still be equipped; it is **shown inactive** ("Requires Fireball equipped") and has no effect.                                     |
+| Learning        | Mirrors actives: read from Equipment → Scrolls, which **auto-fills the first empty passive slot** (works mid-run). Swapping is **town only**. All 5 slots are open from L1.                 |
+| Duplicates      | A learned passive can't be read again. **Sell** for gold by tier, or **Dispel** at the Arcanum. No merge-3.                                                                                 |
+| Drops           | Own `passive` loot entry. The **tier is rolled on drop** and weighted towards common. Difficulty pushes rolls up. Bosses/minibosses roll with an **epic+ floor**.                           |
+| Visual          | Passive scroll = **new silhouette** in the **gear rarity palette**. Ability scrolls keep their L1–L3 look.                                                                                  |
+| Icons           | Reuse art in a tier frame: stat passive = stat icon · epic = school icon · legendary = the named ability's `atlas-icons` frame + orange frame + corner gem.                                 |
+| Scope           | Framework + stat passives + epics for the **6 base schools** + 2 legendaries per **base-school spell** (24 spells → 48). Combo-school epics/legendaries are a follow-up epic.               |
+| Process         | This spec PR first; the epic and stories are created after approval.                                                                                                                        |
+
+## Tiers
+
+Gear quality colours (`src/entities/Loot/*.ts`). Budgets are _proposed_ (% of total
+stat).
+
+| Tier      | Colour    | Content                           | Budget (proposed)  | Drop weight |
+| --------- | --------- | --------------------------------- | ------------------ | ----------- |
+| Common    | `#bbbbbb` | 1 stat                            | ~5%                | 50          |
+| Fine      | `#00dd00` | 1 stat + 1 minor                  | ~8% + ~3%          | 28          |
+| Rare      | `#0077ff` | 2 stats, or 1 stat + 1 utility    | ~10% + ~6%         | 15          |
+| Epic      | `#9900ff` | rare-level stats + school augment | ~8% + ~8%, augment | 6           |
+| Legendary | `#ff9900` | 1 themed stat + named augment     | ~6%, augment       | 1           |
+
+## Rules (mechanics — proposed, open to override)
+
+- **Stacking caps.** Uncapped % stacking breaks quickly, so there are hard caps on the
+  totals from all sources: cooldown reduction 40%, damage reduction 50%, CC
+  reduction 60%, cost reduction 50%, lifesteal 25%. The values are a balance call; the
+  existence of caps is proposed as mechanics.
+- **School match is exact.** A fire epic affects spells whose `school === "fire"`.
+  Combo schools that contain fire (e.g. flare) are not included; those get their own
+  epics in the follow-up.
+- **Inactive is derived, not saved.** Like dormant spells, an inactive legendary is
+  computed from `abilityLoadout`. Ascension respec can make epics dormant (school
+  lost); they are shown inactive the same way.
+- **Live changes.** Auto-equip mid-run and town swaps apply immediately: stats are
+  recomputed, and spells re-read their augments (same path as the mid-run level change).
+- **Card values include passives.** `spellPreview` reads the resolved passive
+  modifiers, so the ability card shows real numbers.
+- **Boss resistance** (ascended-spells general rule) still applies to any CC that a
+  passive adds.
+
+## Screens
+
+Same chrome as Abilities; no new visual language.
+
+- **Abilities → PASSIVE row**: drop "coming soon" and the padlocks. Slots hold the
+  passive icon in its tier frame. Tap → card; Change/Remove behave as for active slots
+  (town only; "Change in town" in a dungeon). Picker = the ability-picker view, with a
+  grid of learned passives sorted by tier and a purple **New** pill.
+- **Inactive**: slot icon at 40% opacity with a small red `!`. The card shows
+  "Requires Fireball equipped" / "Needs the fire school" in red.
+- **Passive card**: white, 5 px border in the tier colour. Name; "Legendary passive ·
+  Fire" (muted); stat lines; augment text; for a legendary, "Augments: Fireball" with
+  the ability icon. Shared formatter for the card, tooltip and Arcanum.
+- **Equipment → Scrolls tab**: passive scrolls are listed after ability scrolls,
+  sorted by tier then name. Tooltip hint states:
+
+| State                     | Learn     | Hint                                               |
+| ------------------------- | --------- | -------------------------------------------------- |
+| Readable, not learned     | **Learn** | "Learns Kindling and fills an empty passive slot." |
+| Already learned           | disabled  | "Already known — sell or dispel at the Arcanum."   |
+| Off-school (epic/legend.) | disabled  | "Fire school only. Sell it or dispel it."          |
+
+### Passive scroll sprite (proposed)
+
+- **Sealed charter**: a 15 × 15 folded sheet tied with a ribbon and a wax seal,
+  drawn at 3× (45 px). It reads as different from the two-roll spell scroll at a
+  glance.
+- **Tier = ribbon + seal colour** in the rarity palette; the sheet stays parchment.
+  Legendary adds a 1 px gold edge and a twinkle pixel.
+- The seal carries the glyph: stat icon / school icon / ability motif, prepared the
+  same way as the spell-scroll glyph.
+- **Ground drop**: a new 16 × 16 generic charter (`passive-drop.png`) with the seal
+  tinted by tier, so a legendary drop is visible on the floor. (Spell scrolls show one
+  generic sprite.)
+
+## Data model (mechanics — proposed)
+
+- `PassiveTier = "common" | "fine" | "rare" | "epic" | "legendary"`.
+- `PassiveDef` gains: `tier`, `stats: Partial<Record<PassiveStat, number>>` (% or
+  points), `school?: SchoolType` (epic), `ability?: SpellType` (legendary),
+  `augment?: AugmentId`, `effect` (card text), `icon` (stat/school/ability ref).
+- `PassiveStat`: existing `STAT_NAMES` plus new keys `effect_duration`,
+  `healing_done`, `shield_strength`, `resource_regen`, `resource_max`,
+  `cost_reduction`, `cooldown_reduction`, `crit_damage`, `lifesteal`,
+  `damage_reduction`, `thorns`, `cc_reduction`.
+- **Save (needs approval):** add `learnedPassives: PassiveType[]` and
+  `passiveScrolls: Partial<Record<PassiveType, number>>`. The tier lives on the def, so
+  no level key is needed. `passiveLoadout` already exists. Old saves load empty lists.
+- Actions: `readPassiveScroll(id)` (learn + auto-equip), `equipPassive(slot, id |
+null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
+  `dispelPassiveScroll(id)`.
+- **Resolver** `src/lib/passives.ts` (pure, Phaser-free, unit-tested):
+  `resolvePassives(state) → { stats, mods, augments, inactive }`. Caps are applied
+  here. UI and runtime both read it.
+- **Seams (shared systems, each its own PR, tag-based, no spell names):**
+    - stats → the player stat pipeline (`% of total`)
+    - `effect_duration`, `healing_done`, `shield_strength` → spell value / boon / bane
+      resolvers (`spellValues.ts`, `levelScaling.ts`)
+    - cost / cooldown / resource → `Spell` cost and `effectiveCooldown`, resource regen
+    - crit damage, lifesteal, DR, thorns → the player hit/damage path
+    - CC reduction → the player control-state application
+    - augments → a typed `AugmentId` hook: a spell asks `hasAugment(id)` and reads its
+      params. School augments use the same hook, filtered by `school`.
+- Loot: add `"legendary"` to `LootRarity`, with a `RARITY_BOOST` of 3 (proposed). The
+  tier roll weights each tier by `rarityBoost`. Sell values (proposed): 10 / 20 / 40 /
+  80 / 200. Dispel returns components by tier, plus 1 special for epic and 3 for
+  legendary.
+- Every new passive defines: def, stats, augment params, drop weight, sell/dispel
+  values (a test fails otherwise, as for `SPELL_RECIPES`).
+
+## Catalogue (proposed — names, stats and augments all editable)
+
+`MP` magic power · `AP` attack power · `AS` attack speed · `HP` max health · `Def`
+defence · `Crit` crit chance (points) · `CDR` cooldown reduction · `DR` damage
+reduction · `CCR` CC reduction.
+
+### Common (1 stat)
+
+| Id         | Name       | Stats              |
+| ---------- | ---------- | ------------------ |
+| Brawn      | Brawn      | +5% AP             |
+| Insight    | Insight    | +5% MP             |
+| Vigor      | Vigor      | +6% HP             |
+| Bulwark    | Bulwark    | +6% Def            |
+| Swiftness  | Swiftness  | +4% speed          |
+| Precision  | Precision  | +2 Crit            |
+| Celerity   | Celerity   | +4% AS             |
+| Mending    | Mending    | +10% HP regen      |
+| Wellspring | Wellspring | +6% resource regen |
+
+### Fine (1 stat + 1 minor)
+
+| Id            | Name            | Stats                               |
+| ------------- | --------------- | ----------------------------------- |
+| WarriorsGrit  | Warrior's Grit  | +8% AP, +3% HP                      |
+| ScholarsFocus | Scholar's Focus | +8% MP, +4% resource regen          |
+| Stoneskin     | Stoneskin       | +8% Def, +5% CCR                    |
+| Fleetfoot     | Fleetfoot       | +6% speed, +3% AS                   |
+| KeenEye       | Keen Eye        | +3 Crit, +10% crit damage           |
+| Lifeblood     | Lifeblood       | +8% HP, +15% HP regen               |
+| LingeringArts | Lingering Arts  | +8% effect duration, +3% MP         |
+| Thrift        | Thrift          | −5% resource cost, +3% resource max |
+
+### Rare (2 stats, or stat + utility)
+
+| Id           | Name          | Stats                                            |
+| ------------ | ------------- | ------------------------------------------------ |
+| BattleTrance | Battle Trance | +10% AP, +6% AS                                  |
+| ArcaneFlow   | Arcane Flow   | +10% MP, 6% CDR                                  |
+| IronWill     | Iron Will     | +10% Def, +15% CCR                               |
+| VampiricEdge | Vampiric Edge | +8% AP, 3% lifesteal                             |
+| AegisLore    | Aegis Lore    | +15% shield strength, +8% HP                     |
+| Sanctity     | Sanctity      | +15% healing done, +10% HP regen                 |
+| Patience     | Patience      | +15% effect duration (boons, DoTs, CC you apply) |
+| Spite        | Spite         | 10% thorns, 5% DR                                |
+| DeepReserves | Deep Reserves | +10% resource max, +10% resource regen           |
+| Assassin     | Assassin      | +5 Crit, +20% crit damage                        |
+
+### Epic (rare-level stats + school augment) — 2 per base school
+
+| School | Name        | Stats             | Augment                                                                           |
+| ------ | ----------- | ----------------- | --------------------------------------------------------------------------------- |
+| arcane | Resonance   | +8% AP, +8% MP    | Arcane spells cost 15% less.                                                      |
+| arcane | Leyline     | +6% AS, +6% speed | Casting an arcane spell takes 0.5 s off other arcane cooldowns.                   |
+| fire   | Kindling    | +10% MP           | Fire spell hits apply a short burn (2 s).                                         |
+| fire   | Inner Blaze | +8% AP, 5% DR     | Fire boons last 25% longer; fire damage +10%.                                     |
+| light  | Radiance    | +15% healing done | Overhealing from light spells becomes a shield (max 10% HP).                      |
+| light  | Devotion    | +10% HP           | Casting a light spell grants 3% DR for 3 s (stacks ×3).                           |
+| frost  | Deep Chill  | +10% MP           | Frost slows are 20% stronger and last 25% longer.                                 |
+| frost  | Brittle     | +5 Crit           | +15 crit chance against slowed enemies with frost spells.                         |
+| earth  | Rootbound   | +10% Def          | Earth roots last 30% longer; earth summons have +20% stats.                       |
+| earth  | Stonehide   | +10% HP           | Casting an earth spell grants a shield worth 5% HP.                               |
+| dark   | Hunger      | 3% lifesteal      | Health costs of dark spells −25%; dark damage heals you for 10% of it.            |
+| dark   | Grave Pact  | +10% MP           | Dark-raised minions last 25% longer; a kill under your dark bane leaves a corpse. |
+
+Frost has one base spell (Frostbolt), so its epics are narrow until combo-school
+frost spells join in the follow-up.
+
+### Legendary (themed stat + named augment) — 2 per base-school spell
+
+Each pair is built to stack (combo column).
+
+| Ability                   | Legendary A                                                                                       | Legendary B                                                                             | Combo                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Piercing Bolt (AimedShot) | **Truestrike** (+6% AP): the arrow pierces up to 2 more enemies.                                  | **Hunter's Patience** (+3 Crit): wind-up −50%; +50% damage to full-HP enemies.          | Fast line-clears that open on fresh packs. |
+| Rupture (BattleStomp)     | **Aftershock** (+6% Def): a second stomp 1 s later at 50% damage re-stuns.                        | **Fault Line** (+6% HP): radius +40%, target cap +3.                                    | Wide double stun-lock.                     |
+| Charge                    | **Unstoppable** (+6% AP): passes through enemies, hitting and stunning each one on the path.      | **Momentum** (+4% speed): a kill within 2 s of a charge resets its cooldown.            | Chain-charging through packs.              |
+| Focus                     | **Tunnel Vision** (+3 Crit): crits while Focus is active extend it by 0.5 s (max +3 s).           | **Afterimage** (+4% AS): when Focus ends, keep half its bonus for 6 s.                  | Near-permanent Focus.                      |
+| Invocation                | **Surge** (+6% MP): spells cost 50% less while active.                                            | **Echo** (+4% resource regen): each spell cast takes 1 s off Invocation's cooldown.     | Cheap spell spam, cycled often.            |
+| Barrier (ManaShield)      | **Shatterguard** (+6% MP): when it breaks, it deals 50% of the absorbed damage to nearby enemies. | **Layered Ward** (+6% HP): holds 2 charges.                                             | Two shields, two blasts.                   |
+| Volley (Multishot)        | **Split Arrows** (+6% AP): +2 targets.                                                            | **Ricochet** (+4% AS): each arrow bounces once at 50%.                                  | Screen-wide volley.                        |
+| Whirlwind                 | **Cyclone** (+6% AP): spins 3 times over 1.5 s.                                                   | **Vortex** (+6% Def): pulls enemies in before each spin.                                | Gather-and-shred.                          |
+| Consecration              | **Hallowed Trail** (+6% HP): the area follows you.                                                | **Sanctified Ground** (+6% MP): radius +30%; enemies inside burn.                       | Walking burn aura.                         |
+| Fury (Enrage)             | **Bloodlust** (+6% AP): kills while active add 1 s (max +5 s).                                    | **Berserk** (+6% HP): below 40% HP its bonuses are doubled.                             | Long, risky frenzy.                        |
+| Fireball                  | **Explosive** (+6% MP): explodes on impact for 60% splash.                                        | **Twin Flame** (+3 Crit): fires a second fireball at another enemy for 60%.             | Two exploding fireballs.                   |
+| Power Infusion            | **Overcharge** (+6% MP): bonuses +50%, duration −30% (trade-off).                                 | **Shared Power** (+6% HP): your minions/pet get the same buffs.                         | Short burst for the whole army.            |
+| Retaliation               | **Burning Retort** (+6% Def): reflected damage applies burn.                                      | **Vengeance** (+6% HP): reflected damage is stored and released as a nova when it ends. | Tank that explodes.                        |
+| Faith                     | **Steadfast** (+6% HP): each tick also shields for 30% of its heal.                               | **Zeal** (+6% MP): ticks at full HP damage the nearest enemy instead.                   | Never-wasted HoT.                          |
+| Heal                      | **Swift Prayer** (+4% speed): no wind-up, −20% healing.                                           | **Overflow** (+15% healing done): overhealing pulses as damage to nearby enemies.       | Instant heal-nuke.                         |
+| Radiant Strike (Smite)    | **Chain of Light** (+6% MP): jumps to 2 more enemies at 70%.                                      | **Judgement** (+6% HP): heal doubled; overheal becomes a shield.                        | Chained lifesteal.                         |
+| Frostbolt                 | **Glacial Spike** (+6% MP): pierces.                                                              | **Frozen Solid** (+3 Crit): a hit on an already-slowed enemy freezes it for 1 s.        | Pierce slows, then freezes the line.       |
+| Earth Shield              | **Bedrock** (+6% Def): +4 charges; each charge used gives +1% DR for its duration.                | **Quake Shell** (+6% HP): the last charge erupts, stunning nearby enemies for 1 s.      | Long shield, stun finale.                  |
+| Snare Trap                | **Trap Field** (+6% AP): places 2 traps.                                                          | **Barbed Net** (+6% Def): the root spreads to enemies within 60 px.                     | Root zones.                                |
+| Summon Beast              | **Pack Leader** (+6% HP): 2 beasts at 60% stats.                                                  | **Primal Bond** (+6% Def): Command heals the beast 30% and makes it taunt.              | Tanky pack.                                |
+| Blood Furnace             | **Crimson Engine** (+6% MP): spell damage +20% while active.                                      | **Reclaim** (+6% HP): 50% of the health spent heals back over 5 s after it ends.        | Safe damage window.                        |
+| Enfeeble                  | **Contagion** (+6% MP): when the target dies, Enfeeble jumps to the nearest enemy (once).         | **Withering** (+6% Def): Enfeebled enemies take +15% damage.                            | Rolling debuff.                            |
+| Raise Undead              | **Legion** (+6% MP): raises up to 2 corpses per cast.                                             | **Grave Burst** (+6% HP): minions explode when they expire.                             | Swarm that detonates.                      |
+| Siphon Soul               | **Soul Tether** (+6% MP): chains to a second enemy at 50%.                                        | **Glutton** (+6% HP): overheal becomes a shield (max 20% HP).                           | Double drain into a shield.                |
+
+**Immolate (flare, ascended), your example**: **Forked Flame** (the jump splits to
+2 targets) + **Wildfire** (the jumped burn jumps 1 more time). It belongs to the
+combo-school follow-up epic unless pulled into this one as the pilot.
+
+## Proposed issue breakdown (created after approval)
+
+Epic: **Passives**. Framework stories first, then the catalogue.
+
+| #      | Story                                                                                | Notes                     |
+| ------ | ------------------------------------------------------------------------------------ | ------------------------- |
+| F1     | Data model, registry, save fields, actions, migration                                | Save-format change        |
+| F2     | Resolver + stat seam (% of total), caps, live recompute                              | Pure lib + tests          |
+| F3     | Passive scroll sprite (5 palettes) + ground drop + Scrolls tab tiles/tooltip/hints   | Visual evidence           |
+| F4     | `passive` loot entry, tier roll, `legendary` rarity, boss epic+ floor                |                           |
+| F5     | Abilities passive row: unlock, picker, card, tier frame, inactive state              | Visual evidence           |
+| F6     | Arcanum dispel + sell values                                                         |                           |
+| F7     | Augment hook (`AugmentId`, `hasAugment`, school filter) + `spellPreview` integration | No spell names in the API |
+| S1     | Existing-stat passives (all common/fine/rare using existing stats)                   | Batched                   |
+| S2     | Duration + effect-strength seam + its passives                                       | Batched                   |
+| S3     | Resource + cooldown seam + its passives                                              | Batched                   |
+| S4     | Combat-extras seam (crit dmg, lifesteal, DR, thorns) + its passives                  | Batched                   |
+| S5     | CC-reduction seam + its passives                                                     | Batched                   |
+| E1–E12 | One story per epic passive                                                           | Needs F7                  |
+| L1–L48 | One story per legendary                                                              | Needs F7; one PR each     |
+
+Order: F1 → F2 → (F3, F4, F5 in parallel) → F6 · F7 → S1–S5 → E → L.
+
+## Design suggestions (not decided)
+
+1. **Slot unlocks by level** (e.g. slots at L1/10/20/35/50) instead of all 5 at L1:
+   early progression and a reason to level. Changes an approved Abilities decision.
+2. **Legendary pity / targeted chase**: at 1% weight, legendaries are slot-machine
+   rare. Options: bad-luck protection (each epic+ roll without a legendary raises the
+   chance), or an Arcanum **Attune** recipe (epic scroll + specials → a random
+   legendary of a chosen school).
+3. **Pair resonance**: equipping both legendaries of one ability unlocks a small third
+   effect. It rewards the stacking you described and makes the pairs read as sets.
+4. **Trade-off legendaries** (like Overcharge, Swift Prayer): a few with real
+   drawbacks make choices interesting rather than strictly additive.
+5. **Loadout presets**: save 2–3 active+passive builds and swap them in town.
+6. **Picker hint**: in the ability picker, mark abilities that an equipped legendary
+   boosts, and the reverse.
+7. **Caps shown in UI**: Character screen shows capped totals (e.g. "CDR 40% (cap)")
+   so stacking past a cap isn't silently wasted.
