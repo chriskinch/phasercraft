@@ -24,6 +24,7 @@ function makeSigil(level: SpellLevel = 1) {
             const timer = {
                 config,
                 remove: vi.fn(),
+                getRemaining: () => config.delay,
                 fire: () => config.callback.apply(config.callbackScope, config.args ?? []),
             };
             timers.push(timer);
@@ -52,13 +53,13 @@ function makeSigil(level: SpellLevel = 1) {
         contains: (effect: StatusEffect) => children.has(effect),
         getChildren: () => [...children],
     });
-    const banes = Object.create(PlayerBanes.prototype) as PlayerBanes;
-    Object.assign(banes, {
-        scene,
-        timers: {},
-        effects: new Map(),
-        entity: { stats: { speed: 100 }, refreshSpeed: vi.fn() },
-    });
+    const banes = new PlayerBanes(
+        scene as never,
+        {
+            stats: { speed: 100 },
+            refreshSpeed: vi.fn(),
+        } as never
+    );
     const spell = Object.create(GraniteSigil.prototype) as GraniteSigil;
     Object.assign(spell, {
         name: "granitesigil",

@@ -148,8 +148,7 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         ...overrides,
     });
     // Real timed banes on the fake scene clock.
-    const banes = Object.create(TimedBanes.prototype) as TimedBanes<Minion>;
-    Object.assign(banes, { scene, timers: {}, effects: new Map(), entity: minion });
+    const banes = new TimedBanes<Minion>(scene as never, minion);
     Object.assign(minion, { banes });
     // The death animation reaching its last frame (ANIMATION_COMPLETE_KEY).
     const completeDeath = () => {
@@ -1051,7 +1050,7 @@ describe("Minion banes", () => {
         tick.config.callback.apply(tick.config.callbackScope, tick.config.args);
         expect(minion.alive).toBe(false);
         // Dying clears its banes and their timers.
-        expect(minion.banes.effects.size).toBe(0);
+        expect(minion.banes.effects.list()).toEqual([]);
     });
 });
 
@@ -1063,9 +1062,9 @@ describe("Minion.cleanup", () => {
         const fade = { remove: vi.fn() };
         Object.assign(minion, { lifespan_timer: lifespan, attack_timer: attack, fade });
         minion.banes.apply({ kind: "poison" });
-        const baneTimers = Object.values(minion.banes.timers) as unknown as {
-            remove: Fn;
-        }[];
+        const baneTimers = scene.time.addEvent.mock.results.map(
+            (result) => result.value as { remove: Fn }
+        );
 
         minion.cleanup();
         minion.cleanup();
@@ -1076,7 +1075,7 @@ describe("Minion.cleanup", () => {
         expect(minion.health.cleanup).toHaveBeenCalledTimes(1);
         expect(baneTimers.length).toBeGreaterThan(0);
         baneTimers.forEach((t) => expect(t.remove).toHaveBeenCalled());
-        expect(minion.banes.effects.size).toBe(0);
+        expect(minion.banes.effects.list()).toEqual([]);
         expect(scene.events.off).toHaveBeenCalledTimes(2);
         expect(scene.events.off).toHaveBeenCalledWith(
             "enemy:attack",

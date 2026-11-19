@@ -107,6 +107,7 @@ class Effects {
             ...base,
             durationMs: request.durationMs ?? base.durationMs,
             stats: request.stats ?? base.stats,
+            tick: request.tick ?? base.tick,
         };
         const durationMs = (def.durationMs ?? 0) * (def.cc ? this.ccDurationMult() : 1);
         if (!(durationMs > 0)) return;
@@ -119,8 +120,7 @@ class Effects {
             this.applyTick(slots, key, def, durationMs, request);
             return;
         }
-        const previous = slots.get(key);
-        previous?.timer?.remove();
+        slots.get(key)?.timer?.remove();
 
         const entry: Entry = {
             def,
@@ -131,9 +131,8 @@ class Effects {
         };
         this.setExpiry(entry, durationMs);
         slots.set(key, entry);
-        // A maintained re-application with the same stats changes nothing.
-        if (!previous || previous.def.stats !== def.stats || previous.source !== entry.source)
-            this.onChange();
+        // Every application notifies (a refresh moves the expiry a mirror shows).
+        this.onChange();
     }
 
     has(id: EffectId, source?: Source): boolean {
@@ -152,6 +151,22 @@ class Effects {
     /** Snapshot of the active applications matching `filter` (all by default). */
     list(filter: EffectFilter = {}): ActiveEffect[] {
         return this.matching(filter).map(view);
+    }
+
+    /** Matching applications with the duration they were applied with and the time left. */
+    timed(
+        filter: EffectFilter = {}
+    ): Array<ActiveEffect & { durationMs: number; remainingMs: number }> {
+        return this.matching(filter).map((entry) => ({
+            ...view(entry),
+            durationMs: entry.durationMs,
+            remainingMs: Math.max(
+                0,
+                ...(entry.stacks ?? [{ expiry: undefined } as Stack]).map((stack) =>
+                    this.stackRemaining(entry, stack)
+                )
+            ),
+        }));
     }
 
     /** Every matching ticking slot, with its stacks and the damage still due. */
@@ -280,11 +295,18 @@ class Effects {
                 break;
             }
             default:
-                // Newer values win; the tick cadence stays the first application's.
+                // Newer values win; the tick cadence stays the first application's
+                // unless the definition restarts it (added before the expiry, see open()).
+                (entry as { def: EffectDefinition }).def = def;
+                if (def.retick) {
+                    entry.tickTimer?.remove();
+                    entry.tickTimer = this.addTickTimer(entry);
+                }
                 entry.stacks = [stack];
                 entry.durationMs = durationMs;
                 this.setExpiry(entry, durationMs);
         }
+        this.onChange();
     }
 
     private open(def: EffectDefinition, request: EffectRequest, key: Source, stack: Stack): Entry {
@@ -298,14 +320,18 @@ class Effects {
         };
         // The tick timer is added before any expiry timer so that, when the
         // last tick lands on the expiry frame, the clock fires it first.
-        entry.tickTimer = this.clock.addEvent({
-            delay: def.tick!.intervalMs,
-            loop: true,
-            callback: () => this.tick(entry),
-        });
+        entry.tickTimer = this.addTickTimer(entry);
         if (def.stacking === "independent") this.setStackExpiry(entry, stack, stack.durationMs);
         else this.setExpiry(entry, stack.durationMs);
         return entry;
+    }
+
+    private addTickTimer(entry: Entry): Time.TimerEvent {
+        return this.clock.addEvent({
+            delay: entry.def.tick!.intervalMs,
+            loop: true,
+            callback: () => this.tick(entry),
+        });
     }
 
     private tick(entry: Entry): void {

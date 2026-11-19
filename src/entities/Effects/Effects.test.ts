@@ -61,13 +61,13 @@ describe("Effects", () => {
         expect(effects.has("enrage")).toBe(true);
     });
 
-    it("skips onChange when a maintained re-application changes nothing", () => {
+    it("notifies on every application, a refresh included", () => {
         const { effects, onChange } = setup();
         const source = {};
         const stats = { speed: 10 };
         effects.apply({ id: "enrage", source, stats });
         effects.apply({ id: "enrage", source, stats });
-        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledTimes(2);
     });
 
     it("strongest: one instance per source; each stat takes its largest delta", () => {

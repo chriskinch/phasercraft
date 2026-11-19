@@ -1,6 +1,6 @@
 import type { EffectValue } from "@entities/UI/StatusEffects";
-import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
-import type { DotKind, DotTick, EnemyBaneKind } from "@entities/UI/baneDefs";
+import { BANE_DEFS, ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
+import type { BaneKind, DotKind, DotTick, EnemyBaneKind } from "@entities/UI/baneDefs";
 
 // Unified status effects (#639): one data-defined format for buffs and debuffs
 // on any entity. Callers apply by id with optional per-cast overrides.
@@ -55,6 +55,8 @@ export interface EffectDefinition {
     extendMs?: number;
     /** One slot per source (as `strongest` always is), e.g. player vs enemy DoTs. */
     perSource?: boolean;
+    /** Ticking `refresh` effects: a re-application restarts the tick cadence too. */
+    retick?: boolean;
     /** Defaults to true: dispel() may remove it. */
     dispellable?: boolean;
 }
@@ -77,6 +79,10 @@ export const EFFECT_IDS = [
     "poison",
     "bleed",
     "root",
+    "bane-poison",
+    "bane-burn",
+    "bane-slow",
+    "bane-weaken",
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
 
@@ -92,6 +98,24 @@ function dotDef(kind: DotKind): EffectDefinition {
         maxStacks,
         extendMs,
         perSource: true,
+    };
+}
+
+/** The effect id of a player/minion bane kind. */
+export function baneEffectId(kind: BaneKind): EffectId {
+    return `bane-${kind}`;
+}
+
+function baneDef(kind: BaneKind): EffectDefinition {
+    const { durationMs, stats, tick } = BANE_DEFS[kind];
+    return {
+        id: baneEffectId(kind),
+        polarity: "debuff",
+        kind,
+        durationMs,
+        stats,
+        tick,
+        retick: true,
     };
 }
 
@@ -127,6 +151,12 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     bleed: dotDef("bleed"),
     // Roots (#698): each source holds its own; the enemy is free once none is left.
     root: { id: "root", polarity: "debuff", cc: "root", perSource: true },
+    // Banes on the player and minions (#624), values from BANE_DEFS.
+    "bane-poison": baneDef("poison"),
+    "bane-burn": baneDef("burn"),
+    // A shared hostile slot plus one per owner (applyOwnedSlow); the strongest applies.
+    "bane-slow": { ...baneDef("slow"), stacking: "strongest" },
+    "bane-weaken": baneDef("weaken"),
 };
 
 /** What a caller passes to apply(): the id, its source and optional overrides. */
@@ -137,6 +167,8 @@ export interface EffectRequest {
     durationMs?: number;
     /** Ticking effects: damage per tick for this application (its stack). */
     damage?: number;
+    /** Overrides the definition's tick (damage, interval, combat-text type). */
+    tick?: DotTick;
     stats?: Record<string, EffectValue>;
     /** Runs if this application is consumed (consume()), not on expiry or plain removal. */
     onConsumed?: () => void;

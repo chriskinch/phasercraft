@@ -3,7 +3,7 @@ import TimedBanes from "./TimedBanes";
 import store from "@store";
 import { setPlayerBanes } from "@store/gameReducer";
 import { BANE_KINDS } from "./baneDefs";
-import type { ActiveBane, BaneDef, BaneKind } from "./baneDefs";
+import type { ActiveBane, BaneKind } from "./baneDefs";
 import type Player from "@entities/Player/Player";
 
 /**
@@ -12,20 +12,25 @@ import type Player from "@entities/Player/Player";
  * (game.playerBanes) for the HUD, refreshed on every change.
  */
 class PlayerBanes extends TimedBanes<Player> {
+    // The effective move speed last issued, to re-aim a move only when it changes.
+    private lastSpeed: number | undefined;
+
     // Recompute step: bane stat deltas are resolved on read, so all that is
     // left to refresh is the Redux mirror.
     calculate(): void {
-        const speed = this.hasOwnedSlows() ? (this.entity.stats.speed ?? 0) : 0;
-        const banes: ActiveBane[] = this.mirroredEffects(speed).map(({ def, expiresAt }) => ({
-            kind: def.kind,
-            durationMs: def.durationMs,
-            expiresAt,
-        }));
+        const now = this.scene.time.now;
+        const banes: ActiveBane[] = this.mirroredEffects(this.entity.stats.speed ?? 0).map(
+            ({ kind, durationMs, remainingMs }) => ({
+                kind,
+                durationMs,
+                expiresAt: now + remainingMs,
+            })
+        );
         publishPlayerBaneModifiers(this.statModifiers());
         store.dispatch(setPlayerBanes(banes));
     }
 
-    // Idempotent: timers removed by the base, effects and mirror cleared.
+    // Idempotent: timers released, effects and mirror cleared.
     cleanup(): void {
         super.cleanup();
         publishPlayerBaneModifiers([]);
@@ -43,23 +48,22 @@ class PlayerBanes extends TimedBanes<Player> {
      */
     clearAll(): void {
         if (!this.activeKinds().length) return;
-        super.cleanup();
-        this.calculate();
-        this.entity.refreshSpeed();
+        this.effects.remove();
     }
 
-    /** Raw speed changes can swap the strongest flat/percentage owned slow. */
+    /** Raw speed changes can swap the strongest flat/percentage slow. */
     refreshStats(): void {
-        if (!this.hasOwnedSlows()) return;
-        this.calculate();
-        this.entity.refreshSpeed();
+        if (!this.has("slow")) return;
+        this.changed();
     }
 
-    protected changed(def: BaneDef): void {
+    protected changed(): void {
         this.calculate();
         // Velocity is set when a move starts; re-issue it at the new speed.
-        if ((def.stats && "speed" in def.stats) || (def.kind === "slow" && this.hasOwnedSlows()))
-            this.entity.refreshSpeed();
+        const speed = this.modify(this.entity.stats).speed;
+        if (speed === (this.lastSpeed ?? this.entity.stats.speed)) return;
+        this.lastSpeed = speed;
+        this.entity.refreshSpeed();
     }
 }
 

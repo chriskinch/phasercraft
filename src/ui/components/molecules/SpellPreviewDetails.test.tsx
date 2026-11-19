@@ -15,14 +15,14 @@ vi.mock("react-tooltip", () => ({
 }));
 
 function makeBanes() {
-    const banes = Object.create(PlayerBanes.prototype) as PlayerBanes;
-    Object.assign(banes, {
-        effects: new Map(),
-        timers: {},
-        scene: { time: { now: 1000, addEvent: () => ({ remove: vi.fn() }) } },
-        entity: { refreshSpeed: vi.fn() },
-    });
-    return banes;
+    const time = { now: 1000, addEvent: () => ({ remove: vi.fn(), getRemaining: () => 0 }) };
+    return new PlayerBanes(
+        { time } as never,
+        {
+            stats: {},
+            refreshSpeed: vi.fn(),
+        } as never
+    );
 }
 
 afterEach(() => {
