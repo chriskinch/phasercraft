@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import Banes from "./Banes";
 import Enemy from "@entities/Enemy/Enemy";
 import Effects from "@entities/Effects/Effects";
+import { attachEffects } from "@entities/Effects/testEffects";
 import { Events, Time } from "phaser";
 import { rootEnemy } from "@entities/Enemy/EnemyRoots";
 
@@ -36,8 +37,8 @@ describe("Banes DoTs (#702)", () => {
                 return timer;
             }),
         };
-        Object.assign(banes, { scene: { time, events: { emit: vi.fn() } } });
         Object.assign(banes.entity, { alive: true });
+        attachEffects(banes.entity, time as never);
         return { banes, time, timers };
     }
 

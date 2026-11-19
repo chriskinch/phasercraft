@@ -6,7 +6,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Events, Time } from "phaser";
-import EnemyDots from "./EnemyDots";
+import Banes from "@entities/UI/Banes";
+import { attachEffects } from "@entities/Effects/testEffects";
 import { PLAYER_DAMAGE_DEALT, WEAPON_SOURCE } from "./events";
 import type { PlayerDamageEvent } from "./events";
 import Player from "@entities/Player/Player";
@@ -380,9 +381,11 @@ describe("playerDamage", () => {
                 const clock = new Time.Clock({ sys } as unknown as ConstructorParameters<
                     typeof Time.Clock
                 >[0]);
-                const dots = new EnemyDots(clock, events, enemy);
-                dots.apply({ kind: "burn", source });
-                dots.apply({ kind: "poison", source: "enemy" });
+                Object.assign(enemy, { scene_events: events });
+                attachEffects(enemy, clock as never);
+                const dots = new Banes({} as never, enemy);
+                dots.applyDot({ kind: "burn", source });
+                dots.applyDot({ kind: "poison", source: "enemy" });
                 let now = 0;
                 for (; now < 1000; now += 50) {
                     clock.preUpdate();
@@ -397,7 +400,7 @@ describe("playerDamage", () => {
                 }
                 const burnTicks = 1000 / 500;
                 expect(emitted).toHaveLength(burnTicks);
-                dots.clear();
+                dots.clearDots();
             }
         );
 

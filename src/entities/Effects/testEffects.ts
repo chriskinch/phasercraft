@@ -38,6 +38,7 @@ export function attachEffects(
 ): Effects {
     const effects = new Effects(clock as never, () => enemy.recalculateStats(), {
         ccDurationMult: () => enemy.cc_duration_mult,
+        onTick: (effect, damage) => enemy.dotTick(effect, damage),
     });
     Object.assign(enemy, { effects });
     return effects;

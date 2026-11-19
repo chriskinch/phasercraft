@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { KillLedger, PLAYER_CREDIT, diedWith, snapshotBane } from "./death";
 import type { DeathContext } from "./death";
 import type { EffectDefinition } from "@entities/Effects/effectDefs";
-import type { ActiveDot } from "./EnemyDots";
+import type { ActiveDot } from "@entities/UI/Banes";
 
 const dot = (kind: ActiveDot["kind"], source: ActiveDot["source"] = "player"): ActiveDot => ({
     kind,
