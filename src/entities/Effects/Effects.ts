@@ -360,7 +360,7 @@ class Effects {
     }
 
     private stackRemaining(entry: Entry, stack: Stack): number {
-        return Math.max(0, (stack.expiry ?? entry.timer)?.getRemaining() ?? 0);
+        return Math.max(0, (stack.expiry ?? entry.timer)?.getRemaining?.() ?? 0);
     }
 
     private setExpiry(entry: Entry, delay: number): void {

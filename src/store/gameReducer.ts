@@ -68,7 +68,7 @@ import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { BiomeId } from "@/scenes/biomes/biomes";
-import type { ActiveBane } from "@entities/UI/baneDefs";
+import type { ActiveBane, ActiveBoon } from "@entities/UI/baneDefs";
 import { isBestiaryId, migrateBestiary } from "@/lib/bestiary";
 import type { Bestiary } from "@/lib/bestiary";
 
@@ -184,6 +184,9 @@ export interface GameState {
     // Read-only mirror of the player's active banes for the HUD (#624). The
     // effects themselves live Phaser-side (PlayerBanes); transient, reset on load.
     playerBanes: ActiveBane[];
+    // Read-only mirror of the player's active boons (their spell icons) for the
+    // HUD (#639). The effects live Phaser-side (Boons); transient, reset on load.
+    playerBoons: ActiveBoon[];
     // Kills and picked-up drops per species and per miniboss (#636). Persisted.
     bestiary: Bestiary;
 }
@@ -438,6 +441,7 @@ const initState: GameState = {
     merchant: freshMerchant(),
     arcanumTab: "merge",
     playerBanes: [],
+    playerBoons: [],
     bestiary: {},
     ...seedAbilities(null),
 };
@@ -686,6 +690,10 @@ export const clearDebugSpawnRequest = createAction("CLEAR_DEBUG_SPAWN_REQUEST");
 
 export const setPlayerBanes = createAction("SET_PLAYER_BANES", (banes: ActiveBane[]) => ({
     payload: { banes },
+}));
+
+export const setPlayerBoons = createAction("SET_PLAYER_BOONS", (boons: ActiveBoon[]) => ({
+    payload: { boons },
 }));
 
 export const setCurrentArea = createAction("SET_CURRENT_AREA", (area: string) => ({
@@ -1149,6 +1157,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                 arcanumTab: "merge",
                 // Transient: banes belong to the run that applied them.
                 playerBanes: [],
+                playerBoons: [],
                 // Saves written before the bestiary (#636) have seen nothing.
                 bestiary: migrateBestiary(loaded.bestiary),
                 // Saves written before abilities get the class kit at L1 and the
@@ -1434,6 +1443,9 @@ export const gameReducer = createReducer(initState, (builder) => {
         })
         .addCase(setPlayerBanes, (state, action: PayloadAction<{ banes: ActiveBane[] }>) => {
             state.playerBanes = action.payload.banes;
+        })
+        .addCase(setPlayerBoons, (state, action: PayloadAction<{ boons: ActiveBoon[] }>) => {
+            state.playerBoons = action.payload.boons;
         })
         .addCase(setCurrentArea, (state, action: PayloadAction<{ area: string }>) => {
             state.currentArea = action.payload.area;

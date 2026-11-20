@@ -59,6 +59,7 @@ class PlayerBanes extends TimedBanes<Player> {
 
     protected changed(): void {
         this.calculate();
+        this.entity.syncControl?.();
         // Velocity is set when a move starts; re-issue it at the new speed.
         const speed = this.modify(this.entity.stats).speed;
         if (speed === (this.lastSpeed ?? this.entity.stats.speed)) return;

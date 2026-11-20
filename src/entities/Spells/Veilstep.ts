@@ -13,6 +13,8 @@ import { spawnDirection } from "@helpers/spawnGeometry";
 import { SPAWN_CONE_HALF_ANGLE_DEG, SPAWN_MOVING_SPEED } from "@config/area";
 
 class Veilstep extends Boon {
+    // Moves the player: blocked while rooted (#639).
+    public readonly movesCaster = true;
     public duration = SPELL_VALUES.Veilstep.duration;
     public minCastRange = SPELL_VALUES.Veilstep.minRange;
     public autoTargetPriority = "lowest-health" as const;

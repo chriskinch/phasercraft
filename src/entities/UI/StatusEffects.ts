@@ -11,6 +11,8 @@ export interface StatusEffect extends GameObjects.GameObject {
     duration: number;
     value: Record<string, EffectValue>;
     refreshDuration?(): void;
+    // Its `atlas-icons` frame, shown in the HUD's buff row.
+    icon_name?: string;
     // Player boons: incoming sustain only; never written into global stats.
     healingReceivedMultiplier?: number;
     shieldGainMultiplier?: number;

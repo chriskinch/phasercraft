@@ -17,6 +17,8 @@ export const CHARGE_MIN_RANGE = 80;
 export const CHARGE_STOP_DISTANCE = 30;
 
 class Charge extends Spell {
+    // Moves the player: blocked while rooted (#639).
+    public readonly movesCaster = true;
     public type: string;
     // The stun's duration (root + no attacks; also breaks enemy casts).
     public duration: number;

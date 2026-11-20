@@ -11,13 +11,20 @@ export interface FakeEffectTimer {
     loop?: boolean;
     callback: () => void;
     remove: ReturnType<typeof vi.fn>;
+    getRemaining?: () => number;
 }
 
 export function fakeClock() {
     const timers: FakeEffectTimer[] = [];
     const clock = {
+        now: 0,
         addEvent: vi.fn((config: Omit<FakeEffectTimer, "remove">) => {
-            const timer: FakeEffectTimer = { ...config, remove: vi.fn() };
+            // Time never advances here: what is left is the whole delay.
+            const timer: FakeEffectTimer = {
+                ...config,
+                remove: vi.fn(),
+                getRemaining: () => config.delay,
+            };
             timers.push(timer);
             return timer;
         }),

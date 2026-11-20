@@ -47,6 +47,8 @@ export interface CastableSpell {
     onTargetCleared?(): void;
     // A channelled spell stops its ongoing effect here when broken early.
     interruptChannel?(): void;
+    // Dashes and teleports: blocked while the caster is rooted (#639).
+    movesCaster?: boolean;
 }
 
 // The subset of Player the controller needs for approach/root behaviour.
@@ -56,6 +58,9 @@ export interface CasterLike {
     alive: boolean;
     idle(): void;
     moveToWorldPoint(point: { x: number; y: number }, replanDistance?: number): void;
+    // Control states (#639): a stun blocks every cast, a root blocks movement spells.
+    isStunned?(): boolean;
+    isRooted?(): boolean;
 }
 
 // Anything a cast can land on: an enemy/player (which expose `alive`), a
@@ -180,6 +185,8 @@ class CastingController {
         }
 
         if (!spell.checkReady()) return;
+        if (this.player.isStunned?.()) return;
+        if (spell.movesCaster && this.player.isRooted?.()) return;
 
         switch (spell.targetKind) {
             case "none":

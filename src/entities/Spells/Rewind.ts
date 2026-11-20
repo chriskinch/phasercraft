@@ -10,6 +10,8 @@ const BUFF_TINT = 0xff7777; // Lighter than Enrage's 0xff3333.
 
 /** Instant self-cast: restore a snapshot and cleanse all player banes. */
 export default class Rewind extends Spell {
+    // Moves the player: blocked while rooted (#639).
+    public readonly movesCaster = true;
     public window = SPELL_VALUES.Rewind.window;
     public maxHealthBonus = 0;
     public duration = SPELL_VALUES.Rewind.duration;
