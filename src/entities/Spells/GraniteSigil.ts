@@ -3,7 +3,6 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
-import type { StatusEffect } from "@entities/UI/StatusEffects";
 import Boon from "./Boon";
 
 // Defence uses the existing Boons stat path. The slow has a separate source
@@ -100,7 +99,7 @@ class GraniteSigil extends Boon {
         const increase = this.startingDefenceBonus / 100;
         this.accumulatedDefence += increase;
         this.value = { ...this.value, defence: this.value.defence + increase };
-        this.player.boons.calculate(this.player.boons.getChildren() as StatusEffect[]);
+        this.player.boons.calculate();
     }
 
     endSigil(): void {
@@ -117,11 +116,8 @@ class GraniteSigil extends Boon {
         if (!this.activeSigil) return;
         this.activeSigil = false;
         this.player.banes.removeOwnedSlow(this);
-        // StatusEffects owns the boon expiry timer; release only our entry on
-        // removal/death. Other boons and their clocks must remain untouched.
-        this.player.boons.timers[this.name]?.remove();
-        delete this.player.boons.timers[this.name];
-        if (this.player.boons.contains(this)) this.player.boons.removeEffect(this);
+        // Release only our boon on removal/death; other boons keep their clocks.
+        this.player.boons.removeEffect(this);
     }
 
     cleanup(): void {

@@ -203,9 +203,7 @@ class Harmony extends Boon {
         this.rearAura = undefined;
         if (!this.cast) return;
         this.cast = undefined;
-        this.player.boons.timers[this.name]?.remove();
-        delete this.player.boons.timers[this.name];
-        if (this.player.boons.contains(this)) this.player.boons.removeEffect(this);
+        this.player.boons.removeEffect(this);
     }
 
     cleanup(): void {

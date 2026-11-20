@@ -1,12 +1,78 @@
-import { restartEffectTimer } from "./restartEffectTimer";
-import StatusEffects, { StatusEffect } from "./StatusEffects";
+import type { Scene } from "phaser";
+import Effects from "@entities/Effects/Effects";
+import mapStateToData from "@helpers/mapStateToData";
 import store from "@store";
-import { setStats, updateStats } from "@store/gameReducer";
+import { setStats } from "@store/gameReducer";
+import type { PlayerStats } from "@/types/game";
+import type { EffectValue, StatusEffect } from "./StatusEffects";
 import type Player from "@entities/Player/Player";
 
-class Boons extends StatusEffects<Player> {
+/**
+ * Live stat deltas of `boon`: each reads the spell's current value (a level
+ * change or a growing bonus, e.g. Granite Sigil, shows on the next recompute).
+ */
+const liveStats = (boon: StatusEffect): Record<string, EffectValue> =>
+    Object.fromEntries(
+        Object.keys(boon.value).map((key) => [
+            key,
+            (base: number) => {
+                const value = boon.value[key];
+                if (value === undefined) return 0;
+                return typeof value === "function" ? value(base) : value;
+            },
+        ])
+    );
+
+/**
+ * The player's self-buff spells (boons) over the unified Effects engine
+ * (#639): one `boon` effect per spell (its source), so a recast refreshes it.
+ * Redux `game.stats` is the derived mirror: base stats plus every active
+ * boon's deltas, recomputed on every change, including when base stats
+ * change (equipment) while a boon is up.
+ */
+class Boons {
+    public readonly effects: Effects;
     private sustainStopped = false;
     private hotRefreshers?: Set<() => void>;
+    private unsubscribe?: () => void;
+
+    constructor(
+        public scene: Scene,
+        public entity: Player
+    ) {
+        this.effects = new Effects(scene.time, () => this.calculate());
+        this.unsubscribe = mapStateToData(
+            "base_stats",
+            () => {
+                if (this.effects.some({ id: "boon" })) this.calculate();
+            },
+            { init: false }
+        );
+    }
+
+    addEffect(boon: StatusEffect): void {
+        this.effects.apply({
+            id: "boon",
+            source: boon,
+            durationMs: boon.duration * 1000,
+            stats: liveStats(boon),
+            onRefresh: () => boon.refreshDuration?.(),
+        });
+    }
+
+    contains(boon: StatusEffect): boolean {
+        return this.effects.has("boon", boon);
+    }
+
+    /** Ends `boon` now (its expiry released). Idempotent. */
+    removeEffect(boon: StatusEffect): void {
+        this.effects.remove({ id: "boon", source: boon });
+    }
+
+    /** The active boon spells. */
+    getChildren(): StatusEffect[] {
+        return this.effects.list({ id: "boon" }).map(({ source }) => source as StatusEffect);
+    }
 
     registerHot(refresh: () => void): () => void {
         if (this.sustainStopped) return () => {};
@@ -17,12 +83,10 @@ class Boons extends StatusEffects<Player> {
         };
     }
 
+    /** Restarts every active boon (and registered HoT) at its full duration. */
     refreshActive(): void {
         if (this.sustainStopped) return;
-        for (const boon of this.getChildren() as StatusEffect[]) {
-            restartEffectTimer(this.timers[boon.name]);
-            boon.refreshDuration?.();
-        }
+        this.effects.refresh({ id: "boon" });
         for (const refresh of [...(this.hotRefreshers ?? [])]) refresh();
     }
 
@@ -34,32 +98,28 @@ class Boons extends StatusEffects<Player> {
         return this.sustainMultiplier("shieldGainMultiplier");
     }
 
-    private sustainMultiplier(key: "healingReceivedMultiplier" | "shieldGainMultiplier"): number {
-        if (this.sustainStopped) return 1;
-        return (this.getChildren() as StatusEffect[]).reduce(
-            (multiplier, boon) => multiplier * (boon[key] ?? 1),
-            1
-        );
-    }
-
-    addEffect(boon: StatusEffect): void {
-        super.addEffect(boon);
-    }
-
-    calculate(boons: StatusEffect[]): void {
-        // Always start from base_stats when calculating boons.
-        store.dispatch(setStats(store.getState().game.base_stats));
-        boons.forEach((boon) => {
-            return store.dispatch(
-                updateStats(this.resolveStats(boon.value, store.getState().game.base_stats))
-            );
-        });
+    /** Re-derives `game.stats`: base stats plus the active boons' deltas. */
+    calculate(): void {
+        const base = store.getState().game.base_stats;
+        const stats: Record<string, unknown> = { ...base };
+        const deltas = this.effects.deltas(base as unknown as Record<string, number>);
+        for (const [key, delta] of Object.entries(deltas)) {
+            stats[key] = (stats[key] as number) + delta;
+        }
+        store.dispatch(setStats(stats as unknown as PlayerStats));
     }
 
     cleanup(): void {
         this.sustainStopped = true;
         this.hotRefreshers?.clear();
-        super.cleanup();
+        this.unsubscribe?.();
+        this.unsubscribe = undefined;
+        this.effects.cleanup();
+    }
+
+    private sustainMultiplier(key: "healingReceivedMultiplier" | "shieldGainMultiplier"): number {
+        if (this.sustainStopped) return 1;
+        return this.getChildren().reduce((multiplier, boon) => multiplier * (boon[key] ?? 1), 1);
     }
 }
 

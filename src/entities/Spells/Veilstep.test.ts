@@ -10,6 +10,7 @@ import CastingController from "./CastingController";
 import Player from "@entities/Player/Player";
 import Projectile from "@entities/Weapons/Projectile";
 import Boons from "@entities/UI/Boons";
+import { boonView } from "@entities/UI/testBoons";
 import NavigationMap from "@helpers/pathfinding";
 import { PLAYER_WEAPON_ATTACK } from "@entities/Player/events";
 import { PLAYER_DAMAGE_DEALT, WEAPON_SOURCE } from "@entities/Enemy/events";
@@ -59,15 +60,8 @@ function setup(level: SpellLevel = 1, ranged = false) {
             ),
         },
     };
-    const children = new Set<StatusEffect>();
-    const boons = Object.assign(Object.create(Boons.prototype) as Boons, {
-        scene,
-        timers: {},
-        add: (effect: StatusEffect) => children.add(effect),
-        remove: (effect: StatusEffect) => children.delete(effect),
-        contains: (effect: StatusEffect) => children.has(effect),
-        getChildren: () => [...children],
-    });
+    const boons = new Boons(scene as never, {} as never);
+    const children = boonView(boons);
     store.dispatch(setBaseStats({ attack_power: 100, magic_power: 100, critical_chance: 0 }));
     const player = Object.create(Player.prototype) as Player;
     Object.assign(player, {
@@ -368,20 +362,22 @@ describe("Veilstep empowerment", () => {
         "releases only its boon, timers, listeners and visual on %s",
         (kind) => {
             const { spell, target, scene, timers, boons, children, player } = setup();
-            const other = { name: "other", value: {} } as StatusEffect;
+            const other = { name: "other", duration: 30, value: {} } as StatusEffect;
             children.add(other);
             spell.effect(target);
             const rune = scene.add.graphics.mock.results[0]!.value;
-            if (kind === "expiry") timers[1]!.fire();
+            // timers: the other boon's expiry, then this cast's boon and its own expiry.
+            if (kind === "expiry") timers[2]!.fire();
             if (kind === "death") scene.events.emit("player:dead", player);
             if (kind === "cleanup") {
                 vi.spyOn(Spell.prototype, "cleanup").mockImplementation(() => {});
                 spell.cleanup();
                 spell.cleanup();
             }
-            expect(timers.every((timer) => vi.mocked(timer.remove).mock.calls.length > 0)).toBe(
-                true
-            );
+            expect(
+                timers.slice(1).every((timer) => vi.mocked(timer.remove).mock.calls.length > 0)
+            ).toBe(true);
+            expect(vi.mocked(timers[0]!.remove)).not.toHaveBeenCalled();
             expect(boons.contains(spell)).toBe(false);
             expect(boons.contains(other)).toBe(true);
             expect(rune.destroy).toHaveBeenCalledOnce();

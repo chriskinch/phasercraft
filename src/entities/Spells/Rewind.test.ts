@@ -3,6 +3,7 @@ import Rewind from "./Rewind";
 import store from "@store";
 import { setBaseStats } from "@store/gameReducer";
 import Boons from "@entities/UI/Boons";
+import { boonView } from "@entities/UI/testBoons";
 import type { StatusEffect } from "@entities/UI/StatusEffects";
 import { SPELL_DEFS, SPELL_RECIPES, spellCooldown, type SpellOptions } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
@@ -39,7 +40,8 @@ function setup(currentHealth = 100, recordedHealth = 300) {
                     reset: vi.fn(),
                     fire: () => config.callback!.apply(config.callbackScope, config.args ?? []),
                 };
-                (config.callbackScope === boons ? timers : tintTimers).push(timer);
+                // The tint clock runs 1 ms past the buff's (see Rewind.effect).
+                (config.delay! % 1000 === 1 ? tintTimers : timers).push(timer);
                 return timer;
             }),
         },
@@ -64,21 +66,8 @@ function setup(currentHealth = 100, recordedHealth = 300) {
             }),
         },
     };
-    const children: StatusEffect[] = [];
-    const boons = Object.create(Boons.prototype) as Boons;
-    Object.assign(boons, {
-        scene,
-        timers: {},
-        add: (effect: StatusEffect) => {
-            if (!children.includes(effect)) children.push(effect);
-        },
-        remove: (effect: StatusEffect) => {
-            const index = children.indexOf(effect);
-            if (index >= 0) children.splice(index, 1);
-        },
-        contains: (effect: StatusEffect) => children.includes(effect),
-        getChildren: () => children,
-    });
+    const boons = new Boons(scene as never, {} as never);
+    const children = boonView(boons);
     const snapshot = { health: recordedHealth, x: 40, y: 50 };
     const player = {
         alive: true,
@@ -200,7 +189,6 @@ describe("Rewind", () => {
         spell.cleanup();
         expect(timers[0]!.remove).toHaveBeenCalledOnce();
         expect(player.boons.contains(spell)).toBe(false);
-        expect(player.boons.timers[spell.name]).toBeUndefined();
         expect(store.getState().game.stats.attack_power).toBe(100);
         expect(store.getState().game.stats.magic_power).toBe(50);
     });
@@ -233,7 +221,8 @@ describe("Rewind", () => {
         const { spell, player, timers, tintTimers } = setup();
         spell.effect();
         player.boons.refreshActive();
-        expect(timers[0]!.reset).toHaveBeenCalledOnce();
+        expect(timers[0]!.remove).toHaveBeenCalledOnce();
+        expect(timers[1]!.config.delay).toBe(6000);
         expect(tintTimers[0]!.reset).toHaveBeenCalledWith(expect.objectContaining({ delay: 6001 }));
     });
 

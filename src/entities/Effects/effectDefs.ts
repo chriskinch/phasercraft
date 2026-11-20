@@ -83,6 +83,7 @@ export const EFFECT_IDS = [
     "bane-burn",
     "bane-slow",
     "bane-weaken",
+    "boon",
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number];
 
@@ -157,6 +158,8 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     // A shared hostile slot plus one per owner (applyOwnedSlow); the strongest applies.
     "bane-slow": { ...baneDef("slow"), stacking: "strongest" },
     "bane-weaken": baneDef("weaken"),
+    // Player self-buff spells (#639 slice 3): one per spell (its source), a recast refreshes.
+    boon: { id: "boon", polarity: "buff", perSource: true },
 };
 
 /** What a caller passes to apply(): the id, its source and optional overrides. */
@@ -172,4 +175,6 @@ export interface EffectRequest {
     stats?: Record<string, EffectValue>;
     /** Runs if this application is consumed (consume()), not on expiry or plain removal. */
     onConsumed?: () => void;
+    /** Runs when refresh() restarts this application's duration. */
+    onRefresh?: () => void;
 }

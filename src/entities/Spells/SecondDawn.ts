@@ -107,9 +107,7 @@ class SecondDawn extends Boon {
         this.expiry?.remove();
         this.expiry = undefined;
         this.scene?.events.off("player:dead", this.endEffect, this);
-        this.player.boons.timers[this.name]?.remove();
-        delete this.player.boons.timers[this.name];
-        if (this.player.boons.contains(this)) this.player.boons.removeEffect(this);
+        this.player.boons.removeEffect(this);
     }
 
     cleanup(): void {

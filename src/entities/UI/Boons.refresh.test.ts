@@ -3,13 +3,11 @@ import { Time } from "phaser";
 import Boons from "./Boons";
 import { restartEffectTimer } from "./restartEffectTimer";
 import type { StatusEffect } from "./StatusEffects";
+import { fakeClock } from "@entities/Effects/testEffects";
 
 function setup() {
-    const boon = Object.assign(Object.create(Boons.prototype) as Boons, {
-        timers: {},
-        getChildren: () => [] as StatusEffect[],
-    });
-    return boon;
+    const clock = fakeClock();
+    return { boons: new Boons({ time: clock.clock } as never, {} as never), clock };
 }
 
 describe("active boon and HoT duration refresh", () => {
@@ -27,21 +25,26 @@ describe("active boon and HoT duration refresh", () => {
     });
 
     it("refreshes only present boons and registered HoTs", () => {
-        const boons = setup();
+        const { boons, clock } = setup();
         const active = vi.fn();
         const absent = vi.fn();
-        const effect = { name: "active", refreshDuration: active } as unknown as StatusEffect;
-        boons.getChildren = () => [effect];
-        const timer = new Time.TimerEvent({ delay: 5000 });
-        timer.elapsed = 4000;
-        boons.timers.active = timer;
+        const effect = {
+            name: "active",
+            duration: 5,
+            value: {},
+            refreshDuration: active,
+        } as unknown as StatusEffect;
+        boons.addEffect(effect);
+        const [timer] = clock.timers;
         const hot = vi.fn();
         const release = boons.registerHot(hot);
         const expired = boons.registerHot(absent);
         expired();
         expired();
         boons.refreshActive();
-        expect(timer.elapsed).toBe(0);
+        // The boon's expiry restarts at its full duration.
+        expect(timer!.remove).toHaveBeenCalledOnce();
+        expect(clock.live().map((t) => t.delay)).toEqual([5000]);
         expect(active).toHaveBeenCalledOnce();
         expect(hot).toHaveBeenCalledOnce();
         expect(absent).not.toHaveBeenCalled();
@@ -51,7 +54,7 @@ describe("active boon and HoT duration refresh", () => {
     });
 
     it("releases registrations and blocks refresh after repeated cleanup", () => {
-        const boons = setup();
+        const { boons } = setup();
         const hot = vi.fn();
         const release = boons.registerHot(hot);
         boons.cleanup();

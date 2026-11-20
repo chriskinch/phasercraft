@@ -1,13 +1,11 @@
-import { GameObjects, Scene, Time } from "phaser";
+import type { GameObjects } from "phaser";
 
 // A stat modifier is either a flat value or a function of the matching base
-// stat (e.g. `(bs) => bs * 0.2`). resolveStats() collapses these against a
-// base-stats object into plain numbers.
+// stat (e.g. `(bs) => bs * 0.2`), resolved on read by the Effects engine (#639).
 export type EffectValue = number | ((baseStat: number) => number);
 
-// The shape StatusEffects relies on from the spells it tracks. Effects are
-// Phaser GameObjects (Spell extends GameObjects.Sprite) carrying the extra
-// status-effect metadata, so the tracked type is the intersection.
+// What Boons reads from a self-buff spell (Spell extends GameObjects.Sprite):
+// its duration, live stat deltas and incoming-sustain multipliers.
 export interface StatusEffect extends GameObjects.GameObject {
     name: string;
     duration: number;
@@ -17,66 +15,3 @@ export interface StatusEffect extends GameObjects.GameObject {
     healingReceivedMultiplier?: number;
     shieldGainMultiplier?: number;
 }
-
-// The owning entity is the Player (Boons, PlayerBanes) or a minion
-// (TimedBanes); it is kept generic so each subclass can read its own concrete
-// stats shape. Enemy effects live on the unified Effects engine (#639).
-abstract class StatusEffects<TEntity = unknown> extends GameObjects.Group {
-    public timers: Record<string, Time.TimerEvent>;
-    public entity: TEntity;
-
-    constructor(scene: Scene, entity: TEntity) {
-        super(scene);
-        this.timers = {};
-        this.entity = entity;
-    }
-
-    addEffect(effect: StatusEffect): void {
-        this.timers[effect.name]?.remove();
-
-        const timer_config = {
-            delay: this.durationFor(effect) * 1000,
-            callback: this.removeEffect,
-            callbackScope: this,
-            args: [effect],
-        };
-        this.timers[effect.name] = this.scene.time.addEvent(timer_config);
-
-        this.add(effect);
-        this.calculate(this.getChildren() as StatusEffect[]);
-    }
-
-    protected durationFor(effect: StatusEffect): number {
-        return effect.duration;
-    }
-
-    removeEffect(effect: StatusEffect): void {
-        this.remove(effect);
-        this.calculate(this.getChildren() as StatusEffect[]);
-    }
-
-    // Idempotent. Pending expiry timers live on the scene clock and would
-    // otherwise fire calculate() against a torn-down owner.
-    cleanup(): void {
-        Object.values(this.timers).forEach((timer) => timer.remove());
-        this.timers = {};
-    }
-
-    resolveStats(
-        keys: Record<string, EffectValue>,
-        stats: Record<string, number | string | undefined>
-    ): Record<string, number> {
-        const resolved: Record<string, number> = {};
-        Object.keys(keys).forEach((key) => {
-            const entry = keys[key]!;
-            resolved[key] = typeof entry === "function" ? entry(stats[key] as number) : entry;
-        });
-        return resolved;
-    }
-
-    // Defined by the Banes/Boons subclasses; the base class never modifies
-    // stats itself (it is abstract and is never instantiated directly).
-    abstract calculate(effects: StatusEffect[]): void;
-}
-
-export default StatusEffects;

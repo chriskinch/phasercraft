@@ -148,9 +148,7 @@ class Veilstep extends Boon {
         this.empowerEvents = undefined;
         this.rune?.destroy();
         this.rune = undefined;
-        this.player.boons.timers[this.name]?.remove();
-        delete this.player.boons.timers[this.name];
-        if (this.player.boons.contains(this)) this.player.boons.removeEffect(this);
+        this.player.boons.removeEffect(this);
     }
 
     cleanup(): void {
