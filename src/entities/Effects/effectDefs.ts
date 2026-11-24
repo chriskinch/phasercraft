@@ -79,6 +79,8 @@ export const EFFECT_IDS = [
     "poison",
     "bleed",
     "root",
+    "stun",
+    "frozen",
     "bane-poison",
     "bane-burn",
     "bane-slow",
@@ -152,6 +154,9 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     bleed: dotDef("bleed"),
     // Roots (#698): each source holds its own; the enemy is free once none is left.
     root: { id: "root", polarity: "debuff", cc: "root", perSource: true },
+    // Generic control on any holder (the player, #639 slice 3c), one per source.
+    stun: { id: "stun", polarity: "debuff", cc: "stun", perSource: true },
+    frozen: { id: "frozen", polarity: "debuff", cc: "frozen", perSource: true },
     // Banes on the player and minions (#624), values from BANE_DEFS.
     "bane-poison": baneDef("poison"),
     "bane-burn": baneDef("burn"),

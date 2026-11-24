@@ -1564,3 +1564,25 @@ describe("corpse", () => {
         });
     });
 });
+
+describe("player control states (#639)", () => {
+    it("a stunned caster casts nothing", () => {
+        const controller = makeController();
+        Object.assign(controller.player, { isStunned: () => true, isRooted: () => false });
+        const spell = makeSpell("self");
+        controller.request(spell);
+        expect(spell.castSpell).not.toHaveBeenCalled();
+        expect(controller.getState()).toBe("idle");
+    });
+
+    it("a rooted caster casts everything but movement spells", () => {
+        const controller = makeController();
+        Object.assign(controller.player, { isStunned: () => false, isRooted: () => true });
+        const dash = makeSpell("self", { movesCaster: true } as Partial<SpellStub>);
+        const ward = makeSpell("self");
+        controller.request(dash);
+        controller.request(ward);
+        expect(dash.castSpell).not.toHaveBeenCalled();
+        expect(ward.castSpell).toHaveBeenCalledOnce();
+    });
+});

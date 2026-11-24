@@ -1,15 +1,19 @@
 import { GameObjects, Scene } from "phaser";
 import mapStateToData from "@helpers/mapStateToData";
 import { COMBAT_COLOURS, FONTS, pixelFontSize } from "@config/fonts";
-import type { ActiveBane, BaneKind } from "./baneDefs";
+import type { ActiveBane, BaneKind, ControlKind } from "./baneDefs";
 
 /** HUD label and tint per bane. Placeholder presentation: text, no icons yet. */
-export const BANE_LABELS: Readonly<Record<BaneKind, { text: string; tint: number }>> = {
-    poison: { text: "POISON", tint: COMBAT_COLOURS.poison },
-    burn: { text: "BURN", tint: COMBAT_COLOURS.burn },
-    slow: { text: "SLOW", tint: 0x66aaff },
-    weaken: { text: "WEAKEN", tint: 0xbb88ff },
-};
+export const BANE_LABELS: Readonly<Record<BaneKind | ControlKind, { text: string; tint: number }>> =
+    {
+        poison: { text: "POISON", tint: COMBAT_COLOURS.poison },
+        burn: { text: "BURN", tint: COMBAT_COLOURS.burn },
+        slow: { text: "SLOW", tint: 0x66aaff },
+        weaken: { text: "WEAKEN", tint: 0xbb88ff },
+        stun: { text: "STUN", tint: 0xffdd55 },
+        root: { text: "ROOT", tint: 0x77cc55 },
+        frozen: { text: "FROZEN", tint: 0x99ddff },
+    };
 
 const GAP = 8;
 

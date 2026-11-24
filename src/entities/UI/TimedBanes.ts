@@ -2,7 +2,7 @@ import type { Scene } from "phaser";
 import Effects from "@entities/Effects/Effects";
 import type { ActiveEffect } from "@entities/Effects/Effects";
 import { baneEffectId } from "@entities/Effects/effectDefs";
-import type { BaneKind, BaneRequest } from "./baneDefs";
+import type { BaneKind, BaneRequest, ControlKind } from "./baneDefs";
 import type { EffectValue } from "./StatusEffects";
 import type { StatModifiers } from "@/lib/playerBaneStats";
 
@@ -11,6 +11,8 @@ type StatRecord = Record<string, number | string | undefined>;
 /** What a timed bane needs from whatever carries it: the player or a minion (#731). */
 export interface BaneHolder {
     alive: boolean;
+    /** CC durations scale by this (#108); 1 (none) when unset. */
+    readonly cc_duration_mult?: number;
     // A DoT tick's damage, shown as combat text of `type`.
     takeDamage(damage: number, type?: string): void;
 }
@@ -23,7 +25,7 @@ export interface OwnedSlowRequest {
 
 /** One active bane for a mirror: its kind, applied duration and time left. */
 export interface ActiveBaneEntry {
-    kind: BaneKind;
+    kind: BaneKind | ControlKind;
     durationMs: number;
     remainingMs: number;
 }
@@ -49,7 +51,22 @@ class TimedBanes<TEntity extends BaneHolder = BaneHolder> {
     ) {
         this.effects = new Effects(scene.time, () => this.changed(), {
             onTick: (effect, damage) => this.tick(effect, damage),
+            ccDurationMult: () => entity.cc_duration_mult ?? 1,
         });
+    }
+
+    /** Stuns, roots or freezes the holder for `source` (one each per source). */
+    applyControl(kind: ControlKind, source: object, durationMs: number): void {
+        this.effects.apply({ id: kind, source, durationMs });
+    }
+
+    /** Ends `source`'s control of `kind` early. Safe after expiry or cleanup. */
+    releaseControl(kind: ControlKind, source: object): void {
+        this.effects.remove({ id: kind, source });
+    }
+
+    hasControl(kind: ControlKind): boolean {
+        return this.effects.hasCC(kind);
     }
 
     apply(request: BaneRequest): void {
@@ -113,10 +130,13 @@ class TimedBanes<TEntity extends BaneHolder = BaneHolder> {
         const entries: ActiveBaneEntry[] = [];
         let slow: { index: number; delta: number } | undefined;
         for (const timed of this.effects.timed()) {
-            const kind = timed.def.kind as BaneKind;
+            const kind = (timed.def.kind ?? timed.def.cc) as BaneKind | ControlKind;
             const entry = { kind, durationMs: timed.durationMs, remainingMs: timed.remainingMs };
             if (timed.def.id !== SLOW) {
-                entries.push(entry);
+                // One entry per kind: several sources' control shows the longest.
+                const same = entries.findIndex((e) => e.kind === kind);
+                if (same < 0) entries.push(entry);
+                else if (entry.remainingMs > entries[same]!.remainingMs) entries[same] = entry;
                 continue;
             }
             const value = timed.def.stats?.speed ?? 0;

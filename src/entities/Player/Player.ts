@@ -100,6 +100,11 @@ class Player extends GameObjects.Container {
     // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
     public banes: PlayerBanes;
     public alive: boolean;
+    // Control-state edges (#639), so a stun/root acts once when it starts.
+    private controlHeld = false;
+    private controlStunned = false;
+    // The body's own immovable flag, saved while frozen.
+    private restoreImmovable: boolean | undefined;
     public attack_ready: boolean;
     public delay: number;
     public destination: Destination;
@@ -429,6 +434,8 @@ class Player extends GameObjects.Container {
         // The controller decides first whether the tap is a ground-spell
         // placement or a prime-cancel; consumed taps never become moves.
         if (this.casting.onGroundTap(pointer)) return;
+        // Stunned or rooted (#639): a move tap does nothing (and breaks nothing).
+        if (this.isHeld()) return;
         // A move command breaks queued approaches and casts in progress.
         this.casting.interruptForMove();
         this.dragging = true;
@@ -459,6 +466,8 @@ class Player extends GameObjects.Container {
     // stores world points, which must not go through the camera conversion
     // that moveToPosition applies to raw pointers).
     moveToWorldPoint(point: { x: number; y: number }, replanDistance = 0): void {
+        // Stunned or rooted (#639): no walking, whoever asks (taps, chases, approaches).
+        if (this.isHeld()) return;
         this.destination = { x: point.x, y: point.y };
         this.movement ??= new MovementPath(this);
         this.movement.request(point, replanDistance);
@@ -513,6 +522,59 @@ class Player extends GameObjects.Container {
 
     healthChanged(e: { getValue(): number }): void {
         if (e.getValue() <= 0) this.scene.events.emit("player:dead");
+    }
+
+    /** CC duration multiplier (#108); 1 for now, gear and abilities may lower it later. */
+    get cc_duration_mult(): number {
+        return 1;
+    }
+
+    // Control states (#639): read by tag from the player's banes.
+    isStunned(): boolean {
+        return (this.banes?.hasControl?.("stun") || this.banes?.hasControl?.("frozen")) ?? false;
+    }
+
+    isRooted(): boolean {
+        return this.banes?.hasControl?.("root") ?? false;
+    }
+
+    /** Frozen is a stun state, so a frozen player is also isStunned(). */
+    isFrozen(): boolean {
+        return this.banes?.hasControl?.("frozen") ?? false;
+    }
+
+    /** Stunned or rooted: the player cannot walk. */
+    isHeld(): boolean {
+        return this.isStunned() || this.isRooted();
+    }
+
+    /**
+     * Applies control-state changes (PlayerBanes calls this on every bane
+     * change): a stun or root stops the walk in progress; a stun also breaks
+     * casts and channels (CastingController listens for "player:stun"); a
+     * freeze holds the body immovable until it ends.
+     */
+    syncControl(): void {
+        const stunned = this.isStunned();
+        const held = stunned || this.isRooted();
+        if (held && !this.controlHeld) {
+            this.movement?.cancel();
+            this.body?.setVelocity(0);
+            this.idle();
+        }
+        if (stunned && !this.controlStunned) this.scene?.events.emit("player:stun", this);
+        this.controlHeld = held;
+        this.controlStunned = stunned;
+        const body = this.body as Physics.Arcade.Body | undefined;
+        if (!body) return;
+        const frozen = this.alive && this.isFrozen();
+        if (frozen && this.restoreImmovable === undefined) {
+            this.restoreImmovable = body.immovable;
+            body.immovable = true;
+        } else if (!frozen && this.restoreImmovable !== undefined) {
+            body.immovable = this.restoreImmovable;
+            this.restoreImmovable = undefined;
+        }
     }
 
     death(): void {
@@ -597,7 +659,7 @@ class Player extends GameObjects.Container {
 
     goToRange(): void {
         let target = (this.scene as GameSceneLike).selected;
-        if (!target) return;
+        if (!target || this.isStunned()) return;
         // An Enemy's x/y are world coordinates, so this goes straight to
         // moveToWorldPoint. Running it through moveToPosition would apply the
         // camera conversion a second time and add the scroll offset on top of
@@ -609,7 +671,7 @@ class Player extends GameObjects.Container {
             this.idle();
             this.attack_delay = null;
             if (this.attack_ready) this.attack(target);
-        } else {
+        } else if (!this.isRooted()) {
             this.moveToWorldPoint(target, 8);
             if (this.movement?.target && !this.attack_delay) {
                 this.attack_delay = this.scene.time.delayedCall(
@@ -623,6 +685,7 @@ class Player extends GameObjects.Container {
     }
 
     attack(target: Enemy): void {
+        if (this.isStunned()) return;
         const attack_power = this.effectiveStats.attack_power || 0;
         const attack_speed = this.stats.attack_speed || 1;
 
