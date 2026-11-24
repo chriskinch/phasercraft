@@ -135,11 +135,9 @@ export default class TownScene extends Scene {
         this.zone = safe_zone.zone;
         this.release_safe_zone = safe_zone.release;
 
-        // Town is a non-combat hub, so hide the spell slots and the coin purse.
-        this.UI = new UI(this, {
-            showSpellFrames: false,
-            showCoinCount: false,
-        });
+        // Town is a non-combat hub, so hide the spell slots (the React HUD
+        // hides the coin purse there too).
+        this.UI = new UI(this, { showSpellFrames: false });
 
         this.input.on(
             "pointerdown",

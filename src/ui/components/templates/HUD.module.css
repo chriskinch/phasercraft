@@ -2,7 +2,16 @@
    the settled (sticky, symmetric) insets from src/helpers/safeArea.ts, shared
    with the Phaser HUD so both sit the same distance from the edge. */
 .hudContainer {
-    padding: calc(0.5em + var(--hud-inset-top, 0px)) 1em 0.5em calc(1em + var(--hud-inset-x, 0px));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(0.5em + var(--hud-inset-top, 0px)) calc(1em + var(--hud-inset-x, 0px)) 0.5em
+        calc(1em + var(--hud-inset-x, 0px));
+}
+
+/* Coin purse: top-right, in line with the XP bar, as in the UI panel headers. */
+.coins {
+    font-size: 1.25em;
 }
 
 .levelInfo {
