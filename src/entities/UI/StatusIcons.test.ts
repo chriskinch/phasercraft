@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import StatusIcons, { BANE_ICONS, STATUS_ICON_SCALE } from "./StatusIcons";
+import { readFileSync } from "node:fs";
+import StatusIcons, { STATUS_ATLAS, baneIcon, boonIcon } from "./StatusIcons";
 import type { ActiveBane } from "./baneDefs";
 
 // Constructor-free fake on the real prototype; the scene factory is stubbed.
@@ -19,7 +20,7 @@ function makeRow() {
     Object.assign(row, {
         scene: { add: { image } },
         subscriptions: [],
-        iconFor: ({ kind }: ActiveBane) => BANE_ICONS[kind],
+        iconFor: ({ kind }: ActiveBane) => baneIcon(kind),
         removeAll: vi.fn(),
         add: vi.fn(),
     });
@@ -34,10 +35,33 @@ describe("StatusIcons.render", () => {
             { kind: "stun", durationMs: 1, expiresAt: 1 },
         ]);
         expect(row.removeAll).toHaveBeenCalledWith(true);
-        expect(image).toHaveBeenCalledWith(0, 0, "icon", BANE_ICONS.poison);
-        expect(icons.map((i) => i.frame)).toEqual([BANE_ICONS.poison, BANE_ICONS.stun]);
+        expect(image).toHaveBeenCalledWith(0, 0, STATUS_ATLAS, "poison");
+        expect(icons.map((i) => i.frame)).toEqual(["poison", "stun"]);
         expect(icons[1]!.x).toBeGreaterThan(0);
-        expect(icons[0]!.setScale).toHaveBeenCalledWith(STATUS_ICON_SCALE);
+        expect(icons[0]!.setScale).toHaveBeenCalledWith(1);
+    });
+
+    it("draws every bane and control kind from its own 16px frame, boons at half size", () => {
+        const atlas = JSON.parse(
+            readFileSync("public/graphics/atlas/atlas-status.json", "utf8")
+        ) as { frames: { filename: string; frame: { w: number; h: number } }[] };
+        const frames = new Map(atlas.frames.map((f) => [f.filename, f.frame]));
+        for (const kind of [
+            "poison",
+            "burn",
+            "slow",
+            "weaken",
+            "stun",
+            "root",
+            "frozen",
+        ] as const) {
+            expect(frames.get(baneIcon(kind).frame)).toMatchObject({ w: 16, h: 16 });
+        }
+        expect(boonIcon("icon_0030_focus")).toEqual({
+            key: "icon",
+            frame: "icon_0030_focus",
+            scale: 0.5,
+        });
     });
 
     it("clears the row when nothing is active", () => {

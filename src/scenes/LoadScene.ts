@@ -1,4 +1,5 @@
 import { GLASS_SPIRE_TEXTURE, GLASS_SPIRE_FRAME } from "@config/glassSpire";
+import { STATUS_ATLAS } from "@entities/UI/StatusIcons";
 import { Scene, GameObjects } from "phaser";
 import createAnimations from "../config/animations";
 import { BESTIARY_ATLAS } from "../config/bestiaryAnimations";
@@ -126,6 +127,8 @@ export default class LoadScene extends Scene {
         this.load.atlas("enemy", "atlas/atlas-enemy.png", "atlas/atlas-enemy.json");
         this.load.atlas(BESTIARY_ATLAS, "atlas/atlas-bestiary.png", "atlas/atlas-bestiary.json");
         this.load.atlas("icon", "atlas/atlas-icons.png", "atlas/atlas-icons.json");
+        // 16px player bane and control-state icons for the HUD status rows (#639).
+        this.load.atlas(STATUS_ATLAS, "atlas/atlas-status.png", "atlas/atlas-status.json");
         this.load.atlas("crafting", "atlas/crafting.png", "atlas/crafting.json");
         this.load.atlas(MONSTER_PARTS_ATLAS, "atlas/monster-parts.png", "atlas/monster-parts.json");
         // Every scroll world drop shares one generic sprite (#385).

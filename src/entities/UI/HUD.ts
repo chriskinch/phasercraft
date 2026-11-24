@@ -119,7 +119,7 @@ class UI extends GameObjects.Container {
         this.frames.forEach((frame, i) => frame.setPosition(spellsLeft + this.spacing * i, bottom));
         if (this.coins) Display.Align.In.TopLeft(this.coins, zone);
         this.boons?.setPosition(left, top + 24);
-        this.banes?.setPosition(left, top + 24 + STATUS_ICON_SIZE + 4);
+        this.banes?.setPosition(left, top + 24 + STATUS_ICON_SIZE + 3);
         // System/character buttons run left-to-right from the bottom-left
         // corner; the spell bar owns the bottom-right.
         this.buttons.forEach((button, i) => button.setPosition(left + 35 * i, bottom));
