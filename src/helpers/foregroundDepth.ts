@@ -33,3 +33,25 @@ export function foregroundDepth(
     }
     return depth;
 }
+
+/**
+ * Ground line of an object sprite: the deepest authored footprint under it.
+ * Sprite bottoms include transparent padding below the collision shape, so a
+ * player blocked just south of the shape would otherwise sort behind it.
+ * A footprint counts when it overlaps the sprite's columns, ends inside its
+ * rows and is at most twice its width: boundary walls ending further south or
+ * spanning the map belong to other structures.
+ */
+export function footprintDepth(
+    sprite: GroundBounds,
+    footprints: readonly GroundBounds[]
+): number | undefined {
+    let depth: number | undefined;
+    for (const footprint of footprints) {
+        if (footprint.right <= sprite.left || footprint.left >= sprite.right) continue;
+        if (footprint.right - footprint.left > 2 * (sprite.right - sprite.left)) continue;
+        if (footprint.bottom <= sprite.top || footprint.bottom > sprite.bottom) continue;
+        if (depth === undefined || footprint.bottom > depth) depth = footprint.bottom;
+    }
+    return depth;
+}
