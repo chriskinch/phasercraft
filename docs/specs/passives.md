@@ -249,9 +249,9 @@ Each pair is built to stack (combo column).
 | Raise Undead              | ⚖ **Legion** (+6% MP): raises up to 2 corpses per cast, minion duration halved. A short burst army instead of a standing one.                                     | **Grave Burst** (+6% HP): minions explode when they expire.                                                             | Swarm that detonates.                      |
 | Siphon Soul               | **Soul Tether** (+6% MP): chains to a second enemy at 50%.                                                                                                        | **Glutton** (+6% HP): overheal becomes a shield (max 20% HP).                                                           | Double drain into a shield.                |
 
-**Immolate (flare, ascended), your example**: **Forked Flame** (the jump splits to
+**Immolate (flare, ascended)**, kept for the follow-up: **Forked Flame** (the jump splits to
 2 targets) + **Wildfire** (the jumped burn jumps 1 more time). It belongs to the
-combo-school follow-up epic unless it is pulled into this one (open question).
+combo-school follow-up epic (maintainer-set).
 
 ## Proposed issue breakdown (created after approval)
 
@@ -268,6 +268,8 @@ Epic: **Passives**. Framework stories first, then the catalogue.
 | F7     | Augment hook (`AugmentId`, `hasAugment`, school filter) + `spellPreview` integration     | No spell names in the API |
 | F8     | Passive slot unlocks at L10/20/30/40/50 (row, padlock labels, auto-equip respects locks) | Changes Abilities spec    |
 | F9     | Character screen: passive-adjusted totals for new stats                                  | Visual evidence           |
+| F10    | Bad-luck protection (`passivePity` save field, +0.25 per miss)                           | Save-format change        |
+| F11    | Arcanum Attune (epic + specials + coins → school legendary)                              | Visual evidence           |
 | S1     | Existing-stat passives (all common/fine/rare using existing stats)                       | Batched                   |
 | S2     | Duration + effect-strength seam + its passives                                           | Batched                   |
 | S3     | Resource + cooldown seam + its passives                                                  | Batched                   |
@@ -276,26 +278,21 @@ Epic: **Passives**. Framework stories first, then the catalogue.
 | E1–E12 | One story per epic passive                                                               | Needs F7                  |
 | L1–L48 | One story per legendary                                                                  | Needs F7; one PR each     |
 
-Order: F1 → F2 → (F3, F4, F5 in parallel) → F6 · F7 · F8 · F9 → S1–S5 → E → L.
+Order: F1 → F2 → (F3, F4, F5 in parallel) → F6 · F7 · F8 · F9 · F10 · F11 → S1–S5 → E → L.
 
 ## Design suggestions
 
-Adopted: slot unlocks by level, trade-off legendaries (⚖), Character-screen totals.
-Rejected: pair resonance, picker hints, caps (for now).
+Adopted: slot unlocks by level, trade-off legendaries (⚖), Character-screen totals,
+legendary chase (below).
+Rejected: pair resonance, picker hints, loadout presets, caps (for now).
 
-Open:
+### Legendary chase (maintainer-approved)
 
-1. **Legendary chase** (pick one, both or neither):
-    - **Bad-luck protection.** A saved counter. Each passive drop that isn't
-      legendary adds +0.5 to the legendary weight (1 → 1.5 → 2 …); a legendary
-      resets it. At base weights that's roughly one legendary per ~40 passive drops
-      instead of ~100. It stays invisible, so drops still feel lucky.
-    - **Attune (Arcanum).** A new Arcanum action: 1 epic passive scroll + 3 specials +
-      coins → 1 random legendary from that epic's school, preferring ones you
-      haven't learned. It gives duplicate epics a use and lets the player aim at a
-      build (e.g. "I want fire legendaries"). Town only.
-2. **Loadout presets.** In town, the Abilities action column gets a **Builds** button
-   that opens a panel with 3 preset rows (name, 5 active icons, 5 passive icons) and
-   **Save current** / **Load** buttons. Loading fills the slots; anything no longer
-   learned, off-school or in a locked slot is left empty. Town only, like swapping.
-   Save field: `loadoutPresets`.
+- **Bad-luck protection.** A saved counter (`passivePity`). Each passive drop that
+  isn't legendary adds **+0.25** to the legendary roll weight (1 → 1.25 → 1.5 …); a
+  legendary resets it. That averages ~23 passive drops per legendary instead of ~100.
+  It is invisible, so drops still feel lucky.
+- **Attune (Arcanum).** A new Arcanum action: 1 epic passive scroll + 3 specials +
+  coins (placeholder 150) → 1 random legendary from that epic's school, preferring
+  ones not yet learned. It gives duplicate epics a use and lets the player aim at a
+  school. Town only.
