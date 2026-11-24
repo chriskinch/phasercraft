@@ -7,18 +7,31 @@ import type { GameSceneLike } from "@/types/scene";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import StatusIcons, { STATUS_ICON_SIZE, baneIcons, boonIcons } from "./StatusIcons";
 import type { ActiveBane, ActiveBoon } from "./baneDefs";
+import { getHudInsets } from "@helpers/safeArea";
 
-// The coin readout: plain white bitmap text, left-aligned, centred on its icon.
+// The coin readout: plain white bitmap text, right-aligned to the container's
+// origin (the zone's top-right corner), with its icon placed just left of it.
 const label = (scene: Scene, text: string) =>
-    scene.add.bitmapText(15, 0, FONTS.plain, text, pixelFontSize(2)).setOrigin(0, 0.5);
+    scene.add.bitmapText(0, 0, FONTS.plain, text, pixelFontSize(2)).setOrigin(1, 0.5);
+const COIN_GAP = 15;
 
 // The coin readout is a plain container with a `text` child stashed on the
 // instance so the store subscription can update it.
-type LabelledContainer = GameObjects.Container & { text: GameObjects.BitmapText };
+type LabelledContainer = GameObjects.Container & {
+    text: GameObjects.BitmapText;
+    icon?: GameObjects.Sprite;
+};
 
 // Emitted on the HUD after every layout() so elements placed relative to it
 // (spell buttons sit in the frame slots) can re-align.
 export const HUD_LAYOUT = "hud-layout";
+
+// The React HUD's side padding (HUD.module.css): the XP bar's left edge sits
+// this far in from the safe-area inset, and the status icon rows line up with it.
+export const HUD_EDGE = 16;
+// The XP bar's vertical centre below the top safe-area inset (the React HUD
+// row): the coin purse sits on this line.
+export const HUD_ROW_Y = 24;
 
 class UI extends GameObjects.Container {
     public spells: number;
@@ -117,9 +130,12 @@ class UI extends GameObjects.Container {
         // and slot 0 stays leftmost, so slot order still reads left-to-right.
         const spellsLeft = right - this.spacing * (this.spells - 1);
         this.frames.forEach((frame, i) => frame.setPosition(spellsLeft + this.spacing * i, bottom));
-        if (this.coins) Display.Align.In.TopLeft(this.coins, zone);
-        this.boons?.setPosition(left, top + 24);
-        this.banes?.setPosition(left, top + 24 + STATUS_ICON_SIZE + 3);
+        // Coin purse top-right, in line with the XP bar; the buff and debuff
+        // rows own the top-left, lined up with the XP bar's left edge.
+        this.coins?.setPosition(right, getHudInsets().top + HUD_ROW_Y);
+        const edge = getHudInsets().left + HUD_EDGE;
+        this.boons?.setPosition(edge, top + STATUS_ICON_SIZE / 2);
+        this.banes?.setPosition(edge, top + STATUS_ICON_SIZE * 1.5 + 3);
         // System/character buttons run left-to-right from the bottom-left
         // corner; the spell bar owns the bottom-right.
         this.buttons.forEach((button, i) => button.setPosition(left + 35 * i, bottom));
@@ -141,7 +157,8 @@ class UI extends GameObjects.Container {
     setCoinCount(): void {
         this.coins = this.scene.add.container(0, 0) as LabelledContainer;
 
-        this.coins.add(this.scene.add.sprite(0, 0, "coin-spin"));
+        this.coins.icon = this.scene.add.sprite(0, 0, "coin-spin");
+        this.coins.add(this.coins.icon);
         this.coins.text = label(this.scene, "Coins: ");
         this.coins.add(this.coins.text);
 
@@ -154,6 +171,8 @@ class UI extends GameObjects.Container {
     renderCoinCount(): void {
         if (!this.coins) return;
         this.coins.text.setText("Coins: " + store.getState().game.coins);
+        // Keep the icon just left of the (right-aligned) text as it grows.
+        this.coins.icon?.setX(-this.coins.text.width - COIN_GAP);
     }
 
     setInvetoryIcon(): GameObjects.Sprite {

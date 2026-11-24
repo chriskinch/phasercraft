@@ -2,32 +2,32 @@ import { GameObjects, Scene } from "phaser";
 import mapStateToData from "@helpers/mapStateToData";
 import type { ActiveBane, ActiveBoon, BaneKind, ControlKind } from "./baneDefs";
 
-/** Texture key of the 16px status icon atlas (atlas-status), framed by kind. */
+/** Texture key of the 24px status icon atlas (atlas-status), framed by kind. */
 export const STATUS_ATLAS = "status";
 
-/** Every icon in the status rows is drawn at 16×16. */
-export const STATUS_ICON_SIZE = 16;
+/** Every icon in the status rows is drawn at 24×24. */
+export const STATUS_ICON_SIZE = 24;
 const GAP = 3;
 
-/** An icon to draw: its texture, frame and the scale that brings it to 16px. */
+/** An icon to draw: its texture, frame and the scale that brings it to 24px. */
 export interface StatusIcon {
     key: string;
     frame: string;
     scale: number;
 }
 
-/** A bane or control state: its own 16px icon (atlas-status frames are named by kind). */
+/** A bane or control state: its own 24px icon (atlas-status frames are named by kind). */
 export const baneIcon = (kind: BaneKind | ControlKind): StatusIcon => ({
     key: STATUS_ATLAS,
     frame: kind,
     scale: 1,
 });
 
-/** A boon: its spell's 32px `atlas-icons` art, drawn at half size. */
-export const boonIcon = (frame: string): StatusIcon => ({ key: "icon", frame, scale: 0.5 });
+/** A boon: its spell's 32px `atlas-icons` art, drawn at 24px. */
+export const boonIcon = (frame: string): StatusIcon => ({ key: "icon", frame, scale: 0.75 });
 
 /**
- * A row of 16px icons, one per entry of a read-only Redux mirror
+ * A row of 24px icons, one per entry of a read-only Redux mirror
  * (`game.playerBoons` or `game.playerBanes`), left to right. Lives in the HUD.
  */
 class StatusIcons<T> extends GameObjects.Container {

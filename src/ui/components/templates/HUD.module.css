@@ -2,7 +2,9 @@
    the settled (sticky, symmetric) insets from src/helpers/safeArea.ts, shared
    with the Phaser HUD so both sit the same distance from the edge. */
 .hudContainer {
-    padding: calc(0.5em + var(--hud-inset-top, 0px)) 1em 0.5em calc(1em + var(--hud-inset-x, 0px));
+    /* Left 16px: HUD_EDGE in src/entities/UI/HUD.ts, which lines the Phaser
+       status icon rows up with the XP bar's left edge. */
+    padding: calc(0.5em + var(--hud-inset-top, 0px)) 1em 0.5em calc(16px + var(--hud-inset-x, 0px));
 }
 
 .levelInfo {
