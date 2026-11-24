@@ -2,7 +2,7 @@ import type { Scene } from "phaser";
 import Effects from "@entities/Effects/Effects";
 import mapStateToData from "@helpers/mapStateToData";
 import store from "@store";
-import { setStats } from "@store/gameReducer";
+import { setPlayerBoons, setStats } from "@store/gameReducer";
 import type { PlayerStats } from "@/types/game";
 import type { EffectValue, StatusEffect } from "./StatusEffects";
 import type Player from "@entities/Player/Player";
@@ -107,6 +107,20 @@ class Boons {
             stats[key] = (stats[key] as number) + delta;
         }
         store.dispatch(setStats(stats as unknown as PlayerStats));
+        this.mirror();
+    }
+
+    /** The HUD mirror (game.playerBoons): each active boon's spell icon and expiry. */
+    private mirror(): void {
+        const now = this.scene.time.now;
+        const boons = this.effects
+            .timed({ id: "boon" })
+            .flatMap(({ source, durationMs, remainingMs }) => {
+                const icon = (source as StatusEffect).icon_name;
+                return icon ? [{ icon, durationMs, expiresAt: now + remainingMs }] : [];
+            });
+        if (boons.length || store.getState().game.playerBoons.length)
+            store.dispatch(setPlayerBoons(boons));
     }
 
     cleanup(): void {
@@ -115,6 +129,7 @@ class Boons {
         this.unsubscribe?.();
         this.unsubscribe = undefined;
         this.effects.cleanup();
+        if (store.getState().game.playerBoons.length) store.dispatch(setPlayerBoons([]));
     }
 
     private sustainMultiplier(key: "healingReceivedMultiplier" | "shieldGainMultiplier"): number {

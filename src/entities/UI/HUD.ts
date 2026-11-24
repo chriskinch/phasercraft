@@ -5,7 +5,8 @@ import mapStateToData from "@helpers/mapStateToData";
 import { readSave, writeSave, removeSave, SAVE_SLOTS } from "@services/saveStorage";
 import type { GameSceneLike } from "@/types/scene";
 import { FONTS, pixelFontSize } from "@config/fonts";
-import BaneIndicator from "./BaneIndicator";
+import StatusIcons, { STATUS_ICON_SIZE, baneIcons, boonIcons } from "./StatusIcons";
+import type { ActiveBane, ActiveBoon } from "./baneDefs";
 
 // The coin readout: plain white bitmap text, left-aligned, centred on its icon.
 const label = (scene: Scene, text: string) =>
@@ -27,7 +28,9 @@ class UI extends GameObjects.Container {
     public buttons: GameObjects.Sprite[];
     public coins!: LabelledContainer;
     // Active player banes (#624), under the coin purse.
-    public banes?: BaneIndicator;
+    // Status rows (#639): buffs first, debuffs below.
+    public boons?: StatusIcons<ActiveBoon>;
+    public banes?: StatusIcons<ActiveBane>;
     public save_slot: string;
     public key_handlers: Record<string, () => void>;
 
@@ -54,8 +57,9 @@ class UI extends GameObjects.Container {
 
         if (showSpellFrames) this.setSpellFrames();
         if (showCoinCount) this.setCoinCount();
-        this.banes = new BaneIndicator(scene);
-        this.add(this.banes);
+        this.boons = boonIcons(scene);
+        this.banes = baneIcons(scene);
+        this.add([this.boons, this.banes]);
         this.buttons = [this.setInvetoryIcon(), this.setSystemIcon()];
         if (showReturnToTown) this.buttons.push(this.setReturnToTownIcon());
 
@@ -114,7 +118,8 @@ class UI extends GameObjects.Container {
         const spellsLeft = right - this.spacing * (this.spells - 1);
         this.frames.forEach((frame, i) => frame.setPosition(spellsLeft + this.spacing * i, bottom));
         if (this.coins) Display.Align.In.TopLeft(this.coins, zone);
-        this.banes?.setPosition(left, top + 24);
+        this.boons?.setPosition(left, top + 24);
+        this.banes?.setPosition(left, top + 24 + STATUS_ICON_SIZE + 3);
         // System/character buttons run left-to-right from the bottom-left
         // corner; the spell bar owns the bottom-right.
         this.buttons.forEach((button, i) => button.setPosition(left + 35 * i, bottom));
@@ -214,6 +219,7 @@ class UI extends GameObjects.Container {
     cleanup(): void {
         this.subscriptions.forEach((unsubscribe) => unsubscribe());
         this.subscriptions = [];
+        this.boons?.cleanup();
         this.banes?.cleanup();
 
         // Remove exactly the keyboard listeners registered in the constructor.

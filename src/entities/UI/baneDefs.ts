@@ -131,6 +131,15 @@ export const resolveBane = (request: BaneRequest): BaneDef => ({
 });
 
 /** Read-only Redux mirror of one active player bane, for the HUD. */
+/** Read-only Redux mirror of one active player boon, for the HUD. */
+export interface ActiveBoon {
+    /** Its spell's `atlas-icons` frame. */
+    icon: string;
+    durationMs: number;
+    /** Scene-clock time (scene.time.now, pause-aware) at which it expires. */
+    expiresAt: number;
+}
+
 /** Control states a holder can carry (#639): shown like banes in the HUD. */
 export type ControlKind = "stun" | "root" | "frozen";
 
