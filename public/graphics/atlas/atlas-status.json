@@ -5,20 +5,20 @@
             "frame": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -28,22 +28,22 @@
         {
             "filename": "burn",
             "frame": {
-                "x": 16,
+                "x": 24,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -53,22 +53,22 @@
         {
             "filename": "slow",
             "frame": {
-                "x": 32,
+                "x": 48,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -78,22 +78,22 @@
         {
             "filename": "weaken",
             "frame": {
-                "x": 48,
+                "x": 72,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -103,22 +103,22 @@
         {
             "filename": "stun",
             "frame": {
-                "x": 64,
+                "x": 96,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -128,22 +128,22 @@
         {
             "filename": "root",
             "frame": {
-                "x": 80,
+                "x": 120,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -153,22 +153,22 @@
         {
             "filename": "frozen",
             "frame": {
-                "x": 96,
+                "x": 144,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "rotated": false,
             "trimmed": false,
             "spriteSourceSize": {
                 "x": 0,
                 "y": 0,
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "sourceSize": {
-                "w": 16,
-                "h": 16
+                "w": 24,
+                "h": 24
             },
             "pivot": {
                 "x": 0.5,
@@ -182,8 +182,8 @@
         "image": "atlas-status.png",
         "format": "RGBA8888",
         "size": {
-            "w": 112,
-            "h": 16
+            "w": 168,
+            "h": 24
         },
         "scale": "1"
     }

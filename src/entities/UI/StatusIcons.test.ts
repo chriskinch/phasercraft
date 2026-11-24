@@ -41,7 +41,7 @@ describe("StatusIcons.render", () => {
         expect(icons[0]!.setScale).toHaveBeenCalledWith(1);
     });
 
-    it("draws every bane and control kind from its own 16px frame, boons at half size", () => {
+    it("draws every bane and control kind from its own 24px frame, boons at 24px too", () => {
         const atlas = JSON.parse(
             readFileSync("public/graphics/atlas/atlas-status.json", "utf8")
         ) as { frames: { filename: string; frame: { w: number; h: number } }[] };
@@ -55,12 +55,12 @@ describe("StatusIcons.render", () => {
             "root",
             "frozen",
         ] as const) {
-            expect(frames.get(baneIcon(kind).frame)).toMatchObject({ w: 16, h: 16 });
+            expect(frames.get(baneIcon(kind).frame)).toMatchObject({ w: 24, h: 24 });
         }
         expect(boonIcon("icon_0030_focus")).toEqual({
             key: "icon",
             frame: "icon_0030_focus",
-            scale: 0.5,
+            scale: 0.75,
         });
     });
 
