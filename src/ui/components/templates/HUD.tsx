@@ -1,7 +1,6 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import StatBar from "@components/StatBar";
-import Coins from "@components/Coins";
 import type { RootState } from "@store";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import styles from "./HUD.module.css";
@@ -14,8 +13,6 @@ interface Level {
 
 const HUD: React.FC = () => {
     const level = useSelector((state: RootState) => state.game.level);
-    // The town is a non-combat hub: no coin purse there.
-    const inTown = useSelector((state: RootState) => state.game.currentArea === "town");
 
     return (
         <div className={styles.hudContainer}>
@@ -32,11 +29,6 @@ const HUD: React.FC = () => {
                     />
                 )}
             </div>
-            {!inTown && (
-                <div className={styles.coins}>
-                    <Coins data-testid="hud-coins" />
-                </div>
-            )}
         </div>
     );
 };

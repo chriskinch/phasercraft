@@ -22,21 +22,3 @@ describe("HUD level readout", () => {
         expect(container.querySelectorAll("[style*='--bar-pct']")).toHaveLength(0);
     });
 });
-
-describe("HUD coin purse", () => {
-    const level = { currentLevel: 3, xpRemaining: 5, toNextLevel: 100 };
-
-    it("shows the coin balance top-right, in the XP bar's row, outside town", () => {
-        renderWithProviders(<HUD />, {
-            preloadedGame: { level, coins: 42, currentArea: "forest" },
-        });
-        expect(screen.getByTestId("hud-coins")).toHaveTextContent("42");
-    });
-
-    it("hides the coin purse in town", () => {
-        renderWithProviders(<HUD />, {
-            preloadedGame: { level, coins: 42, currentArea: "town" },
-        });
-        expect(screen.queryByTestId("hud-coins")).not.toBeInTheDocument();
-    });
-});

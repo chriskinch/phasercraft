@@ -19,9 +19,11 @@ interface HudUnderTest {
         setInteractive: ReturnType<typeof vi.fn>;
     }>;
     scene?: { input: { keyboard: { off: ReturnType<typeof vi.fn> } } };
+    coins?: { text: { setText: ReturnType<typeof vi.fn> } };
     saveGame(): void;
     deleteSaves(): void;
     loadSavedGame(): void;
+    renderCoinCount(): void;
     setButtonsEnabled(enabled: boolean): void;
     cleanup(): void;
 }
@@ -36,8 +38,33 @@ function makeHud(): HudUnderTest {
         { disableInteractive: vi.fn(), setInteractive: vi.fn() },
     ];
     hud.scene = { input: { keyboard: { off: vi.fn() } } };
+    hud.coins = { text: { setText: vi.fn() } };
     return hud;
 }
+
+// Town opts out of the coin purse entirely, so a
+// store-driven coin update must be safe when the container was never mounted.
+describe("UI.renderCoinCount", () => {
+    afterEach(() => {
+        store.dispatch(setCoins(0));
+    });
+
+    it("reads the current coin balance into the purse", () => {
+        const hud = makeHud();
+        store.dispatch(setCoins(73));
+
+        hud.renderCoinCount();
+
+        expect(hud.coins!.text.setText).toHaveBeenCalledWith("Coins: 73");
+    });
+
+    it("does nothing when the coin purse is not mounted", () => {
+        const hud = makeHud();
+        delete hud.coins;
+
+        expect(() => hud.renderCoinCount()).not.toThrow();
+    });
+});
 
 describe("UI.loadSavedGame", () => {
     let dispatch: ReturnType<typeof vi.spyOn>;
