@@ -706,6 +706,9 @@ describe("town shop depth", () => {
                             Object.defineProperty(sprite, "displayWidth", {
                                 value: object.width * 2,
                             });
+                            Object.defineProperty(sprite, "displayHeight", {
+                                value: object.height * 2,
+                            });
                             Object.assign(sprite, {
                                 name: object.name,
                                 x: object.x + object.width / 2,
@@ -737,8 +740,8 @@ describe("town shop depth", () => {
         for (const id of ids) {
             expect(sprites.get(id)?.depth, `map object ${id}`).toBe(depth);
         }
-        // Nearby unattached crates keep their own ground contact.
-        expect(sprites.get(155)?.depth).toBe(448);
-        expect(sprites.get(212)?.depth).toBe(416);
+        // Nearby unattached crates keep their own collision footprint.
+        expect(sprites.get(155)?.depth).toBe(444);
+        expect(sprites.get(212)?.depth).toBe(412);
     });
 });

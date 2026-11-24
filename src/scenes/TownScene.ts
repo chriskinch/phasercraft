@@ -18,7 +18,7 @@ import type { PlayerType } from "@entities/Player/AssignClass";
 import type { GameSceneConfig } from "@/scenes/SelectScene";
 import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import UI from "@entities/UI/HUD";
-import { foregroundDepth } from "@helpers/foregroundDepth";
+import { footprintDepth, foregroundDepth } from "@helpers/foregroundDepth";
 import { sortAtFeet, sortCharacter } from "@helpers/worldDepth";
 import WorldPropDepth, { type DepthLayer } from "@scenes/WorldPropDepth";
 import { addSafeZone } from "@/scenes/safeZone";
@@ -447,6 +447,10 @@ export default class TownScene extends Scene {
                     const bottom = sprite.depth / 2;
                     const left = (sprite.x - sprite.displayWidth / 2) / 2;
                     const right = left + sprite.displayWidth / 2;
+                    const top = bottom - sprite.displayHeight / 2;
+                    // Sort at the collision shape, not the padded artwork.
+                    const ground = footprintDepth({ left, top, right, bottom }, footprints);
+                    if (ground !== undefined) sprite.setDepth(ground * 2);
                     const shop = shopAnchors.find(
                         (anchor) =>
                             bottom === anchor.bottom && left >= anchor.left && right <= anchor.right
