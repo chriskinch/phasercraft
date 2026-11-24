@@ -6,10 +6,15 @@ import { readSave, writeSave, removeSave, SAVE_SLOTS } from "@services/saveStora
 import type { GameSceneLike } from "@/types/scene";
 import StatusIcons, { STATUS_ICON_SIZE, baneIcons, boonIcons } from "./StatusIcons";
 import type { ActiveBane, ActiveBoon } from "./baneDefs";
+import { getHudInsets } from "@helpers/safeArea";
 
 // Emitted on the HUD after every layout() so elements placed relative to it
 // (spell buttons sit in the frame slots) can re-align.
 export const HUD_LAYOUT = "hud-layout";
+
+// The React HUD's side padding (HUD.module.css): the XP bar's left edge sits
+// this far in from the safe-area inset, and the status icon rows line up with it.
+export const HUD_EDGE = 16;
 
 class UI extends GameObjects.Container {
     public spells: number;
@@ -105,8 +110,9 @@ class UI extends GameObjects.Container {
         this.frames.forEach((frame, i) => frame.setPosition(spellsLeft + this.spacing * i, bottom));
         // The buff and debuff rows own the top-left (the coin purse is in the
         // React HUD, top-right, in line with the XP bar).
-        this.boons?.setPosition(left, top + STATUS_ICON_SIZE / 2);
-        this.banes?.setPosition(left, top + STATUS_ICON_SIZE * 1.5 + 3);
+        const edge = getHudInsets().left + HUD_EDGE;
+        this.boons?.setPosition(edge, top + STATUS_ICON_SIZE / 2);
+        this.banes?.setPosition(edge, top + STATUS_ICON_SIZE * 1.5 + 3);
         // System/character buttons run left-to-right from the bottom-left
         // corner; the spell bar owns the bottom-right.
         this.buttons.forEach((button, i) => button.setPosition(left + 35 * i, bottom));
