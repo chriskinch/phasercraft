@@ -4,7 +4,20 @@ import enemyTypes from "@config/enemies.json";
 import { MINIBOSS_PINNED_LOOT, promoteToMiniboss } from "@config/area";
 import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";
 import { MONSTER_PART_SOURCES, MONSTER_PART_TYPES } from "@/types/game";
-import { LOOT_RARITY, RARITY_BOOST, boostLootTable, rarityBoost, tierRarity } from "./lootRarity";
+import Common from "@entities/Loot/Common";
+import Fine from "@entities/Loot/Fine";
+import Rare from "@entities/Loot/Rare";
+import Epic from "@entities/Loot/Epic";
+import Legendary from "@entities/Loot/Legendary";
+import {
+    LOOT_RARITY,
+    RARITY_BOOST,
+    RARITY_COLOR,
+    boostLootTable,
+    rarityBoost,
+    tierRarity,
+    type LootRarity,
+} from "./lootRarity";
 
 const TABLE: LootTable = [
     { name: "coin", rate: 60, bonus: 2 },
@@ -39,6 +52,30 @@ describe("LOOT_RARITY", () => {
 // #894 adds `legendary` for the passive tier roll only: every existing kind of
 // loot keeps its rarity, so loot tables boost exactly as before.
 describe("legendary rarity (#894)", () => {
+    it("colours legendary #ff9900, alongside the other rarities", () => {
+        expect(RARITY_COLOR).toEqual({
+            common: "#bbbbbb",
+            uncommon: "#00dd00",
+            rare: "#0077ff",
+            epic: "#9900ff",
+            legendary: "#ff9900",
+        });
+    });
+
+    it("matches the gear quality colours (uncommon is fine)", () => {
+        // `color` is copied from the tier's config by Item's Object.assign.
+        const gear: Record<LootRarity, object> = {
+            common: new Common(),
+            uncommon: new Fine(),
+            rare: new Rare(),
+            epic: new Epic(),
+            legendary: new Legendary(),
+        };
+        for (const [rarity, item] of Object.entries(gear) as [LootRarity, object][]) {
+            expect((item as { color?: unknown }).color).toBe(RARITY_COLOR[rarity]);
+        }
+    });
+
     it("is on no loot-table entry", () => {
         expect(Object.values(LOOT_RARITY)).not.toContain("legendary");
     });

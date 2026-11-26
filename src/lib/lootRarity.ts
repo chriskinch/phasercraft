@@ -22,6 +22,17 @@ export const RARITY_BOOST: Record<LootRarity, number> = {
     legendary: 3,
 };
 
+// Each rarity's colour: the gear quality colours (src/entities/Loot/*.ts), with
+// uncommon as fine. The gear classes pass theirs as literals, so a test keeps
+// these in step with them.
+export const RARITY_COLOR: Record<LootRarity, string> = {
+    common: "#bbbbbb",
+    uncommon: "#00dd00",
+    rare: "#0077ff",
+    epic: "#9900ff",
+    legendary: "#ff9900",
+};
+
 // A monster part's rarity follows its species' tier (#630): tiers 1–2 common,
 // 3 uncommon, 4–5 rare, 6 epic.
 export const tierRarity = (tier: number): LootRarity =>
