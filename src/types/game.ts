@@ -1,7 +1,7 @@
 import type { Scene, GameObjects, Math as PhaserMath, Types, Physics, Tilemaps } from "phaser";
 import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { AnySchool } from "@/config/classes";
+import type { AnySchool, SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
 import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
 
@@ -2336,14 +2336,967 @@ export const isSpecialCraftId = (id: string): id is SpecialCraftId =>
 // Flat coin fee to dispel one scroll, any level. Placeholder.
 export const SCROLL_DISPEL_COST = 15;
 
-// Passive abilities. Plumbing only: the registry is empty and passives have no
-// effects yet, so the union is empty (`never`). Add string literals here and
-// matching entries in PASSIVE_DEFS when the first passive lands.
-export type PassiveType = never;
+// --- Passives (docs/specs/passives.md → Data model) ---------------------------
+// Always-on bonuses for the 5 passive slots. Each passive is its own id with one
+// fixed tier (no upgrade line, no merging). Data only for now: stats, augments
+// and drops are wired by later stories (F2, F4, F7). Copy and numbers are
+// placeholders from the approved catalogue.
 
-export interface PassiveDef {
+// Matches the gear qualities (common · fine · rare · epic · legendary).
+export type PassiveTier = "common" | "fine" | "rare" | "epic" | "legendary";
+export const PASSIVE_TIERS: readonly PassiveTier[] = [
+    "common",
+    "fine",
+    "rare",
+    "epic",
+    "legendary",
+];
+
+// The stats a passive can raise: the existing player stats plus the passive-only
+// pool (duration, effect strength, resource, cooldown, combat extras, CC).
+export type PassiveStat =
+    | (typeof STAT_NAMES)[keyof typeof STAT_NAMES]
+    | "effect_duration"
+    | "healing_done"
+    | "shield_strength"
+    | "resource_regen"
+    | "resource_max"
+    | "cost_reduction"
+    | "cooldown_reduction"
+    | "crit_damage"
+    | "lifesteal"
+    | "damage_reduction"
+    | "thorns"
+    | "cc_reduction";
+
+// The augment a spell asks for (F7's `hasAugment(id)`): camelCase of the
+// passive's name. Only epic and legendary passives carry one.
+export type AugmentId = string;
+
+// Every passive in the catalogue (27 stat, 12 epic, 48 legendary).
+export type PassiveType =
+    | "Brawn"
+    | "Insight"
+    | "Vigor"
+    | "Bulwark"
+    | "Swiftness"
+    | "Precision"
+    | "Celerity"
+    | "Mending"
+    | "Wellspring"
+    | "WarriorsGrit"
+    | "ScholarsFocus"
+    | "Stoneskin"
+    | "Fleetfoot"
+    | "KeenEye"
+    | "Lifeblood"
+    | "LingeringArts"
+    | "Thrift"
+    | "BattleTrance"
+    | "ArcaneFlow"
+    | "IronWill"
+    | "VampiricEdge"
+    | "AegisLore"
+    | "Sanctity"
+    | "Patience"
+    | "Spite"
+    | "DeepReserves"
+    | "Assassin"
+    | "Resonance"
+    | "Leyline"
+    | "Kindling"
+    | "InnerBlaze"
+    | "Radiance"
+    | "Devotion"
+    | "DeepChill"
+    | "Brittle"
+    | "Rootbound"
+    | "Stonehide"
+    | "Hunger"
+    | "GravePact"
+    | "Truestrike"
+    | "HuntersPatience"
+    | "Aftershock"
+    | "FaultLine"
+    | "Unstoppable"
+    | "Momentum"
+    | "TunnelVision"
+    | "Afterimage"
+    | "Surge"
+    | "Echo"
+    | "Shatterguard"
+    | "LayeredWard"
+    | "SplitArrows"
+    | "Ricochet"
+    | "Cyclone"
+    | "Lacerate"
+    | "HallowedTrail"
+    | "SanctifiedGround"
+    | "Bloodlust"
+    | "Berserk"
+    | "Explosive"
+    | "TwinFlame"
+    | "Overcharge"
+    | "SharedPower"
+    | "BurningRetort"
+    | "Vengeance"
+    | "Steadfast"
+    | "Zeal"
+    | "SwiftPrayer"
+    | "Overflow"
+    | "ChainOfLight"
+    | "Judgement"
+    | "GlacialSpike"
+    | "FrozenSolid"
+    | "Bedrock"
+    | "QuakeShell"
+    | "Caltrops"
+    | "BarbedNet"
+    | "PackLeader"
+    | "PrimalBond"
+    | "CrimsonEngine"
+    | "Reclaim"
+    | "Contagion"
+    | "Withering"
+    | "Legion"
+    | "GraveBurst"
+    | "SoulTether"
+    | "Glutton";
+
+interface PassiveDefBase {
     name: string;
     description: string;
+    // Whole percent of the total stat (after gear and boons), except
+    // `critical_chance`, which is in points as it is today. `cost_reduction` is
+    // positive (5 = costs 5% less).
+    stats: Partial<Record<PassiveStat, number>>;
+    // Card text: the stat lines for a stat passive, the augment for an epic or
+    // legendary.
+    effect: string;
 }
 
-export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {};
+// Common–rare: stat bonuses only, usable by every class.
+export interface StatPassiveDef extends PassiveDefBase {
+    tier: "common" | "fine" | "rare";
+    school?: never;
+    ability?: never;
+    augment?: never;
+}
+
+// Epic: rare-level stats plus a school-wide augment; needs that school.
+export interface EpicPassiveDef extends PassiveDefBase {
+    tier: "epic";
+    school: SchoolType;
+    ability?: never;
+    augment: AugmentId;
+}
+
+// Legendary: a themed stat plus an augment of one named ability; needs that
+// ability's school, and is inactive while the ability isn't slotted.
+export interface LegendaryPassiveDef extends PassiveDefBase {
+    tier: "legendary";
+    school?: never;
+    ability: SpellType;
+    augment: AugmentId;
+}
+
+export type PassiveDef = StatPassiveDef | EpicPassiveDef | LegendaryPassiveDef;
+
+// Description copy is PLACEHOLDER. The card's icon comes from `passiveIcon`.
+export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {
+    // Common
+    Brawn: {
+        name: "Brawn",
+        tier: "common",
+        description: "Raw strength behind every swing.",
+        stats: { attack_power: 5 },
+        effect: "+5% attack power.",
+    },
+    Insight: {
+        name: "Insight",
+        tier: "common",
+        description: "A sharper mind for spellwork.",
+        stats: { magic_power: 5 },
+        effect: "+5% magic power.",
+    },
+    Vigor: {
+        name: "Vigor",
+        tier: "common",
+        description: "Hardier in body.",
+        stats: { health_max: 6 },
+        effect: "+6% max health.",
+    },
+    Bulwark: {
+        name: "Bulwark",
+        tier: "common",
+        description: "Braced against every blow.",
+        stats: { defence: 6 },
+        effect: "+6% defence.",
+    },
+    Swiftness: {
+        name: "Swiftness",
+        tier: "common",
+        description: "Lighter on your feet.",
+        stats: { speed: 4 },
+        effect: "+4% speed.",
+    },
+    Precision: {
+        name: "Precision",
+        tier: "common",
+        description: "Strikes find the weak spot.",
+        stats: { critical_chance: 2 },
+        effect: "+2 crit chance.",
+    },
+    Celerity: {
+        name: "Celerity",
+        tier: "common",
+        description: "Quicker hands.",
+        stats: { attack_speed: 4 },
+        effect: "+4% attack speed.",
+    },
+    Mending: {
+        name: "Mending",
+        tier: "common",
+        description: "Wounds close faster.",
+        stats: { health_regen_value: 10 },
+        effect: "+10% health regen.",
+    },
+    Wellspring: {
+        name: "Wellspring",
+        tier: "common",
+        description: "Your reserves refill sooner.",
+        stats: { resource_regen: 6 },
+        effect: "+6% resource regen.",
+    },
+    // Fine
+    WarriorsGrit: {
+        name: "Warrior's Grit",
+        tier: "fine",
+        description: "Hits harder and takes a little more.",
+        stats: { attack_power: 8, health_max: 3 },
+        effect: "+8% attack power, +3% max health.",
+    },
+    ScholarsFocus: {
+        name: "Scholar's Focus",
+        tier: "fine",
+        description: "Stronger spells, steadier reserves.",
+        stats: { magic_power: 8, resource_regen: 4 },
+        effect: "+8% magic power, +4% resource regen.",
+    },
+    Stoneskin: {
+        name: "Stoneskin",
+        tier: "fine",
+        description: "Hard to hurt, harder to hold.",
+        stats: { defence: 8, cc_reduction: 5 },
+        effect: "+8% defence, +5% CC reduction.",
+    },
+    Fleetfoot: {
+        name: "Fleetfoot",
+        tier: "fine",
+        description: "Quick to move, quick to strike.",
+        stats: { speed: 6, attack_speed: 3 },
+        effect: "+6% speed, +3% attack speed.",
+    },
+    KeenEye: {
+        name: "Keen Eye",
+        tier: "fine",
+        description: "Crits come more often and land harder.",
+        stats: { critical_chance: 3, crit_damage: 10 },
+        effect: "+3 crit chance, +10% crit damage.",
+    },
+    Lifeblood: {
+        name: "Lifeblood",
+        tier: "fine",
+        description: "More health, and it comes back faster.",
+        stats: { health_max: 8, health_regen_value: 15 },
+        effect: "+8% max health, +15% health regen.",
+    },
+    LingeringArts: {
+        name: "Lingering Arts",
+        tier: "fine",
+        description: "Your effects last a little longer.",
+        stats: { effect_duration: 8, magic_power: 3 },
+        effect: "+8% effect duration, +3% magic power.",
+    },
+    Thrift: {
+        name: "Thrift",
+        tier: "fine",
+        description: "Spend less, hold more.",
+        stats: { cost_reduction: 5, resource_max: 3 },
+        effect: "−5% resource cost, +3% max resource.",
+    },
+    // Rare
+    BattleTrance: {
+        name: "Battle Trance",
+        tier: "rare",
+        description: "Strike harder and faster.",
+        stats: { attack_power: 10, attack_speed: 6 },
+        effect: "+10% attack power, +6% attack speed.",
+    },
+    ArcaneFlow: {
+        name: "Arcane Flow",
+        tier: "rare",
+        description: "Stronger spells, back sooner.",
+        stats: { magic_power: 10, cooldown_reduction: 6 },
+        effect: "+10% magic power, 6% cooldown reduction.",
+    },
+    IronWill: {
+        name: "Iron Will",
+        tier: "rare",
+        description: "Shrugs off blows and control alike.",
+        stats: { defence: 10, cc_reduction: 15 },
+        effect: "+10% defence, +15% CC reduction.",
+    },
+    VampiricEdge: {
+        name: "Vampiric Edge",
+        tier: "rare",
+        description: "Every hit feeds you.",
+        stats: { attack_power: 8, lifesteal: 3 },
+        effect: "+8% attack power, 3% lifesteal.",
+    },
+    AegisLore: {
+        name: "Aegis Lore",
+        tier: "rare",
+        description: "Your shields hold more.",
+        stats: { shield_strength: 15, health_max: 8 },
+        effect: "+15% shield strength, +8% max health.",
+    },
+    Sanctity: {
+        name: "Sanctity",
+        tier: "rare",
+        description: "Your healing runs deeper.",
+        stats: { healing_done: 15, health_regen_value: 10 },
+        effect: "+15% healing done, +10% health regen.",
+    },
+    Patience: {
+        name: "Patience",
+        tier: "rare",
+        description: "Boons, DoTs and CC you apply last longer.",
+        stats: { effect_duration: 15 },
+        effect: "+15% effect duration (boons, DoTs and CC you apply).",
+    },
+    Spite: {
+        name: "Spite",
+        tier: "rare",
+        description: "Attackers pay for every hit.",
+        stats: { thorns: 10, damage_reduction: 5 },
+        effect: "10% thorns, 5% damage reduction.",
+    },
+    DeepReserves: {
+        name: "Deep Reserves",
+        tier: "rare",
+        description: "A bigger pool that refills faster.",
+        stats: { resource_max: 10, resource_regen: 10 },
+        effect: "+10% max resource, +10% resource regen.",
+    },
+    Assassin: {
+        name: "Assassin",
+        tier: "rare",
+        description: "Crits come often and land hard.",
+        stats: { critical_chance: 5, crit_damage: 20 },
+        effect: "+5 crit chance, +20% crit damage.",
+    },
+    // Epic: rare-level stats + a school-wide augment, 2 per base school
+    Resonance: {
+        name: "Resonance",
+        tier: "epic",
+        description: "An epic Arcane passive.",
+        stats: { attack_power: 8, magic_power: 8 },
+        school: "arcane",
+        augment: "resonance",
+        effect: "Arcane spells cost 15% less.",
+    },
+    Leyline: {
+        name: "Leyline",
+        tier: "epic",
+        description: "An epic Arcane passive.",
+        stats: { attack_speed: 6, speed: 6 },
+        school: "arcane",
+        augment: "leyline",
+        effect: "Casting an arcane spell takes 0.5 s off other arcane cooldowns.",
+    },
+    Kindling: {
+        name: "Kindling",
+        tier: "epic",
+        description: "An epic Fire passive.",
+        stats: { magic_power: 10 },
+        school: "fire",
+        augment: "kindling",
+        effect: "Fire spell hits apply a short burn (2 s). Never replaces a burn: on an already-burning target it does nothing.",
+    },
+    InnerBlaze: {
+        name: "Inner Blaze",
+        tier: "epic",
+        description: "An epic Fire passive.",
+        stats: { attack_power: 8, damage_reduction: 5 },
+        school: "fire",
+        augment: "innerBlaze",
+        effect: "Fire boons last 25% longer; fire damage +10%.",
+    },
+    Radiance: {
+        name: "Radiance",
+        tier: "epic",
+        description: "An epic Light passive.",
+        stats: { healing_done: 15 },
+        school: "light",
+        augment: "radiance",
+        effect: "Overhealing from light spells becomes a shield (max 10% HP).",
+    },
+    Devotion: {
+        name: "Devotion",
+        tier: "epic",
+        description: "An epic Light passive.",
+        stats: { health_max: 10 },
+        school: "light",
+        augment: "devotion",
+        effect: "Casting a light spell grants 3% DR for 3 s (stacks ×3).",
+    },
+    DeepChill: {
+        name: "Deep Chill",
+        tier: "epic",
+        description: "An epic Frost passive.",
+        stats: { magic_power: 10 },
+        school: "frost",
+        augment: "deepChill",
+        effect: "Frost slows are 40% stronger and last 50% longer.",
+    },
+    Brittle: {
+        name: "Brittle",
+        tier: "epic",
+        description: "An epic Frost passive.",
+        stats: { critical_chance: 5 },
+        school: "frost",
+        augment: "brittle",
+        effect: "+15 crit chance against slowed enemies with frost spells.",
+    },
+    Rootbound: {
+        name: "Rootbound",
+        tier: "epic",
+        description: "An epic Earth passive.",
+        stats: { defence: 10 },
+        school: "earth",
+        augment: "rootbound",
+        effect: "Earth roots last 30% longer; earth summons have +20% stats.",
+    },
+    Stonehide: {
+        name: "Stonehide",
+        tier: "epic",
+        description: "An epic Earth passive.",
+        stats: { health_max: 10 },
+        school: "earth",
+        augment: "stonehide",
+        effect: "Casting an earth spell grants a shield worth 5% HP.",
+    },
+    Hunger: {
+        name: "Hunger",
+        tier: "epic",
+        description: "An epic Dark passive.",
+        stats: { lifesteal: 3 },
+        school: "dark",
+        augment: "hunger",
+        effect: "Health costs of dark spells −25%; dark damage heals you for 10% of it.",
+    },
+    GravePact: {
+        name: "Grave Pact",
+        tier: "epic",
+        description: "An epic Dark passive.",
+        stats: { magic_power: 10 },
+        school: "dark",
+        augment: "gravePact",
+        effect: "Dark-raised minions last 25% longer; each kill by you or your minions extends every raised minion's remaining lifespan by 0.25 s.",
+    },
+    // Legendary: a themed stat + a named-ability augment, 2 per base-school spell
+    Truestrike: {
+        name: "Truestrike",
+        tier: "legendary",
+        description: "With Hunter's Patience: fast line-clears that open on fresh packs.",
+        stats: { attack_power: 6 },
+        ability: "AimedShot",
+        augment: "truestrike",
+        effect: "The arrow pierces up to 2 more enemies.",
+    },
+    HuntersPatience: {
+        name: "Hunter's Patience",
+        tier: "legendary",
+        description: "With Truestrike: fast line-clears that open on fresh packs.",
+        stats: { critical_chance: 3 },
+        ability: "AimedShot",
+        augment: "huntersPatience",
+        effect: "Wind-up −50%; +50% damage to full-HP enemies.",
+    },
+    Aftershock: {
+        name: "Aftershock",
+        tier: "legendary",
+        description: "With Fault Line: wide double stun-lock.",
+        stats: { defence: 6 },
+        ability: "BattleStomp",
+        augment: "aftershock",
+        effect: "A second stomp 1 s later at 50% damage re-stuns.",
+    },
+    FaultLine: {
+        name: "Fault Line",
+        tier: "legendary",
+        description: "With Aftershock: wide double stun-lock.",
+        stats: { health_max: 6 },
+        ability: "BattleStomp",
+        augment: "faultLine",
+        effect: "Radius +40%, target cap +3.",
+    },
+    Unstoppable: {
+        name: "Unstoppable",
+        tier: "legendary",
+        description: "With Momentum: chain-charging through packs.",
+        stats: { attack_power: 6 },
+        ability: "Charge",
+        augment: "unstoppable",
+        effect: "Passes through enemies, hitting and stunning each one on the path.",
+    },
+    Momentum: {
+        name: "Momentum",
+        tier: "legendary",
+        description: "With Unstoppable: chain-charging through packs.",
+        stats: { speed: 4 },
+        ability: "Charge",
+        augment: "momentum",
+        effect: "A kill within 2 s of a charge resets its cooldown.",
+    },
+    TunnelVision: {
+        name: "Tunnel Vision",
+        tier: "legendary",
+        description: "With Afterimage: near-permanent Focus.",
+        stats: { critical_chance: 3 },
+        ability: "Focus",
+        augment: "tunnelVision",
+        effect: "Crits while Focus is active extend it by 0.5 s (max +3 s).",
+    },
+    Afterimage: {
+        name: "Afterimage",
+        tier: "legendary",
+        description: "With Tunnel Vision: near-permanent Focus.",
+        stats: { attack_speed: 4 },
+        ability: "Focus",
+        augment: "afterimage",
+        effect: "When Focus ends, keep half its bonus for 6 s.",
+    },
+    Surge: {
+        name: "Surge",
+        tier: "legendary",
+        description: "With Echo: free-casting regen window, cycled often.",
+        stats: { magic_power: 6 },
+        ability: "Invocation",
+        augment: "surge",
+        effect: "Invocation becomes an instant cast; its regen runs for the full duration without channelling, so you can cast during it.",
+    },
+    Echo: {
+        name: "Echo",
+        tier: "legendary",
+        description: "With Surge: free-casting regen window, cycled often.",
+        stats: { resource_regen: 4 },
+        ability: "Invocation",
+        augment: "echo",
+        effect: "Each spell cast takes 1 s off Invocation's cooldown.",
+    },
+    Shatterguard: {
+        name: "Shatterguard",
+        tier: "legendary",
+        description:
+            "The shield becomes a bomb you want hit. With Layered Ward: two shields, two blasts.",
+        stats: { magic_power: 6 },
+        ability: "ManaShield",
+        augment: "shatterguard",
+        effect: "Absorbs 40% less, but when it breaks it deals 100% of the absorbed damage to nearby enemies.",
+    },
+    LayeredWard: {
+        name: "Layered Ward",
+        tier: "legendary",
+        description: "With Shatterguard: two shields, two blasts.",
+        stats: { health_max: 6 },
+        ability: "ManaShield",
+        augment: "layeredWard",
+        effect: "Holds 2 charges.",
+    },
+    SplitArrows: {
+        name: "Split Arrows",
+        tier: "legendary",
+        description: "With Ricochet: screen-wide volley.",
+        stats: { attack_power: 6 },
+        ability: "Multishot",
+        augment: "splitArrows",
+        effect: "+2 targets.",
+    },
+    Ricochet: {
+        name: "Ricochet",
+        tier: "legendary",
+        description: "With Split Arrows: screen-wide volley.",
+        stats: { attack_speed: 4 },
+        ability: "Multishot",
+        augment: "ricochet",
+        effect: "Each arrow bounces once at 50%.",
+    },
+    Cyclone: {
+        name: "Cyclone",
+        tier: "legendary",
+        description: "With Lacerate: 3 spins = 3 bleed stacks per cast.",
+        stats: { attack_power: 6 },
+        ability: "Whirlwind",
+        augment: "cyclone",
+        effect: "Spins 3 times over 1.5 s.",
+    },
+    Lacerate: {
+        name: "Lacerate",
+        tier: "legendary",
+        description: "With Cyclone: 3 spins = 3 bleed stacks per cast.",
+        stats: { defence: 6 },
+        ability: "Whirlwind",
+        augment: "lacerate",
+        effect: "Each Whirlwind hit applies a bleed stack (up to 5).",
+    },
+    HallowedTrail: {
+        name: "Hallowed Trail",
+        tier: "legendary",
+        description:
+            "Pulls you into melee instead of kiting into a zone. With Sanctified Ground: walking burn aura.",
+        stats: { health_max: 6 },
+        ability: "Consecration",
+        augment: "hallowedTrail",
+        effect: "The area follows you, radius −25%.",
+    },
+    SanctifiedGround: {
+        name: "Sanctified Ground",
+        tier: "legendary",
+        description: "With Hallowed Trail: walking burn aura.",
+        stats: { magic_power: 6 },
+        ability: "Consecration",
+        augment: "sanctifiedGround",
+        effect: "Radius +30%; enemies inside burn.",
+    },
+    Bloodlust: {
+        name: "Bloodlust",
+        tier: "legendary",
+        description: "With Berserk: long, risky frenzy.",
+        stats: { attack_power: 6 },
+        ability: "Enrage",
+        augment: "bloodlust",
+        effect: "Kills while active add 1 s (max +5 s).",
+    },
+    Berserk: {
+        name: "Berserk",
+        tier: "legendary",
+        description: "You play low on purpose. With Bloodlust: long, risky frenzy.",
+        stats: { health_max: 6 },
+        ability: "Enrage",
+        augment: "berserk",
+        effect: "Below 40% HP its bonuses are doubled, but it no longer gives HP regen.",
+    },
+    Explosive: {
+        name: "Explosive",
+        tier: "legendary",
+        description: "With Twin Flame: two exploding fireballs.",
+        stats: { magic_power: 6 },
+        ability: "Fireball",
+        augment: "explosive",
+        effect: "Explodes on impact for 60% splash.",
+    },
+    TwinFlame: {
+        name: "Twin Flame",
+        tier: "legendary",
+        description: "With Explosive: two exploding fireballs.",
+        stats: { critical_chance: 3 },
+        ability: "Fireball",
+        augment: "twinFlame",
+        effect: "Fires a second fireball at another enemy for 60%.",
+    },
+    Overcharge: {
+        name: "Overcharge",
+        tier: "legendary",
+        description:
+            "An all-in window to pair with heals or lifesteal. With Shared Power: short burst for the whole army.",
+        stats: { magic_power: 6 },
+        ability: "PowerInfusion",
+        augment: "overcharge",
+        effect: "Bonuses +50%, but it drains 3% HP/s while active.",
+    },
+    SharedPower: {
+        name: "Shared Power",
+        tier: "legendary",
+        description: "With Overcharge: short burst for the whole army.",
+        stats: { health_max: 6 },
+        ability: "PowerInfusion",
+        augment: "sharedPower",
+        effect: "Your minions/pet get the same buffs.",
+    },
+    BurningRetort: {
+        name: "Burning Retort",
+        tier: "legendary",
+        description: "With Vengeance: tank that explodes.",
+        stats: { defence: 6 },
+        ability: "Retaliation",
+        augment: "burningRetort",
+        effect: "Reflected damage applies burn.",
+    },
+    Vengeance: {
+        name: "Vengeance",
+        tier: "legendary",
+        description: "With Burning Retort: tank that explodes.",
+        stats: { health_max: 6 },
+        ability: "Retaliation",
+        augment: "vengeance",
+        effect: "Reflected damage is stored and released as a nova when it ends.",
+    },
+    Steadfast: {
+        name: "Steadfast",
+        tier: "legendary",
+        description: "With Zeal: never-wasted HoT.",
+        stats: { health_max: 6 },
+        ability: "Faith",
+        augment: "steadfast",
+        effect: "Each tick also shields for 30% of its heal.",
+    },
+    Zeal: {
+        name: "Zeal",
+        tier: "legendary",
+        description: "With Steadfast: never-wasted HoT.",
+        stats: { magic_power: 6 },
+        ability: "Faith",
+        augment: "zeal",
+        effect: "Ticks at full HP damage the nearest enemy instead.",
+    },
+    SwiftPrayer: {
+        name: "Swift Prayer",
+        tier: "legendary",
+        description:
+            "A reactive emergency heal instead of a pre-cast one. With Overflow: instant heal-nuke.",
+        stats: { speed: 4 },
+        ability: "Heal",
+        augment: "swiftPrayer",
+        effect: "No wind-up, −20% healing.",
+    },
+    Overflow: {
+        name: "Overflow",
+        tier: "legendary",
+        description: "With Swift Prayer: instant heal-nuke.",
+        stats: { healing_done: 15 },
+        ability: "Heal",
+        augment: "overflow",
+        effect: "Overhealing pulses as damage to nearby enemies.",
+    },
+    ChainOfLight: {
+        name: "Chain of Light",
+        tier: "legendary",
+        description: "With Judgement: chained lifesteal.",
+        stats: { magic_power: 6 },
+        ability: "Smite",
+        augment: "chainOfLight",
+        effect: "Jumps to 2 more enemies at 70%.",
+    },
+    Judgement: {
+        name: "Judgement",
+        tier: "legendary",
+        description: "With Chain of Light: chained lifesteal.",
+        stats: { health_max: 6 },
+        ability: "Smite",
+        augment: "judgement",
+        effect: "Heal doubled; overheal becomes a shield.",
+    },
+    GlacialSpike: {
+        name: "Glacial Spike",
+        tier: "legendary",
+        description: "With Frozen Solid: pierce slows, then freezes the line.",
+        stats: { magic_power: 6 },
+        ability: "Frostbolt",
+        augment: "glacialSpike",
+        effect: "Pierces.",
+    },
+    FrozenSolid: {
+        name: "Frozen Solid",
+        tier: "legendary",
+        description: "With Glacial Spike: pierce slows, then freezes the line.",
+        stats: { critical_chance: 3 },
+        ability: "Frostbolt",
+        augment: "frozenSolid",
+        effect: "A hit on an already-slowed enemy freezes it for 1 s and consumes the slow, so it can't be chained forever.",
+    },
+    Bedrock: {
+        name: "Bedrock",
+        tier: "legendary",
+        description: "With Quake Shell: long shield, stun finale.",
+        stats: { defence: 6 },
+        ability: "EarthShield",
+        augment: "bedrock",
+        effect: "+4 charges; each charge used gives +1% DR for its duration.",
+    },
+    QuakeShell: {
+        name: "Quake Shell",
+        tier: "legendary",
+        description: "With Bedrock: long shield, stun finale.",
+        stats: { health_max: 6 },
+        ability: "EarthShield",
+        augment: "quakeShell",
+        effect: "The last charge erupts, stunning nearby enemies for 1 s.",
+    },
+    Caltrops: {
+        name: "Caltrops",
+        tier: "legendary",
+        description: "With Barbed Net: root zones that shred.",
+        stats: { attack_power: 6 },
+        ability: "SnareTrap",
+        augment: "caltrops",
+        effect: "Places 2 traps; trap damage and bleed +100%.",
+    },
+    BarbedNet: {
+        name: "Barbed Net",
+        tier: "legendary",
+        description: "With Caltrops: root zones that shred.",
+        stats: { defence: 6 },
+        ability: "SnareTrap",
+        augment: "barbedNet",
+        effect: "The root spreads to enemies within 60 px.",
+    },
+    PackLeader: {
+        name: "Pack Leader",
+        tier: "legendary",
+        description: "With Primal Bond: tanky pack.",
+        stats: { health_max: 6 },
+        ability: "SummonBeast",
+        augment: "packLeader",
+        effect: "2 beasts at 60% stats.",
+    },
+    PrimalBond: {
+        name: "Primal Bond",
+        tier: "legendary",
+        description: "With Pack Leader: tanky pack.",
+        stats: { defence: 6 },
+        ability: "SummonBeast",
+        augment: "primalBond",
+        effect: "Command heals the beast 30% and makes it taunt.",
+    },
+    CrimsonEngine: {
+        name: "Crimson Engine",
+        tier: "legendary",
+        description: "With Reclaim: safe damage window.",
+        stats: { magic_power: 6 },
+        ability: "BloodFurnace",
+        augment: "crimsonEngine",
+        effect: "Spell damage +20% while active.",
+    },
+    Reclaim: {
+        name: "Reclaim",
+        tier: "legendary",
+        description: "With Crimson Engine: safe damage window.",
+        stats: { health_max: 6 },
+        ability: "BloodFurnace",
+        augment: "reclaim",
+        effect: "50% of the health spent heals back over 5 s after it ends.",
+    },
+    Contagion: {
+        name: "Contagion",
+        tier: "legendary",
+        description: "With Withering: pack-wide rolling debuff.",
+        stats: { magic_power: 6 },
+        ability: "Enfeeble",
+        augment: "contagion",
+        effect: "When an Enfeebled enemy dies, Enfeeble jumps to the 2 nearest enemies at full duration; jumps have no limit. Never jumps onto an already-Enfeebled enemy, so it spreads through the pack instead of multiplying.",
+    },
+    Withering: {
+        name: "Withering",
+        tier: "legendary",
+        description: "With Contagion: pack-wide rolling debuff.",
+        stats: { defence: 6 },
+        ability: "Enfeeble",
+        augment: "withering",
+        effect: "Enfeebled enemies take +15% damage.",
+    },
+    Legion: {
+        name: "Legion",
+        tier: "legendary",
+        description: "A bigger, shorter-lived army. With Grave Burst: swarm that detonates.",
+        stats: { magic_power: 6 },
+        ability: "RaiseUndead",
+        augment: "legion",
+        effect: "Each corpse raises 2 minions; minion cap 5 → 8; minion duration −30%.",
+    },
+    GraveBurst: {
+        name: "Grave Burst",
+        tier: "legendary",
+        description: "With Legion: swarm that detonates.",
+        stats: { health_max: 6 },
+        ability: "RaiseUndead",
+        augment: "graveBurst",
+        effect: "Minions explode when they expire.",
+    },
+    SoulTether: {
+        name: "Soul Tether",
+        tier: "legendary",
+        description: "With Glutton: double drain into a shield.",
+        stats: { magic_power: 6 },
+        ability: "SiphonSoul",
+        augment: "soulTether",
+        effect: "Chains to a second enemy at 50%.",
+    },
+    Glutton: {
+        name: "Glutton",
+        tier: "legendary",
+        description: "With Soul Tether: double drain into a shield.",
+        stats: { health_max: 6 },
+        ability: "SiphonSoul",
+        augment: "glutton",
+        effect: "Overheal becomes a shield (max 20% HP).",
+    },
+};
+
+// Every passive type, as a runtime array (the union is compile-time only).
+export const PASSIVE_TYPES = Object.keys(PASSIVE_DEFS) as PassiveType[];
+
+export const isPassiveType = (id: unknown): id is PassiveType =>
+    typeof id === "string" && Object.prototype.hasOwnProperty.call(PASSIVE_DEFS, id);
+
+// The art a passive's icon reuses, in a tier frame (docs/specs/passives.md →
+// Icons): a stat passive shows its first stat's icon, an epic its school's, a
+// legendary its named ability's.
+export type PassiveIcon =
+    | { kind: "stat"; stat: PassiveStat }
+    | { kind: "school"; school: SchoolType }
+    | { kind: "ability"; spell: SpellType };
+
+export const passiveIcon = (id: PassiveType): PassiveIcon => {
+    const def = PASSIVE_DEFS[id];
+    if (def.tier === "epic") return { kind: "school", school: def.school };
+    if (def.tier === "legendary") return { kind: "ability", spell: def.ability };
+    const [stat] = Object.keys(def.stats) as PassiveStat[];
+    return { kind: "stat", stat: stat! };
+};
+
+// Coins per passive scroll sold, by tier. Placeholder (spec: 10/20/40/80/200).
+export const PASSIVE_SELL_VALUE: Record<PassiveTier, number> = {
+    common: 10,
+    fine: 20,
+    rare: 40,
+    epic: 80,
+    legendary: 200,
+};
+
+// Relative drop weight of each tier on a passive drop, weighted towards common.
+// Placeholder; the tier roll (F4) consumes it.
+export const PASSIVE_DROP_WEIGHT: Record<PassiveTier, number> = {
+    common: 50,
+    fine: 28,
+    rare: 15,
+    epic: 6,
+    legendary: 1,
+};
+
+// What dispelling one passive scroll returns, by tier: components, plus this
+// many random slottable specials (never the Soul Prism). Dispelling costs the
+// flat SCROLL_DISPEL_COST, like a spell scroll. Placeholder.
+export interface PassiveDispelReturn {
+    materials: Partial<Record<ComponentType, number>>;
+    specials: number;
+}
+
+export const PASSIVE_DISPEL_RETURN: Record<PassiveTier, PassiveDispelReturn> = {
+    common: { materials: { cloth: 2 }, specials: 0 },
+    fine: { materials: { cloth: 3, bone: 2 }, specials: 0 },
+    rare: { materials: { cloth: 4, ichor: 2 }, specials: 0 },
+    epic: { materials: { ichor: 4 }, specials: 1 },
+    legendary: { materials: { ichor: 6 }, specials: 3 },
+};
