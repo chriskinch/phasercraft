@@ -13,6 +13,7 @@ import {
 import { v4 as uuid } from "uuid";
 import store from "@store";
 import { recordKill } from "@store/gameReducer";
+import { critDamageMultiplier, isPlayerOwned, resolveCombatExtras } from "@/lib/combatExtras";
 import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
@@ -704,7 +705,15 @@ class Enemy extends GameObjects.Container {
      * player or their minions also emits PLAYER_DAMAGE_DEALT
      * once on the scene, with the health it actually removed (#704).
      */
-    hit({ power, type = "physical", crit, by, source }: HitParams): void {
+    hit({ power: dealt, type = "physical", crit, by, source }: HitParams): void {
+        const credited = source ?? (by?.killer === "minion" ? MINION_SOURCE : UNNAMED_SOURCE);
+        // Crit damage passives (combat extras): every player-owned crit lands
+        // harder, on top of the crit multiplier the hit already carries.
+        const power =
+            crit && by?.killer !== "enemy" && isPlayerOwned(credited)
+                ? dealt *
+                  critDamageMultiplier(resolveCombatExtras(store.getState().game).critDamage)
+                : dealt;
         const before = this.health.getValue();
         this.health.adjustValue(-power, type, crit);
         const after = this.health.getValue();
@@ -717,7 +726,7 @@ class Enemy extends GameObjects.Container {
             power,
             type,
             crit: crit === true,
-            source: source ?? (by?.killer === "minion" ? MINION_SOURCE : UNNAMED_SOURCE),
+            source: credited,
         };
         this.scene_events.emit(PLAYER_DAMAGE_DEALT, event);
     }

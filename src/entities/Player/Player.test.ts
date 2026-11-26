@@ -158,6 +158,7 @@ vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 const SCENE_EVENTS = [
     "player:dead",
     "enemy:attack",
+    "player:damage-dealt",
     "pointerdown:game",
     "pointermove:game",
     "pointerup:game",
@@ -178,6 +179,7 @@ interface PlayerUnderTest {
     banes: { cleanup: ReturnType<typeof vi.fn> };
     death(): void;
     hit(power: number): void;
+    lifesteal(): void;
     gameDownHandler(): void;
     gameMoveHandler(): void;
     gameUpHandler(): void;
@@ -232,6 +234,7 @@ describe("Player.cleanup", () => {
         );
         expect(byEvent["player:dead"]).toBe(player.death);
         expect(byEvent["enemy:attack"]).toBe(player.hit);
+        expect(byEvent["player:damage-dealt"]).toBe(player.lifesteal);
         expect(byEvent["pointerdown:game"]).toBe(player.gameDownHandler);
         expect(byEvent["pointermove:game"]).toBe(player.gameMoveHandler);
         expect(byEvent["pointerup:game"]).toBe(player.gameUpHandler);
