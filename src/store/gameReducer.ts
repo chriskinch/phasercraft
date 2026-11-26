@@ -69,6 +69,7 @@ import {
 } from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
 import { hasPassiveSchool } from "@/lib/passiveStatus";
+import { nextPassivePity } from "@/lib/passiveDrops";
 import { withPassiveStats } from "@/lib/passives";
 import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -189,6 +190,10 @@ export interface GameState {
     learnedPassives: PassiveType[];
     // Unread passive scrolls, passive → count. A 0 count is removed.
     passiveScrolls: Partial<Record<PassiveType, number>>;
+    // Legendary bad-luck protection (#900): passive drops rolled since the last
+    // legendary one. Each adds PASSIVE_PITY_STEP to the legendary weight. Never
+    // shown; a non-negative integer, 0 for a new character.
+    passivePity: number;
     // Spells whose Arcanum recipe the player has learnt by trading a scroll
     // (#580). Persisted; a new character knows none.
     spellRecipes: SpellType[];
@@ -213,6 +218,7 @@ type AbilitySlices = Pick<
     | "spellRecipes"
     | "learnedPassives"
     | "passiveScrolls"
+    | "passivePity"
 >;
 
 const emptySlots = (): null[] => Array.from({ length: ABILITY_SLOTS }, () => null);
@@ -236,6 +242,7 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
         spellRecipes: [],
         learnedPassives: [],
         passiveScrolls: {},
+        passivePity: 0,
     };
 };
 
@@ -354,10 +361,18 @@ export const migrateAbilities = (
     return { learnedSpells, scrolls, abilityLoadout, spellRecipes, ...migratePassives(loaded) };
 };
 
-type PassiveSlices = Pick<GameState, "learnedPassives" | "passiveScrolls" | "passiveLoadout">;
+// Saves written before bad-luck protection (#900) start at 0, as does a
+// non-numeric, non-finite or negative count; a fractional one is floored.
+const migratePassivePity = (value: unknown): number =>
+    typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+
+type PassiveSlices = Pick<
+    GameState,
+    "learnedPassives" | "passiveScrolls" | "passiveLoadout" | "passivePity"
+>;
 
 // Normalise the passive slices of a loaded save. Saves written before passives
-// load empty; unknown ids, duplicates and non-positive counts are dropped; the
+// load empty (and pity 0); unknown ids, duplicates and non-positive counts are dropped; the
 // loadout is forced to ABILITY_SLOTS length and holds only learned passives,
 // each at most once. An off-school passive stays slotted: it is shown inactive,
 // not unslotted (docs/specs/passives.md → Rules). Never throws.
@@ -387,7 +402,12 @@ export const migratePassives = (loaded: Record<string, unknown>): PassiveSlices 
         });
     }
 
-    return { learnedPassives, passiveScrolls, passiveLoadout };
+    return {
+        learnedPassives,
+        passiveScrolls,
+        passiveLoadout,
+        passivePity: migratePassivePity(loaded.passivePity),
+    };
 };
 
 // Normalise a loaded save's `ascension`. Saves written before ascension carry
@@ -794,6 +814,12 @@ export const sellScroll = createAction(
 
 // Pick up one passive scroll (#894): it goes unread into `passiveScrolls`.
 export const addPassiveScroll = createAction("ADD_PASSIVE_SCROLL", (id: PassiveType) => ({
+    payload: { id },
+}));
+
+// A passive drop of `id` was rolled (#900), at loot time rather than pickup:
+// advance the legendary pity count by its tier (a legendary resets it).
+export const advancePassivePity = createAction("ADVANCE_PASSIVE_PITY", (id: PassiveType) => ({
     payload: { id },
 }));
 
@@ -1407,6 +1433,11 @@ export const gameReducer = createReducer(initState, (builder) => {
             // Unknown passives have no scroll — ignore them, like addScroll.
             if (!isPassiveType(id)) return;
             state.passiveScrolls[id] = (state.passiveScrolls[id] ?? 0) + 1;
+        })
+        .addCase(advancePassivePity, (state, action: PayloadAction<{ id: PassiveType }>) => {
+            const { id } = action.payload;
+            if (!isPassiveType(id)) return;
+            state.passivePity = nextPassivePity(state.passivePity, PASSIVE_DEFS[id].tier);
         })
         .addCase(readPassiveScroll, (state, action: PayloadAction<{ id: PassiveType }>) => {
             const { id } = action.payload;

@@ -2,7 +2,7 @@ import { initializePickup, activatePickup, cleanupPickup, cancelDespawn } from "
 import { GameObjects, Scene, Physics, Time, Events } from "phaser";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { addPassiveScroll, recordDrop } from "@store/gameReducer";
+import { addPassiveScroll, advancePassivePity, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import { rollPassiveDrop } from "@/lib/passiveDrops";
 import type { PassiveType } from "@/types/game";
@@ -14,7 +14,8 @@ interface PassiveScrollConfig {
     scene: Scene;
     x: number;
     y: number;
-    // Which passive dropped; defaults to a roll at `difficulty` (and `boss`).
+    // Which passive dropped; defaults to a roll at `difficulty` (and `boss`)
+    // and the saved legendary pity, which the roll advances.
     passive?: PassiveType;
     // The dropping enemy's difficulty multiplier: pushes the tier roll up.
     difficulty?: number;
@@ -38,8 +39,7 @@ class PassiveScroll extends GameObjects.Sprite {
     public passive: PassiveType;
 
     constructor(config: PassiveScrollConfig) {
-        const passive =
-            config.passive ?? rollPassiveDrop(config.difficulty ?? 1, config.boss ?? false);
+        const passive = config.passive ?? PassiveScroll.roll(config);
         super(config.scene, config.x, config.y, SCROLL_TEXTURE);
         this.passive = passive;
         this.source = config.source;
@@ -51,6 +51,21 @@ class PassiveScroll extends GameObjects.Sprite {
 
         initializePickup(this);
         this.once("loot:collect", this.collect, this);
+    }
+
+    // Roll the drop at the saved legendary pity and advance it now, at loot time
+    // (#900): a scroll left on the ground still counts. A passive named in the
+    // config is not a roll and leaves the pity alone.
+    static roll(config: Pick<PassiveScrollConfig, "difficulty" | "boss">): PassiveType {
+        const pity = store.getState().game.passivePity;
+        const passive = rollPassiveDrop(
+            config.difficulty ?? 1,
+            config.boss ?? false,
+            Math.random,
+            pity
+        );
+        store.dispatch(advancePassivePity(passive));
+        return passive;
     }
 
     activate(): void {

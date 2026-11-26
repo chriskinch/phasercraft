@@ -8,7 +8,9 @@ import { passiveSchool } from "./passiveStatus";
 import {
     PASSIVE_BOSS_FLOOR,
     PASSIVE_DROP_POOL,
+    PASSIVE_PITY_STEP,
     PASSIVE_TIER_RARITY,
+    nextPassivePity,
     passiveTierWeights,
     rollPassiveDrop,
     rollPassiveTier,
@@ -203,5 +205,101 @@ describe("rollPassiveDrop", () => {
                 PASSIVE_DEFS[rollPassiveDrop(1, true, rng)].tier
             );
         }
+    });
+});
+
+// Legendary bad-luck protection (#900): each non-legendary drop adds
+// PASSIVE_PITY_STEP to the base legendary weight, before the difficulty boost.
+describe("legendary pity", () => {
+    it("adds 0.25 per pity to the legendary weight: 1 → 1.25 → 1.5", () => {
+        expect(PASSIVE_PITY_STEP).toBe(0.25);
+        expect([0, 1, 2, 3].map((pity) => passiveTierWeights(1, false, pity).legendary)).toEqual([
+            1, 1.25, 1.5, 1.75,
+        ]);
+    });
+
+    it("leaves every other tier's weight alone", () => {
+        const others = (pity: number) => ({ ...passiveTierWeights(3, false, pity), legendary: 0 });
+        expect(others(40)).toEqual(others(0));
+    });
+
+    it("applies the difficulty boost after the pity: (1 + 0.25 × pity) × boost", () => {
+        // Legendary k = 3: boost 7 at multiplier 3.
+        expect(passiveTierWeights(3, false, 4).legendary).toBe(14);
+    });
+
+    it("applies to boss rolls too", () => {
+        expect(passiveTierWeights(1, true, 2)).toEqual({
+            common: 0,
+            fine: 0,
+            rare: 0,
+            epic: 6,
+            legendary: 1.5,
+        });
+    });
+
+    it("defaults to no pity", () => {
+        expect(passiveTierWeights(2, false)).toEqual(passiveTierWeights(2, false, 0));
+        expect(rollPassiveTier(1, false, () => 0.985)).toBe("epic");
+    });
+
+    it("widens the legendary band at the top of the range", () => {
+        // Pity 0: legendary is the top 1/100. Pity 4: the top 2/101 ≈ 1.98%.
+        expect(rollPassiveTier(1, false, () => 0.985, 0)).toBe("epic");
+        expect(rollPassiveTier(1, false, () => 0.985, 4)).toBe("legendary");
+        expect(PASSIVE_DEFS[rollPassiveDrop(1, false, () => 0.985, 4)].tier).toBe("legendary");
+    });
+
+    it("nextPassivePity adds one for a non-legendary tier and resets on a legendary", () => {
+        expect(nextPassivePity(0, "common")).toBe(1);
+        expect(nextPassivePity(1, "fine")).toBe(2);
+        expect(nextPassivePity(2, "rare")).toBe(3);
+        expect(nextPassivePity(3, "epic")).toBe(4);
+        expect(nextPassivePity(4, "legendary")).toBe(0);
+        expect(nextPassivePity(0, "legendary")).toBe(0);
+    });
+
+    it("shifts a seeded roll's legendary share up with pity", () => {
+        const seededShare = (pity: number) => {
+            const rng = mulberry32(900);
+            let hits = 0;
+            for (let i = 0; i < ROLLS; i++) {
+                if (rollPassiveTier(1, false, rng, pity) === "legendary") hits++;
+            }
+            return hits / ROLLS;
+        };
+        const expectedShare = (pity: number) =>
+            expected(passiveTierWeights(1, false, pity)).legendary;
+        expect(seededShare(0)).toBeCloseTo(expectedShare(0), 2);
+        expect(seededShare(20)).toBeCloseTo(expectedShare(20), 2);
+        expect(seededShare(20)).toBeGreaterThan(5 * seededShare(0));
+    });
+
+    // Rolls passive drops in sequence, carrying the pity count as the save does,
+    // and returns the mean number of drops per legendary.
+    const dropsPerLegendary = (boss: boolean, withPity: boolean, seed: number): number => {
+        const rng = mulberry32(seed);
+        const DROPS = 400_000;
+        let pity = 0;
+        let legendaries = 0;
+        for (let i = 0; i < DROPS; i++) {
+            const tier = rollPassiveTier(1, boss, rng, withPity ? pity : 0);
+            if (tier === "legendary") legendaries++;
+            pity = nextPassivePity(pity, tier);
+        }
+        return DROPS / legendaries;
+    };
+
+    // Exact expectations at multiplier 1: 22.63 drops per legendary with pity
+    // (100 without); a boss 4.63 (7 without). The tolerances are several
+    // standard errors at 400k drops.
+    it("averages ~23 passive drops per legendary instead of ~100 (seeded)", () => {
+        expect(Math.abs(dropsPerLegendary(false, true, 900) - 22.63)).toBeLessThan(1);
+        expect(Math.abs(dropsPerLegendary(false, false, 900) - 100)).toBeLessThan(5);
+    });
+
+    it("shortens a boss's wait too: ~4.6 drops per legendary instead of 7 (seeded)", () => {
+        expect(Math.abs(dropsPerLegendary(true, true, 901) - 4.63)).toBeLessThan(0.2);
+        expect(Math.abs(dropsPerLegendary(true, false, 901) - 7)).toBeLessThan(0.3);
     });
 });

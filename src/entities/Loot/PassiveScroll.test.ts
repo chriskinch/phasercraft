@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import PassiveScroll from "./PassiveScroll";
 import { loadGame } from "@store/gameReducer";
 import store from "@store";
 import { playSfx } from "@services/sfx";
+import { PASSIVE_DEFS } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 
 // Passive scroll world drop (#894). Constructor-free fake on the real prototype,
@@ -69,6 +70,44 @@ describe("PassiveScroll", () => {
     it("records nothing for a drop with no source", () => {
         makeScroll().collect();
         expect(store.getState().game.bestiary).toEqual({});
+    });
+
+    describe("roll (legendary pity, #900)", () => {
+        afterEach(() => vi.restoreAllMocks());
+
+        it("advances the saved pity when the drop is rolled, before any pickup", () => {
+            vi.spyOn(Math, "random").mockReturnValue(0);
+            const passive = PassiveScroll.roll({ difficulty: 1, boss: false });
+
+            expect(PASSIVE_DEFS[passive].tier).toBe("common");
+            expect(store.getState().game.passivePity).toBe(1);
+            expect(store.getState().game.passiveScrolls).toEqual({});
+            PassiveScroll.roll({});
+            expect(store.getState().game.passivePity).toBe(2);
+        });
+
+        it("rolls at the saved pity and resets it on a legendary", () => {
+            store.dispatch(loadGame({ passivePity: 4 }));
+            // The top 2/101 of the range is legendary at pity 4 (epic at pity 0).
+            vi.spyOn(Math, "random").mockReturnValue(0.985);
+            const passive = PassiveScroll.roll({ difficulty: 1, boss: false });
+
+            expect(PASSIVE_DEFS[passive].tier).toBe("legendary");
+            expect(store.getState().game.passivePity).toBe(0);
+        });
+
+        it("counts boss rolls too", () => {
+            vi.spyOn(Math, "random").mockReturnValue(0);
+            const passive = PassiveScroll.roll({ difficulty: 1, boss: true });
+
+            expect(PASSIVE_DEFS[passive].tier).toBe("epic");
+            expect(store.getState().game.passivePity).toBe(1);
+        });
+
+        it("picking up a scroll leaves the pity alone", () => {
+            makeScroll("Vigor").collect();
+            expect(store.getState().game.passivePity).toBe(0);
+        });
     });
 
     it("cleanup removes the activate timer and the collider, once", () => {
