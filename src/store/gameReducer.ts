@@ -913,6 +913,15 @@ const takePassiveScrolls = (
 // (it follows base_stats) and re-derives on passive / loadout changes.
 const syncStats = (state: GameState) => (state.stats = withPassiveStats(state.base_stats, state));
 
+// Base stats were (re)set or loaded: re-derive every base key of game.stats
+// (base + active passives), keeping stats-only keys. Boons are transient, so
+// none apply here; a live Player's Boons re-adds an active one (it follows
+// base_stats). Unseeded stats stay empty; the Player seeds them.
+const deriveStats = (state: GameState): void => {
+    if (isEmpty(state.base_stats)) return;
+    state.stats = { ...state.stats, ...withPassiveStats(state.base_stats, state) };
+};
+
 // Add one component of `type` to the stacks: fill an existing non-full stack of
 // that type before opening a new one; once every stack of the type is at
 // stackMax, start a fresh stack (overflow → new stack). Shared by the loot
@@ -1290,6 +1299,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 ),
             } as GameState;
             syncAscendedStats(next);
+            // Saved stats may predate the loaded passives (or carry a boon).
+            deriveStats(next);
             return next;
         })
         .addCase(ascend, (state, action: PayloadAction<{ second: PlayerName }>) => {
@@ -1553,6 +1564,7 @@ export const gameReducer = createReducer(initState, (builder) => {
                     ...state.base_stats,
                     ...(action.payload.base_stats as Partial<PlayerStats>),
                 };
+                deriveStats(state);
             }
         )
         .addCase(setLevel, (state, action: PayloadAction<{ level: Level }>) => {

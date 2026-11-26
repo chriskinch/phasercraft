@@ -3,7 +3,13 @@ import Boons from "./Boons";
 import type { StatusEffect } from "./StatusEffects";
 import { fakeClock } from "@entities/Effects/testEffects";
 import store from "@store";
-import { equipAbility, equipPassive, loadGame, readPassiveScroll } from "@store/gameReducer";
+import {
+    equipAbility,
+    equipPassive,
+    loadGame,
+    readPassiveScroll,
+    setStats,
+} from "@store/gameReducer";
 import type { GameState } from "@store/gameReducer";
 import type { PassiveType, SpellType } from "@/types/game";
 
@@ -58,6 +64,25 @@ describe("Boons: passive stats (F2)", () => {
 
         clock.expireAll();
         expect(stats().attack_power).toBeCloseTo(105);
+    });
+
+    it("a run starts with the stored passives applied, before any change", () => {
+        // A loaded save re-derives too; stale passive-free stats here stand in
+        // for anything that set them without the passives.
+        store.dispatch(
+            loadGame({
+                character: "Mage",
+                currentArea: "forest",
+                learnedPassives: ["Brawn"],
+                passiveLoadout: slots<PassiveType>("Brawn"),
+                base_stats: { ...base },
+            })
+        );
+        store.dispatch(setStats({ attack_power: 100 }));
+        expect(store.getState().game.stats.attack_power).toBe(100);
+
+        active = new Boons({ time: fakeClock().clock } as never, {} as never);
+        expect(store.getState().game.stats.attack_power).toBeCloseTo(105);
     });
 
     it("reading a passive scroll mid-run updates the stats live, boons kept", () => {

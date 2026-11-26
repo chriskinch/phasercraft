@@ -12,6 +12,7 @@ import {
     rollPassiveDispelSpecials,
     selectCharacter,
     sellPassiveScroll,
+    setBaseStats,
     unequipLoot,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
@@ -439,5 +440,46 @@ describe("passive stats on a gear change (F2)", () => {
             base_stats: { magic_power: 100 },
         });
         expect(gameReducer(state, equipLoot(sword)).stats.magic_power).toBe(100);
+    });
+});
+
+describe("passive stats on load and base-stat seeding (F2)", () => {
+    const withBrawn = {
+        learnedPassives: ["Brawn"] as PassiveType[],
+        passiveLoadout: slots("Brawn"),
+    };
+
+    it("a loaded save with Brawn equipped reads the bonus before any change", () => {
+        // Stale passive-free stats in the save (and a boon delta, transient).
+        const save = JSON.parse(
+            JSON.stringify(
+                mage({
+                    ...withBrawn,
+                    base_stats: { attack_power: 100, health_max: 800 },
+                    stats: { attack_power: 150, health_max: 800, shield: 3 },
+                })
+            )
+        ) as SaveArg;
+        const loaded = gameReducer(init(), loadGame(save));
+        expect(loaded.stats.attack_power).toBeCloseTo(105);
+        expect(loaded.stats.health_max).toBe(800);
+        // Stats-only keys are kept.
+        expect(loaded.stats.shield).toBe(3);
+        expect(loaded.base_stats.attack_power).toBe(100);
+    });
+
+    it("a save without base stats keeps its stats as they are", () => {
+        const save = { character: "Mage", stats: { health_max: 1420 } } as SaveArg;
+        expect(gameReducer(init(), loadGame(save)).stats).toEqual({ health_max: 1420 });
+    });
+
+    it("a freshly started run seeding base stats applies the equipped passives", () => {
+        const seeded = gameReducer(
+            mage(withBrawn),
+            setBaseStats({ attack_power: 100, magic_power: 50 })
+        );
+        expect(seeded.stats.attack_power).toBeCloseTo(105);
+        expect(seeded.stats.magic_power).toBe(50);
+        expect(seeded.base_stats.attack_power).toBe(100);
     });
 });

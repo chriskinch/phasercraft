@@ -67,6 +67,8 @@ class Boons {
         for (const path of PASSIVE_INPUTS) {
             this.subscriptions.push(mapStateToData(path, () => this.calculate(), { init: false }));
         }
+        // A run starts with the stored passives applied, before any change.
+        this.calculate();
     }
 
     addEffect(boon: StatusEffect): void {
