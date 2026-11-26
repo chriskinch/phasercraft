@@ -19,19 +19,27 @@ export function useSpellPreview(spell: SpellType | null, level: SpellLevel, reso
         (state: RootState) => resolvePassives(state.game).augments,
         shallowEqual
     );
+    // The passives' cost / cooldown reductions (S3), whole percent.
+    const costReduction = useSelector(
+        (state: RootState) => resolvePassives(state.game).mods.cost_reduction ?? 0
+    );
+    const cooldownReduction = useSelector(
+        (state: RootState) => resolvePassives(state.game).mods.cooldown_reduction ?? 0
+    );
     return useMemo(() => {
         if (!spell) return null;
         const effective = modifyBaneStats(stats, banes.length ? currentPlayerBaneModifiers() : []);
         const bonuses = schoolBonuses(augments, SPELL_DEFS[spell].school);
         const resourceName = (resource ?? stats.resource_type ?? "mana").toLowerCase();
-        const current = spellPreview(spell, level, effective, base, resourceName, bonuses);
+        const mods = { cost_reduction: costReduction, cooldown_reduction: cooldownReduction };
+        const current = spellPreview(spell, level, effective, base, resourceName, bonuses, mods);
         const next = level < 3 ? ((level + 1) as SpellLevel) : null;
         const changes = next
             ? nextPreviewRows(
                   current,
-                  spellPreview(spell, next, effective, base, resourceName, bonuses)
+                  spellPreview(spell, next, effective, base, resourceName, bonuses, mods)
               )
             : [];
         return { ...current, next, changes };
-    }, [spell, level, resource, stats, base, banes, augments]);
+    }, [spell, level, resource, stats, base, banes, augments, costReduction, cooldownReduction]);
 }
