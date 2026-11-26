@@ -98,3 +98,11 @@ export const applyPassiveStats = (
 // active passives applied.
 export const withPassiveStats = (total: PlayerStats, input: PassiveResolverInput): PlayerStats =>
     applyPassiveStats(total, resolvePassives(input).stats);
+
+// CC-reduction seam (docs/specs/passives.md → Seams): the multiplier on the
+// duration of control (stuns, roots, freezes, hostile slows) applied to the
+// player. `cc_reduction` is whole percent; only the duration shortens, never a
+// slow's strength (maintainer, as for boss resistance). No caps: 100% or more
+// is immunity (a zero duration is not applied).
+export const ccDurationMultFor = (input: PassiveResolverInput): number =>
+    Math.max(0, 1 - (resolvePassives(input).mods.cc_reduction ?? 0) / 100);

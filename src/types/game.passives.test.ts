@@ -243,6 +243,17 @@ describe("PASSIVE_DEFS registry", () => {
         expect(values).toEqual([10, 20, 40, 80, 200]);
     });
 
+    it("defines the CC-reduction passives (S5): Stoneskin (fine), Iron Will (rare)", () => {
+        expect(PASSIVE_DEFS.Stoneskin).toMatchObject({
+            tier: "fine",
+            stats: { defence: 8, cc_reduction: 5 },
+        });
+        expect(PASSIVE_DEFS.IronWill).toMatchObject({
+            tier: "rare",
+            stats: { defence: 10, cc_reduction: 15 },
+        });
+    });
+
     it("rejects unknown ids", () => {
         expect(isPassiveType("Ghost")).toBe(false);
         expect(isPassiveType("toString")).toBe(false);
