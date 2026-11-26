@@ -41,7 +41,15 @@ import type {
     SpellType,
 } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
-import { WEAPON_SOURCE } from "@entities/Enemy/events";
+import { PLAYER_DAMAGE_DEALT, THORNS_SOURCE, WEAPON_SOURCE } from "@entities/Enemy/events";
+import type { PlayerDamageEvent } from "@entities/Enemy/events";
+import {
+    isPlayerOwned,
+    lifestealHeal,
+    mitigateIncoming,
+    resolveCombatExtras,
+    thornsDamage,
+} from "@/lib/combatExtras";
 import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "./events";
 import type { GameSceneLike } from "@/types/scene";
 import * as converter from "number-to-words";
@@ -264,6 +272,7 @@ class Player extends GameObjects.Container {
 
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
+        scene.events.on(PLAYER_DAMAGE_DEALT, this.lifesteal, this);
         this.health.on("change", this.healthChanged);
 
         // Created before the spells so their disable path can notify it.
@@ -591,12 +600,18 @@ class Player extends GameObjects.Container {
 
     hit(power: number, attackType?: CombatType, attacker?: Enemy): void {
         this.retaliate(attacker);
-        // Listeners (e.g. Retaliation) may lower `damage` before it is applied.
+        const extras = resolveCombatExtras(store.getState().game);
+        // Mitigation order: defence, then damage reduction (passives). Listeners
+        // (e.g. Retaliation) may lower `damage` further before it is applied.
         const incoming: IncomingDamage = {
-            damage: Math.ceil(power * (100 / (100 + (this.stats.defence || 0)))),
+            damage: mitigateIncoming(power, this.stats.defence || 0, extras.damageReduction),
             attackType,
             attacker,
         };
+        // Thorns (passives): a share of a melee hit's raw power, back at the attacker.
+        const thorns = attackType === "melee" ? thornsDamage(power, extras.thorns) : 0;
+        if (thorns > 0 && attacker?.alive)
+            attacker.hit({ power: thorns, type: "physical", source: THORNS_SOURCE });
         this.scene.events.emit("player:attacked", this);
         this.scene.events.emit("player:damaged", incoming);
         const { damage } = incoming;
@@ -604,6 +619,16 @@ class Player extends GameObjects.Container {
         // the hit interrupts (channelled spells ignore ranged attacks).
         if (!this.hasShield()) this.scene.events.emit("player:hit", this, attackType);
         this.takeDamage(damage);
+    }
+
+    // Lifesteal (passives): heal a share of every player-owned hit's damage
+    // (health actually removed), alongside any lifesteal boon.
+    lifesteal(event: PlayerDamageEvent): void {
+        if (!this.alive || !isPlayerOwned(event.source)) return;
+        if (this.health.getValue() <= 0) return;
+        const { lifesteal } = resolveCombatExtras(store.getState().game);
+        const heal = lifestealHeal(event.amount, lifesteal);
+        if (heal > 0) this.health.adjustValue(heal, "heal", false);
     }
 
     hasShield(): boolean {
@@ -1015,6 +1040,7 @@ class Player extends GameObjects.Container {
         // this runs `this.scene` has already been cleared (#423).
         this.scene_events.off("player:dead", this.death, this);
         this.scene_events.off("enemy:attack", this.hit, this);
+        this.scene_events.off(PLAYER_DAMAGE_DEALT, this.lifesteal, this);
         this.scene_events.off("pointerdown:game", this.gameDownHandler, this);
         this.scene_events.off("pointermove:game", this.gameMoveHandler, this);
         this.scene_events.off("pointerup:game", this.gameUpHandler, this);

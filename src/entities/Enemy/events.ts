@@ -11,8 +11,8 @@ export interface DotTickEvent<TTarget = unknown> {
     damage: number;
 }
 
-/** What kind of player-owned damage a hit was (#704). */
-export type DamageSourceKind = "weapon" | "spell" | "dot" | "minion";
+/** What kind of player-owned damage a hit was (#704); `thorns` is the passive reflect. */
+export type DamageSourceKind = "weapon" | "spell" | "dot" | "minion" | "thorns";
 
 /**
  * Where a player or allied minion hit came from, passed to `Enemy.hit({ source })`. `id` is
@@ -30,6 +30,9 @@ export const spellSource = (id?: string): DamageSource =>
 
 /** The player's basic attack (melee swing or ranged projectile). */
 export const WEAPON_SOURCE: DamageSource = Object.freeze({ kind: "weapon" });
+
+/** Thorns (passives): melee damage reflected at the attacker. */
+export const THORNS_SOURCE: DamageSource = Object.freeze({ kind: "thorns" });
 
 /**
  * Scene event (#704): the player or their minions dealt damage to an enemy.
