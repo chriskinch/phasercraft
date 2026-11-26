@@ -6,6 +6,16 @@ import { setPlayerBoons, setStats } from "@store/gameReducer";
 import type { PlayerStats } from "@/types/game";
 import type { EffectValue, StatusEffect } from "./StatusEffects";
 import type Player from "@entities/Player/Player";
+import { withPassiveStats } from "@/lib/passives";
+
+// The game-state paths resolvePassives reads (src/lib/passives.ts).
+const PASSIVE_INPUTS = [
+    "passiveLoadout",
+    "learnedPassives",
+    "abilityLoadout",
+    "character",
+    "ascension",
+] as const;
 
 /**
  * Live stat deltas of `boon`: each reads the spell's current value (a level
@@ -27,27 +37,36 @@ const liveStats = (boon: StatusEffect): Record<string, EffectValue> =>
  * The player's self-buff spells (boons) over the unified Effects engine
  * (#639): one `boon` effect per spell (its source), so a recast refreshes it.
  * Redux `game.stats` is the derived mirror: base stats plus every active
- * boon's deltas, recomputed on every change, including when base stats
- * change (equipment) while a boon is up.
+ * boon's deltas, then the active passives' % of that total
+ * (docs/specs/passives.md), recomputed on every change: when base stats
+ * change (equipment) while a boon is up, and live when a passive is learned
+ * or swapped, or a loadout / ascension change (in)activates one.
  */
 class Boons {
     public readonly effects: Effects;
     private sustainStopped = false;
     private hotRefreshers?: Set<() => void>;
-    private unsubscribe?: () => void;
+    private subscriptions: (() => void)[] = [];
 
     constructor(
         public scene: Scene,
         public entity: Player
     ) {
         this.effects = new Effects(scene.time, () => this.calculate());
-        this.unsubscribe = mapStateToData(
-            "base_stats",
-            () => {
-                if (this.effects.some({ id: "boon" })) this.calculate();
-            },
-            { init: false }
+        this.subscriptions.push(
+            mapStateToData(
+                "base_stats",
+                () => {
+                    // With no boon up, the reducer has already re-derived game.stats.
+                    if (this.effects.some({ id: "boon" })) this.calculate();
+                },
+                { init: false }
+            )
         );
+        // Same path as the mid-run loadout / level change (Player.watchLoadout).
+        for (const path of PASSIVE_INPUTS) {
+            this.subscriptions.push(mapStateToData(path, () => this.calculate(), { init: false }));
+        }
     }
 
     addEffect(boon: StatusEffect): void {
@@ -98,15 +117,19 @@ class Boons {
         return this.sustainMultiplier("shieldGainMultiplier");
     }
 
-    /** Re-derives `game.stats`: base stats plus the active boons' deltas. */
+    /**
+     * Re-derives `game.stats`: base stats plus the active boons' deltas, then
+     * the active passives (% of that total; crit chance in points).
+     */
     calculate(): void {
-        const base = store.getState().game.base_stats;
+        const game = store.getState().game;
+        const base = game.base_stats;
         const stats: Record<string, unknown> = { ...base };
         const deltas = this.effects.deltas(base as unknown as Record<string, number>);
         for (const [key, delta] of Object.entries(deltas)) {
             stats[key] = (stats[key] as number) + delta;
         }
-        store.dispatch(setStats(stats as unknown as PlayerStats));
+        store.dispatch(setStats(withPassiveStats(stats as unknown as PlayerStats, game)));
         this.mirror();
     }
 
@@ -126,8 +149,7 @@ class Boons {
     cleanup(): void {
         this.sustainStopped = true;
         this.hotRefreshers?.clear();
-        this.unsubscribe?.();
-        this.unsubscribe = undefined;
+        for (const unsubscribe of this.subscriptions.splice(0)) unsubscribe();
         this.effects.cleanup();
         if (store.getState().game.playerBoons.length) store.dispatch(setPlayerBoons([]));
     }
