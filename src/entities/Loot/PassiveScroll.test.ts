@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import PassiveScroll from "./PassiveScroll";
+import PassiveScroll, { passiveDropTexture } from "./PassiveScroll";
+import { CHARTER_TIERS, passiveDropImage } from "@helpers/passiveScrollSprites";
 import { loadGame } from "@store/gameReducer";
 import store from "@store";
 import { playSfx } from "@services/sfx";
-import { PASSIVE_DEFS } from "@/types/game";
+import { PASSIVE_DEFS, PASSIVE_TIERS } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 
 // Passive scroll world drop (#894). Constructor-free fake on the real prototype,
@@ -58,6 +59,14 @@ describe("PassiveScroll", () => {
         tween.onComplete();
 
         expect(scroll.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it("has a world-drop texture per tier, keyed by its image's basename (#893)", () => {
+        expect([...CHARTER_TIERS]).toEqual([...PASSIVE_TIERS]);
+        for (const tier of PASSIVE_TIERS) {
+            expect(`${passiveDropTexture(tier)}.png`).toBe(passiveDropImage(tier));
+        }
+        expect(new Set(PASSIVE_TIERS.map(passiveDropTexture)).size).toBe(PASSIVE_TIERS.length);
     });
 
     it("records the drop against its bestiary entry", () => {

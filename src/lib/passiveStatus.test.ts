@@ -7,7 +7,10 @@ import {
     hasPassiveSchool,
     isPassiveInactive,
     passiveInactiveReason,
+    passiveLearnToast,
     passiveSchool,
+    passiveScrollKey,
+    passiveScrollStacks,
     passiveScrollStatus,
 } from "./passiveStatus";
 
@@ -119,5 +122,45 @@ describe("isPassiveInactive", () => {
             abilityLoadout: ["SiphonSoul", null, null, null, null] as (SpellType | null)[],
         };
         expect(passiveInactiveReason("Glutton", loadout)).toBe("Needs the Dark school");
+    });
+});
+
+describe("passiveScrollStacks", () => {
+    it("lists held passives legendary → common, then by name, keyed apart from spell scrolls", () => {
+        const stacks = passiveScrollStacks({
+            Vigor: 1,
+            Brawn: 2,
+            KeenEye: 1,
+            Radiance: 1,
+            Kindling: 3,
+            Explosive: 1,
+        });
+        expect(stacks.map((s) => s.passive)).toEqual([
+            "Explosive",
+            "Kindling",
+            "Radiance",
+            "KeenEye",
+            "Brawn",
+            "Vigor",
+        ]);
+        expect(stacks[1]).toEqual({ key: "passive_Kindling", passive: "Kindling", count: 3 });
+        expect(passiveScrollKey("Brawn")).toBe("passive_Brawn");
+    });
+
+    it("drops empty stacks and unknown ids", () => {
+        expect(
+            passiveScrollStacks({ Brawn: 0, Nope: 2 } as Partial<Record<PassiveType, number>>)
+        ).toEqual([]);
+    });
+});
+
+describe("passiveLearnToast", () => {
+    it("names the slot the read fills, or just the passive when the slots are full", () => {
+        expect(passiveLearnToast(["Brawn", null, null, null, null], "Kindling")).toBe(
+            "Learned Kindling — equipped in passive slot 2"
+        );
+        expect(
+            passiveLearnToast(["Brawn", "Vigor", "Insight", "Bulwark", "Swiftness"], "Kindling")
+        ).toBe("Learned Kindling");
     });
 });
