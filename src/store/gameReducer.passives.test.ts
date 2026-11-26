@@ -2,15 +2,27 @@
 import { describe, it, expect } from "vitest";
 import {
     gameReducer,
+    componentTotal,
+    dispelPassiveScroll,
     equipPassive,
     loadGame,
     migratePassives,
     readPassiveScroll,
+    rollPassiveDispelSpecials,
     selectCharacter,
     sellPassiveScroll,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
-import { ABILITY_SLOTS, PASSIVE_SELL_VALUE } from "@/types/game";
+import {
+    ABILITY_SLOTS,
+    PASSIVE_DISPEL_RETURN,
+    PASSIVE_SELL_VALUE,
+    PASSIVE_TIERS,
+    SCROLL_DISPEL_COST,
+    SPECIAL_ITEMS,
+    isSlottableSpecial,
+} from "@/types/game";
+import type { ComponentType, PassiveTier } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import { ascendedClassFor } from "@/config/classes";
 
@@ -224,6 +236,79 @@ describe("sellPassiveScroll", () => {
         expect(gameReducer(before, sellPassiveScroll("Brawn", NaN))).toEqual(before);
         expect(gameReducer(before, sellPassiveScroll("Brawn", Infinity))).toEqual(before);
         expect(gameReducer(before, sellPassiveScroll("Vigor", 1))).toEqual(before);
+    });
+});
+
+describe("dispelPassiveScroll", () => {
+    // One passive per tier.
+    const BY_TIER: Record<PassiveTier, PassiveType> = {
+        common: "Brawn",
+        fine: "Thrift",
+        rare: "Spite",
+        epic: "Kindling",
+        legendary: "Explosive",
+    };
+    const first = () => 0;
+
+    it("dispels one scroll for the fee and removes a 0 count", () => {
+        const before = mage({ coins: 100, passiveScrolls: { Brawn: 2 } });
+        const once = gameReducer(before, dispelPassiveScroll("Brawn"));
+        expect(once.passiveScrolls).toEqual({ Brawn: 1 });
+        expect(once.coins).toBe(100 - SCROLL_DISPEL_COST);
+        expect(componentTotal(once.components, "cloth")).toBe(2);
+        const twice = gameReducer(once, dispelPassiveScroll("Brawn"));
+        expect(twice.passiveScrolls).toEqual({});
+    });
+
+    it.each(PASSIVE_TIERS)("returns the %s tier's components and specials", (tier) => {
+        const id = BY_TIER[tier];
+        const before = mage({ coins: 100, passiveScrolls: { [id]: 1 }, specials: {} });
+        const state = gameReducer(before, dispelPassiveScroll(id, first));
+        const { materials, specials } = PASSIVE_DISPEL_RETURN[tier];
+        for (const [type, count] of Object.entries(materials) as [ComponentType, number][]) {
+            expect(componentTotal(state.components, type)).toBe(count);
+        }
+        const held = Object.values(state.specials).reduce((sum, n) => sum + n, 0);
+        expect(held).toBe(specials);
+    });
+
+    it("rolls slottable specials only, never the Soul Prism", () => {
+        const pool = SPECIAL_ITEMS.filter(isSlottableSpecial).map((s) => s.id);
+        expect(rollPassiveDispelSpecials("Explosive", first)).toEqual([pool[0], pool[0], pool[0]]);
+        const last = rollPassiveDispelSpecials("Kindling", () => 0.9999);
+        expect(last).toEqual([pool[pool.length - 1]]);
+        expect(last).not.toContain("soul-prism");
+        expect(rollPassiveDispelSpecials("Brawn")).toEqual([]);
+    });
+
+    it("works on a learned passive's scroll", () => {
+        const before = mage({
+            coins: 100,
+            learnedPassives: ["Brawn"],
+            passiveScrolls: { Brawn: 1 },
+        });
+        expect(gameReducer(before, dispelPassiveScroll("Brawn")).passiveScrolls).toEqual({});
+    });
+
+    it("refuses outside town, without a scroll, for an unknown id or when short on coins", () => {
+        const before = mage({ coins: 100, passiveScrolls: { Brawn: 1 } });
+        const away = { ...before, currentArea: "forest" };
+        expect(gameReducer(away, dispelPassiveScroll("Brawn"))).toEqual(away);
+        expect(gameReducer(before, dispelPassiveScroll("Vigor"))).toEqual(before);
+        expect(gameReducer(before, dispelPassiveScroll("Ghost" as PassiveType))).toEqual(before);
+        const poor = { ...before, coins: SCROLL_DISPEL_COST - 1 };
+        expect(gameReducer(poor, dispelPassiveScroll("Brawn"))).toEqual(poor);
+    });
+
+    it("refuses a payload whose specials don't match the tier", () => {
+        const before = mage({ coins: 100, passiveScrolls: { Kindling: 1 } });
+        const forged = (specials: string[]) => ({
+            type: dispelPassiveScroll.type,
+            payload: { id: "Kindling" as PassiveType, specials },
+        });
+        expect(gameReducer(before, forged([]))).toEqual(before);
+        expect(gameReducer(before, forged(["soul-prism"]))).toEqual(before);
+        expect(gameReducer(before, forged(["nope"]))).toEqual(before);
     });
 });
 

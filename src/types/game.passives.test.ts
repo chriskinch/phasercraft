@@ -1,8 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import {
+    COMPONENT_DEFS,
     PASSIVE_DEFS,
+    PASSIVE_DISPEL_RETURN,
+    PASSIVE_DROP_WEIGHT,
     PASSIVE_SELL_VALUE,
+    passiveIcon,
     PASSIVE_TIERS,
     PASSIVE_TYPES,
     SPELL_DEFS,
@@ -176,11 +180,39 @@ describe("PASSIVE_DEFS registry", () => {
             expect(def.school).toBeUndefined();
             expect(def.ability).toBeUndefined();
             expect(def.augment).toBeUndefined();
-            expect(def.effect).toBeUndefined();
+            // A stat passive's card text states its stat values.
+            for (const value of Object.values(def.stats)) expect(def.effect).toContain(`${value}`);
             return;
         }
         expect(def.augment).toBe(camel(id));
+    });
+
+    it.each(PASSIVE_TYPES)("%s is complete: card text, icon and tier values", (id) => {
+        const def = PASSIVE_DEFS[id];
         expect(def.effect.trim()).not.toBe("");
+        expect(passiveIcon(id)).toBeDefined();
+        expect(PASSIVE_DROP_WEIGHT[def.tier]).toBeGreaterThan(0);
+        expect(PASSIVE_SELL_VALUE[def.tier]).toBeGreaterThan(0);
+        const dispel = PASSIVE_DISPEL_RETURN[def.tier];
+        expect(Object.keys(dispel.materials).length).toBeGreaterThan(0);
+        for (const [type, count] of Object.entries(dispel.materials)) {
+            expect(COMPONENT_DEFS[type as keyof typeof COMPONENT_DEFS]).toBeDefined();
+            expect(count).toBeGreaterThan(0);
+        }
+    });
+
+    it("derives icons: first stat, school, or the named ability", () => {
+        expect(passiveIcon("Brawn")).toEqual({ kind: "stat", stat: "attack_power" });
+        expect(passiveIcon("Thrift")).toEqual({ kind: "stat", stat: "cost_reduction" });
+        expect(passiveIcon("Kindling")).toEqual({ kind: "school", school: "fire" });
+        expect(passiveIcon("Explosive")).toEqual({ kind: "ability", spell: "Fireball" });
+    });
+
+    it("weights drops towards common and returns more on dispel per tier", () => {
+        expect(PASSIVE_TIERS.map((tier) => PASSIVE_DROP_WEIGHT[tier])).toEqual([50, 28, 15, 6, 1]);
+        expect(PASSIVE_TIERS.map((tier) => PASSIVE_DISPEL_RETURN[tier].specials)).toEqual([
+            0, 0, 0, 1, 3,
+        ]);
     });
 
     it("has 2 epics per base school and 2 legendaries per ability", () => {

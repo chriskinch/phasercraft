@@ -45,6 +45,7 @@ import {
     SPELL_TYPES,
     PASSIVE_DEFS,
     PASSIVE_SELL_VALUE,
+    PASSIVE_DISPEL_RETURN,
     isPassiveType,
 } from "@/types/game";
 import { CLASS_KITS, STARTING_SPELL, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
@@ -817,6 +818,32 @@ export const sellPassiveScroll = createAction(
     })
 );
 
+// The random specials a passive dispel returns: PASSIVE_DISPEL_RETURN[tier]
+// picks from the slottable specials (never the Soul Prism). Rolled in the
+// action creator so the reducer stays pure; `rng` is injectable for tests.
+export const rollPassiveDispelSpecials = (
+    id: PassiveType,
+    rng: () => number = Math.random
+): string[] => {
+    if (!isPassiveType(id)) return [];
+    const pool = SPECIAL_ITEMS.filter(isSlottableSpecial).map((special) => special.id);
+    const count = PASSIVE_DISPEL_RETURN[PASSIVE_DEFS[id].tier].specials;
+    return Array.from(
+        { length: count },
+        () => pool[Math.min(Math.floor(rng() * pool.length), pool.length - 1)]!
+    );
+};
+
+// Dispel one passive scroll (town only) for SCROLL_DISPEL_COST coins: returns
+// its tier's PASSIVE_DISPEL_RETURN components and specials. Refused without a
+// scroll or enough coins. Learned or not, any held scroll can be dispelled.
+export const dispelPassiveScroll = createAction(
+    "DISPEL_PASSIVE_SCROLL",
+    (id: PassiveType, rng: () => number = Math.random) => ({
+        payload: { id, specials: rollPassiveDispelSpecials(id, rng) },
+    })
+);
+
 // Arcanum Merge (#386): 3 scrolls of a spell at one level → 1 of the next level.
 // Off-class scrolls merge too. Refused outside town, at max level, or when fewer
 // than 3 are held.
@@ -1402,6 +1429,33 @@ export const gameReducer = createReducer(initState, (builder) => {
                 if (sold === 0) return;
                 takePassiveScrolls(state.passiveScrolls, id, sold);
                 state.coins += PASSIVE_SELL_VALUE[PASSIVE_DEFS[id].tier] * sold;
+            }
+        )
+        .addCase(
+            dispelPassiveScroll,
+            (state, action: PayloadAction<{ id: PassiveType; specials: string[] }>) => {
+                const { id, specials } = action.payload;
+                if (state.currentArea !== "town") return;
+                if (!isPassiveType(id)) return;
+                if ((state.passiveScrolls[id] ?? 0) < 1) return;
+                if (state.coins < SCROLL_DISPEL_COST) return;
+                const yieldDef = PASSIVE_DISPEL_RETURN[PASSIVE_DEFS[id].tier];
+                // The rolled specials must match the tier's count and be slottable.
+                if (!Array.isArray(specials) || specials.length !== yieldDef.specials) return;
+                const slottable = (sid: string) => {
+                    const special = specialById(sid);
+                    return !!special && isSlottableSpecial(special);
+                };
+                if (!specials.every(slottable)) return;
+
+                takePassiveScrolls(state.passiveScrolls, id, 1);
+                state.coins -= SCROLL_DISPEL_COST;
+                for (const [type, count] of Object.entries(yieldDef.materials) as Array<
+                    [ComponentType, number]
+                >) {
+                    for (let i = 0; i < count; i++) stackComponent(state.components, type);
+                }
+                for (const sid of specials) state.specials[sid] = (state.specials[sid] ?? 0) + 1;
             }
         )
         .addCase(

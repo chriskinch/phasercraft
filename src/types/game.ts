@@ -2470,6 +2470,9 @@ interface PassiveDefBase {
     // `critical_chance`, which is in points as it is today. `cost_reduction` is
     // positive (5 = costs 5% less).
     stats: Partial<Record<PassiveStat, number>>;
+    // Card text: the stat lines for a stat passive, the augment for an epic or
+    // legendary.
+    effect: string;
 }
 
 // Common–rare: stat bonuses only, usable by every class.
@@ -2478,7 +2481,6 @@ export interface StatPassiveDef extends PassiveDefBase {
     school?: never;
     ability?: never;
     augment?: never;
-    effect?: never;
 }
 
 // Epic: rare-level stats plus a school-wide augment; needs that school.
@@ -2487,8 +2489,6 @@ export interface EpicPassiveDef extends PassiveDefBase {
     school: SchoolType;
     ability?: never;
     augment: AugmentId;
-    // The augment's card text.
-    effect: string;
 }
 
 // Legendary: a themed stat plus an augment of one named ability; needs that
@@ -2498,14 +2498,11 @@ export interface LegendaryPassiveDef extends PassiveDefBase {
     school?: never;
     ability: SpellType;
     augment: AugmentId;
-    // The augment's card text.
-    effect: string;
 }
 
 export type PassiveDef = StatPassiveDef | EpicPassiveDef | LegendaryPassiveDef;
 
-// Description copy is PLACEHOLDER. The card's icon is derived from the def
-// (stat passive → its first stat, epic → its school, legendary → its ability).
+// Description copy is PLACEHOLDER. The card's icon comes from `passiveIcon`.
 export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {
     // Common
     Brawn: {
@@ -2513,54 +2510,63 @@ export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {
         tier: "common",
         description: "Raw strength behind every swing.",
         stats: { attack_power: 5 },
+        effect: "+5% attack power.",
     },
     Insight: {
         name: "Insight",
         tier: "common",
         description: "A sharper mind for spellwork.",
         stats: { magic_power: 5 },
+        effect: "+5% magic power.",
     },
     Vigor: {
         name: "Vigor",
         tier: "common",
         description: "Hardier in body.",
         stats: { health_max: 6 },
+        effect: "+6% max health.",
     },
     Bulwark: {
         name: "Bulwark",
         tier: "common",
         description: "Braced against every blow.",
         stats: { defence: 6 },
+        effect: "+6% defence.",
     },
     Swiftness: {
         name: "Swiftness",
         tier: "common",
         description: "Lighter on your feet.",
         stats: { speed: 4 },
+        effect: "+4% speed.",
     },
     Precision: {
         name: "Precision",
         tier: "common",
         description: "Strikes find the weak spot.",
         stats: { critical_chance: 2 },
+        effect: "+2 crit chance.",
     },
     Celerity: {
         name: "Celerity",
         tier: "common",
         description: "Quicker hands.",
         stats: { attack_speed: 4 },
+        effect: "+4% attack speed.",
     },
     Mending: {
         name: "Mending",
         tier: "common",
         description: "Wounds close faster.",
         stats: { health_regen_value: 10 },
+        effect: "+10% health regen.",
     },
     Wellspring: {
         name: "Wellspring",
         tier: "common",
         description: "Your reserves refill sooner.",
         stats: { resource_regen: 6 },
+        effect: "+6% resource regen.",
     },
     // Fine
     WarriorsGrit: {
@@ -2568,48 +2574,56 @@ export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {
         tier: "fine",
         description: "Hits harder and takes a little more.",
         stats: { attack_power: 8, health_max: 3 },
+        effect: "+8% attack power, +3% max health.",
     },
     ScholarsFocus: {
         name: "Scholar's Focus",
         tier: "fine",
         description: "Stronger spells, steadier reserves.",
         stats: { magic_power: 8, resource_regen: 4 },
+        effect: "+8% magic power, +4% resource regen.",
     },
     Stoneskin: {
         name: "Stoneskin",
         tier: "fine",
         description: "Hard to hurt, harder to hold.",
         stats: { defence: 8, cc_reduction: 5 },
+        effect: "+8% defence, +5% CC reduction.",
     },
     Fleetfoot: {
         name: "Fleetfoot",
         tier: "fine",
         description: "Quick to move, quick to strike.",
         stats: { speed: 6, attack_speed: 3 },
+        effect: "+6% speed, +3% attack speed.",
     },
     KeenEye: {
         name: "Keen Eye",
         tier: "fine",
         description: "Crits come more often and land harder.",
         stats: { critical_chance: 3, crit_damage: 10 },
+        effect: "+3 crit chance, +10% crit damage.",
     },
     Lifeblood: {
         name: "Lifeblood",
         tier: "fine",
         description: "More health, and it comes back faster.",
         stats: { health_max: 8, health_regen_value: 15 },
+        effect: "+8% max health, +15% health regen.",
     },
     LingeringArts: {
         name: "Lingering Arts",
         tier: "fine",
         description: "Your effects last a little longer.",
         stats: { effect_duration: 8, magic_power: 3 },
+        effect: "+8% effect duration, +3% magic power.",
     },
     Thrift: {
         name: "Thrift",
         tier: "fine",
         description: "Spend less, hold more.",
         stats: { cost_reduction: 5, resource_max: 3 },
+        effect: "−5% resource cost, +3% max resource.",
     },
     // Rare
     BattleTrance: {
@@ -2617,60 +2631,70 @@ export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {
         tier: "rare",
         description: "Strike harder and faster.",
         stats: { attack_power: 10, attack_speed: 6 },
+        effect: "+10% attack power, +6% attack speed.",
     },
     ArcaneFlow: {
         name: "Arcane Flow",
         tier: "rare",
         description: "Stronger spells, back sooner.",
         stats: { magic_power: 10, cooldown_reduction: 6 },
+        effect: "+10% magic power, 6% cooldown reduction.",
     },
     IronWill: {
         name: "Iron Will",
         tier: "rare",
         description: "Shrugs off blows and control alike.",
         stats: { defence: 10, cc_reduction: 15 },
+        effect: "+10% defence, +15% CC reduction.",
     },
     VampiricEdge: {
         name: "Vampiric Edge",
         tier: "rare",
         description: "Every hit feeds you.",
         stats: { attack_power: 8, lifesteal: 3 },
+        effect: "+8% attack power, 3% lifesteal.",
     },
     AegisLore: {
         name: "Aegis Lore",
         tier: "rare",
         description: "Your shields hold more.",
         stats: { shield_strength: 15, health_max: 8 },
+        effect: "+15% shield strength, +8% max health.",
     },
     Sanctity: {
         name: "Sanctity",
         tier: "rare",
         description: "Your healing runs deeper.",
         stats: { healing_done: 15, health_regen_value: 10 },
+        effect: "+15% healing done, +10% health regen.",
     },
     Patience: {
         name: "Patience",
         tier: "rare",
         description: "Boons, DoTs and CC you apply last longer.",
         stats: { effect_duration: 15 },
+        effect: "+15% effect duration (boons, DoTs and CC you apply).",
     },
     Spite: {
         name: "Spite",
         tier: "rare",
         description: "Attackers pay for every hit.",
         stats: { thorns: 10, damage_reduction: 5 },
+        effect: "10% thorns, 5% damage reduction.",
     },
     DeepReserves: {
         name: "Deep Reserves",
         tier: "rare",
         description: "A bigger pool that refills faster.",
         stats: { resource_max: 10, resource_regen: 10 },
+        effect: "+10% max resource, +10% resource regen.",
     },
     Assassin: {
         name: "Assassin",
         tier: "rare",
         description: "Crits come often and land hard.",
         stats: { critical_chance: 5, crit_damage: 20 },
+        effect: "+5 crit chance, +20% crit damage.",
     },
     // Epic: rare-level stats + a school-wide augment, 2 per base school
     Resonance: {
@@ -3226,6 +3250,22 @@ export const PASSIVE_TYPES = Object.keys(PASSIVE_DEFS) as PassiveType[];
 export const isPassiveType = (id: unknown): id is PassiveType =>
     typeof id === "string" && Object.prototype.hasOwnProperty.call(PASSIVE_DEFS, id);
 
+// The art a passive's icon reuses, in a tier frame (docs/specs/passives.md →
+// Icons): a stat passive shows its first stat's icon, an epic its school's, a
+// legendary its named ability's.
+export type PassiveIcon =
+    | { kind: "stat"; stat: PassiveStat }
+    | { kind: "school"; school: SchoolType }
+    | { kind: "ability"; spell: SpellType };
+
+export const passiveIcon = (id: PassiveType): PassiveIcon => {
+    const def = PASSIVE_DEFS[id];
+    if (def.tier === "epic") return { kind: "school", school: def.school };
+    if (def.tier === "legendary") return { kind: "ability", spell: def.ability };
+    const [stat] = Object.keys(def.stats) as PassiveStat[];
+    return { kind: "stat", stat: stat! };
+};
+
 // Coins per passive scroll sold, by tier. Placeholder (spec: 10/20/40/80/200).
 export const PASSIVE_SELL_VALUE: Record<PassiveTier, number> = {
     common: 10,
@@ -3233,4 +3273,30 @@ export const PASSIVE_SELL_VALUE: Record<PassiveTier, number> = {
     rare: 40,
     epic: 80,
     legendary: 200,
+};
+
+// Relative drop weight of each tier on a passive drop, weighted towards common.
+// Placeholder; the tier roll (F4) consumes it.
+export const PASSIVE_DROP_WEIGHT: Record<PassiveTier, number> = {
+    common: 50,
+    fine: 28,
+    rare: 15,
+    epic: 6,
+    legendary: 1,
+};
+
+// What dispelling one passive scroll returns, by tier: components, plus this
+// many random slottable specials (never the Soul Prism). Dispelling costs the
+// flat SCROLL_DISPEL_COST, like a spell scroll. Placeholder.
+export interface PassiveDispelReturn {
+    materials: Partial<Record<ComponentType, number>>;
+    specials: number;
+}
+
+export const PASSIVE_DISPEL_RETURN: Record<PassiveTier, PassiveDispelReturn> = {
+    common: { materials: { cloth: 2 }, specials: 0 },
+    fine: { materials: { cloth: 3, bone: 2 }, specials: 0 },
+    rare: { materials: { cloth: 4, ichor: 2 }, specials: 0 },
+    epic: { materials: { ichor: 4 }, specials: 1 },
+    legendary: { materials: { ichor: 6 }, specials: 3 },
 };
