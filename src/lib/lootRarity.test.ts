@@ -25,13 +25,40 @@ describe("LOOT_RARITY", () => {
         names.forEach((name) => expect(LOOT_RARITY).toHaveProperty(name));
     });
 
-    it("ships common 0, uncommon 0.5, rare 1, epic 2", () => {
-        expect(RARITY_BOOST).toEqual({ common: 0, uncommon: 0.5, rare: 1, epic: 2 });
+    it("ships common 0, uncommon 0.5, rare 1, epic 2, legendary 3", () => {
+        expect(RARITY_BOOST).toEqual({ common: 0, uncommon: 0.5, rare: 1, epic: 2, legendary: 3 });
         expect(LOOT_RARITY.coin).toBe("common");
         expect(LOOT_RARITY.gem).toBe("uncommon");
         expect(LOOT_RARITY.ichor).toBe("uncommon");
         expect(LOOT_RARITY.scroll).toBe("rare");
+        expect(LOOT_RARITY.passive).toBe("rare");
         expect(LOOT_RARITY.special).toBe("epic");
+    });
+});
+
+// #894 adds `legendary` for the passive tier roll only: every existing kind of
+// loot keeps its rarity, so loot tables boost exactly as before.
+describe("legendary rarity (#894)", () => {
+    it("is on no loot-table entry", () => {
+        expect(Object.values(LOOT_RARITY)).not.toContain("legendary");
+    });
+
+    it("leaves every enemy's boosted loot (bar the new passive entry) unchanged", () => {
+        const before: Record<string, number> = { common: 0, uncommon: 0.5, rare: 1, epic: 2 };
+        for (const config of Object.values(enemyTypes) as EnemyConfig[]) {
+            const table = config.loot_table.filter((item) => item.name !== "passive");
+            for (const multiplier of [1, 1.5, 3, 6]) {
+                const want = table.map((item) => {
+                    const boost = 1 + (multiplier - 1) * before[LOOT_RARITY[item.name]]!;
+                    return {
+                        ...item,
+                        rate: Math.round(item.rate * boost),
+                        bonus: Math.round(item.bonus * boost),
+                    };
+                });
+                expect(boostLootTable(table, multiplier)).toEqual(want);
+            }
+        }
     });
 });
 
@@ -119,8 +146,9 @@ describe("boostLootTable", () => {
         expect(rate(pinned, "gem")).toBe(70);
     });
 
-    it("keeps a miniboss to exactly one special, scroll and schematic at any difficulty", () => {
+    it("keeps a miniboss to exactly one special, scroll, passive and schematic at any difficulty", () => {
         expect([...MINIBOSS_PINNED_LOOT].sort()).toEqual([
+            "passive",
             "schematic",
             "scroll",
             "soul-prism",
@@ -131,6 +159,7 @@ describe("boostLootTable", () => {
             const boosted = boostLootTable(miniboss, 6, MINIBOSS_PINNED_LOOT);
             expect(rate(boosted, "special")).toBe(rate(miniboss, "special"));
             expect(rate(boosted, "scroll")).toBe(rate(miniboss, "scroll"));
+            expect(rate(boosted, "passive")).toBe(rate(miniboss, "passive"));
             expect(rate(boosted, "schematic")).toBe(rate(miniboss, "schematic"));
             expect(rate(boosted, "soul-prism")).toBe(0.25);
         });

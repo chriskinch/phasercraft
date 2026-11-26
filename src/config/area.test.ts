@@ -12,6 +12,7 @@ import {
 import { DEFAULT_SETTINGS, type Settings } from "@services/settingsStorage";
 import { SPECIAL_DROP_RATE } from "@/types/game";
 import { SCROLL_DROP_RATE } from "@/lib/scrollDrops";
+import { PASSIVE_DROP_RATE } from "@/lib/passiveDrops";
 import { SCHEMATIC_DROP_RATE } from "@/lib/schematicDrops";
 import { boostLootTable } from "@/lib/lootRarity";
 import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";
@@ -58,9 +59,9 @@ describe("promoteToMiniboss", () => {
     const base = enemyTypes["baby-ghoul"] as EnemyConfig;
     const miniboss = promoteToMiniboss("baby-ghoul");
 
-    // Specials, scrolls and schematics are pinned to one per miniboss rather
-    // than scaled, and the Soul Prism is a miniboss-only extra entry.
-    const PINNED = ["special", "scroll", "schematic", "soul-prism"];
+    // Specials, scrolls, passive scrolls and schematics are pinned to one per
+    // miniboss rather than scaled, and the Soul Prism is a miniboss-only extra entry.
+    const PINNED = ["special", "scroll", "passive", "schematic", "soul-prism"];
     const scaled = (t: LootTable) => t.filter((item) => !PINNED.includes(item.name));
 
     it("scales the base creature's loot table by MINIBOSS_SCALING.loot", () => {
@@ -245,6 +246,32 @@ describe("scroll drops", () => {
             expect(
                 promoteToMiniboss(id).loot_table.filter((item) => item.name === "scroll")
             ).toEqual([{ name: "scroll", rate: SCROLL_DROP_RATE.miniboss, bonus: 0 }]);
+        }
+    );
+});
+
+describe("passive scroll drops (#894)", () => {
+    it.each(Object.keys(enemyTypes) as EnemyType[])(
+        "gives %s one passive entry at the mob rate",
+        (id) => {
+            const { loot_table } = enemyTypes[id] as EnemyConfig;
+            expect(loot_table.filter((item) => item.name === "passive")).toEqual([
+                { name: "passive", rate: PASSIVE_DROP_RATE.mob, bonus: 0 },
+            ]);
+        }
+    );
+
+    it.each(Object.keys(enemyTypes) as EnemyType[])(
+        "gives a %s miniboss exactly one passive scroll, which difficulty can't boost",
+        (id) => {
+            const pinned = [{ name: "passive", rate: PASSIVE_DROP_RATE.miniboss, bonus: 0 }];
+            const { loot_table } = promoteToMiniboss(id);
+            expect(loot_table.filter((item) => item.name === "passive")).toEqual(pinned);
+            expect(
+                boostLootTable(loot_table, 3, MINIBOSS_PINNED_LOOT).filter(
+                    (item) => item.name === "passive"
+                )
+            ).toEqual(pinned);
         }
     );
 });

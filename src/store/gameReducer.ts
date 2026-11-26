@@ -791,6 +791,11 @@ export const sellScroll = createAction(
     })
 );
 
+// Pick up one passive scroll (#894): it goes unread into `passiveScrolls`.
+export const addPassiveScroll = createAction("ADD_PASSIVE_SCROLL", (id: PassiveType) => ({
+    payload: { id },
+}));
+
 // Read one passive scroll (docs/specs/passives.md): learn the passive and fill
 // the first empty passive slot — allowed anywhere, even mid-run. Refused (no-op)
 // when the passive is already learned, no such scroll is held, or it is gated:
@@ -1382,6 +1387,12 @@ export const gameReducer = createReducer(initState, (builder) => {
                 state.coins += SCROLL_SELL_VALUE[level] * sold;
             }
         )
+        .addCase(addPassiveScroll, (state, action: PayloadAction<{ id: PassiveType }>) => {
+            const { id } = action.payload;
+            // Unknown passives have no scroll — ignore them, like addScroll.
+            if (!isPassiveType(id)) return;
+            state.passiveScrolls[id] = (state.passiveScrolls[id] ?? 0) + 1;
+        })
         .addCase(readPassiveScroll, (state, action: PayloadAction<{ id: PassiveType }>) => {
             const { id } = action.payload;
             if (!isPassiveType(id)) return;

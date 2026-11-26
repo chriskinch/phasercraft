@@ -5,15 +5,21 @@ import type { BiomeSpecialId, LootDropRate, LootTable, MonsterPartType } from "@
 // the more freely an enemy drops its rarer loot — rare on the forest's doorstep,
 // common at the tundra's edge. Each kind of loot has a rarity; a rarity's boost
 // `k` sets how hard difficulty pushes it: rate × (1 + (multiplier − 1) × k).
-// Common loot is untouched; epic loot climbs fastest.
+// Common loot is untouched; legendary climbs fastest.
+//
+// `legendary` (#894) is only used by the passive scroll tier roll
+// (src/lib/passiveDrops.ts) for now: no loot-table entry has it, and gear
+// quality rolls (LootTable.qualityRoll, schematic quality weights) never read
+// these rarities.
 
-export type LootRarity = "common" | "uncommon" | "rare" | "epic";
+export type LootRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
 export const RARITY_BOOST: Record<LootRarity, number> = {
     common: 0,
     uncommon: 0.5,
     rare: 1,
     epic: 2,
+    legendary: 3,
 };
 
 // A monster part's rarity follows its species' tier (#630): tiers 1–2 common,
@@ -35,6 +41,8 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     gem: "uncommon",
     ichor: "uncommon",
     scroll: "rare",
+    // Like the spell scroll; its tier roll is boosted separately (passiveDrops.ts).
+    passive: "rare",
     special: "epic",
     schematic: "epic",
     ...MONSTER_PART_RARITY,
@@ -47,9 +55,12 @@ export const LOOT_RARITY: Record<LootDropRate["name"], LootRarity> = {
     "soul-prism": "epic",
 };
 
+/** The boost of a rarity with boost `k` at `multiplier`: 1 + (multiplier − 1) × k. */
+export const rarityBoostAt = (k: number, multiplier: number): number => 1 + (multiplier - 1) * k;
+
 /** How much a drop of `name` is boosted at `multiplier` (1 at multiplier 1). */
 export function rarityBoost(name: LootDropRate["name"], multiplier: number): number {
-    return 1 + (multiplier - 1) * RARITY_BOOST[LOOT_RARITY[name]];
+    return rarityBoostAt(RARITY_BOOST[LOOT_RARITY[name]], multiplier);
 }
 
 /**
