@@ -4,6 +4,7 @@ import {
     gameReducer,
     componentTotal,
     dispelPassiveScroll,
+    equipLoot,
     equipPassive,
     loadGame,
     migratePassives,
@@ -11,6 +12,8 @@ import {
     rollPassiveDispelSpecials,
     selectCharacter,
     sellPassiveScroll,
+    setBaseStats,
+    unequipLoot,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
 import {
@@ -22,12 +25,13 @@ import {
     SPECIAL_ITEMS,
     isSlottableSpecial,
 } from "@/types/game";
-import type { ComponentType, PassiveTier } from "@/types/game";
+import type { ComponentType, LootItem, PassiveTier } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import { ascendedClassFor } from "@/config/classes";
 
 // Passives F1 (docs/specs/passives.md → Data model): save fields, read / equip /
-// sell actions and load migration. No effects are applied yet.
+// sell actions and load migration. F2: the stat seam on a gear change (the live
+// recompute is in Boons.passives.test.ts).
 
 const init = () => gameReducer(undefined, { type: "@@INIT" });
 
@@ -387,5 +391,95 @@ describe("passive save migration", () => {
         expect(loaded.learnedPassives).toEqual(["Kindling"]);
         expect(loaded.passiveScrolls).toEqual({ Kindling: 1, Brawn: 1 });
         expect(loaded.passiveLoadout).toEqual([null, null, null, "Kindling", null]);
+    });
+});
+
+describe("passive stats on a gear change (F2)", () => {
+    const sword: LootItem = {
+        __typename: "Item",
+        id: "sword",
+        category: "weapon",
+        color: "#ffffff",
+        icon: "sword",
+        set: "weapon",
+        uuid: "uuid-sword",
+        // +20 attack power (pool 40 / 2).
+        stats: [{ id: "s1", name: "attack_power", value: 40 }],
+        cost: 30,
+        name: "Test Sword",
+    };
+    const geared = (overrides: Partial<GameState> = {}) =>
+        mage({
+            base_stats: { attack_power: 80, critical_chance: 10, health_max: 800 },
+            ...overrides,
+        });
+
+    it("applies the active passives' % to the total after gear; crit in points", () => {
+        const state = geared({
+            learnedPassives: ["Brawn", "Precision", "Vigor"],
+            passiveLoadout: slots("Brawn", "Precision", "Vigor"),
+        });
+        const next = gameReducer(state, equipLoot(sword));
+        // base_stats stays the passive-free source.
+        expect(next.base_stats.attack_power).toBe(100);
+        expect(next.stats.attack_power).toBeCloseTo(105); // (80 + 20) × 1.05
+        expect(next.stats.critical_chance).toBe(12); // 10 + 2 points
+        expect(next.stats.health_max).toBeCloseTo(848); // 800 × 1.06
+
+        const back = gameReducer(next, unequipLoot(sword));
+        expect(back.base_stats.attack_power).toBe(80);
+        expect(back.stats.attack_power).toBeCloseTo(84);
+    });
+
+    it("skips an inactive legendary (its ability isn't slotted)", () => {
+        // Explosive (+6% MP) needs Fireball; nothing is slotted.
+        const state = geared({
+            learnedPassives: ["Explosive"],
+            passiveLoadout: slots("Explosive"),
+            abilityLoadout: [null, null, null, null, null],
+            base_stats: { magic_power: 100 },
+        });
+        expect(gameReducer(state, equipLoot(sword)).stats.magic_power).toBe(100);
+    });
+});
+
+describe("passive stats on load and base-stat seeding (F2)", () => {
+    const withBrawn = {
+        learnedPassives: ["Brawn"] as PassiveType[],
+        passiveLoadout: slots("Brawn"),
+    };
+
+    it("a loaded save with Brawn equipped reads the bonus before any change", () => {
+        // Stale passive-free stats in the save (and a boon delta, transient).
+        const save = JSON.parse(
+            JSON.stringify(
+                mage({
+                    ...withBrawn,
+                    base_stats: { attack_power: 100, health_max: 800 },
+                    stats: { attack_power: 150, health_max: 800, shield: 3 },
+                })
+            )
+        ) as SaveArg;
+        const loaded = gameReducer(init(), loadGame(save));
+        expect(loaded.stats.attack_power).toBeCloseTo(105);
+        expect(loaded.stats.health_max).toBe(800);
+        // Stats-only keys are kept.
+        expect(loaded.stats.shield).toBe(3);
+        expect(loaded.base_stats.attack_power).toBe(100);
+    });
+
+    it("a save without base stats keeps its stats as they are", () => {
+        const save = { character: "Mage", stats: { health_max: 1420 } } as SaveArg;
+        expect(gameReducer(init(), loadGame(save)).stats).toEqual({ health_max: 1420 });
+    });
+
+    it("a freshly started run seeding base stats applies the equipped passives", () => {
+        const seeded = gameReducer(
+            mage(withBrawn),
+            setBaseStats({ attack_power: 100, magic_power: 50 })
+        );
+        expect(seeded.stats.attack_power).toBeCloseTo(105);
+        expect(seeded.stats.magic_power).toBe(50);
+        expect(seeded.base_stats.attack_power).toBe(100);
     });
 });
