@@ -180,14 +180,15 @@ tab tooltip. White, 5 px border in the level colour (grey / green / blue).
       recipe's coins are not refunded.
     - Guards and hints: `src/lib/spellCraft.ts`. **Every new ability must define its
       recipe.** Later: a **Fuse** tab (2 spells + 1 legendary, #583).
-- `PASSIVE_DEFS: Record<PassiveType, PassiveDef>` — empty registry; `PassiveType` a
-  string-literal union to be filled later.
+- `PASSIVE_DEFS: Record<PassiveType, PassiveDef>` — the passive catalogue; see
+  [passives.md](passives.md) → Data model.
 - Store (`GameState`, persisted):
     - `learnedSpells: Partial<Record<SpellType, SpellLevel>>` (`SpellLevel = 1 | 2 | 3`).
     - `scrolls: Partial<Record<SpellType, Partial<Record<SpellLevel, number>>>>` —
       unread scroll items; a 0 count is removed (like `specials`).
     - `abilityLoadout: (SpellType | null)[]` — length 5.
-    - `passiveLoadout: (PassiveType | null)[]` — length 5, all `null`.
+    - `passiveLoadout: (PassiveType | null)[]` — length 5; learned passives only.
+    - `learnedPassives`, `passiveScrolls` — see [passives.md](passives.md).
     - `spellRecipes: SpellType[]` — Arcanum recipes learnt by Trade (#580); new
       characters and older saves know none.
 - Actions: `readScroll(spell, level)` (learn/upgrade + auto-equip), `equipAbility(slot,

@@ -43,6 +43,9 @@ import {
     SPELL_RECIPES,
     SPELL_DEFS,
     SPELL_TYPES,
+    PASSIVE_DEFS,
+    PASSIVE_SELL_VALUE,
+    isPassiveType,
 } from "@/types/game";
 import { CLASS_KITS, STARTING_SPELL, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
 import {
@@ -64,6 +67,7 @@ import {
     tradeStatus,
 } from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
+import { hasPassiveSchool } from "@/lib/passiveStatus";
 import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
@@ -176,8 +180,13 @@ export interface GameState {
     scrolls: Partial<Record<SpellType, Partial<Record<SpellLevel, number>>>>;
     // Active slots, length ABILITY_SLOTS; index = HUD order. null = empty slot.
     abilityLoadout: (SpellType | null)[];
-    // Passive slots, length ABILITY_SLOTS. Plumbing only: always all null.
+    // Passive slots, length ABILITY_SLOTS; null = empty slot. Only learned
+    // passives, each at most once (docs/specs/passives.md).
     passiveLoadout: (PassiveType | null)[];
+    // Passives the player has learned. No levels: the tier lives on the def.
+    learnedPassives: PassiveType[];
+    // Unread passive scrolls, passive → count. A 0 count is removed.
+    passiveScrolls: Partial<Record<PassiveType, number>>;
     // Spells whose Arcanum recipe the player has learnt by trading a scroll
     // (#580). Persisted; a new character knows none.
     spellRecipes: SpellType[];
@@ -195,7 +204,13 @@ export type ScrollStock = GameState["scrolls"];
 
 type AbilitySlices = Pick<
     GameState,
-    "learnedSpells" | "scrolls" | "abilityLoadout" | "passiveLoadout" | "spellRecipes"
+    | "learnedSpells"
+    | "scrolls"
+    | "abilityLoadout"
+    | "passiveLoadout"
+    | "spellRecipes"
+    | "learnedPassives"
+    | "passiveScrolls"
 >;
 
 const emptySlots = (): null[] => Array.from({ length: ABILITY_SLOTS }, () => null);
@@ -217,6 +232,8 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
         abilityLoadout,
         passiveLoadout: emptySlots(),
         spellRecipes: [],
+        learnedPassives: [],
+        passiveScrolls: {},
     };
 };
 
@@ -332,8 +349,43 @@ export const migrateAbilities = (
         }
     }
 
-    // No passives exist yet (PASSIVE_DEFS is empty), so every slot is empty.
-    return { learnedSpells, scrolls, abilityLoadout, passiveLoadout: emptySlots(), spellRecipes };
+    return { learnedSpells, scrolls, abilityLoadout, spellRecipes, ...migratePassives(loaded) };
+};
+
+type PassiveSlices = Pick<GameState, "learnedPassives" | "passiveScrolls" | "passiveLoadout">;
+
+// Normalise the passive slices of a loaded save. Saves written before passives
+// load empty; unknown ids, duplicates and non-positive counts are dropped; the
+// loadout is forced to ABILITY_SLOTS length and holds only learned passives,
+// each at most once. An off-school passive stays slotted: it is shown inactive,
+// not unslotted (docs/specs/passives.md → Rules). Never throws.
+export const migratePassives = (loaded: Record<string, unknown>): PassiveSlices => {
+    const learnedPassives: PassiveType[] = [];
+    if (Array.isArray(loaded.learnedPassives)) {
+        for (const id of loaded.learnedPassives) {
+            if (isPassiveType(id) && !learnedPassives.includes(id)) learnedPassives.push(id);
+        }
+    }
+
+    const passiveScrolls: GameState["passiveScrolls"] = {};
+    if (isRecord(loaded.passiveScrolls)) {
+        for (const [id, count] of Object.entries(loaded.passiveScrolls)) {
+            if (isPassiveType(id) && Number.isInteger(count) && (count as number) > 0) {
+                passiveScrolls[id] = count as number;
+            }
+        }
+    }
+
+    const passiveLoadout: (PassiveType | null)[] = emptySlots();
+    if (Array.isArray(loaded.passiveLoadout)) {
+        (loaded.passiveLoadout as unknown[]).slice(0, ABILITY_SLOTS).forEach((id, i) => {
+            if (isPassiveType(id) && learnedPassives.includes(id) && !passiveLoadout.includes(id)) {
+                passiveLoadout[i] = id;
+            }
+        });
+    }
+
+    return { learnedPassives, passiveScrolls, passiveLoadout };
 };
 
 // Normalise a loaded save's `ascension`. Saves written before ascension carry
@@ -738,6 +790,33 @@ export const sellScroll = createAction(
     })
 );
 
+// Read one passive scroll (docs/specs/passives.md): learn the passive and fill
+// the first empty passive slot — allowed anywhere, even mid-run. Refused (no-op)
+// when the passive is already learned, no such scroll is held, or it is gated:
+// an epic needs its school, a legendary its named ability's school.
+export const readPassiveScroll = createAction("READ_PASSIVE_SCROLL", (id: PassiveType) => ({
+    payload: { id },
+}));
+
+// Put a learned passive in a passive slot (or empty it with null). A passive sits
+// in at most one slot: choosing one already slotted elsewhere swaps the two
+// slots. Refused outside town, like equipAbility.
+export const equipPassive = createAction(
+    "EQUIP_PASSIVE",
+    (slot: number, id: PassiveType | null) => ({
+        payload: { slot, id },
+    })
+);
+
+// Sell `count` passive scrolls (clamped to what is held) for PASSIVE_SELL_VALUE
+// of the passive's tier each. Town only, like sellScroll.
+export const sellPassiveScroll = createAction(
+    "SELL_PASSIVE_SCROLL",
+    (id: PassiveType, count: number) => ({
+        payload: { id, count },
+    })
+);
+
 // Arcanum Merge (#386): 3 scrolls of a spell at one level → 1 of the next level.
 // Off-class scrolls merge too. Refused outside town, at max level, or when fewer
 // than 3 are held.
@@ -789,6 +868,16 @@ const takeScrolls = (scrolls: ScrollStock, spell: SpellType, level: SpellLevel, 
     if (left > 0) byLevel[level] = left;
     else delete byLevel[level];
     if (Object.keys(byLevel).length === 0) delete scrolls[spell];
+};
+
+const takePassiveScrolls = (
+    scrolls: GameState["passiveScrolls"],
+    id: PassiveType,
+    count: number
+) => {
+    const left = (scrolls[id] ?? 0) - count;
+    if (left > 0) scrolls[id] = left;
+    else delete scrolls[id];
 };
 
 const syncStats = (state: GameState) => (state.stats = state.base_stats);
@@ -1264,6 +1353,55 @@ export const gameReducer = createReducer(initState, (builder) => {
                 if (sold === 0) return;
                 takeScrolls(state.scrolls, spell, level, sold);
                 state.coins += SCROLL_SELL_VALUE[level] * sold;
+            }
+        )
+        .addCase(readPassiveScroll, (state, action: PayloadAction<{ id: PassiveType }>) => {
+            const { id } = action.payload;
+            if (!isPassiveType(id)) return;
+            if (state.learnedPassives.includes(id)) return;
+            if ((state.passiveScrolls[id] ?? 0) < 1) return;
+            if (!hasPassiveSchool(state, id)) return;
+
+            state.learnedPassives.push(id);
+            takePassiveScrolls(state.passiveScrolls, id, 1);
+            if (!state.passiveLoadout.includes(id)) {
+                const empty = state.passiveLoadout.indexOf(null);
+                if (empty !== -1) state.passiveLoadout[empty] = id;
+            }
+        })
+        .addCase(
+            equipPassive,
+            (state, action: PayloadAction<{ slot: number; id: PassiveType | null }>) => {
+                const { slot, id } = action.payload;
+                if (state.currentArea !== "town") return;
+                if (!Number.isInteger(slot) || slot < 0 || slot >= ABILITY_SLOTS) return;
+                if (id === null) {
+                    state.passiveLoadout[slot] = null;
+                    return;
+                }
+                if (!isPassiveType(id) || !state.learnedPassives.includes(id)) return;
+                const from = state.passiveLoadout.indexOf(id);
+                // Swap: the slot's previous occupant (or empty) moves to where the
+                // passive was.
+                if (from !== -1) state.passiveLoadout[from] = state.passiveLoadout[slot] ?? null;
+                state.passiveLoadout[slot] = id;
+            }
+        )
+        .addCase(
+            sellPassiveScroll,
+            (state, action: PayloadAction<{ id: PassiveType; count: number }>) => {
+                const { id, count } = action.payload;
+                // Selling is a town action, like sellScroll.
+                if (state.currentArea !== "town") return;
+                if (!isPassiveType(id)) return;
+                // NaN/Infinity would slip past the clamp and corrupt coins.
+                if (!Number.isFinite(count)) return;
+                const held = state.passiveScrolls[id] ?? 0;
+                // Clamp to what is held; a non-positive count is a no-op.
+                const sold = Math.min(Math.max(Math.floor(count), 0), held);
+                if (sold === 0) return;
+                takePassiveScrolls(state.passiveScrolls, id, sold);
+                state.coins += PASSIVE_SELL_VALUE[PASSIVE_DEFS[id].tier] * sold;
             }
         )
         .addCase(

@@ -1,0 +1,306 @@
+// @vitest-environment node
+import { describe, it, expect } from "vitest";
+import {
+    gameReducer,
+    equipPassive,
+    loadGame,
+    migratePassives,
+    readPassiveScroll,
+    selectCharacter,
+    sellPassiveScroll,
+} from "./gameReducer";
+import type { GameState } from "./gameReducer";
+import { ABILITY_SLOTS, PASSIVE_SELL_VALUE } from "@/types/game";
+import type { PassiveType } from "@/types/game";
+import { ascendedClassFor } from "@/config/classes";
+
+// Passives F1 (docs/specs/passives.md → Data model): save fields, read / equip /
+// sell actions and load migration. No effects are applied yet.
+
+const init = () => gameReducer(undefined, { type: "@@INIT" });
+
+// A Mage (fire, frost, arcane, earth) in town with no passives.
+const mage = (overrides: Partial<GameState> = {}): GameState => ({
+    ...gameReducer(init(), selectCharacter("Mage")),
+    currentArea: "town",
+    ...overrides,
+});
+
+const slots = (...ids: (PassiveType | null)[]): (PassiveType | null)[] => [
+    ...ids,
+    ...Array<null>(ABILITY_SLOTS - ids.length).fill(null),
+];
+
+type SaveArg = Parameters<typeof loadGame>[0];
+
+describe("passive state", () => {
+    it("a new game knows no passives and holds no passive scrolls", () => {
+        const state = mage();
+        expect(state.learnedPassives).toEqual([]);
+        expect(state.passiveScrolls).toEqual({});
+        expect(state.passiveLoadout).toEqual(slots());
+    });
+
+    it("picking a different character resets passives", () => {
+        const played = mage({
+            learnedPassives: ["Brawn"],
+            passiveScrolls: { Vigor: 2 },
+            passiveLoadout: slots("Brawn"),
+        });
+        const next = gameReducer(played, selectCharacter("Warrior"));
+        expect(next.learnedPassives).toEqual([]);
+        expect(next.passiveScrolls).toEqual({});
+        expect(next.passiveLoadout).toEqual(slots());
+    });
+});
+
+describe("readPassiveScroll", () => {
+    it("learns, consumes one scroll and fills the first empty passive slot", () => {
+        const before = mage({
+            learnedPassives: ["Brawn"],
+            passiveLoadout: slots("Brawn"),
+            passiveScrolls: { Kindling: 2 },
+        });
+        const state = gameReducer(before, readPassiveScroll("Kindling"));
+        expect(state.learnedPassives).toEqual(["Brawn", "Kindling"]);
+        expect(state.passiveScrolls).toEqual({ Kindling: 1 });
+        expect(state.passiveLoadout).toEqual(slots("Brawn", "Kindling"));
+    });
+
+    it("fills a gap before later empty slots and removes a 0 count", () => {
+        const before = mage({
+            learnedPassives: ["Brawn", "Vigor"],
+            passiveLoadout: ["Brawn", null, "Vigor", null, null],
+            passiveScrolls: { Insight: 1 },
+        });
+        const state = gameReducer(before, readPassiveScroll("Insight"));
+        expect(state.passiveLoadout).toEqual(["Brawn", "Insight", "Vigor", null, null]);
+        expect(state.passiveScrolls).toEqual({});
+    });
+
+    it("works mid-run", () => {
+        const before = mage({ currentArea: "forest", passiveScrolls: { Brawn: 1 } });
+        const state = gameReducer(before, readPassiveScroll("Brawn"));
+        expect(state.learnedPassives).toEqual(["Brawn"]);
+        expect(state.passiveLoadout).toEqual(slots("Brawn"));
+    });
+
+    it("just learns when every passive slot is full", () => {
+        const full: PassiveType[] = ["Brawn", "Vigor", "Bulwark", "Insight", "Thrift"];
+        const before = mage({
+            learnedPassives: [...full],
+            passiveLoadout: [...full],
+            passiveScrolls: { Celerity: 1 },
+        });
+        const state = gameReducer(before, readPassiveScroll("Celerity"));
+        expect(state.learnedPassives).toContain("Celerity");
+        expect(state.passiveLoadout).toEqual(full);
+    });
+
+    it("stat passives are universal", () => {
+        const occultist = {
+            ...gameReducer(init(), selectCharacter("Occultist")),
+            passiveScrolls: { BattleTrance: 1 },
+        };
+        const state = gameReducer(occultist, readPassiveScroll("BattleTrance"));
+        expect(state.learnedPassives).toEqual(["BattleTrance"]);
+    });
+
+    it("a legendary is learned with its ability's school, even if the ability isn't slotted", () => {
+        const before = mage({ passiveScrolls: { GlacialSpike: 1 } });
+        const state = gameReducer(before, readPassiveScroll("GlacialSpike"));
+        expect(state.learnedPassives).toEqual(["GlacialSpike"]);
+        expect(state.passiveLoadout).toEqual(slots("GlacialSpike"));
+    });
+
+    it("refuses a passive already learned (no merge, scroll kept)", () => {
+        const before = mage({
+            learnedPassives: ["Brawn"],
+            passiveLoadout: slots("Brawn"),
+            passiveScrolls: { Brawn: 1 },
+        });
+        expect(gameReducer(before, readPassiveScroll("Brawn"))).toEqual(before);
+    });
+
+    it("refuses without a scroll", () => {
+        const before = mage();
+        expect(gameReducer(before, readPassiveScroll("Brawn"))).toEqual(before);
+    });
+
+    it("refuses an off-school epic and legendary", () => {
+        const before = mage({ passiveScrolls: { Hunger: 1, Glutton: 1 } });
+        expect(gameReducer(before, readPassiveScroll("Hunger"))).toEqual(before);
+        expect(gameReducer(before, readPassiveScroll("Glutton"))).toEqual(before);
+    });
+
+    it("an ascended character reads its new school's epics", () => {
+        const occultist = gameReducer(init(), selectCharacter("Occultist"));
+        const before = {
+            ...occultist,
+            passiveScrolls: { Kindling: 1 },
+            ascension: { class: ascendedClassFor("Occultist", "Mage"), second: "Mage" as const },
+        };
+        expect(gameReducer(before, readPassiveScroll("Kindling")).learnedPassives).toEqual([
+            "Kindling",
+        ]);
+    });
+
+    it("ignores unknown ids", () => {
+        const before = mage({ passiveScrolls: { Brawn: 1 } });
+        expect(gameReducer(before, readPassiveScroll("Ghost" as PassiveType))).toEqual(before);
+    });
+});
+
+describe("equipPassive", () => {
+    const learned: PassiveType[] = ["Brawn", "Vigor", "Kindling"];
+
+    it("puts a learned passive in an empty slot", () => {
+        const before = mage({ learnedPassives: learned, passiveLoadout: slots("Brawn") });
+        const state = gameReducer(before, equipPassive(3, "Vigor"));
+        expect(state.passiveLoadout).toEqual(["Brawn", null, null, "Vigor", null]);
+    });
+
+    it("swaps when the passive is already in another slot (unique by id)", () => {
+        const before = mage({ learnedPassives: learned, passiveLoadout: slots("Brawn", "Vigor") });
+        const state = gameReducer(before, equipPassive(0, "Vigor"));
+        expect(state.passiveLoadout).toEqual(slots("Vigor", "Brawn"));
+    });
+
+    it("moving to an empty slot leaves the old slot empty", () => {
+        const before = mage({ learnedPassives: learned, passiveLoadout: slots("Brawn") });
+        const state = gameReducer(before, equipPassive(4, "Brawn"));
+        expect(state.passiveLoadout).toEqual([null, null, null, null, "Brawn"]);
+    });
+
+    it("replaces the occupant of the target slot", () => {
+        const before = mage({ learnedPassives: learned, passiveLoadout: slots("Brawn") });
+        const state = gameReducer(before, equipPassive(0, "Kindling"));
+        expect(state.passiveLoadout).toEqual(slots("Kindling"));
+    });
+
+    it("empties a slot with null", () => {
+        const before = mage({ learnedPassives: learned, passiveLoadout: slots("Brawn", "Vigor") });
+        expect(gameReducer(before, equipPassive(0, null)).passiveLoadout).toEqual(
+            slots(null, "Vigor")
+        );
+    });
+
+    it("refuses outside town, unlearned ids and bad slots", () => {
+        const before = mage({ learnedPassives: learned, passiveLoadout: slots("Brawn") });
+        const away = { ...before, currentArea: "forest" };
+        expect(gameReducer(away, equipPassive(1, "Vigor"))).toEqual(away);
+        expect(gameReducer(away, equipPassive(0, null))).toEqual(away);
+        expect(gameReducer(before, equipPassive(1, "Insight"))).toEqual(before);
+        expect(gameReducer(before, equipPassive(5, "Vigor"))).toEqual(before);
+        expect(gameReducer(before, equipPassive(-1, "Vigor"))).toEqual(before);
+        expect(gameReducer(before, equipPassive(1.5, "Vigor"))).toEqual(before);
+    });
+});
+
+describe("sellPassiveScroll", () => {
+    it("sells for the tier's value and removes a 0 count", () => {
+        const before = mage({ coins: 0, passiveScrolls: { Brawn: 2, Explosive: 1 } });
+        const one = gameReducer(before, sellPassiveScroll("Brawn", 1));
+        expect(one.coins).toBe(PASSIVE_SELL_VALUE.common);
+        expect(one.passiveScrolls).toEqual({ Brawn: 1, Explosive: 1 });
+        const legendary = gameReducer(one, sellPassiveScroll("Explosive", 1));
+        expect(legendary.coins).toBe(PASSIVE_SELL_VALUE.common + PASSIVE_SELL_VALUE.legendary);
+        expect(legendary.passiveScrolls).toEqual({ Brawn: 1 });
+    });
+
+    it("clamps to what is held", () => {
+        const before = mage({ coins: 0, passiveScrolls: { Kindling: 2 } });
+        const state = gameReducer(before, sellPassiveScroll("Kindling", 10));
+        expect(state.coins).toBe(2 * PASSIVE_SELL_VALUE.epic);
+        expect(state.passiveScrolls).toEqual({});
+    });
+
+    it("refuses outside town, non-positive or non-finite counts and unheld ids", () => {
+        const before = mage({ passiveScrolls: { Brawn: 1 } });
+        const away = { ...before, currentArea: "forest" };
+        expect(gameReducer(away, sellPassiveScroll("Brawn", 1))).toEqual(away);
+        expect(gameReducer(before, sellPassiveScroll("Brawn", 0))).toEqual(before);
+        expect(gameReducer(before, sellPassiveScroll("Brawn", -2))).toEqual(before);
+        expect(gameReducer(before, sellPassiveScroll("Brawn", NaN))).toEqual(before);
+        expect(gameReducer(before, sellPassiveScroll("Brawn", Infinity))).toEqual(before);
+        expect(gameReducer(before, sellPassiveScroll("Vigor", 1))).toEqual(before);
+    });
+});
+
+describe("passive save migration", () => {
+    it("an old save without passive fields loads empty lists", () => {
+        const save = { ...mage() } as Record<string, unknown>;
+        delete save.learnedPassives;
+        delete save.passiveScrolls;
+        delete save.passiveLoadout;
+        const loaded = gameReducer(init(), loadGame(save as SaveArg));
+        expect(loaded.learnedPassives).toEqual([]);
+        expect(loaded.passiveScrolls).toEqual({});
+        expect(loaded.passiveLoadout).toEqual(slots());
+    });
+
+    it("drops unknown ids, duplicates and bad counts", () => {
+        expect(
+            migratePassives({
+                learnedPassives: ["Brawn", "Ghost", "Brawn", 3, "Kindling"],
+                passiveScrolls: {
+                    Vigor: 2,
+                    Ghost: 1,
+                    Brawn: 0,
+                    Insight: -1,
+                    Thrift: 1.5,
+                    Spite: "2",
+                },
+            })
+        ).toEqual({
+            learnedPassives: ["Brawn", "Kindling"],
+            passiveScrolls: { Vigor: 2 },
+            passiveLoadout: slots(),
+        });
+    });
+
+    it("keeps only learned passives in the loadout, each once, at ABILITY_SLOTS length", () => {
+        const { passiveLoadout } = migratePassives({
+            learnedPassives: ["Brawn", "Vigor", "Hunger"],
+            passiveLoadout: ["Brawn", "Insight", "Brawn", "Ghost", "Vigor", "Hunger"],
+        });
+        expect(passiveLoadout).toEqual(["Brawn", null, null, null, "Vigor"]);
+    });
+
+    it("keeps a slotted off-school passive (shown inactive, not unslotted)", () => {
+        const save = {
+            ...mage(),
+            learnedPassives: ["Hunger"],
+            passiveLoadout: slots("Hunger"),
+        } as unknown as SaveArg;
+        expect(gameReducer(init(), loadGame(save)).passiveLoadout).toEqual(slots("Hunger"));
+    });
+
+    it("never throws on malformed passive fields", () => {
+        const save = {
+            ...mage(),
+            learnedPassives: "Brawn",
+            passiveScrolls: ["Brawn"],
+            passiveLoadout: 3,
+        } as unknown as SaveArg;
+        const loaded = gameReducer(init(), loadGame(save));
+        expect(loaded.learnedPassives).toEqual([]);
+        expect(loaded.passiveScrolls).toEqual({});
+        expect(loaded.passiveLoadout).toEqual(slots());
+    });
+
+    it("round-trips passives through a JSON save", () => {
+        const played = gameReducer(
+            gameReducer(
+                mage({ passiveScrolls: { Kindling: 2, Brawn: 1 } }),
+                readPassiveScroll("Kindling")
+            ),
+            equipPassive(3, "Kindling")
+        );
+        const save = JSON.parse(JSON.stringify(played)) as SaveArg;
+        const loaded = gameReducer(init(), loadGame(save));
+        expect(loaded.learnedPassives).toEqual(["Kindling"]);
+        expect(loaded.passiveScrolls).toEqual({ Kindling: 1, Brawn: 1 });
+        expect(loaded.passiveLoadout).toEqual([null, null, null, "Kindling", null]);
+    });
+});

@@ -1,0 +1,94 @@
+import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
+import type { PassiveType, SpellType } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
+import { schoolLabel, type AnySchool, type Ascension } from "@/config/classes";
+import { hasSchool } from "./classKits";
+
+// Phaser-free rules for passive scrolls and passive slots (docs/specs/passives.md
+// → Decisions, Screens). Mirrors the `readPassiveScroll` reducer's guards so a
+// Learn button is only enabled when the read would succeed.
+
+interface SchoolContext {
+    character: PlayerName | null;
+    ascension: Ascension | null;
+}
+
+// The school a passive is gated on: an epic's own school, a legendary's named
+// ability's school, none for stat passives (universal).
+export const passiveSchool = (id: PassiveType): AnySchool | null => {
+    const def = PASSIVE_DEFS[id];
+    if (def.tier === "epic") return def.school;
+    if (def.tier === "legendary") return SPELL_DEFS[def.ability].school;
+    return null;
+};
+
+// Whether the character has the school a passive needs (always true for stat
+// passives).
+export const hasPassiveSchool = ({ character, ascension }: SchoolContext, id: PassiveType) => {
+    const school = passiveSchool(id);
+    return school === null || hasSchool(character, ascension, school);
+};
+
+export type PassiveScrollState = "learn" | "learned" | "offSchool";
+
+export interface PassiveScrollStatus {
+    state: PassiveScrollState;
+    readable: boolean;
+    // Hint line under the scroll's tooltip (purple when readable, red when not).
+    hint: string;
+}
+
+interface PassiveContext extends SchoolContext {
+    learnedPassives: readonly PassiveType[];
+    passiveLoadout: readonly (PassiveType | null)[];
+}
+
+// The spec's Scrolls-tab state table. A learned passive can never be read
+// again, so "learned" wins over "offSchool" (e.g. an epic kept through a respec).
+export const passiveScrollStatus = (ctx: PassiveContext, id: PassiveType): PassiveScrollStatus => {
+    if (ctx.learnedPassives.includes(id)) {
+        return {
+            state: "learned",
+            readable: false,
+            hint: "Already known — sell or dispel at the Arcanum.",
+        };
+    }
+    const school = passiveSchool(id);
+    if (!hasPassiveSchool(ctx, id)) {
+        return {
+            state: "offSchool",
+            readable: false,
+            hint: `${schoolLabel(school ?? "")} school only. Sell it or dispel it.`,
+        };
+    }
+    const name = PASSIVE_DEFS[id].name;
+    return {
+        state: "learn",
+        readable: true,
+        hint: ctx.passiveLoadout.includes(null)
+            ? `Learns ${name} and fills an empty passive slot.`
+            : `Learns ${name}. Open Abilities to equip it.`,
+    };
+};
+
+interface InactiveContext extends SchoolContext {
+    abilityLoadout: readonly (SpellType | null)[];
+}
+
+// Why a slotted passive has no effect, or null when it is active. Derived, never
+// saved: an epic or legendary whose school the character lacks (e.g. after a
+// respec), or a legendary whose ability isn't in the active loadout.
+export const passiveInactiveReason = (id: PassiveType, ctx: InactiveContext): string | null => {
+    const def = PASSIVE_DEFS[id];
+    const school = passiveSchool(id);
+    if (school !== null && !hasPassiveSchool(ctx, id)) {
+        return `Needs the ${schoolLabel(school)} school`;
+    }
+    if (def.tier === "legendary" && !ctx.abilityLoadout.includes(def.ability)) {
+        return `Requires ${SPELL_DEFS[def.ability].name} equipped`;
+    }
+    return null;
+};
+
+export const isPassiveInactive = (id: PassiveType, ctx: InactiveContext): boolean =>
+    passiveInactiveReason(id, ctx) !== null;
