@@ -20,6 +20,16 @@ export type PassiveModName = Exclude<PassiveStat, PassiveStatName>;
 const STAT_NAME_SET: ReadonlySet<string> = new Set(Object.values(STAT_NAMES));
 const isStatName = (key: string): key is PassiveStatName => STAT_NAME_SET.has(key);
 
+// The game-state paths the resolver reads: a change to any of them can change
+// the resolved stats and augments.
+export const PASSIVE_INPUT_PATHS = [
+    "passiveLoadout",
+    "learnedPassives",
+    "abilityLoadout",
+    "character",
+    "ascension",
+] as const;
+
 // The slice of game state the resolver reads (GameState satisfies it).
 export interface PassiveResolverInput {
     passiveLoadout: readonly (PassiveType | null)[];

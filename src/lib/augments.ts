@@ -1,0 +1,130 @@
+import { PASSIVE_DEFS } from "@/types/game";
+import type { AnySchool, SchoolType } from "@/config/classes";
+import type { AugmentId, AugmentParams, EpicAugmentId, SchoolBonusParams } from "@/types/augments";
+
+// The augment hook (docs/specs/passives.md → Data model, F7): pure and
+// Phaser-free. A spell asks `hasAugment(id)` and reads `augmentParams(id)`
+// against the active augments (`resolvePassives().augments`, which already
+// leaves out inactive passives). Epic augments are school-wide and filtered by
+// exact school; legendary ones name an ability through their passive. No spell
+// names here: ids are passive-named.
+
+// Every augment's tunable numbers, from the catalogue. PLACEHOLDER values: each
+// epic / legendary story consumes and tunes its own.
+export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
+    // Epic
+    resonance: { costReductionPct: 15 },
+    leyline: { cooldownCutSec: 0.5 },
+    kindling: { burnDurationSec: 2 },
+    innerBlaze: { boonDurationPct: 25, damagePct: 10 },
+    radiance: { shieldMaxHpPct: 10 },
+    devotion: { damageReductionPct: 3, durationSec: 3, maxStacks: 3 },
+    deepChill: { slowStrengthPct: 40, slowDurationPct: 50 },
+    brittle: { critChance: 15 },
+    rootbound: { rootDurationPct: 30, summonStatsPct: 20 },
+    stonehide: { shieldMaxHpPct: 5 },
+    hunger: { healthCostReductionPct: 25, damageHealPct: 10 },
+    gravePact: { minionDurationPct: 25, killExtendSec: 0.25 },
+    // Legendary
+    truestrike: { extraPierce: 2 },
+    huntersPatience: { windUpReductionPct: 50, fullHealthDamagePct: 50 },
+    aftershock: { delaySec: 1, damagePct: 50 },
+    faultLine: { radiusPct: 40, extraTargets: 3 },
+    unstoppable: {},
+    momentum: { killWindowSec: 2 },
+    tunnelVision: { extendSec: 0.5, maxExtendSec: 3 },
+    afterimage: { bonusSharePct: 50, durationSec: 6 },
+    surge: {},
+    echo: { cooldownCutSec: 1 },
+    shatterguard: { absorbReductionPct: 40, blastPct: 100 },
+    layeredWard: { charges: 2 },
+    splitArrows: { extraTargets: 2 },
+    ricochet: { bounces: 1, bounceDamagePct: 50 },
+    cyclone: { spins: 3, durationSec: 1.5 },
+    lacerate: { maxStacks: 5 },
+    hallowedTrail: { radiusReductionPct: 25 },
+    sanctifiedGround: { radiusPct: 30 },
+    bloodlust: { extendSec: 1, maxExtendSec: 5 },
+    berserk: { healthThresholdPct: 40, bonusMultiplier: 2 },
+    explosive: { splashPct: 60 },
+    twinFlame: { damagePct: 60 },
+    overcharge: { bonusPct: 50, healthDrainPctPerSec: 3 },
+    sharedPower: {},
+    burningRetort: {},
+    vengeance: {},
+    steadfast: { shieldPct: 30 },
+    zeal: {},
+    swiftPrayer: { healingReductionPct: 20 },
+    overflow: {},
+    chainOfLight: { jumps: 2, damagePct: 70 },
+    judgement: { healMultiplier: 2 },
+    glacialSpike: {},
+    frozenSolid: { freezeSec: 1 },
+    bedrock: { extraCharges: 4, damageReductionPctPerCharge: 1 },
+    quakeShell: { stunSec: 1 },
+    caltrops: { traps: 2, damagePct: 100 },
+    barbedNet: { spreadRadius: 60 },
+    packLeader: { beasts: 2, statsPct: 60 },
+    primalBond: { healPct: 30 },
+    crimsonEngine: { spellDamagePct: 20 },
+    reclaim: { healBackPct: 50, durationSec: 5 },
+    contagion: { jumpTargets: 2 },
+    withering: { damageTakenPct: 15 },
+    legion: { minionsPerCorpse: 2, minionCap: 8, durationReductionPct: 30 },
+    graveBurst: {},
+    soulTether: { chainDamagePct: 50 },
+    glutton: { shieldMaxHpPct: 20 },
+};
+
+export const AUGMENT_IDS = Object.keys(AUGMENT_PARAMS) as AugmentId[];
+
+// Each epic augment's school, from its passive.
+const EPIC_AUGMENT_SCHOOL: ReadonlyMap<AugmentId, SchoolType> = new Map(
+    Object.values(PASSIVE_DEFS).flatMap((def) =>
+        def.tier === "epic" ? [[def.augment, def.school] as const] : []
+    )
+);
+
+export const isEpicAugment = (id: AugmentId): id is EpicAugmentId => EPIC_AUGMENT_SCHOOL.has(id);
+
+// Whether `id` is among the active augments.
+export const hasAugment = (augments: readonly AugmentId[], id: AugmentId): boolean =>
+    augments.includes(id);
+
+// The params of `id` when it is active, else null (an inactive passive's
+// augment is off).
+export const augmentParams = <K extends AugmentId>(
+    augments: readonly AugmentId[],
+    id: K
+): AugmentParams<K> | null => (augments.includes(id) ? AUGMENT_PARAMS[id] : null);
+
+// The active school-wide (epic) augments of exactly `school`. A combo school
+// is its own school: a fire epic is not a flare one.
+export const schoolAugments = (
+    augments: readonly AugmentId[],
+    school: AnySchool
+): EpicAugmentId[] =>
+    augments.filter(
+        (id): id is EpicAugmentId => isEpicAugment(id) && EPIC_AUGMENT_SCHOOL.get(id) === school
+    );
+
+// The school-wide bonuses that apply to a spell of `school`, summed over its
+// active epic augments' generic params (SchoolBonusParams).
+export interface SchoolBonuses {
+    // Whole percent added to the spell's damage.
+    damagePct: number;
+}
+
+export const NO_SCHOOL_BONUSES: SchoolBonuses = { damagePct: 0 };
+
+export const schoolBonuses = (
+    augments: readonly AugmentId[],
+    school: AnySchool,
+    params: { readonly [K in EpicAugmentId]: SchoolBonusParams } = AUGMENT_PARAMS
+): SchoolBonuses => {
+    const bonuses = { ...NO_SCHOOL_BONUSES };
+    for (const id of schoolAugments(augments, school)) {
+        bonuses.damagePct += params[id].schoolDamagePct ?? 0;
+    }
+    return bonuses;
+};
