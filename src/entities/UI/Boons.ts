@@ -6,16 +6,7 @@ import { setPlayerBoons, setStats } from "@store/gameReducer";
 import type { PlayerStats } from "@/types/game";
 import type { EffectValue, StatusEffect } from "./StatusEffects";
 import type Player from "@entities/Player/Player";
-import { withPassiveStats } from "@/lib/passives";
-
-// The game-state paths resolvePassives reads (src/lib/passives.ts).
-const PASSIVE_INPUTS = [
-    "passiveLoadout",
-    "learnedPassives",
-    "abilityLoadout",
-    "character",
-    "ascension",
-] as const;
+import { PASSIVE_INPUT_PATHS, withPassiveStats } from "@/lib/passives";
 
 /**
  * Live stat deltas of `boon`: each reads the spell's current value (a level
@@ -64,7 +55,7 @@ class Boons {
             )
         );
         // Same path as the mid-run loadout / level change (Player.watchLoadout).
-        for (const path of PASSIVE_INPUTS) {
+        for (const path of PASSIVE_INPUT_PATHS) {
             this.subscriptions.push(mapStateToData(path, () => this.calculate(), { init: false }));
         }
         // A run starts with the stored passives applied, before any change.

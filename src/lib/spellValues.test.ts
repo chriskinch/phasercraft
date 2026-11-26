@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
-import type { PlayerStats, SpellType } from "@/types/game";
-import { formatPreviewRow, nextPreviewRows, spellPreview } from "./spellValues";
+import { ABILITY_SLOTS, SPELL_DEFS, SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
+import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
+import { AUGMENT_PARAMS, schoolBonuses } from "./augments";
+import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./passives";
+import { formatPreviewRow, nextPreviewRows, spellPreview, type SpellPreview } from "./spellValues";
+
+const ABILITY_SLOT_FILL: null[] = Array<null>(ABILITY_SLOTS - 1).fill(null);
 
 const stats: PlayerStats = {
     attack_power: 100,
@@ -277,4 +282,85 @@ it("shows Second Dawn's complete heal, damage, radius and both detonation trigge
     });
     expect(preview.rows).toContainEqual({ label: "Radius", value: 60, unit: "px", signed: false });
     expect(preview.notes.join(" ")).toMatch(/lethal hit or on expiry/);
+});
+
+// Passives F7 (docs/specs/passives.md → Rules): estimates include the resolved
+// passives. Stat % arrives through the stats (game.stats); school-wide bonuses
+// through `schoolBonuses` for the spell's exact school.
+describe("spell previews with passives", () => {
+    const mage = (passives: PassiveType[]): PassiveResolverInput => ({
+        character: "Mage" as PlayerName,
+        ascension: null,
+        abilityLoadout: [...ABILITY_SLOT_FILL, "Fireball"],
+        passiveLoadout: passives,
+        learnedPassives: passives,
+    });
+    // Inner Blaze declaring its fire damage on the shared hook, as its story will.
+    const params = {
+        ...AUGMENT_PARAMS,
+        innerBlaze: { ...AUGMENT_PARAMS.innerBlaze, schoolDamagePct: 10 },
+    };
+    const row = (preview: SpellPreview, label: string) =>
+        preview.rows.find((entry) => entry.label === label)?.value;
+
+    it("matches the plain preview with no passives", () => {
+        const input = mage([]);
+        const augments = resolvePassives(input).augments;
+        expect(
+            spellPreview(
+                "Fireball",
+                1,
+                withPassiveStats(stats, input),
+                stats,
+                "mana",
+                schoolBonuses(augments, "fire", params)
+            )
+        ).toEqual(spellPreview("Fireball", 1, stats));
+        expect(row(spellPreview("Fireball", 1, stats), "Damage")).toBe(100);
+    });
+
+    it("applies passive stat % through the stats", () => {
+        // Insight: +5% magic power → 105 MP.
+        const boosted = withPassiveStats(stats, mage(["Insight"]));
+        expect(row(spellPreview("Fireball", 1, boosted, stats), "Damage")).toBeCloseTo(102.75);
+    });
+
+    it("applies a school-wide damage bonus with the stat %", () => {
+        const input = mage(["Insight", "InnerBlaze"]);
+        const augments = resolvePassives(input).augments;
+        const preview = spellPreview(
+            "Fireball",
+            1,
+            withPassiveStats(stats, input),
+            stats,
+            "mana",
+            schoolBonuses(augments, SPELL_DEFS.Fireball.school, params)
+        );
+        expect(row(preview, "Damage")).toBeCloseTo(102.75 * 1.1);
+    });
+
+    it("leaves combo schools out: a fire bonus doesn't reach a flare spell", () => {
+        const augments = resolvePassives(mage(["InnerBlaze"])).augments;
+        const bonuses = schoolBonuses(augments, SPELL_DEFS.Immolate.school, params);
+        expect(spellPreview("Immolate", 1, stats, stats, "mana", bonuses)).toEqual(
+            spellPreview("Immolate", 1, stats)
+        );
+    });
+
+    it("scales every damage row and nothing else", () => {
+        const bonuses = { damagePct: 10 };
+        const plain = spellPreview("Immolate", 2, stats);
+        const boosted = spellPreview("Immolate", 2, stats, stats, "mana", bonuses);
+        for (const label of ["Damage", "Burn", "Total burn"]) {
+            expect(row(boosted, label), label).toBeCloseTo(row(plain, label)! * 1.1);
+        }
+        expect(row(boosted, "Duration")).toBe(row(plain, "Duration"));
+        const trap = spellPreview("SnareTrap", 1, stats, stats, "mana", bonuses);
+        const trapPlain = spellPreview("SnareTrap", 1, stats);
+        expect(row(trap, "Bleed")).toBeCloseTo(row(trapPlain, "Bleed")! * 1.1);
+        expect(row(trap, "Bleed duration")).toBe(row(trapPlain, "Bleed duration"));
+        expect(row(spellPreview("Heal", 1, stats, stats, "mana", bonuses), "Healing")).toBe(
+            row(spellPreview("Heal", 1, stats), "Healing")
+        );
+    });
 });

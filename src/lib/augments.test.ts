@@ -1,0 +1,185 @@
+// @vitest-environment node
+import { describe, it, expect, expectTypeOf } from "vitest";
+import { ABILITY_SLOTS, PASSIVE_DEFS, PASSIVE_TYPES } from "@/types/game";
+import type { PassiveType, SpellType } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
+import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
+import { resolvePassives, type PassiveResolverInput } from "./passives";
+import {
+    AUGMENT_IDS,
+    AUGMENT_PARAMS,
+    NO_SCHOOL_BONUSES,
+    augmentParams,
+    hasAugment,
+    isEpicAugment,
+    schoolAugments,
+    schoolBonuses,
+} from "./augments";
+
+const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
+    ...ids,
+    ...Array<null>(ABILITY_SLOTS - ids.length).fill(null),
+];
+
+// A Mage (fire, frost, arcane, earth) with Fireball slotted; every passive in
+// the loadout is learned.
+const mage = (
+    passives: PassiveType[],
+    overrides: Partial<PassiveResolverInput> = {}
+): PassiveResolverInput => ({
+    character: "Mage" as PlayerName,
+    ascension: null,
+    abilityLoadout: slots<SpellType>("Fireball"),
+    passiveLoadout: slots(...passives),
+    learnedPassives: passives,
+    ...overrides,
+});
+
+const augmentsOf = (input: PassiveResolverInput) => resolvePassives(input).augments;
+
+describe("AUGMENT_PARAMS", () => {
+    it("has params for exactly the augments of the epic and legendary passives", () => {
+        const used = PASSIVE_TYPES.flatMap((id) => {
+            const def = PASSIVE_DEFS[id];
+            return def.tier === "epic" || def.tier === "legendary" ? [def.augment] : [];
+        });
+        expect(new Set(used).size).toBe(used.length);
+        expect([...AUGMENT_IDS].sort()).toEqual([...used].sort());
+        expect(AUGMENT_IDS).toHaveLength(60);
+    });
+
+    it("marks exactly the epic passives' augments as school-wide", () => {
+        const epics = PASSIVE_TYPES.flatMap((id) => {
+            const def = PASSIVE_DEFS[id];
+            return def.tier === "epic" ? [def.augment] : [];
+        });
+        expect(AUGMENT_IDS.filter(isEpicAugment).sort()).toEqual(epics.sort());
+    });
+
+    it("carries the catalogue numbers (placeholders)", () => {
+        expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
+        expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
+        expect(AUGMENT_PARAMS.legion).toEqual({
+            minionsPerCorpse: 2,
+            minionCap: 8,
+            durationReductionPct: 30,
+        });
+    });
+
+    it("declares no school-wide bonus until an epic's story wires it into combat", () => {
+        const epics = AUGMENT_IDS.filter(isEpicAugment);
+        for (const id of epics) {
+            expect(AUGMENT_PARAMS[id].schoolDamagePct, id).toBeUndefined();
+        }
+    });
+});
+
+describe("hasAugment", () => {
+    it("is true for an active epic and legendary", () => {
+        const augments = augmentsOf(mage(["Kindling", "Explosive"]));
+        expect(hasAugment(augments, "kindling")).toBe(true);
+        expect(hasAugment(augments, "explosive")).toBe(true);
+    });
+
+    it("is false for an augment that isn't equipped", () => {
+        expect(hasAugment(augmentsOf(mage(["Kindling"])), "innerBlaze")).toBe(false);
+        expect(hasAugment(augmentsOf(mage([])), "kindling")).toBe(false);
+    });
+
+    it("is false for a legendary whose ability isn't slotted", () => {
+        const augments = augmentsOf(
+            mage(["Explosive"], { abilityLoadout: slots<SpellType>("Frostbolt") })
+        );
+        expect(hasAugment(augments, "explosive")).toBe(false);
+    });
+
+    it("is false for an epic of a school the character lacks", () => {
+        // Hunger is dark; a Mage has no dark school.
+        expect(hasAugment(augmentsOf(mage(["Hunger"])), "hunger")).toBe(false);
+    });
+
+    it("turns on when the missing ability is slotted", () => {
+        const off = mage(["Explosive"], { abilityLoadout: slots<SpellType>() });
+        expect(hasAugment(augmentsOf(off), "explosive")).toBe(false);
+        const on = { ...off, abilityLoadout: slots<SpellType>("Fireball") };
+        expect(hasAugment(augmentsOf(on), "explosive")).toBe(true);
+    });
+});
+
+describe("augmentParams", () => {
+    it("returns the params of an active augment and null for an inactive one", () => {
+        const active = augmentsOf(mage(["Explosive"]));
+        expect(augmentParams(active, "explosive")).toEqual({ splashPct: 60 });
+        const inactive = augmentsOf(
+            mage(["Explosive"], { abilityLoadout: slots<SpellType>("Frostbolt") })
+        );
+        expect(augmentParams(inactive, "explosive")).toBeNull();
+    });
+
+    it("is typed per id", () => {
+        expectTypeOf(augmentParams([], "explosive")).toEqualTypeOf<Readonly<{
+            splashPct: number;
+        }> | null>();
+        expectTypeOf(augmentParams([], "legion")).toEqualTypeOf<AugmentParams<"legion"> | null>();
+        expectTypeOf<NonNullable<ReturnType<typeof augmentParams<"cyclone">>>>().toHaveProperty(
+            "spins"
+        );
+        expectTypeOf<NonNullable<ReturnType<typeof augmentParams<"cyclone">>>>().not.toHaveProperty(
+            "splashPct"
+        );
+        expectTypeOf<"notAnAugment">().not.toMatchTypeOf<AugmentId>();
+    });
+});
+
+describe("schoolAugments", () => {
+    it("lists the active epic augments of the school, not legendaries", () => {
+        const augments = augmentsOf(mage(["Kindling", "InnerBlaze", "DeepChill", "Explosive"]));
+        expect(schoolAugments(augments, "fire")).toEqual(["kindling", "innerBlaze"]);
+        expect(schoolAugments(augments, "frost")).toEqual(["deepChill"]);
+        expect(schoolAugments(augments, "arcane")).toEqual([]);
+        expectTypeOf(schoolAugments(augments, "fire")).toEqualTypeOf<EpicAugmentId[]>();
+    });
+
+    it("matches the school exactly: a fire epic is not a flare (fire × fire) one", () => {
+        const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
+        expect(schoolAugments(augments, "flare")).toEqual([]);
+        expect(schoolAugments(augments, "lava")).toEqual([]);
+    });
+
+    it("leaves out an inactive epic", () => {
+        // Hunger is dark; a Mage has no dark school.
+        expect(schoolAugments(augmentsOf(mage(["Hunger"])), "dark")).toEqual([]);
+    });
+});
+
+describe("schoolBonuses", () => {
+    // A table where Inner Blaze declares its fire damage on the shared hook, as
+    // its story will.
+    const params = {
+        ...AUGMENT_PARAMS,
+        innerBlaze: { ...AUGMENT_PARAMS.innerBlaze, schoolDamagePct: 10 },
+        kindling: { ...AUGMENT_PARAMS.kindling, schoolDamagePct: 5 },
+    };
+
+    it("is none with the shipped params (no epic declares one yet)", () => {
+        const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
+        expect(schoolBonuses(augments, "fire")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
+    it("sums the active epics of the spell's school", () => {
+        const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
+        expect(schoolBonuses(augments, "fire", params)).toEqual({ damagePct: 15 });
+        expect(schoolBonuses(augmentsOf(mage(["InnerBlaze"])), "fire", params)).toEqual({
+            damagePct: 10,
+        });
+    });
+
+    it("skips other schools, combo schools and inactive epics", () => {
+        const augments = augmentsOf(mage(["InnerBlaze"]));
+        expect(schoolBonuses(augments, "frost", params)).toEqual(NO_SCHOOL_BONUSES);
+        expect(schoolBonuses(augments, "flare", params)).toEqual(NO_SCHOOL_BONUSES);
+        // A Ranger (arcane, earth) has no fire school: Inner Blaze is inactive.
+        const offSchool = mage(["InnerBlaze"], { character: "Ranger" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "fire", params)).toEqual(NO_SCHOOL_BONUSES);
+    });
+});

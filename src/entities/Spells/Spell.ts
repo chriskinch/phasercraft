@@ -1,4 +1,4 @@
-import { spellCooldown } from "@/types/game";
+import { SPELL_DEFS, spellCooldown } from "@/types/game";
 import { GameObjects, Scenes } from "phaser";
 import store from "@store";
 import { setAbilityState } from "@store/runtimeReducer";
@@ -7,6 +7,9 @@ import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
 import type { ProjectileTarget } from "@entities/Weapons/Projectile";
 import { scaledSpellValue } from "@/lib/spellValues";
+import { augmentParams, hasAugment, schoolAugments } from "@/lib/augments";
+import { playerAugments, watchAugments } from "@helpers/playerAugments";
+import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
 import type {
     SpellOptions,
     TargetType,
@@ -126,6 +129,8 @@ class Spell extends GameObjects.Sprite {
     // while killed by a cooldown-delay spell), so a resource swap re-binds only
     // a listening spell.
     protected watchingResource = false;
+    // Releases of watchAugments() subscriptions, run in cleanup().
+    private augmentWatchers?: (() => void)[];
 
     constructor({ scene, x, y, key, ...config }: SpellOptions) {
         super(scene, x, y, key);
@@ -162,6 +167,8 @@ class Spell extends GameObjects.Sprite {
     }
 
     cleanup(): void {
+        // Store subscriptions need no scene; released (once) on either path.
+        for (const release of this.augmentWatchers?.splice(0) ?? []) release();
         // Spell is the only entity registered on *both* SHUTDOWN and DESTROY, so
         // the two paths can fire for the same instance. Phaser's destroy() clears
         // `this.scene` on its way out (after emitting DESTROY), so if destroy ran
@@ -188,6 +195,30 @@ class Spell extends GameObjects.Sprite {
         this.parkedCooldown?.stop();
         this.parkedCooldown = undefined;
         this.button.cleanup();
+    }
+
+    // Augments of the player's active passives (docs/specs/passives.md → Data
+    // model). Read live, so a passive learned or swapped mid-run applies on the
+    // next cast; an inactive passive's augment is off.
+    hasAugment(id: AugmentId): boolean {
+        return hasAugment(playerAugments(), id);
+    }
+
+    // The params of `id` when it is active, else null.
+    augmentParams<K extends AugmentId>(id: K): AugmentParams<K> | null {
+        return augmentParams(playerAugments(), id);
+    }
+
+    // The active school-wide (epic) augments of this spell's exact school.
+    schoolAugments(): EpicAugmentId[] {
+        if (!this.spellType) return [];
+        return schoolAugments(playerAugments(), SPELL_DEFS[this.spellType].school);
+    }
+
+    // For a spell that caches augment-derived state: `fn` runs with the active
+    // augments whenever they change, until cleanup().
+    protected watchAugments(fn: (augments: AugmentId[]) => void): void {
+        (this.augmentWatchers ??= []).push(watchAugments(fn));
     }
 
     // The player's resource was swapped (ascension change): move the listener

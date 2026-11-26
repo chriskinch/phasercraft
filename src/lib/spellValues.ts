@@ -3,6 +3,7 @@ import { levelFactor, scaleEffect } from "./levelScaling";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
+import { NO_SCHOOL_BONUSES, type SchoolBonuses } from "./augments";
 
 export interface SpellValueOptions {
     base: number;
@@ -241,18 +242,25 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
     scaledSpellValue(SPELL_VALUES.SnareTrap.bleed, stats, undefined, 1) *
     levelFactor("SnareTrap", "damage", level);
 
+// Estimates include passives (docs/specs/passives.md → Rules): `stats` carries
+// the resolved passive stat % (game.stats), and `bonuses` the school-wide
+// bonuses of the spell's school (`schoolBonuses`), applied to every damage row.
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
     stats: PlayerStats,
     baseStats: PlayerStats = stats,
-    resource = "mana"
+    resource = "mana",
+    bonuses: SchoolBonuses = NO_SCHOOL_BONUSES
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
     const notes: string[] = [];
     const add = (label: string, value: number, unit: string, signed = false) =>
         rows.push({ label, value, unit, signed });
+    const damageMultiplier = 1 + bonuses.damagePct / 100;
+    const addDamage = (label: string, value: number, unit: string) =>
+        add(label, value * damageMultiplier, unit);
     const scale = (value: number, aspect: string) => value * levelFactor(spell, aspect, level);
     const amount = (value: SpellValueOptions) => {
         const scaled = scaledSpellValue(value, stats, spell, level);
@@ -269,7 +277,7 @@ export function spellPreview(
         spell === "Undertow" ||
         spell === "SecondDawn";
     if (def.damage !== undefined) {
-        add(
+        addDamage(
             "Damage",
             typeof def.damage === "number"
                 ? scale(def.damage, "damage")
@@ -288,7 +296,7 @@ export function spellPreview(
         );
     }
     if (spell === "SnareTrap") {
-        add("Bleed", snareTrapBleedDamage(stats, level), "over full duration");
+        addDamage("Bleed", snareTrapBleedDamage(stats, level), "over full duration");
         add("Bleed duration", ENEMY_DOT_DEFS.bleed.durationMs / 1000, "s");
         add("Tick interval", ENEMY_DOT_DEFS.bleed.tick.intervalMs / 1000, "s");
         notes.push(
@@ -379,7 +387,7 @@ export function spellPreview(
             break;
         case "Entangle":
             // Hit is fixed by level (no level factor, no crit); the heal scales with `power`.
-            add(
+            addDamage(
                 "Damage",
                 scaledSpellValue(SPELL_VALUES.Entangle.hit, stats, undefined, level),
                 "per target"
@@ -408,7 +416,7 @@ export function spellPreview(
             );
             break;
         case "Eruption":
-            add("Burn", scale(SPELL_VALUES.Eruption.burn, "burnPerTick"), "per 0.5 s");
+            addDamage("Burn", scale(SPELL_VALUES.Eruption.burn, "burnPerTick"), "per 0.5 s");
             add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
@@ -474,8 +482,8 @@ export function spellPreview(
             break;
         case "Immolate": {
             const burn = scale(SPELL_VALUES.Immolate.burn, "burnPerTick");
-            add("Burn", burn, "per tick");
-            add(
+            addDamage("Burn", burn, "per tick");
+            addDamage(
                 "Total burn",
                 burn *
                     Math.round(
@@ -491,7 +499,11 @@ export function spellPreview(
         }
 
         case "Miasma":
-            add("Poison", scale(SPELL_VALUES.Miasma.poisonPerTick, "poisonPerTick"), "per second");
+            addDamage(
+                "Poison",
+                scale(SPELL_VALUES.Miasma.poisonPerTick, "poisonPerTick"),
+                "per second"
+            );
             notes.push(
                 `Duration is how long the poison lingers after an enemy leaves the cloud. Enemies inside take ${Math.round(SPELL_VALUES.Miasma.dotBonus * 100)}% more from every damage-over-time effect. No direct hit.`
             );

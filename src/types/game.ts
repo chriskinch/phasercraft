@@ -4,6 +4,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { AnySchool, SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies.json";
 import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
+import type { EpicAugmentId, LegendaryAugmentId } from "./augments";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -2370,9 +2371,10 @@ export type PassiveStat =
     | "thorns"
     | "cc_reduction";
 
-// The augment a spell asks for (F7's `hasAugment(id)`): camelCase of the
-// passive's name. Only epic and legendary passives carry one.
-export type AugmentId = string;
+// The augment a spell asks for (`hasAugment(id)`, src/lib/augments.ts):
+// camelCase of the passive's name. Only epic and legendary passives carry one;
+// the ids and their typed params live in ./augments.
+export type { AugmentId, EpicAugmentId, LegendaryAugmentId } from "./augments";
 
 // Every passive in the catalogue (27 stat, 12 epic, 48 legendary).
 export type PassiveType =
@@ -2489,7 +2491,7 @@ export interface EpicPassiveDef extends PassiveDefBase {
     tier: "epic";
     school: SchoolType;
     ability?: never;
-    augment: AugmentId;
+    augment: EpicAugmentId;
 }
 
 // Legendary: a themed stat plus an augment of one named ability; needs that
@@ -2498,7 +2500,7 @@ export interface LegendaryPassiveDef extends PassiveDefBase {
     tier: "legendary";
     school?: never;
     ability: SpellType;
-    augment: AugmentId;
+    augment: LegendaryAugmentId;
 }
 
 export type PassiveDef = StatPassiveDef | EpicPassiveDef | LegendaryPassiveDef;

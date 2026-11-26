@@ -1,0 +1,95 @@
+// Augment ids and their typed params (docs/specs/passives.md → Data model, F7).
+// An augment id is the camelCase of its passive's name; only epic and legendary
+// passives carry one. Units are in the field name: `Pct` is whole percent,
+// `Sec` is seconds, a bare noun is a count. A spell reads the params through
+// `augmentParams(id)` (src/lib/augments.ts) when the augment is active.
+
+// No tunable numbers (behaviour only).
+export type NoAugmentParams = Record<never, never>;
+
+// Generic school-wide bonuses an epic can declare. Read by shared seams, never
+// by a named spell: `schoolDamagePct` scales every damage estimate of the
+// epic's school in `spellPreview`. An epic sets one only when its story also
+// wires the same bonus into combat, so estimates never run ahead of play.
+export interface SchoolBonusParams {
+    schoolDamagePct?: number;
+}
+
+// Epic: school-wide augments, 2 per base school.
+export interface EpicAugmentParams {
+    resonance: { costReductionPct: number } & SchoolBonusParams;
+    leyline: { cooldownCutSec: number } & SchoolBonusParams;
+    kindling: { burnDurationSec: number } & SchoolBonusParams;
+    // `damagePct` (fire damage +10%) moves to `schoolDamagePct` with its story.
+    innerBlaze: { boonDurationPct: number; damagePct: number } & SchoolBonusParams;
+    radiance: { shieldMaxHpPct: number } & SchoolBonusParams;
+    devotion: {
+        damageReductionPct: number;
+        durationSec: number;
+        maxStacks: number;
+    } & SchoolBonusParams;
+    deepChill: { slowStrengthPct: number; slowDurationPct: number } & SchoolBonusParams;
+    brittle: { critChance: number } & SchoolBonusParams;
+    rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
+    stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
+    hunger: { healthCostReductionPct: number; damageHealPct: number } & SchoolBonusParams;
+    gravePact: { minionDurationPct: number; killExtendSec: number } & SchoolBonusParams;
+}
+
+// Legendary: named-ability augments, 2 per base-school spell.
+export interface LegendaryAugmentParams {
+    truestrike: { extraPierce: number };
+    huntersPatience: { windUpReductionPct: number; fullHealthDamagePct: number };
+    aftershock: { delaySec: number; damagePct: number };
+    faultLine: { radiusPct: number; extraTargets: number };
+    unstoppable: NoAugmentParams;
+    momentum: { killWindowSec: number };
+    tunnelVision: { extendSec: number; maxExtendSec: number };
+    afterimage: { bonusSharePct: number; durationSec: number };
+    surge: NoAugmentParams;
+    echo: { cooldownCutSec: number };
+    shatterguard: { absorbReductionPct: number; blastPct: number };
+    layeredWard: { charges: number };
+    splitArrows: { extraTargets: number };
+    ricochet: { bounces: number; bounceDamagePct: number };
+    cyclone: { spins: number; durationSec: number };
+    lacerate: { maxStacks: number };
+    hallowedTrail: { radiusReductionPct: number };
+    sanctifiedGround: { radiusPct: number };
+    bloodlust: { extendSec: number; maxExtendSec: number };
+    berserk: { healthThresholdPct: number; bonusMultiplier: number };
+    explosive: { splashPct: number };
+    twinFlame: { damagePct: number };
+    overcharge: { bonusPct: number; healthDrainPctPerSec: number };
+    sharedPower: NoAugmentParams;
+    burningRetort: NoAugmentParams;
+    vengeance: NoAugmentParams;
+    steadfast: { shieldPct: number };
+    zeal: NoAugmentParams;
+    swiftPrayer: { healingReductionPct: number };
+    overflow: NoAugmentParams;
+    chainOfLight: { jumps: number; damagePct: number };
+    judgement: { healMultiplier: number };
+    glacialSpike: NoAugmentParams;
+    frozenSolid: { freezeSec: number };
+    bedrock: { extraCharges: number; damageReductionPctPerCharge: number };
+    quakeShell: { stunSec: number };
+    caltrops: { traps: number; damagePct: number };
+    barbedNet: { spreadRadius: number };
+    packLeader: { beasts: number; statsPct: number };
+    primalBond: { healPct: number };
+    crimsonEngine: { spellDamagePct: number };
+    reclaim: { healBackPct: number; durationSec: number };
+    contagion: { jumpTargets: number };
+    withering: { damageTakenPct: number };
+    legion: { minionsPerCorpse: number; minionCap: number; durationReductionPct: number };
+    graveBurst: NoAugmentParams;
+    soulTether: { chainDamagePct: number };
+    glutton: { shieldMaxHpPct: number };
+}
+
+export type AugmentParamsMap = EpicAugmentParams & LegendaryAugmentParams;
+export type EpicAugmentId = keyof EpicAugmentParams;
+export type LegendaryAugmentId = keyof LegendaryAugmentParams;
+export type AugmentId = keyof AugmentParamsMap;
+export type AugmentParams<K extends AugmentId> = Readonly<AugmentParamsMap[K]>;
