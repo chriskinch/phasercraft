@@ -11,7 +11,10 @@ type StatRecord = Record<string, number | string | undefined>;
 /** What a timed bane needs from whatever carries it: the player or a minion (#731). */
 export interface BaneHolder {
     alive: boolean;
-    /** CC durations scale by this (#108); 1 (none) when unset. */
+    /**
+     * CC durations scale by this (#108; the player's CC reduction); 1 (none)
+     * when unset. Owned (self-inflicted) slows are exempt.
+     */
     readonly cc_duration_mult?: number;
     // A DoT tick's damage, shown as combat text of `type`.
     takeDamage(damage: number, type?: string): void;
@@ -51,7 +54,9 @@ class TimedBanes<TEntity extends BaneHolder = BaneHolder> {
     ) {
         this.effects = new Effects(scene.time, () => this.changed(), {
             onTick: (effect, damage) => this.tick(effect, damage),
-            ccDurationMult: () => entity.cc_duration_mult ?? 1,
+            // An owned slow is a spell's own cost (e.g. Granite Sigil), not control.
+            ccDurationMult: ({ id, source }) =>
+                id === SLOW && source !== undefined ? 1 : (entity.cc_duration_mult ?? 1),
         });
     }
 

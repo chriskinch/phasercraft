@@ -59,8 +59,11 @@ export interface EffectFilter {
 }
 
 export interface EffectsOptions {
-    /** CC durations are multiplied by this (boss resistance, #108). Default 1. */
-    ccDurationMult?: () => number;
+    /**
+     * CC durations are multiplied by this (boss resistance #108, the player's
+     * CC reduction). Given the application, so an owner can exempt some. Default 1.
+     */
+    ccDurationMult?: (request: EffectRequest) => number;
     /** A ticking effect's pulse: `damage` is every stack's, summed. */
     onTick?: (effect: ActiveEffect, damage: number) => void;
 }
@@ -110,7 +113,7 @@ class Effects {
             stats: request.stats ?? base.stats,
             tick: request.tick ?? base.tick,
         };
-        const durationMs = (def.durationMs ?? 0) * (def.cc ? this.ccDurationMult() : 1);
+        const durationMs = (def.durationMs ?? 0) * (def.cc ? this.ccDurationMult(request) : 1);
         if (!(durationMs > 0)) return;
 
         const key =
@@ -391,8 +394,8 @@ class Effects {
         return this.active.get(entry.def.id)?.get(entry.key) === entry;
     }
 
-    private ccDurationMult(): number {
-        return this.options.ccDurationMult?.() ?? 1;
+    private ccDurationMult(request: EffectRequest): number {
+        return this.options.ccDurationMult?.(request) ?? 1;
     }
 
     private entries(): Entry[] {

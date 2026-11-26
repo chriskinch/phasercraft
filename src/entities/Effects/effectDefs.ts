@@ -161,7 +161,8 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     "bane-poison": baneDef("poison"),
     "bane-burn": baneDef("burn"),
     // A shared hostile slot plus one per owner (applyOwnedSlow); the strongest applies.
-    "bane-slow": { ...baneDef("slow"), stacking: "strongest" },
+    // A crowd control: its duration (never its strength) scales by cc_duration_mult.
+    "bane-slow": { ...baneDef("slow"), cc: "slow", stacking: "strongest" },
     "bane-weaken": baneDef("weaken"),
     // Player self-buff spells (#639 slice 3): one per spell (its source), a recast refreshes.
     boon: { id: "boon", polarity: "buff", perSource: true },

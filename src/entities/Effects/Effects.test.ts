@@ -148,6 +148,23 @@ describe("Effects: control and consumption", () => {
         expect(live().map((timer) => timer.delay)).toEqual([2000, 4000]);
     });
 
+    it("asks the multiplier per cc application, given the request", () => {
+        const { clock, live } = makeClock();
+        const source = {};
+        const ccDurationMult = vi.fn(({ source: from }: { source?: unknown }) =>
+            from === source ? 1 : 0.5
+        );
+        const effects = new Effects(clock as never, () => {}, { ccDurationMult });
+        effects.apply({ id: "stun", source, durationMs: 1000 });
+        effects.apply({ id: "stun", source: {}, durationMs: 1000 });
+        effects.apply({ id: "enfeeble", durationMs: 1000 });
+        expect(live().map((timer) => timer.delay)).toEqual([1000, 500, 1000]);
+        expect(ccDurationMult).toHaveBeenCalledTimes(2);
+        expect(ccDurationMult).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "stun", source })
+        );
+    });
+
     it("reports cc tags and matches definitions with `where`", () => {
         const { effects } = setup();
         effects.apply({ id: "petrify", durationMs: 1000 });

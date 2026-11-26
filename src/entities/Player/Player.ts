@@ -26,6 +26,7 @@ import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
 import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
+import { ccDurationMultFor } from "@/lib/passives";
 import {
     ASCENDED_CLASS_DEFS,
     playerAttackProjectile,
@@ -533,9 +534,12 @@ class Player extends GameObjects.Container {
         if (e.getValue() <= 0) this.scene.events.emit("player:dead");
     }
 
-    /** CC duration multiplier (#108); 1 for now, gear and abilities may lower it later. */
+    /**
+     * CC duration multiplier (#108): the equipped passives' CC reduction, read
+     * live from the store at each application so a swap applies at once.
+     */
     get cc_duration_mult(): number {
-        return 1;
+        return ccDurationMultFor(store.getState().game);
     }
 
     // Control states (#639): read by tag from the player's banes.

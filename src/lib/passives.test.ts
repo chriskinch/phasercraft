@@ -8,6 +8,7 @@ import type { PlayerName } from "@entities/Player/AssignClass";
 import { hasPassiveSchool } from "./passiveStatus";
 import {
     applyPassiveStats,
+    ccDurationMultFor,
     resolvePassives,
     withPassiveStats,
     type PassiveResolverInput,
@@ -150,5 +151,27 @@ describe("applyPassiveStats", () => {
         const next = withPassiveStats(total, input);
         expect(next.attack_power).toBeCloseTo(210);
         expect(next.magic_power).toBe(100);
+    });
+});
+
+describe("ccDurationMultFor (S5: CC reduction)", () => {
+    it("is 1 with no CC reduction equipped", () => {
+        expect(ccDurationMultFor(mage([]))).toBe(1);
+        expect(ccDurationMultFor(mage(["Brawn"]))).toBe(1);
+    });
+
+    it("Stoneskin and Iron Will each shorten control by their CC reduction", () => {
+        expect(resolvePassives(mage(["Stoneskin"])).mods.cc_reduction).toBe(5);
+        expect(ccDurationMultFor(mage(["Stoneskin"]))).toBeCloseTo(0.95);
+        expect(resolvePassives(mage(["IronWill"])).mods.cc_reduction).toBe(15);
+        expect(ccDurationMultFor(mage(["IronWill"]))).toBeCloseTo(0.85);
+    });
+
+    it("stacks both additively (5 + 15 = 20%)", () => {
+        expect(ccDurationMultFor(mage(["Stoneskin", "IronWill"]))).toBeCloseTo(0.8);
+    });
+
+    it("ignores an unlearned passive", () => {
+        expect(ccDurationMultFor(mage(["IronWill"], { learnedPassives: [] }))).toBe(1);
     });
 });
