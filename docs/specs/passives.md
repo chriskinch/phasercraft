@@ -299,7 +299,9 @@ Rejected: pair resonance, picker hints, loadout presets, caps (for now).
 - **Bad-luck protection.** A saved counter (`passivePity`). Each passive drop that
   isn't legendary adds **+0.25** to the legendary roll weight (1 → 1.25 → 1.5 …); a
   legendary resets it. That averages ~23 passive drops per legendary instead of ~100.
-  It is invisible, so drops still feel lucky.
+  It is invisible, so drops still feel lucky. The bonus adds to the base legendary
+  weight before the difficulty boost, applies to boss rolls too, and counts when the
+  drop is rolled, not picked up (#900).
 - **Attune (Arcanum).** A new Arcanum action: 1 epic passive scroll + 3 specials +
   coins (placeholder 150) → 1 random legendary from that epic's school, preferring
   ones not yet learned. It gives duplicate epics a use and lets the player aim at a

@@ -377,6 +377,7 @@ describe("passive save migration", () => {
             learnedPassives: ["Brawn", "Kindling"],
             passiveScrolls: { Vigor: 2 },
             passiveLoadout: slots(),
+            passivePity: 0,
         });
     });
 
