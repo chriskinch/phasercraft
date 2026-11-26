@@ -62,9 +62,15 @@ const lootNames = (id: BestiaryId): string[] =>
         : enemyTypes[id].loot_table
     ).map((entry) => entry.name);
 
-// Coins, gems, scrolls and schematics drop from everything, so the bestiary
-// leaves them out.
-export const HIDDEN_DROPS: ReadonlySet<string> = new Set(["coin", "gem", "scroll", "schematic"]);
+// Coins, gems, scrolls, passive scrolls and schematics drop from everything, so
+// the bestiary leaves them out.
+export const HIDDEN_DROPS: ReadonlySet<string> = new Set([
+    "coin",
+    "gem",
+    "scroll",
+    "passive",
+    "schematic",
+]);
 
 // What an entry can drop, bar HIDDEN_DROPS: its loot-table entry names, in
 // table order. A miniboss's is its promoted table.
@@ -86,6 +92,7 @@ const DROP_NAMES: Record<string, string> = {
     special: "Special item",
     schematic: "Schematic",
     scroll: "Spell scroll",
+    passive: "Passive scroll",
 };
 
 // Player-facing name of a loot-table entry.
@@ -96,7 +103,8 @@ export const dropName = (name: string): string =>
 // Image for a loot-table entry, relative like LootIcon's; null for the random
 // `special` entry, which has no one picture.
 export const dropIcon = (name: string): string | null => {
-    if (name === "scroll") return "graphics/images/scroll-drop.png";
+    // Passive scrolls share the spell scroll's sprite until their own lands (F3).
+    if (name === "scroll" || name === "passive") return "graphics/images/scroll-drop.png";
     if (name === "schematic") return "graphics/images/loot/book/book_12.png";
     if (isComponent(name)) return `graphics/images/loot/crafting/${COMPONENT_DEFS[name].icon}.png`;
     const special = specialById(name);

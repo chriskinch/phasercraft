@@ -26,6 +26,7 @@ import { FONTS, pixelFontSize } from "@config/fonts";
 import Coin from "@entities/Loot/Coin";
 import Special from "@entities/Loot/Special";
 import Scroll from "@entities/Loot/Scroll";
+import PassiveScroll from "@entities/Loot/PassiveScroll";
 import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
@@ -923,6 +924,13 @@ class Enemy extends GameObjects.Container {
                     return new Special({ ...at, id: "soul-prism" });
                 case "scroll":
                     return new Scroll(at);
+                // Tier rolled at this enemy's difficulty; bosses roll epic+ (#894).
+                case "passive":
+                    return new PassiveScroll({
+                        ...at,
+                        difficulty: this.difficulty ?? 1,
+                        boss: this.boss,
+                    });
                 case "schematic":
                     return dropSchematic({ ...at, tier: this.tier, coin_multiplier });
                 default:

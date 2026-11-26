@@ -8,6 +8,7 @@ import { playSfx } from "@services/sfx";
 import Special from "@entities/Loot/Special";
 import { dropSchematic } from "@entities/Loot/Schematic";
 import Scroll from "@entities/Loot/Scroll";
+import PassiveScroll from "@entities/Loot/PassiveScroll";
 import Crafting from "@entities/Loot/Crafting";
 import store from "@store";
 import { loadGame } from "@store/gameReducer";
@@ -22,6 +23,7 @@ vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 vi.mock("@entities/Loot/Special", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/Schematic", () => ({ dropSchematic: vi.fn() }));
 vi.mock("@entities/Loot/Scroll", () => ({ default: vi.fn() }));
+vi.mock("@entities/Loot/PassiveScroll", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/Crafting", () => ({ default: vi.fn() }));
 // The scene's shared selection ring, at the module seam.
 const ring = vi.hoisted(() => ({ attach: vi.fn(), detach: vi.fn() }));
@@ -668,6 +670,56 @@ describe("Enemy.dropLoot", () => {
             source: { entry: "ghoul", drop: "scroll" },
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
+    it("drops a PassiveScroll at the mob's difficulty, not floored (#894)", () => {
+        vi.mocked(PassiveScroll).mockClear();
+        vi.mocked(Crafting).mockClear();
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        Object.assign(enemy, {
+            x: 5,
+            y: 6,
+            scene: {},
+            key: "orc",
+            difficulty: 2.5,
+            loot_table: [{ name: "passive", rate: 100, bonus: 0 }],
+        });
+
+        enemy.dropLoot();
+
+        expect(vi.mocked(PassiveScroll)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(PassiveScroll)).toHaveBeenCalledWith({
+            scene: enemy.scene,
+            x: 5,
+            y: 6,
+            source: { entry: "orc", drop: "passive" },
+            difficulty: 2.5,
+            boss: false,
+        });
+        expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
+    it("drops a miniboss's PassiveScroll with the boss floor (#894)", () => {
+        vi.mocked(PassiveScroll).mockClear();
+        const enemy = Object.create(Miniboss.prototype) as Miniboss;
+        Object.assign(enemy, {
+            x: 5,
+            y: 6,
+            scene: {},
+            key: "orc",
+            difficulty: 1,
+            loot_table: [{ name: "passive", rate: 100, bonus: 0 }],
+        });
+
+        enemy.dropLoot();
+
+        expect(vi.mocked(PassiveScroll)).toHaveBeenCalledWith(
+            expect.objectContaining({
+                boss: true,
+                difficulty: 1,
+                source: { entry: "miniboss:orc", drop: "passive" },
+            })
+        );
     });
 
     it("drops a schematic carrying the mob's tier and coin multiplier", () => {

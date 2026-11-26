@@ -1,0 +1,91 @@
+import { initializePickup, activatePickup, cleanupPickup, cancelDespawn } from "./pickup";
+import { GameObjects, Scene, Physics, Time, Events } from "phaser";
+import store from "@store";
+import { playSfx } from "@services/sfx";
+import { addPassiveScroll, recordDrop } from "@store/gameReducer";
+import getRandomVelocity from "@helpers/getRandomVelocity";
+import { rollPassiveDrop } from "@/lib/passiveDrops";
+import type { PassiveType } from "@/types/game";
+import type { GameSceneLike } from "@/types/scene";
+import type { LootSource } from "@/lib/bestiary";
+import { SCROLL_TEXTURE } from "./Scroll";
+
+interface PassiveScrollConfig {
+    scene: Scene;
+    x: number;
+    y: number;
+    // Which passive dropped; defaults to a roll at `difficulty` (and `boss`).
+    passive?: PassiveType;
+    // The dropping enemy's difficulty multiplier: pushes the tier roll up.
+    difficulty?: number;
+    // A boss or miniboss: the tier roll is floored at epic.
+    boss?: boolean;
+    // The species and loot-table entry it dropped from (#636), if any.
+    source?: LootSource;
+}
+
+// A passive scroll (#894) dropped in the world. Reuses the generic spell scroll
+// sprite until its own silhouette lands (F3); the passive shows once it is in
+// the Scrolls tab. Collected by walking over it; picking it up adds one unread
+// passive scroll to the save.
+class PassiveScroll extends GameObjects.Sprite {
+    public source?: LootSource;
+    public body!: Physics.Arcade.Body;
+    public activateTimer?: Time.TimerEvent;
+    public despawnTimer?: Time.TimerEvent;
+    public pickupEvents?: Events.EventEmitter;
+    public collider?: Physics.Arcade.Collider;
+    public passive: PassiveType;
+
+    constructor(config: PassiveScrollConfig) {
+        const passive =
+            config.passive ?? rollPassiveDrop(config.difficulty ?? 1, config.boss ?? false);
+        super(config.scene, config.x, config.y, SCROLL_TEXTURE);
+        this.passive = passive;
+        this.source = config.source;
+        config.scene.physics.world.enable(this);
+        config.scene.add.existing(this).setDepth((this.scene as GameSceneLike).depth_group.LOOT);
+
+        this.body.setVelocity(getRandomVelocity(25, 50), getRandomVelocity(25, 50)).setDrag(100);
+        this.body.immovable = true;
+
+        initializePickup(this);
+        this.once("loot:collect", this.collect, this);
+    }
+
+    activate(): void {
+        activatePickup(this);
+    }
+
+    // Idempotent: each handle is released once, then dropped.
+    cleanup(): void {
+        cleanupPickup(this);
+    }
+
+    touch(): void {
+        this.emit("loot:collect", this);
+    }
+
+    collect(): void {
+        cancelDespawn(this);
+        store.dispatch(addPassiveScroll(this.passive));
+        if (this.source) store.dispatch(recordDrop(this.source.entry, this.source.drop));
+        playSfx("coin");
+        this.scene.tweens.add({
+            targets: this,
+            y: {
+                value: this.y - 25,
+                duration: 750,
+                ease: "Cubic.easeOut",
+            },
+            alpha: {
+                value: 0,
+                duration: 750,
+                ease: "Cubic.easeOut",
+            },
+            onComplete: () => this.destroy(),
+        });
+    }
+}
+
+export default PassiveScroll;

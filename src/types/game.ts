@@ -447,6 +447,7 @@ type LootType =
     | ComponentType
     | "special"
     | "scroll"
+    | "passive"
     | "schematic"
     | "soul-prism"
     | BiomeSpecialId;

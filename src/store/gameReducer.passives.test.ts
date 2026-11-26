@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
     gameReducer,
+    addPassiveScroll,
     componentTotal,
     dispelPassiveScroll,
     equipLoot,
@@ -67,6 +68,37 @@ describe("passive state", () => {
         expect(next.learnedPassives).toEqual([]);
         expect(next.passiveScrolls).toEqual({});
         expect(next.passiveLoadout).toEqual(slots());
+    });
+});
+
+describe("addPassiveScroll", () => {
+    it("adds one unread scroll of the passive, stacking with any held", () => {
+        let state = gameReducer(mage(), addPassiveScroll("Brawn"));
+        expect(state.passiveScrolls).toEqual({ Brawn: 1 });
+        state = gameReducer(state, addPassiveScroll("Brawn"));
+        state = gameReducer(state, addPassiveScroll("Kindling"));
+        expect(state.passiveScrolls).toEqual({ Brawn: 2, Kindling: 1 });
+    });
+
+    it("works mid-run, outside town (a world pickup)", () => {
+        const state = gameReducer(mage({ currentArea: "forest" }), addPassiveScroll("Vigor"));
+        expect(state.passiveScrolls).toEqual({ Vigor: 1 });
+    });
+
+    it("adds an off-school or already learned passive too (sell or dispel it)", () => {
+        const state = gameReducer(
+            mage({ learnedPassives: ["Brawn"] }),
+            addPassiveScroll("Radiance")
+        );
+        expect(gameReducer(state, addPassiveScroll("Brawn")).passiveScrolls).toEqual({
+            Radiance: 1,
+            Brawn: 1,
+        });
+    });
+
+    it("ignores an unknown passive", () => {
+        const state = gameReducer(mage(), addPassiveScroll("Nope" as PassiveType));
+        expect(state.passiveScrolls).toEqual({});
     });
 });
 

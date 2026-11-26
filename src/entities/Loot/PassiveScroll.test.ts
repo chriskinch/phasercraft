@@ -1,0 +1,94 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import PassiveScroll from "./PassiveScroll";
+import { loadGame } from "@store/gameReducer";
+import store from "@store";
+import { playSfx } from "@services/sfx";
+import type { PassiveType } from "@/types/game";
+
+// Passive scroll world drop (#894). Constructor-free fake on the real prototype,
+// per the lifecycle-test convention.
+vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
+
+interface PassiveScrollUnderTest {
+    passive: PassiveType;
+    source?: { entry: string; drop: string };
+    y: number;
+    activateTimer?: { remove: ReturnType<typeof vi.fn> };
+    collider?: object;
+    scene: {
+        physics: { world: { removeCollider: ReturnType<typeof vi.fn> } };
+        tweens: { add: ReturnType<typeof vi.fn> };
+    };
+    destroy(): void;
+    cleanup(): void;
+    collect(): void;
+}
+
+function makeScroll(passive: PassiveType = "Brawn"): PassiveScrollUnderTest {
+    const scroll = Object.create(PassiveScroll.prototype) as PassiveScrollUnderTest;
+    scroll.passive = passive;
+    scroll.y = 0;
+    scroll.scene = {
+        physics: { world: { removeCollider: vi.fn() } },
+        tweens: { add: vi.fn() },
+    };
+    return scroll;
+}
+
+describe("PassiveScroll", () => {
+    beforeEach(() => store.dispatch(loadGame({})));
+
+    it("adds one unread passive scroll on collect, with the pickup sound", () => {
+        makeScroll("Vigor").collect();
+        makeScroll("Vigor").collect();
+
+        expect(store.getState().game.passiveScrolls.Vigor).toBe(2);
+        expect(playSfx).toHaveBeenCalledWith("coin");
+    });
+
+    it("destroys itself once the collect tween ends", () => {
+        const scroll = makeScroll();
+        scroll.destroy = vi.fn();
+
+        scroll.collect();
+        const [tween] = scroll.scene.tweens.add.mock.calls[0]!;
+        expect(tween.targets).toBe(scroll);
+        expect(scroll.destroy).not.toHaveBeenCalled();
+        tween.onComplete();
+
+        expect(scroll.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it("records the drop against its bestiary entry", () => {
+        const scroll = makeScroll();
+        scroll.source = { entry: "fungant", drop: "passive" };
+        scroll.collect();
+        expect(store.getState().game.bestiary["fungant"]?.seenDrops).toEqual(["passive"]);
+    });
+
+    it("records nothing for a drop with no source", () => {
+        makeScroll().collect();
+        expect(store.getState().game.bestiary).toEqual({});
+    });
+
+    it("cleanup removes the activate timer and the collider, once", () => {
+        const scroll = makeScroll();
+        const timer = { remove: vi.fn() };
+        const collider = { id: "collider" };
+        scroll.activateTimer = timer;
+        scroll.collider = collider;
+
+        scroll.cleanup();
+        scroll.cleanup();
+
+        expect(timer.remove).toHaveBeenCalledTimes(1);
+        expect(scroll.scene.physics.world.removeCollider).toHaveBeenCalledTimes(1);
+        expect(scroll.scene.physics.world.removeCollider).toHaveBeenCalledWith(collider);
+    });
+
+    it("cleanup does not throw when the collider was never created", () => {
+        const scroll = makeScroll();
+        expect(() => scroll.cleanup()).not.toThrow();
+        expect(scroll.scene.physics.world.removeCollider).not.toHaveBeenCalled();
+    });
+});
