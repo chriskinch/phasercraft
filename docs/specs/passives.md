@@ -1,10 +1,10 @@
 # Passives — design spec
 
-**Draft for maintainer edit. No code until approved.** It fills the 5 locked passive
+**Approved by the maintainer (2026-11-26).** It fills the 5 locked passive
 slots plumbed by the Abilities epic ([abilities-ui.md](abilities-ui.md): empty
 `PASSIVE_DEFS`, `PassiveType = never`, saved `passiveLoadout`). **Decisions** are
-maintainer-confirmed (design Q&A, 2026-11-19). Everything else is _proposed_.
-Numbers are placeholders and the maintainer sets balance.
+maintainer-confirmed (design Q&A, 2026-11-19 → 26). Names, augments and the
+catalogue are approved; numbers are placeholders, tuned in each story's PR.
 
 ## Summary
 
@@ -158,7 +158,7 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
 - Every new passive defines: def, stats, augment params, drop weight, sell/dispel
   values (a test fails otherwise, as for `SPELL_RECIPES`).
 
-## Catalogue (proposed — names, stats and augments all editable)
+## Catalogue (approved; numbers are placeholders)
 
 `MP` magic power · `AP` attack power · `AS` attack speed · `HP` max health · `Def`
 defence · `Crit` crit chance (points) · `CDR` cooldown reduction · `DR` damage
