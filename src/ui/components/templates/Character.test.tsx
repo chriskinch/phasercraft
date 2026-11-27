@@ -56,6 +56,8 @@ describe("Character template passive totals (F9)", () => {
     ) => ({
         character: "Mage" as const,
         currentArea: "town",
+        // Level 50: every passive slot open.
+        level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
         learnedPassives: learned,
         passiveLoadout: [...loadout, ...Array<null>(ABILITY_SLOTS - loadout.length).fill(null)],
     });
