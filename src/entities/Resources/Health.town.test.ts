@@ -52,9 +52,18 @@ describe("town health recovery", () => {
     it("does not heal on spawn or maximum changes outside town", () => {
         store.dispatch(setCurrentArea("forest"));
         health.watchTownRecovery();
+        expect(health.stats).toEqual({ max: 1420, value: 500, missing: 920 });
         store.dispatch(setStats({ health_max: 1540 }));
-        expect(health.stats.value).toBe(500);
-        expect(health.fillBar).not.toHaveBeenCalled();
+        // The bar redraws against the new maximum, without healing.
+        expect(health.stats).toEqual({ max: 1540, value: 500, missing: 1040 });
+    });
+
+    it("outside town, clamps current health to a lower maximum", () => {
+        store.dispatch(setCurrentArea("forest"));
+        health.stats.value = 1300;
+        health.watchTownRecovery();
+        store.dispatch(setStats({ health_max: 1000 }));
+        expect(health.stats).toEqual({ max: 1000, value: 1000, missing: 0 });
     });
 
     it("does not heal enemies in town", () => {
