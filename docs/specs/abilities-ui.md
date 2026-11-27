@@ -10,8 +10,8 @@ https://claude.ai/artifact/VxckXN8u7BmWXfUCzzdXq5. Private until shared from its
 ## Summary
 
 A new **Abilities** tab joins **Character | Equipment** in the player menu. It holds
-**5 active slots** (the HUD spell bar, in order) and **5 passive slots** (locked,
-"Coming soon"). Tapping a slot opens a Blacksmith-style **picker** of learned
+**5 active slots** (the HUD spell bar, in order) and **5 passive slots** (one
+unlocks at player level 10, 20, 30, 40 and 50; see [passives.md](passives.md)). Tapping a slot opens a Blacksmith-style **picker** of learned
 abilities with a detail card. Spells are learned by **reading scrolls** from a new
 **Scrolls** tab in Equipment. Scrolls are levelled items (L1–L3); reading a scroll
 higher than the spell's current level upgrades it. Combining 3 scrolls into the next
@@ -19,24 +19,24 @@ level happens at the **Arcanum** (#386).
 
 ## Decisions (maintainer-confirmed)
 
-| Topic            | Decision                                                                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Relation to #384 | Layer on. Levels (max 3) and the workshop stay.                                                                                                       |
-| Nav label        | **Abilities** (class-neutral). Sections: **Active**, **Passive**.                                                                                     |
-| Learning         | Manual. Picked-up scrolls go to Equipment → **Scrolls** tab; player taps **Learn** to consume.                                                        |
-| Scroll levels    | Scrolls are items with a level (L1/L2/L3). 3 same-spell same-level scrolls → 1 of the next level (3 L1 = L2, 9 L1 = L3).                              |
-| Reading          | First read learns the spell at the scroll's level. Reading a **higher** scroll raises the spell to that level. Same/lower: not readable, with a hint. |
-| Combining        | **Arcanum only** (town), via the #386 workshop. Not in the Scrolls tab, not on pickup.                                                                |
-| Class lock       | Off-class scrolls can't be read ("Warrior only"); sell or recipe fodder.                                                                              |
-| Loadout changes  | **Town only.** Tab is read-only in a dungeon, except auto-equip below.                                                                                |
-| Auto-equip       | Learning a spell fills the **first empty active slot**, anywhere — usable **immediately**, even mid-run.                                              |
-| Mid-run upgrade  | Reading a higher scroll in a dungeon applies the new level **immediately**.                                                                           |
-| Slot rules       | Empty slots allowed. A spell occupies at most one slot. Picking a spell already slotted elsewhere **swaps** the two slots. Slot 1–5 = HUD order.      |
-| Slots unlocked   | All 5 active + 5 passive open from level 1.                                                                                                           |
-| Passives         | 5 slots shown **locked** ("Coming soon"). Store, types and save field plumbed with an empty registry. No effects.                                     |
-| Tooltip / card   | Name, level, description + effect text, cost / cooldown / range, next-level preview. **No** scroll-progress readout.                                  |
-| Acquisition      | Out of scope here: ship with seeded spells only; drops land via #385. Arcanum may sell scrolls later.                                                 |
-| Seed + migration | New characters and saves without abilities: the class's `STARTING_SPELL` learned at **L1** in slot 1; the rest of the kit is found as scrolls.        |
+| Topic            | Decision                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relation to #384 | Layer on. Levels (max 3) and the workshop stay.                                                                                                                 |
+| Nav label        | **Abilities** (class-neutral). Sections: **Active**, **Passive**.                                                                                               |
+| Learning         | Manual. Picked-up scrolls go to Equipment → **Scrolls** tab; player taps **Learn** to consume.                                                                  |
+| Scroll levels    | Scrolls are items with a level (L1/L2/L3). 3 same-spell same-level scrolls → 1 of the next level (3 L1 = L2, 9 L1 = L3).                                        |
+| Reading          | First read learns the spell at the scroll's level. Reading a **higher** scroll raises the spell to that level. Same/lower: not readable, with a hint.           |
+| Combining        | **Arcanum only** (town), via the #386 workshop. Not in the Scrolls tab, not on pickup.                                                                          |
+| Class lock       | Off-class scrolls can't be read ("Warrior only"); sell or recipe fodder.                                                                                        |
+| Loadout changes  | **Town only.** Tab is read-only in a dungeon, except auto-equip below.                                                                                          |
+| Auto-equip       | Learning a spell fills the **first empty active slot**, anywhere — usable **immediately**, even mid-run.                                                        |
+| Mid-run upgrade  | Reading a higher scroll in a dungeon applies the new level **immediately**.                                                                                     |
+| Slot rules       | Empty slots allowed. A spell occupies at most one slot. Picking a spell already slotted elsewhere **swaps** the two slots. Slot 1–5 = HUD order.                |
+| Slots unlocked   | All 5 active open from level 1. Passive slots: **0 at start**, one unlocks at player level **10, 20, 30, 40, 50** (Passives F8; derived from level, not saved). |
+| Passives         | See [passives.md](passives.md). Locked passive slots show a padlock with "Lv N" under it.                                                                       |
+| Tooltip / card   | Name, level, description + effect text, cost / cooldown / range, next-level preview. **No** scroll-progress readout.                                            |
+| Acquisition      | Out of scope here: ship with seeded spells only; drops land via #385. Arcanum may sell scrolls later.                                                           |
+| Seed + migration | New characters and saves without abilities: the class's `STARTING_SPELL` learned at **L1** in slot 1; the rest of the kit is found as scrolls.                  |
 
 ## Screens
 
@@ -75,11 +75,11 @@ traced from in-game screenshots of Character, Equipment, Blacksmith and Merchant
 - Buttons are the `Button` atom; purple `#c9a3ff` for Learn (as Blacksmith "Use
   item"); disabled = grey.
 
-| Screen            | Main area                                                                                  | Action column                                      |
-| ----------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| Abilities (main)  | ACTIVE row of 5 slots (left→right = HUD order), PASSIVE row of 5 locked; card to the right | Change / Remove (bottom)                           |
-| Ability picker    | Grid of learned abilities                                                                  | Equip or Swap / Back (bottom)                      |
-| Equipment Scrolls | Grid of scroll stacks (count badge)                                                        | Gear / Parts / Special / **Scrolls**; Learn / Sell |
+| Screen            | Main area                                                                                                      | Action column                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Abilities (main)  | ACTIVE row of 5 slots (left→right = HUD order), PASSIVE row of 5 (locked until their level); card to the right | Change / Remove (bottom)                           |
+| Ability picker    | Grid of learned abilities                                                                                      | Equip or Swap / Back (bottom)                      |
+| Equipment Scrolls | Grid of scroll stacks (count badge)                                                                            | Gear / Parts / Special / **Scrolls**; Learn / Sell |
 
 The picker is a **view inside the Abilities menu** (like the Blacksmith recipe
 picker), not a new `UI.tsx` menu.
@@ -90,8 +90,9 @@ picker), not a new `UI.tsx` menu.
     - Filled: the bare spell icon.
     - Empty: emboss slot with `+`.
     - Tap selects (blue emboss); the [ability card](#ability-card) shows it.
-2. **PASSIVE · COMING SOON** label, then **5 locked slots** (faded, padlock). Not
-   tappable.
+2. **PASSIVE** label, then **5 passive slots**. Unlocked ones behave like active
+   slots; a locked one is faded with a padlock and "Lv N" (its unlock level) under
+   it, the next unlock drawn darker. Locked slots are not tappable.
 3. Action column: **Change** (empty slot: **Choose**) opens the picker; **Remove**
    empties the slot.
 4. **In a dungeon**: muted "Change in town" above the buttons; Change/Remove

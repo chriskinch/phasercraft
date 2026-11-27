@@ -48,6 +48,7 @@ const sheet = {
 const load = (passives: PassiveType[], currentArea = "forest") =>
     store.dispatch(
         loadGame({
+            level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
             character: "Mage",
             currentArea,
             learnedPassives: passives,

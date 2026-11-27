@@ -69,7 +69,12 @@ import {
     tradeStatus,
 } from "@/lib/spellCraft";
 import { colorForQuality } from "@/lib/armoryClient";
-import { hasPassiveSchool } from "@/lib/passiveStatus";
+import {
+    firstOpenPassiveSlot,
+    fitPassiveLoadout,
+    hasPassiveSchool,
+    unlockedPassiveSlots,
+} from "@/lib/passiveStatus";
 import { attuneOutcome, attuneStatus } from "@/lib/passiveAttune";
 import { nextPassivePity } from "@/lib/passiveDrops";
 import { withPassiveStats } from "@/lib/passives";
@@ -186,7 +191,8 @@ export interface GameState {
     // Active slots, length ABILITY_SLOTS; index = HUD order. null = empty slot.
     abilityLoadout: (SpellType | null)[];
     // Passive slots, length ABILITY_SLOTS; null = empty slot. Only learned
-    // passives, each at most once (docs/specs/passives.md).
+    // passives, each at most once, and only in slots unlocked at the player's
+    // level (docs/specs/passives.md).
     passiveLoadout: (PassiveType | null)[];
     // Passives the player has learned. No levels: the tier lives on the def.
     learnedPassives: PassiveType[];
@@ -377,7 +383,10 @@ type PassiveSlices = Pick<
 // load empty (and pity 0); unknown ids, duplicates and non-positive counts are dropped; the
 // loadout is forced to ABILITY_SLOTS length and holds only learned passives,
 // each at most once. An off-school passive stays slotted: it is shown inactive,
-// not unslotted (docs/specs/passives.md → Rules). Never throws.
+// not unslotted (docs/specs/passives.md → Rules). Passives in slots still locked
+// at the save's level (saves from when all 5 were open) move, in order, into the
+// lowest unlocked slots; any that don't fit are unslotted but stay learned
+// (fitPassiveLoadout). Never throws.
 export const migratePassives = (loaded: Record<string, unknown>): PassiveSlices => {
     const learnedPassives: PassiveType[] = [];
     if (Array.isArray(loaded.learnedPassives)) {
@@ -403,11 +412,12 @@ export const migratePassives = (loaded: Record<string, unknown>): PassiveSlices 
             }
         });
     }
+    const level = isRecord(loaded.level) ? Number(loaded.level.currentLevel) : NaN;
 
     return {
         learnedPassives,
         passiveScrolls,
-        passiveLoadout,
+        passiveLoadout: fitPassiveLoadout(passiveLoadout, Number.isFinite(level) ? level : 1),
         passivePity: migratePassivePity(loaded.passivePity),
     };
 };
@@ -826,7 +836,8 @@ export const advancePassivePity = createAction("ADVANCE_PASSIVE_PITY", (id: Pass
 }));
 
 // Read one passive scroll (docs/specs/passives.md): learn the passive and fill
-// the first empty passive slot — allowed anywhere, even mid-run. Refused (no-op)
+// the first empty unlocked passive slot, if any (otherwise it only learns) —
+// allowed anywhere, even mid-run. Refused (no-op)
 // when the passive is already learned, no such scroll is held, or it is gated:
 // an epic needs its school, a legendary its named ability's school.
 export const readPassiveScroll = createAction("READ_PASSIVE_SCROLL", (id: PassiveType) => ({
@@ -835,7 +846,8 @@ export const readPassiveScroll = createAction("READ_PASSIVE_SCROLL", (id: Passiv
 
 // Put a learned passive in a passive slot (or empty it with null). A passive sits
 // in at most one slot: choosing one already slotted elsewhere swaps the two
-// slots. Refused outside town, like equipAbility.
+// slots. Refused outside town, like equipAbility, and for a slot still locked
+// at the player's level.
 export const equipPassive = createAction(
     "EQUIP_PASSIVE",
     (slot: number, id: PassiveType | null) => ({
@@ -1462,8 +1474,9 @@ export const gameReducer = createReducer(initState, (builder) => {
 
             state.learnedPassives.push(id);
             takePassiveScrolls(state.passiveScrolls, id, 1);
+            // Auto-equip fills only an unlocked slot; with none free it just learns.
             if (!state.passiveLoadout.includes(id)) {
-                const empty = state.passiveLoadout.indexOf(null);
+                const empty = firstOpenPassiveSlot(state.passiveLoadout, state.level.currentLevel);
                 if (empty !== -1) state.passiveLoadout[empty] = id;
             }
         })
@@ -1473,6 +1486,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 const { slot, id } = action.payload;
                 if (state.currentArea !== "town") return;
                 if (!Number.isInteger(slot) || slot < 0 || slot >= ABILITY_SLOTS) return;
+                // A locked slot (not yet open at this level) can't be changed.
+                if (slot >= unlockedPassiveSlots(state.level.currentLevel)) return;
                 if (id === null) {
                     state.passiveLoadout[slot] = null;
                     return;
@@ -1657,6 +1672,11 @@ export const gameReducer = createReducer(initState, (builder) => {
             );
             state.xp = xpToReachLevel(currentLevel);
             state.level = { currentLevel, xpRemaining: 0, toNextLevel: xpForLevel(currentLevel) };
+            // A lower level can re-lock passive slots: refit the loadout as on load.
+            const fitted = fitPassiveLoadout(state.passiveLoadout, currentLevel);
+            if (fitted.some((id, i) => id !== state.passiveLoadout[i])) {
+                state.passiveLoadout = fitted;
+            }
         })
         .addCase(setSaveSlot, (state, action: PayloadAction<{ saveSlot: string }>) => {
             state.saveSlot = action.payload.saveSlot;

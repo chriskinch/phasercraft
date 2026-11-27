@@ -20,6 +20,7 @@ const slots = (...ids: PassiveType[]): (PassiveType | null)[] => [
 function equip(...passives: PassiveType[]) {
     store.dispatch(
         loadGame({
+            level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
             character: "Mage",
             currentArea: "forest",
             learnedPassives: passives,

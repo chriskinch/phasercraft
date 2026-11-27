@@ -24,6 +24,7 @@ const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
 function setup(overrides: Partial<GameState> = {}) {
     store.dispatch(
         loadGame({
+            level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
             character: "Mage",
             currentArea: "forest",
             learnedSpells: { Fireball: 1 },
