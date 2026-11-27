@@ -35,9 +35,24 @@
     opacity: 0.45;
 }
 
+/* A locked passive slot: padlock over its unlock level ("Lv 30"). */
 .locked {
+    flex-direction: column;
+    gap: 3px;
     opacity: 0.55;
     cursor: default;
+}
+
+.unlockLevel {
+    font-size: 0.7rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* The next slot to unlock reads darker than the later ones. */
+.locked.next {
+    opacity: 0.85;
+    color: #2c3a42;
 }
 
 /* Slot-number badge, styled like the Parts count badge: a black pill over the

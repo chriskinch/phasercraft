@@ -94,6 +94,7 @@ describe("live ability previews", () => {
     it("updates learned level without reopening and hides Next at L3", () => {
         store.dispatch(
             loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
                 character: "Mage",
                 currentArea: "town",
                 learnedSpells: { Fireball: 1 },

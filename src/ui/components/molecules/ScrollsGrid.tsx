@@ -57,6 +57,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
         abilityLoadout,
         learnedPassives,
         passiveLoadout,
+        playerLevel,
         resource,
     } = useSelector(
         (state: RootState) => ({
@@ -68,6 +69,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
             abilityLoadout: state.game.abilityLoadout,
             learnedPassives: state.game.learnedPassives,
             passiveLoadout: state.game.passiveLoadout,
+            playerLevel: state.game.level.currentLevel,
             resource: state.game.stats.resource_type,
         }),
         (a, b) =>
@@ -79,6 +81,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
             a.abilityLoadout === b.abilityLoadout &&
             a.learnedPassives === b.learnedPassives &&
             a.passiveLoadout === b.passiveLoadout &&
+            a.playerLevel === b.playerLevel &&
             a.resource === b.resource
     );
     const stacks: Stack[] = [
@@ -127,7 +130,13 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
                     if (stack.kind === "passive") {
                         const { passive } = stack;
                         const learnStatus = passiveScrollStatus(
-                            { character, ascension, learnedPassives, passiveLoadout },
+                            {
+                                character,
+                                ascension,
+                                learnedPassives,
+                                passiveLoadout,
+                                level: playerLevel,
+                            },
                             passive
                         );
                         const status = passiveStatusFor

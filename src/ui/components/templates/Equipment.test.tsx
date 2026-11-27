@@ -407,6 +407,7 @@ describe("Equipment template", () => {
                     passiveScrolls: { Kindling: 2 },
                     learnedPassives: [],
                     passiveLoadout: [null, null, null, null, null],
+                    level: { currentLevel: 10, xpRemaining: 0, toNextLevel: 0 },
                 });
                 fireEvent.click(screen.getByRole("button", { name: /^Kindling Scroll ×2/ }));
                 const learn = screen.getByRole("button", { name: "Learn" });
@@ -422,6 +423,24 @@ describe("Equipment template", () => {
                 );
                 // Now learned: Learn is off.
                 expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();
+            });
+
+            it("below level 10 Learn only learns and points to Abilities", () => {
+                openScrolls({
+                    passiveScrolls: { Kindling: 1 },
+                    learnedPassives: [],
+                    passiveLoadout: [null, null, null, null, null],
+                    level: { currentLevel: 9, xpRemaining: 0, toNextLevel: 0 },
+                });
+                fireEvent.click(screen.getByRole("button", { name: /^Kindling Scroll ×1/ }));
+                fireEvent.click(screen.getByRole("button", { name: "Learn" }));
+
+                const state = store.getState().game;
+                expect(state.learnedPassives).toEqual(["Kindling"]);
+                expect(state.passiveLoadout).toEqual([null, null, null, null, null]);
+                expect(screen.getByRole("status")).toHaveTextContent(
+                    "Learned Kindling — open Abilities to equip"
+                );
             });
 
             it("keeps Learn disabled for learned and off-school passives", () => {
