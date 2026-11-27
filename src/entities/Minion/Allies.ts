@@ -1,7 +1,10 @@
 import { GameObjects, Math as PhaserMath } from "phaser";
 import type { Physics, Scene } from "phaser";
 import type { ArcadeCollisionObject } from "@/types/game";
+import type { AugmentId } from "@/types/augments";
+import { ENEMY_KILLED, type DeathContext } from "@entities/Enemy/death";
 import Minion, { type MinionDefinition } from "./Minion";
+import { applyKillAugments, applySummonAugments } from "./minionAugments";
 
 // Every minion keeps map/minion/current-target collisions and passes through
 // other combatants (the player, non-target enemies) so it never gets stuck.
@@ -32,14 +35,20 @@ export interface AlliesOptions {
     enemies: () => GameObjects.Group;
     // Map layers minions are stopped by, like the player and enemies.
     obstacles?: () => GameObjects.GameObject[];
+    // The player's active augments (playerAugments), read live on each summon
+    // and kill for the minion augment hook (minionAugments.ts). None if unset.
+    augments?: () => readonly AugmentId[];
 }
+
+const NO_AUGMENTS = (): readonly AugmentId[] => [];
 
 /**
  * The scene's allied group (#731): every live player minion, summoned through
  * `summon()` (per-source cap, replace-oldest) and queryable by tag. Inert until
- * the first summon: the group and its colliders (minion vs player, minions,
- * enemies, map) are only created then. The scene calls `cleanup()` on
- * SHUTDOWN; nothing else ends an unlimited minion but death or replacement.
+ * the first summon: the group, its colliders (minion vs player, minions,
+ * enemies, map) and the kill listener are only created then. Summons and kills
+ * run the minion augment hook (minionAugments.ts). The scene calls `cleanup()`
+ * on SHUTDOWN; nothing else ends an unlimited minion but death or replacement.
  */
 class Allies {
     public group: GameObjects.Group | null = null;
@@ -50,10 +59,13 @@ class Allies {
     private by_source = new Map<string, Minion[]>();
     private spawned = 0;
     private halted = false;
+    private augments: () => readonly AugmentId[];
+    private listening = false;
 
     constructor(options: AlliesOptions) {
         this.scene = options.scene;
         this.options = options;
+        this.augments = options.augments ?? NO_AUGMENTS;
     }
 
     /**
@@ -68,7 +80,7 @@ class Allies {
         const live = this.live(summon.source);
         while (live.length >= summon.cap) live.shift()?.dismiss();
 
-        const { cap: _cap, ...definition } = summon;
+        const { cap: _cap, ...definition } = applySummonAugments(summon, this.augments);
         const minion = new Minion({
             ...definition,
             scene: this.scene,
@@ -151,6 +163,8 @@ class Allies {
      */
     cleanup(): void {
         this.halted = true;
+        if (this.listening) this.scene.events.off(ENEMY_KILLED, this.onEnemyKilled, this);
+        this.listening = false;
         this.colliders.forEach((collider) => {
             // destroy() nulls the collider's world, so each runs once.
             if (collider.world) collider.destroy();
@@ -159,6 +173,12 @@ class Allies {
         this.by_source.forEach((list) => list.forEach((minion) => minion.cleanup()));
         this.by_source.clear();
         this.group = null;
+    }
+
+    // A kill by the player or a minion: kill augments of each live minion's
+    // source school (e.g. Grave Pact extends raised minions' lifespans).
+    onEnemyKilled(context: DeathContext): void {
+        applyKillAugments(context, this.query(), this.augments);
     }
 
     // The lowest formation slot no live minion holds, so a replacement takes
@@ -200,6 +220,9 @@ class Allies {
             physics.collider(group, this.options.enemies(), undefined, collidesWithCombatants),
             ...(this.options.obstacles?.() ?? []).map((layer) => physics.collider(group, layer)),
         ];
+        // Listened for from the first summon, like the colliders.
+        this.scene.events.on(ENEMY_KILLED, this.onEnemyKilled, this);
+        this.listening = true;
         this.group = group;
         return group;
     }

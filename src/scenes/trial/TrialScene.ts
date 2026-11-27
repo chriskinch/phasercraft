@@ -8,6 +8,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type Minion from "@entities/Minion/Minion";
 import UI from "@entities/UI/HUD";
 import Allies from "@entities/Minion/Allies";
+import { playerAugments } from "@helpers/playerAugments";
 import { addBanner } from "@scenes/pixelFonts";
 import { pixelFontSize } from "@config/fonts";
 import { ascendedClassFor, ascendedTitle } from "@/config/classes";
@@ -132,6 +133,7 @@ export default class TrialScene extends Scene {
             scene: this,
             player: () => this.player.hero,
             enemies: () => this.active_enemies,
+            augments: playerAugments,
         });
 
         if (this.input.keyboard) {
