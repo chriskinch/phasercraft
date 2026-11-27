@@ -1,10 +1,12 @@
 import SpellPreviewDetails from "./SpellPreviewDetails";
 import React from "react";
 import { Tooltip } from "react-tooltip";
-import { PASSIVE_DEFS, SPELL_DEFS, spellCooldown } from "@/types/game";
+import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
 import type { PassiveType, SpellLevel } from "@/types/game";
 import { costResource } from "@/lib/spellCost";
+import { formatSeconds } from "@/lib/spellValues";
+import { useSpellPreview } from "@ui/hooks/useSpellPreview";
 import { passiveSchool } from "@/lib/passiveStatus";
 import { passiveAugmentText, passiveKindLabel, passiveStatLines } from "@/lib/passiveText";
 import { RARITY_COLOR, type LootRarity } from "@/lib/lootRarity";
@@ -122,6 +124,8 @@ const ScrollTooltip: React.FC<ScrollTooltipProps> = (props) => {
 const SpellScrollCard: React.FC<SpellScrollProps> = ({ spell, level, status, resource }) => {
     const def = SPELL_DEFS[spell];
     const costKey = costResource(resource);
+    // Cost and cooldown with the passives' reductions.
+    const preview = useSpellPreview(spell, level, costKey)!;
     return (
         <div className={`${styles.card} ${own.card}`}>
             <h3 className={styles.title}>{def.name} Scroll</h3>
@@ -130,7 +134,7 @@ const SpellScrollCard: React.FC<SpellScrollProps> = ({ spell, level, status, res
             </p>
             <SpellPreviewDetails spell={spell} level={level} resource={resource} />
             <p className={own.muted}>
-                Cost {def.cost[costKey]} {costKey} · Cooldown {spellCooldown(def, costKey)}s
+                Cost {preview.cost} {costKey} · Cooldown {formatSeconds(preview.cooldown)}s
             </p>
             <Hint status={status} />
         </div>
