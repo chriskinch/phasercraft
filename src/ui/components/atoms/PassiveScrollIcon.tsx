@@ -9,13 +9,15 @@ import styles from "./ScrollIcon.module.css";
 interface PassiveScrollIconProps {
     tier: PassiveTier;
     selected?: boolean;
+    // The sprite alone (no face/border), for a slot that carries its own tint.
+    bare?: boolean;
 }
 
 // A passive scroll item in the standard item tile: the tier's sealed charter
 // (#893), centred like a spell scroll; red ring when selected.
-const PassiveScrollIcon: React.FC<PassiveScrollIconProps> = ({ tier, selected }) => (
+const PassiveScrollIcon: React.FC<PassiveScrollIconProps> = ({ tier, selected, bare }) => (
     <span
-        className={styles.scrollIcon}
+        className={`${styles.scrollIcon} ${bare ? styles.bare : ""}`}
         data-frame={passiveFrameKey(tier)}
         style={
             {

@@ -9,9 +9,10 @@ import type { RootState } from "@store";
 const TABS: { id: ArcanumTab; label: string }[] = [
     { id: "merge", label: "Merge" },
     { id: "craft", label: "Craft" },
+    { id: "attune", label: "Attune" },
 ];
 
-// The Arcanum's Merge/Craft tabs, in the shared overlay header.
+// The Arcanum's Merge/Craft/Attune tabs, in the shared overlay header.
 const ArcanumTabs: React.FC = () => {
     const dispatch = useDispatch();
     const tab = useSelector((state: RootState) => state.game.arcanumTab);

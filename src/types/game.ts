@@ -3303,3 +3303,8 @@ export const PASSIVE_DISPEL_RETURN: Record<PassiveTier, PassiveDispelReturn> = {
     epic: { materials: { ichor: 4 }, specials: 1 },
     legendary: { materials: { ichor: 6 }, specials: 3 },
 };
+
+// Arcanum Attune (#901, docs/specs/passives.md → Legendary chase): 1 epic
+// passive scroll + this many specials (any slottable ones, in any mix) + coins
+// → 1 random legendary scroll of the epic's school. Placeholder numbers.
+export const PASSIVE_ATTUNE_COST = { specials: 3, coins: 150 } as const;

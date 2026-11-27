@@ -1520,6 +1520,7 @@ describe("abilities", () => {
             const craft = gameReducer(mage(), setArcanumTab("craft"));
             expect(craft.arcanumTab).toBe("craft");
             expect(gameReducer(craft, setArcanumTab("nope" as "craft")).arcanumTab).toBe("craft");
+            expect(gameReducer(craft, setArcanumTab("attune")).arcanumTab).toBe("attune");
             expect(gameReducer(init(), loadGame(craft)).arcanumTab).toBe("merge");
         });
     });
