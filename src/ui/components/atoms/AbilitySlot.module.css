@@ -59,3 +59,41 @@
     font-variant-numeric: tabular-nums;
     pointer-events: none;
 }
+
+/* An inactive passive: the icon fades, its "!" pill does not. */
+.inactive > :first-child {
+    opacity: 0.4;
+}
+
+/* Inactive pill: a small red "!" over the top-right corner. */
+.slot > .warn {
+    position: absolute;
+    z-index: 3;
+    right: -9px;
+    top: -10px;
+    min-width: 0.6rem;
+    padding: 1px 4px;
+    border-radius: 0.6rem;
+    background-color: #b91c1c;
+    color: #fff;
+    font-size: 0.7rem;
+    line-height: 1;
+    text-align: center;
+    pointer-events: none;
+}
+
+/* "New" pill: the spec's purple, over the top-left corner. */
+.slot > .newPill {
+    position: absolute;
+    z-index: 3;
+    left: -10px;
+    top: -10px;
+    padding: 1px 4px;
+    border-radius: 0.6rem;
+    background-color: #c9a3ff;
+    box-shadow: 0 1px 0 #6f0aff;
+    color: #222;
+    font-size: 0.6rem;
+    line-height: 1;
+    pointer-events: none;
+}

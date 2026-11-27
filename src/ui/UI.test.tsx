@@ -129,7 +129,7 @@ describe("UI overlay navigation tabs", () => {
 
         expect(store.getState().game.menu).toBe("abilities");
         expect(screen.getByTestId("menu-container")).toHaveAttribute("id", "abilities");
-        expect(screen.getByText("Passive · coming soon")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Passive" })).toBeInTheDocument();
     });
 });
 

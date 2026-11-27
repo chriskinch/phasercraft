@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
+import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import Enemy from "@entities/Enemy/Enemy";
 import Miniboss from "@entities/Enemy/Miniboss";
 import AscensionBoss from "@entities/Enemy/boss/AscensionBoss";
@@ -287,3 +290,68 @@ it("can expire Siphon's root after the target was destroyed", () => {
     Object.assign(enemy, { body: undefined });
     expect(() => gameClock.advance(spell.duration * 500)).not.toThrow();
 });
+
+// Passives S2 (docs/specs/passives.md → Rules): the player's effect-duration
+// bonus extends the CC they apply, and boss resistance still applies after it.
+describe.each(entities)(
+    "%s CC duration with Patience (+15%% effect duration)",
+    (_name, Entity, mult) => {
+        beforeEach(() => {
+            store.dispatch(
+                loadGame({
+                    character: "Warrior",
+                    currentArea: "forest",
+                    learnedPassives: ["Patience"],
+                    passiveLoadout: ["Patience", null, null, null, null],
+                })
+            );
+        });
+        afterEach(() => {
+            store.dispatch(
+                loadGame({ learnedPassives: [], passiveLoadout: [null, null, null, null, null] })
+            );
+        });
+
+        it.each([
+            [BattleStomp, "battle-stomp", SPELL_VALUES.BattleStomp.duration],
+            [Charge, "charge", SPELL_VALUES.Charge.duration],
+            [Verdict, "verdict", SPELL_VALUES.Verdict.duration],
+        ] as const)("stuns for the extended, then resisted, duration", (SpellClass, id, base) => {
+            const { enemy, effects, gameClock, config } = fixture(Entity);
+            const spell = new SpellClass(config(SpellClass.name));
+            expect(spell.duration).toBeCloseTo(base * 1.15);
+            effects.apply({ id, source: spell, durationMs: spell.duration * 1000 });
+            gameClock.advance(base * 1.15 * mult * 1000 - 1);
+            expect(enemy.isStunned()).toBe(true);
+            gameClock.advance(1);
+            expect(enemy.isStunned()).toBe(false);
+        });
+
+        it("slows for Frostbolt's extended, then resisted, duration", () => {
+            const { enemy, gameClock, config } = fixture(Entity);
+            const spell = new Frostbolt(config("Frostbolt"));
+            spell.target = enemy;
+            spell.effect(enemy);
+            const extendedMs = SPELL_VALUES.Frostbolt.duration * 1.15 * 1000;
+            gameClock.advance(extendedMs * mult - 1);
+            expect(enemy.stats.speed).toBe(50);
+            gameClock.advance(1);
+            expect(enemy.stats.speed).toBe(100);
+        });
+
+        it("roots with Snare Trap for longer and bleeds in whole extra ticks", () => {
+            const { enemy, banes, gameClock, config } = fixture(Entity);
+            const spell = new SnareTrap(config("SnareTrap"));
+            spell.triggerTrap(enemy);
+            gameClock.advance(SPELL_VALUES.SnareTrap.duration * 1.15 * mult * 1000 - 1);
+            expect(enemy.isRooted()).toBe(true);
+            gameClock.advance(1);
+            expect(enemy.isRooted()).toBe(false);
+            // 5 s / 1 s bleed at +15% = 5.75 → 6 s (whole ticks); a DoT, not CC.
+            expect(ENEMY_DOT_DEFS.bleed.durationMs).toBe(5000);
+            expect(banes.applyDot).toHaveBeenCalledWith(
+                expect.objectContaining({ kind: "bleed", source: "player", durationMs: 6000 })
+            );
+        });
+    }
+);

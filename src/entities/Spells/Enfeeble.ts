@@ -1,10 +1,11 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
-import { levelFactor, scaleEffect } from "@/lib/levelScaling";
+import { scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Enemies have a single `damage` stat (no attack_power/magic_power split), and
 // it drives both their melee and ranged hits — so that is what Enfeeble cuts.
@@ -45,7 +46,7 @@ class Enfeeble extends Spell {
     }
 
     applyLevel(): void {
-        this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(this.spellType, this.baseDuration, this.level);
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
     }
 

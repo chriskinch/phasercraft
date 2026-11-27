@@ -5,6 +5,7 @@ import store from "@store";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Spell from "./Spell";
 import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 const BUFF_TINT = 0xff7777; // Lighter than Enrage's 0xff3333.
 
@@ -41,6 +42,11 @@ export default class Rewind extends Spell {
             return ((base.attack_power ?? 0) + (base.magic_power ?? 0)) * factor;
         };
         this.value = { attack_power: bonus, magic_power: bonus };
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Rewind.duration,
+            this.level
+        );
     }
 
     refreshDuration(): void {

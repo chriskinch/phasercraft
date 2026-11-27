@@ -1,6 +1,5 @@
 import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
-import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults, type SpellOptions, type TargetType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -11,6 +10,7 @@ import Boon from "./Boon";
 import { veilstepStrikeModifiers } from "./veilstepStrike";
 import { spawnDirection } from "@helpers/spawnGeometry";
 import { SPAWN_CONE_HALF_ANGLE_DEG, SPAWN_MOVING_SPEED } from "@config/area";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 class Veilstep extends Boon {
     // Moves the player: blocked while rooted (#639).
@@ -31,8 +31,11 @@ class Veilstep extends Boon {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.Veilstep.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Veilstep.duration,
+            this.level
+        );
     }
 
     // Fail closed before Spell.castSpell can pay resources or start a cooldown.

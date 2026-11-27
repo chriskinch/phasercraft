@@ -7,6 +7,7 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -46,7 +47,12 @@ class Invocation extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            this.baseDuration,
+            this.level,
+            SPELL_VALUES.Invocation.durationTick
+        );
         this.channelDuration = this.duration;
         this.value = this.baseValue;
     }
@@ -60,14 +66,14 @@ class Invocation extends Boon {
         this.timer?.remove();
         this.restorationTimer?.remove();
         this.restorationTimer = this.scene.time.addEvent({
-            delay: 500,
-            repeat: Math.round(this.duration / 0.5) - 1,
+            delay: SPELL_VALUES.Invocation.interval * 1000,
+            repeat: Math.round(this.duration / SPELL_VALUES.Invocation.interval) - 1,
             callback: resourceRestorationTick(
                 () =>
                     SPELL_VALUES.Invocation.resourcePerSecond[
                         costResource(this.player.resource.name)
                     ] *
-                    0.5 *
+                    SPELL_VALUES.Invocation.interval *
                     levelFactor(this.spellType, "resource_regen_value", this.level),
                 (amount) => this.player.resource.adjustValue(amount)
             ),

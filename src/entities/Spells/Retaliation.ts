@@ -7,6 +7,7 @@ import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { IncomingDamage } from "@entities/Player/Player";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Fraction of melee damage taken that is reflected at the attacker, and removed from the hit (L1).
 const BASE_REFLECT = SPELL_VALUES.Retaliation.reflect;
@@ -42,7 +43,7 @@ class Retaliation extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(this.spellType, this.baseDuration, this.level);
         this.reflect = BASE_REFLECT * levelFactor(this.spellType, "reflect", this.level);
     }
 

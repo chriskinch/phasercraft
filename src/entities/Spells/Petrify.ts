@@ -1,11 +1,11 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
-import { levelFactor } from "@/lib/levelScaling";
 import { applyCC } from "@entities/Enemy/applyCC";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Spell from "./Spell";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 export const PETRIFY_TINT = 0x9aa3ad;
 
@@ -26,8 +26,11 @@ class Petrify extends Spell {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.Petrify.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Petrify.duration,
+            this.level
+        );
     }
 
     effect(target: TargetType | undefined): void {

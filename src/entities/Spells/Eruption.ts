@@ -7,6 +7,8 @@ import type { GameSceneLike } from "@/types/scene";
 import { playSfx } from "@services/sfx";
 import Spell from "./Spell";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 
 const WARN_COLOUR = 0xff7a1a;
 const BURST_COLOUR = 0xff4a0f;
@@ -34,6 +36,7 @@ interface Pending {
 class Eruption extends Spell {
     public type = "magic";
     public burnPerTick = SPELL_VALUES.Eruption.burn;
+    public burnDuration: number = SPELL_VALUES.Eruption.burnDuration;
     public radius: number = SPELL_VALUES.Eruption.radius;
     public cap: number = SPELL_VALUES.Eruption.cap;
     public pending: Pending[] = [];
@@ -54,6 +57,14 @@ class Eruption extends Spell {
     applyLevel(): void {
         this.burnPerTick =
             SPELL_VALUES.Eruption.burn * levelFactor(this.spellType, "burnPerTick", this.level);
+        // A DoT: the effect-duration bonus keeps whole burn ticks (no level curve).
+        this.burnDuration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Eruption.burnDuration,
+            this.level,
+            ENEMY_DOT_DEFS.burn.tick.intervalMs / 1000,
+            "burnDuration"
+        );
     }
 
     effect(target: TargetType | undefined): void {
@@ -120,7 +131,7 @@ class Eruption extends Spell {
                     kind: "burn",
                     source: "player",
                     damage: this.burnPerTick,
-                    durationMs: SPELL_VALUES.Eruption.burnDuration * 1000,
+                    durationMs: this.burnDuration * 1000,
                 });
         }
     }
