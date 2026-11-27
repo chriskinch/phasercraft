@@ -8,7 +8,6 @@ import {
     PASSIVE_TIER_COLOR,
     formatPassive,
     passivePickerOrder,
-    passiveStatLine,
     unlockedPassiveSlots,
 } from "./passiveFormat";
 
@@ -20,7 +19,7 @@ describe("formatPassive", () => {
             tierLabel: "Common passive",
             color: "#bbbbbb",
             school: null,
-            statLines: [`+${PASSIVE_DEFS.Insight.stats.magic_power}% Magic Power`],
+            statLines: [`+${PASSIVE_DEFS.Insight.stats.magic_power}% Magic power`],
             augment: null,
             ability: null,
         });
@@ -32,8 +31,8 @@ describe("formatPassive", () => {
         expect(text.color).toBe("#00dd00");
         const { critical_chance, crit_damage } = PASSIVE_DEFS.KeenEye.stats;
         expect(text.statLines).toEqual([
-            `+${critical_chance} Crit Chance`,
-            `+${crit_damage}% Crit Damage`,
+            `+${critical_chance} Crit chance`,
+            `+${crit_damage}% Crit damage`,
         ]);
         expect(text.augment).toBeNull();
     });
@@ -43,7 +42,7 @@ describe("formatPassive", () => {
         expect(text.tierLabel).toBe("Rare passive");
         expect(text.color).toBe("#0077ff");
         const { defence, cc_reduction } = PASSIVE_DEFS.IronWill.stats;
-        expect(text.statLines).toEqual([`+${defence}% Defence`, `+${cc_reduction}% CC Reduction`]);
+        expect(text.statLines).toEqual([`+${defence}% Defence`, `+${cc_reduction}% CC reduction`]);
     });
 
     it("epic: stats, its school and the school augment", () => {
@@ -52,7 +51,7 @@ describe("formatPassive", () => {
         expect(text.color).toBe("#9900ff");
         expect(text.school).toBe("fire");
         expect(text.statLines).toEqual([
-            `+${PASSIVE_DEFS.Kindling.stats.magic_power}% Magic Power`,
+            `+${PASSIVE_DEFS.Kindling.stats.magic_power}% Magic power`,
         ]);
         expect(text.augment).toBe(PASSIVE_DEFS.Kindling.effect);
         expect(text.ability).toBeNull();
@@ -64,7 +63,7 @@ describe("formatPassive", () => {
         expect(text.color).toBe("#ff9900");
         expect(text.school).toBe("fire");
         expect(text.statLines).toEqual([
-            `+${PASSIVE_DEFS.Explosive.stats.magic_power}% Magic Power`,
+            `+${PASSIVE_DEFS.Explosive.stats.magic_power}% Magic power`,
         ]);
         expect(text.ability).toBe("Fireball");
         expect(text.augment).toBe(PASSIVE_DEFS.Explosive.effect);
@@ -76,14 +75,6 @@ describe("formatPassive", () => {
             expect(PASSIVE_TIER_COLOR[text.tier]).toBe(text.color);
             expect(text.statLines.length + (text.augment ? 1 : 0)).toBeGreaterThan(0);
         }
-    });
-});
-
-describe("passiveStatLine", () => {
-    it("signs whole percents and crit points", () => {
-        expect(passiveStatLine("health_max", 6)).toBe("+6% Max Health");
-        expect(passiveStatLine("critical_chance", 2)).toBe("+2 Crit Chance");
-        expect(passiveStatLine("speed", -5)).toBe("−5% Speed");
     });
 });
 

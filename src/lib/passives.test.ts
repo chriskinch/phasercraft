@@ -2,8 +2,8 @@
 import { describe, it, expect } from "vitest";
 import { ascendedClassFor } from "@/config/classes";
 import type { Ascension } from "@/config/classes";
-import { ABILITY_SLOTS } from "@/types/game";
-import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
+import { ABILITY_SLOTS, PASSIVE_DEFS } from "@/types/game";
+import type { PassiveDef, PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { hasPassiveSchool } from "./passiveStatus";
 import {
@@ -13,6 +13,8 @@ import {
     withPassiveStats,
     type PassiveResolverInput,
 } from "./passives";
+
+type PassiveDefTier = PassiveDef["tier"];
 
 const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
     ...ids,
@@ -173,5 +175,78 @@ describe("ccDurationMultFor (S5: CC reduction)", () => {
 
     it("ignores an unlearned passive", () => {
         expect(ccDurationMultFor(mage(["IronWill"], { learnedPassives: [] }))).toBe(1);
+    });
+});
+
+// Passives S1 (#902): the existing-stat passives, each through the stat seam.
+// Catalogue amounts are % of the total stat (crit chance in points); the
+// interval stat attack_speed shrinks by the % (lower is faster). Mending and
+// Lifeblood's "HP regen" is health_regen_value (heal per tick), up by the %.
+describe("existing-stat passives (S1)", () => {
+    const sheet: PlayerStats = {
+        attack_power: 100,
+        magic_power: 100,
+        critical_chance: 10,
+        speed: 100,
+        defence: 100,
+        health_max: 1000,
+        attack_speed: 1,
+        health_regen_rate: 1,
+        health_regen_value: 10,
+        resource_type: "mana",
+    };
+
+    const cases: [PassiveType, PassiveDefTier, Partial<PlayerStats>][] = [
+        ["Brawn", "common", { attack_power: 105 }],
+        ["Insight", "common", { magic_power: 105 }],
+        ["Vigor", "common", { health_max: 1060 }],
+        ["Bulwark", "common", { defence: 106 }],
+        ["Swiftness", "common", { speed: 104 }],
+        ["Precision", "common", { critical_chance: 12 }],
+        ["Celerity", "common", { attack_speed: 0.96 }],
+        ["Mending", "common", { health_regen_value: 11 }],
+        ["WarriorsGrit", "fine", { attack_power: 108, health_max: 1030 }],
+        ["Fleetfoot", "fine", { speed: 106, attack_speed: 0.97 }],
+        ["Lifeblood", "fine", { health_max: 1080, health_regen_value: 11.5 }],
+        ["BattleTrance", "rare", { attack_power: 110, attack_speed: 0.94 }],
+    ];
+
+    it.each(cases)("%s (%s) changes only its stats, by the catalogue amount", (id, tier, want) => {
+        const input = mage([id]);
+        expect(PASSIVE_DEFS[id].tier).toBe(tier);
+        expect(resolvePassives(input).mods).toEqual({});
+        const next = withPassiveStats(sheet, input);
+        for (const [key, value] of Object.entries(sheet)) {
+            const expected = want[key as keyof PlayerStats] ?? value;
+            if (typeof expected === "number")
+                expect(next[key as keyof PlayerStats]).toBeCloseTo(expected);
+            else expect(next[key as keyof PlayerStats]).toBe(expected);
+        }
+    });
+
+    it("works for every class and ascension (universal, never inactive)", () => {
+        const ids = cases.map(([id]) => id);
+        for (const character of ["Cleric", "Mage", "Occultist", "Ranger", "Warrior"]) {
+            const input = mage(ids.slice(0, 5), { character: character as PlayerName });
+            expect(resolvePassives(input).inactive).toEqual([]);
+        }
+    });
+
+    it("stacks additively: Brawn + Warrior's Grit is +13% AP, +3% HP", () => {
+        const next = withPassiveStats(sheet, mage(["Brawn", "WarriorsGrit"]));
+        expect(next.attack_power).toBeCloseTo(113);
+        expect(next.health_max).toBeCloseTo(1030);
+    });
+
+    it("stacks the interval stat additively too: Celerity + Battle Trance is 10% faster", () => {
+        expect(
+            withPassiveStats(sheet, mage(["Celerity", "BattleTrance"])).attack_speed
+        ).toBeCloseTo(0.9);
+    });
+
+    it("shrinks health_regen_rate (an interval) by the percent", () => {
+        expect(applyPassiveStats(sheet, { health_regen_rate: 10 }).health_regen_rate).toBeCloseTo(
+            0.9
+        );
     });
 });

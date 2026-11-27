@@ -14,6 +14,8 @@ import { schematicTextureKey } from "@entities/Loot/Schematic";
 import { SCHEMATIC_QUALITIES, schematicImage } from "@helpers/schematicSprites";
 import { MONSTER_PARTS_ATLAS } from "@entities/Loot/Crafting";
 import { DROP_IMAGE } from "@helpers/scrollSprites";
+import { CHARTER_TIERS, passiveDropImage } from "@helpers/passiveScrollSprites";
+import { passiveDropTexture } from "@entities/Loot/PassiveScroll";
 
 /** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
 const ASCENDED_SHEETS = [
@@ -133,6 +135,10 @@ export default class LoadScene extends Scene {
         this.load.atlas(MONSTER_PARTS_ATLAS, "atlas/monster-parts.png", "atlas/monster-parts.json");
         // Every scroll world drop shares one generic sprite (#385).
         this.load.image(SCROLL_TEXTURE, `images/${DROP_IMAGE}`);
+        // Passive scroll drops show their tier (#893).
+        for (const tier of CHARTER_TIERS) {
+            this.load.image(passiveDropTexture(tier), `images/${passiveDropImage(tier)}`);
+        }
         for (const quality of SCHEMATIC_QUALITIES) {
             this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);
         }

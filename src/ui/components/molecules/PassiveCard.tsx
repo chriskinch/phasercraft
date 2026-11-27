@@ -58,7 +58,7 @@ const PassiveCard: React.FC<PassiveCardProps> = ({
                 {text.school && (
                     <>
                         {" · "}
-                        <SchoolBadge school={text.school} greyed={offSchool} />
+                        <SchoolBadge school={text.school} muted={offSchool} />
                     </>
                 )}
             </p>

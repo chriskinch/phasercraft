@@ -126,6 +126,44 @@ describe("Boons: passive stats (F2)", () => {
         expect(stats().magic_power).toBe(100);
     });
 
+    it("S1: existing-stat passives read mid-run land in game.stats at catalogue amounts", () => {
+        const sheet = {
+            ...base,
+            speed: 100,
+            defence: 100,
+            health_max: 1000,
+            attack_speed: 1,
+            health_regen_rate: 1,
+            health_regen_value: 10,
+        };
+        const read: PassiveType[] = [
+            "Bulwark",
+            "Swiftness",
+            "Precision",
+            "Lifeblood",
+            "BattleTrance",
+        ];
+        const { stats } = setup({
+            base_stats: { ...sheet },
+            stats: { ...sheet },
+            passiveScrolls: Object.fromEntries(read.map((id) => [id, 1])),
+        });
+        for (const id of read) store.dispatch(readPassiveScroll(id));
+        expect(store.getState().game.passiveLoadout).toEqual(read);
+
+        expect(stats().defence).toBeCloseTo(106);
+        expect(stats().speed).toBeCloseTo(104);
+        expect(stats().critical_chance).toBe(12);
+        expect(stats().health_max).toBeCloseTo(1080);
+        expect(stats().health_regen_value).toBeCloseTo(11.5);
+        expect(stats().attack_power).toBeCloseTo(110);
+        expect(stats().attack_speed).toBeCloseTo(0.94); // 6% shorter interval
+        expect(stats().magic_power).toBe(100);
+        expect(stats().health_regen_rate).toBe(1);
+        // The base stays passive-free: passives apply once, on the total.
+        expect(store.getState().game.base_stats).toEqual(sheet);
+    });
+
     it("stops following the store after cleanup", () => {
         const { boons, stats } = setup({ currentArea: "town", learnedPassives: ["Brawn"] });
         boons.cleanup();

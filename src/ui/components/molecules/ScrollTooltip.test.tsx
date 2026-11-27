@@ -43,3 +43,50 @@ describe("ScrollTooltip cost", () => {
         );
     });
 });
+
+describe("ScrollTooltip for a passive scroll (#893)", () => {
+    const learn = { state: "learn" as const, readable: true, hint: "Learns Kindling." };
+    const off = { state: "offSchool" as const, readable: false, hint: "Light school only." };
+
+    it("shows name, tier and school, stat lines, augment and a purple hint", () => {
+        renderWithProviders(<ScrollTooltip id="t" passive="Kindling" status={learn} />);
+        const tip = screen.getByRole("tooltip");
+        expect(within(tip).getByRole("heading")).toHaveTextContent("Kindling Scroll");
+        expect(tip).toHaveTextContent("Epic passive · Fire");
+        expect(within(tip).getByText("Fire")).not.toHaveAttribute("data-muted");
+        expect(within(tip).getByRole("listitem")).toHaveTextContent("+10% Magic power");
+        expect(tip).toHaveTextContent(/Fire spell hits apply a short burn/);
+        const hint = within(tip).getByTestId("scroll-hint");
+        expect(hint).toHaveTextContent("Learns Kindling.");
+        expect(hint.className).toMatch(/readable/);
+        // Tier-coloured border, as gear tooltips.
+        expect(within(tip).getByTestId("passive-scroll-card").style.borderColor).toBe("#9900ff");
+    });
+
+    it("greys the school badge and shows a red hint when off-school", () => {
+        renderWithProviders(<ScrollTooltip id="t" passive="Radiance" status={off} />);
+        const tip = screen.getByRole("tooltip");
+        expect(within(tip).getByText("Light")).toHaveAttribute("data-muted", "true");
+        expect(within(tip).getByTestId("scroll-hint").className).toMatch(/blocked/);
+    });
+
+    it("has no school or augment for a stat passive; names a legendary's ability", () => {
+        const { unmount } = renderWithProviders(
+            <ScrollTooltip id="t" passive="KeenEye" status={learn} />
+        );
+        let tip = screen.getByRole("tooltip");
+        expect(tip).toHaveTextContent("Fine passive");
+        expect(tip.querySelector("[data-school]")).toBeNull();
+        expect(
+            within(tip)
+                .getAllByRole("listitem")
+                .map((li) => li.textContent)
+        ).toEqual(["+3 Crit chance", "+10% Crit damage"]);
+        unmount();
+
+        renderWithProviders(<ScrollTooltip id="t" passive="Explosive" status={learn} />);
+        tip = screen.getByRole("tooltip");
+        expect(tip).toHaveTextContent("Legendary passive · Fire");
+        expect(tip).toHaveTextContent("Fireball: Explodes on impact for 60% splash.");
+    });
+});

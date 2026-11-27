@@ -33,7 +33,7 @@ describe("PassiveCard", () => {
         expect(card()).toHaveTextContent("Epic passive · Fire");
         expect(card()).toHaveTextContent(PASSIVE_DEFS.Kindling.effect);
         expect(card().style.getPropertyValue("--level-color")).toBe("#9900ff");
-        expect(within(card()).getByText("Fire")).not.toHaveAttribute("data-greyed");
+        expect(within(card()).getByText("Fire")).not.toHaveAttribute("data-muted");
     });
 
     it("legendary: Augments [icon] <Ability> and the ability's estimate", () => {
@@ -57,7 +57,7 @@ describe("PassiveCard", () => {
             { preloadedGame: game }
         );
         expect(card()).toHaveTextContent("Needs the Light school");
-        expect(within(card()).getByText("Light")).toHaveAttribute("data-greyed", "true");
+        expect(within(card()).getByText("Light")).toHaveAttribute("data-muted", "true");
     });
 
     it("shows the picker note", () => {

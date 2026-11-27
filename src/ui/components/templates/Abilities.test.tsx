@@ -426,7 +426,7 @@ describe("Abilities passive row", () => {
 
         fireEvent.click(passiveSlot(1));
         expect(passiveCard()).toHaveTextContent("Needs the Light school");
-        expect(within(passiveCard()).getByText("Light")).toHaveAttribute("data-greyed", "true");
+        expect(within(passiveCard()).getByText("Light")).toHaveAttribute("data-muted", "true");
     });
 
     it("selecting an active slot again shows the ability card", () => {

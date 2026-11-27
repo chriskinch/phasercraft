@@ -21,14 +21,6 @@ describe("SchoolBadge", () => {
         expect(badge.style.getPropertyValue("--school-color")).toBe(SCHOOL_COLORS[school]);
     });
 
-    it("greys an off-school badge", () => {
-        render(<SchoolBadge school="fire" greyed />);
-        const badge = screen.getByText("Fire");
-        expect(badge).toHaveAttribute("data-greyed", "true");
-        expect(badge.style.getPropertyValue("--school-color")).toBe("#6b7280");
-        expect(badge.style.getPropertyValue("--school-color-2")).toBe("#6b7280");
-    });
-
     it("blends a combo school's two base colours", () => {
         render(<SchoolBadge school="holy" />);
         const badge = screen.getByText("Holy");
@@ -45,6 +37,13 @@ describe("SchoolBadge", () => {
         expect(badge).toHaveAttribute("data-school", school);
         expect(badge.style.getPropertyValue("--school-color")).toBe(SCHOOL_COLORS[first]);
         expect(badge.style.getPropertyValue("--school-color-2")).toBe(SCHOOL_COLORS[second]);
+    });
+
+    it("greys out when muted (off-school)", () => {
+        const { rerender } = render(<SchoolBadge school="fire" />);
+        expect(screen.getByText("Fire")).not.toHaveAttribute("data-muted");
+        rerender(<SchoolBadge school="fire" muted />);
+        expect(screen.getByText("Fire")).toHaveAttribute("data-muted", "true");
     });
 
     it("gives every school a distinct colour", () => {

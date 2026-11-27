@@ -14,3 +14,9 @@
     line-height: 1.5;
     white-space: nowrap;
 }
+
+/* Off-school: grey, so it reads as "not yours" next to the red hint. */
+.muted {
+    background-color: #8a979e;
+    background-image: none;
+}

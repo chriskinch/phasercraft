@@ -5,10 +5,14 @@ import { playSfx } from "@services/sfx";
 import { addPassiveScroll, advancePassivePity, recordDrop } from "@store/gameReducer";
 import getRandomVelocity from "@helpers/getRandomVelocity";
 import { rollPassiveDrop } from "@/lib/passiveDrops";
-import type { PassiveType } from "@/types/game";
+import { PASSIVE_DEFS } from "@/types/game";
+import type { PassiveTier, PassiveType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { LootSource } from "@/lib/bestiary";
-import { SCROLL_TEXTURE } from "./Scroll";
+
+// Texture key of a tier's world-drop sprite (= the file's basename, loaded by
+// LoadScene from passiveDropImage).
+export const passiveDropTexture = (tier: PassiveTier): string => `passive-drop-${tier}`;
 
 interface PassiveScrollConfig {
     scene: Scene;
@@ -25,9 +29,9 @@ interface PassiveScrollConfig {
     source?: LootSource;
 }
 
-// A passive scroll (#894) dropped in the world. Reuses the generic spell scroll
-// sprite until its own silhouette lands (F3); the passive shows once it is in
-// the Scrolls tab. Collected by walking over it; picking it up adds one unread
+// A passive scroll (#894) dropped in the world: the sealed charter (#893), its
+// ribbon and seal in the dropped passive's tier colour; which passive it is shows
+// once it is in the Scrolls tab. Collected by walking over it; picking it up adds one unread
 // passive scroll to the save.
 class PassiveScroll extends GameObjects.Sprite {
     public source?: LootSource;
@@ -40,7 +44,7 @@ class PassiveScroll extends GameObjects.Sprite {
 
     constructor(config: PassiveScrollConfig) {
         const passive = config.passive ?? PassiveScroll.roll(config);
-        super(config.scene, config.x, config.y, SCROLL_TEXTURE);
+        super(config.scene, config.x, config.y, passiveDropTexture(PASSIVE_DEFS[passive].tier));
         this.passive = passive;
         this.source = config.source;
         config.scene.physics.world.enable(this);
