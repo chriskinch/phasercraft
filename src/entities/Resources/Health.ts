@@ -16,6 +16,26 @@ interface HealthOptions extends ResourceOptions {
 // Takes incoming damage (a positive amount) and returns how much gets through.
 export type DamageAbsorber = (damage: number) => number;
 
+const HEALTH_POOL_KEYS = ["health_max", "health_regen_rate", "health_regen_value"] as const;
+
+// The player's pool is built from game.stats (base + gear + boons + passives),
+// not the class sheet: Resource only follows later changes. A pool that starts
+// full starts full at that max; a part-full one keeps its value, within it.
+export const playerHealthPool = <T extends HealthOptions>(
+    sheet: T,
+    stats: Record<string, unknown> = store.getState().game.stats as Record<string, unknown>
+): T => {
+    const pool: T = { ...sheet };
+    for (const key of HEALTH_POOL_KEYS) {
+        const value = stats[key];
+        if (typeof value === "number") pool[key] = value;
+    }
+    const max = pool.health_max ?? 0;
+    const value = sheet.health_value ?? max;
+    pool.health_value = value >= (sheet.health_max ?? 0) ? max : Math.min(value, max);
+    return pool;
+};
+
 class Health extends Resource {
     // An absorb shield (#629, shieldAllies) when set: damage passes through it
     // first and only what it lets through reaches health. None by default.
@@ -48,18 +68,21 @@ class Health extends Resource {
             shield_value: 0,
             colour: 0x72ce6f,
         };
-        super({ ...defaults, ...config });
+        const sheet = { ...defaults, ...config };
+        super(config.container?.name === "player" ? playerHealthPool(sheet) : sheet);
         this.watchTownRecovery();
     }
 
     private watchTownRecovery(): void {
         if (this.container.name !== "player") return;
         this.releaseTownRecovery = mapStateToData("stats.health_max", (max) => {
-            if (store.getState().game.currentArea !== "town" || typeof max !== "number") return;
-            // Include equipped bonuses on arrival, and refill immediately when
-            // changing gear in town changes the maximum.
+            if (typeof max !== "number") return;
             this.stats.max = max;
-            this.setValue(max);
+            // In town: include equipped bonuses on arrival, and refill
+            // immediately when changing gear changes the maximum. Elsewhere a
+            // new maximum (gear, boon, passive) never heals; a lower one
+            // clamps current health to it.
+            this.setValue(store.getState().game.currentArea === "town" ? max : this.stats.value);
         });
     }
 
