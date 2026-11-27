@@ -39,6 +39,13 @@ describe("SchoolBadge", () => {
         expect(badge.style.getPropertyValue("--school-color-2")).toBe(SCHOOL_COLORS[second]);
     });
 
+    it("greys out when muted (off-school)", () => {
+        const { rerender } = render(<SchoolBadge school="fire" />);
+        expect(screen.getByText("Fire")).not.toHaveAttribute("data-muted");
+        rerender(<SchoolBadge school="fire" muted />);
+        expect(screen.getByText("Fire")).toHaveAttribute("data-muted", "true");
+    });
+
     it("gives every school a distinct colour", () => {
         expect(new Set(Object.values(SCHOOL_COLORS)).size).toBe(SCHOOLS.length);
     });

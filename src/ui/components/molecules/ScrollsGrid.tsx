@@ -1,16 +1,21 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import ScrollIcon from "@components/ScrollIcon";
+import PassiveScrollIcon from "@components/PassiveScrollIcon";
 import ScrollTooltip from "./ScrollTooltip";
 import PaginationControls from "@components/PaginationControls";
 import { usePagination, useMeasuredPageSize } from "@ui/hooks/usePagination";
-import { SPELL_DEFS } from "@/types/game";
+import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
 import { scrollStacks, scrollStatus } from "@/lib/scrollStatus";
 import type { ScrollStackView, ScrollStatus } from "@/lib/scrollStatus";
+import { passiveScrollStacks, passiveScrollStatus } from "@/lib/passiveStatus";
+import type { PassiveScrollStackView } from "@/lib/passiveStatus";
+import { NEW_PIP_IMAGE } from "@helpers/passiveScrollSprites";
 import type { RootState } from "@store";
 import { ICON_TILE, ICON_TILE_GAP } from "@ui/themes";
 // Same tiles and count badge as the Parts grid.
 import styles from "./ComponentsGrid.module.css";
+import own from "./ScrollsGrid.module.css";
 
 const FALLBACK = 12;
 
@@ -22,29 +27,61 @@ interface ScrollsGridProps {
     // Tooltip hint per stack. Defaults to the Equipment Learn rules; the Arcanum
     // passes its Merge rules.
     statusFor?: (stack: ScrollStackView) => ScrollStatus;
+    // Also list passive scrolls, after the spell scrolls (Equipment only; the
+    // Arcanum's Merge grid is spell scrolls).
+    passives?: boolean;
 }
 
-// The inventory's Scrolls tab: one tile per spell + level held, with a count
-// badge and a tooltip carrying the readability hint.
-const ScrollsGrid: React.FC<ScrollsGridProps> = ({ selectedKey, onSelect, statusFor }) => {
-    const { scrolls, character, ascension, learnedSpells, abilityLoadout, resource } = useSelector(
+type Stack = ({ kind: "spell" } & ScrollStackView) | ({ kind: "passive" } & PassiveScrollStackView);
+
+// The inventory's Scrolls tab: one tile per spell + level held, then one per
+// passive held, each with a count badge and a tooltip carrying the readability
+// hint. A passive not yet learned gets a gold sparkle pip.
+const ScrollsGrid: React.FC<ScrollsGridProps> = ({
+    selectedKey,
+    onSelect,
+    statusFor,
+    passives = false,
+}) => {
+    const {
+        scrolls,
+        passiveScrolls,
+        character,
+        ascension,
+        learnedSpells,
+        abilityLoadout,
+        learnedPassives,
+        passiveLoadout,
+        resource,
+    } = useSelector(
         (state: RootState) => ({
             scrolls: state.game.scrolls,
+            passiveScrolls: state.game.passiveScrolls,
             character: state.game.character,
             ascension: state.game.ascension,
             learnedSpells: state.game.learnedSpells,
             abilityLoadout: state.game.abilityLoadout,
+            learnedPassives: state.game.learnedPassives,
+            passiveLoadout: state.game.passiveLoadout,
             resource: state.game.stats.resource_type,
         }),
         (a, b) =>
             a.scrolls === b.scrolls &&
+            a.passiveScrolls === b.passiveScrolls &&
             a.character === b.character &&
             a.ascension === b.ascension &&
             a.learnedSpells === b.learnedSpells &&
             a.abilityLoadout === b.abilityLoadout &&
+            a.learnedPassives === b.learnedPassives &&
+            a.passiveLoadout === b.passiveLoadout &&
             a.resource === b.resource
     );
-    const stacks = scrollStacks(scrolls);
+    const stacks: Stack[] = [
+        ...scrollStacks(scrolls).map((s) => ({ kind: "spell" as const, ...s })),
+        ...(passives
+            ? passiveScrollStacks(passiveScrolls).map((s) => ({ kind: "passive" as const, ...s }))
+            : []),
+    ];
 
     const { ref, cols, pageSize } = useMeasuredPageSize(
         ICON_TILE,
@@ -74,7 +111,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({ selectedKey, onSelect, status
                 data-testid="scrolls-grid"
             >
                 {pageItems.map((stack, i) => {
-                    const { key, spell, level, count } = stack;
+                    const { key, count } = stack;
                     // Open the card inward: left-half columns align its left edge to
                     // the tile, right-half its right edge; an odd grid's middle centres.
                     const col = i % cols;
@@ -82,6 +119,51 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({ selectedKey, onSelect, status
                     const place = col < mid ? "top-start" : col > mid ? "top-end" : "top";
                     const isSelected = key === selectedKey;
                     const tooltipId = `scroll-${key}`;
+                    if (stack.kind === "passive") {
+                        const { passive } = stack;
+                        const status = passiveScrollStatus(
+                            { character, ascension, learnedPassives, passiveLoadout },
+                            passive
+                        );
+                        return (
+                            <React.Fragment key={key}>
+                                <ScrollTooltip
+                                    id={tooltipId}
+                                    passive={passive}
+                                    status={status}
+                                    place={place}
+                                />
+                                <button
+                                    type="button"
+                                    data-tooltip-id={tooltipId}
+                                    className={styles.slot}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    aria-pressed={isSelected}
+                                    aria-label={`${PASSIVE_DEFS[passive].name} Scroll ×${count}${status.state === "learn" ? ", new" : ""}`}
+                                    onClick={() => onSelect(key)}
+                                >
+                                    <PassiveScrollIcon
+                                        tier={PASSIVE_DEFS[passive].tier}
+                                        selected={isSelected}
+                                    />
+                                    <span className={styles.badge}>{count}</span>
+                                    {/* New = readable and not learned; learned and
+                                    off-school scrolls get no pip. */}
+                                    {status.state === "learn" && (
+                                        <span
+                                            className={own.newPip}
+                                            style={{
+                                                backgroundImage: `url(graphics/images/${NEW_PIP_IMAGE})`,
+                                            }}
+                                            data-testid="new-pip"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                </button>
+                            </React.Fragment>
+                        );
+                    }
+                    const { spell, level } = stack;
                     const status = statusFor
                         ? statusFor(stack)
                         : scrollStatus(

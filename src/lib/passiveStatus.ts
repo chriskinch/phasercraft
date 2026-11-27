@@ -1,8 +1,9 @@
-import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
+import { PASSIVE_DEFS, SPELL_DEFS, isPassiveType } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { schoolLabel, type AnySchool, type Ascension } from "@/config/classes";
 import { hasSchool } from "./classKits";
+import { comparePassivesByTier } from "./passiveText";
 
 // Phaser-free rules for passive scrolls and passive slots (docs/specs/passives.md
 // → Decisions, Screens). Mirrors the `readPassiveScroll` reducer's guards so a
@@ -92,3 +93,35 @@ export const passiveInactiveReason = (id: PassiveType, ctx: InactiveContext): st
 
 export const isPassiveInactive = (id: PassiveType, ctx: InactiveContext): boolean =>
     passiveInactiveReason(id, ctx) !== null;
+
+export interface PassiveScrollStackView {
+    // `passive_<PassiveType>`, unique per tile (never a spell scroll's key).
+    key: string;
+    passive: PassiveType;
+    count: number;
+}
+
+export const passiveScrollKey = (id: PassiveType): string => `passive_${id}`;
+
+// One Scrolls-tab tile per passive held, legendary first down to common, then by
+// name (maintainer decision on the F3 design review).
+export const passiveScrollStacks = (
+    passiveScrolls: Partial<Record<PassiveType, number>>
+): PassiveScrollStackView[] =>
+    (Object.keys(passiveScrolls) as PassiveType[])
+        .filter((id) => isPassiveType(id) && (passiveScrolls[id] ?? 0) > 0)
+        .sort(comparePassivesByTier)
+        .map((id) => ({ key: passiveScrollKey(id), passive: id, count: passiveScrolls[id]! }));
+
+// Toast after a successful passive Learn, worked out from the loadout *before*
+// the read (the reducer slots a newly learned passive in the first empty slot).
+export const passiveLearnToast = (
+    passiveLoadout: readonly (PassiveType | null)[],
+    id: PassiveType
+): string => {
+    const name = PASSIVE_DEFS[id].name;
+    const slot = passiveLoadout.indexOf(null);
+    return slot === -1
+        ? `Learned ${name}`
+        : `Learned ${name} — equipped in passive slot ${slot + 1}`;
+};

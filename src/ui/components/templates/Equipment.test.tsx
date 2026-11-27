@@ -401,6 +401,53 @@ describe("Equipment template", () => {
             expect(screen.queryByTestId("sell-value")).not.toBeInTheDocument();
         });
 
+        describe("passive scrolls (#893)", () => {
+            it("Learn reads the passive, slots it and toasts", () => {
+                openScrolls({
+                    passiveScrolls: { Kindling: 2 },
+                    learnedPassives: [],
+                    passiveLoadout: [null, null, null, null, null],
+                });
+                fireEvent.click(screen.getByRole("button", { name: /^Kindling Scroll ×2/ }));
+                const learn = screen.getByRole("button", { name: "Learn" });
+                expect(learn).toBeEnabled();
+                fireEvent.click(learn);
+
+                const state = store.getState().game;
+                expect(state.learnedPassives).toEqual(["Kindling"]);
+                expect(state.passiveLoadout[0]).toBe("Kindling");
+                expect(state.passiveScrolls.Kindling).toBe(1);
+                expect(screen.getByRole("status")).toHaveTextContent(
+                    "Learned Kindling — equipped in passive slot 1"
+                );
+                // Now learned: Learn is off.
+                expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();
+            });
+
+            it("keeps Learn disabled for learned and off-school passives", () => {
+                openScrolls({
+                    passiveScrolls: { Brawn: 1, Radiance: 1 },
+                    learnedPassives: ["Brawn"],
+                });
+                fireEvent.click(screen.getByRole("button", { name: /^Brawn Scroll/ }));
+                expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();
+                fireEvent.click(screen.getByRole("button", { name: /^Radiance Scroll/ }));
+                expect(screen.getByRole("button", { name: "Learn" })).toBeDisabled();
+                expect(screen.getByRole("button", { name: "Sell" })).toBeEnabled();
+            });
+
+            it("Sell sells one at the tier's value and shows it", () => {
+                openScrolls({ passiveScrolls: { Radiance: 1 } });
+                fireEvent.click(screen.getByRole("button", { name: /^Radiance Scroll/ }));
+                expect(screen.getByTestId("sell-value")).toHaveTextContent("+80");
+
+                fireEvent.click(screen.getByRole("button", { name: "Sell" }));
+                expect(store.getState().game.coins).toBe(80);
+                expect(store.getState().game.passiveScrolls.Radiance).toBeUndefined();
+                expect(screen.getByRole("button", { name: "Sell" })).toBeDisabled();
+            });
+        });
+
         it("hides Learn on the other tabs", () => {
             openScrolls({});
             fireEvent.click(screen.getByRole("tab", { name: "Gear" }));
