@@ -116,7 +116,7 @@ describe("ScrollsGrid", () => {
             expect(picked).toEqual(["passive_Kindling"]);
         });
 
-        it("leaves them out unless asked (the Arcanum's Merge grid)", () => {
+        it("leaves them out unless asked", () => {
             renderWithProviders(<ScrollsGrid selectedKey={null} onSelect={() => {}} />, {
                 preloadedGame: game,
             });

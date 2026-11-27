@@ -1,5 +1,12 @@
-import { PASSIVE_DEFS, PASSIVE_TIERS, SPELL_DEFS } from "@/types/game";
-import type { PassiveStat, PassiveTier, PassiveType } from "@/types/game";
+import {
+    COMPONENT_DEFS,
+    PASSIVE_DEFS,
+    PASSIVE_DISPEL_RETURN,
+    PASSIVE_TIERS,
+    SPELL_DEFS,
+    specialById,
+} from "@/types/game";
+import type { ComponentType, PassiveStat, PassiveTier, PassiveType } from "@/types/game";
 
 // Shared copy for a passive (docs/specs/passives.md → Screens): the Scrolls-tab
 // tooltip, the passive card and the Arcanum read the same lines from here.
@@ -94,4 +101,34 @@ export const comparePassivesByTier = (a: PassiveType, b: PassiveType): number =>
     const ta = PASSIVE_TIERS.indexOf(PASSIVE_DEFS[a].tier);
     const tb = PASSIVE_TIERS.indexOf(PASSIVE_DEFS[b].tier);
     return tb - ta || PASSIVE_DEFS[a].name.localeCompare(PASSIVE_DEFS[b].name);
+};
+
+// What dispelling one scroll of the passive returns, from its tier's
+// PASSIVE_DISPEL_RETURN: "4 Ichor, 1 random special". Given the specials
+// actually rolled (`dispelPassiveScroll`'s payload), names them instead:
+// "4 Ichor, 1 Ember Core".
+export const passiveDispelYieldText = (id: PassiveType, rolled?: readonly string[]): string => {
+    const { materials, specials } = PASSIVE_DISPEL_RETURN[PASSIVE_DEFS[id].tier];
+    const counts = new Map<string, number>();
+    for (const sid of rolled ?? []) counts.set(sid, (counts.get(sid) ?? 0) + 1);
+    const specialParts = rolled
+        ? [...counts].map(([sid, count]) => `${count} ${specialById(sid)?.name ?? sid}`)
+        : specials > 0
+          ? [`${specials} random special${specials === 1 ? "" : "s"}`]
+          : [];
+    return [
+        ...(Object.entries(materials) as [ComponentType, number][]).map(
+            ([type, count]) => `${count} ${COMPONENT_DEFS[type].name}`
+        ),
+        ...specialParts,
+    ].join(", ");
+};
+
+// The Arcanum Merge tab's tooltip hint for a passive scroll: passives have no
+// levels, so they never merge; dispelling is their Arcanum action.
+export const passiveArcanumHint = (id: PassiveType): string => {
+    const { specials } = PASSIVE_DISPEL_RETURN[PASSIVE_DEFS[id].tier];
+    const extra =
+        specials === 0 ? "" : specials === 1 ? " and a special" : ` and ${specials} specials`;
+    return `Passives don't merge. Dispel it for parts${extra}.`;
 };

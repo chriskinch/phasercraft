@@ -169,6 +169,19 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
   legendary.
 - Every new passive defines: def, stats, augment params, drop weight, sell/dispel
   values (a test fails otherwise, as for `SPELL_RECIPES`).
+- **Augment hook pattern** (set by Kindling, #909). Each epic/legendary story:
+    - **Params**: its numbers live in `AUGMENT_PARAMS` (`src/lib/augments.ts`), typed
+      in `src/types/augments.ts`; code reads them, never inline literals.
+    - **Where the hook lives**: a school (epic) augment that reacts to a shared event
+      goes in that event's one shared hook, keyed by tag (source kind, exact
+      `school`), never in each spell. Spell hits: add an entry to `ON_SPELL_HIT` in
+      `src/entities/Spells/spellHitAugments.ts` (called from the player's
+      `PLAYER_DAMAGE_DEALT` listener; spell sources only, so DoT ticks never
+      trigger). A legendary (one named ability) reads its augment inside that spell
+      via `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+    - **Tests** next to the hook: applies when equipped; not when unequipped or
+      inactive (school lost / ability unslotted); not for other or combo schools;
+      plus the augment's own rule (e.g. never over an existing burn).
 
 ## Catalogue (approved; numbers are placeholders)
 

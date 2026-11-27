@@ -316,7 +316,30 @@ describe("godModeSetLevel and passive slots", () => {
     });
 });
 
+// One passive per tier.
+const BY_TIER: Record<PassiveTier, PassiveType> = {
+    common: "Brawn",
+    fine: "Thrift",
+    rare: "Spite",
+    epic: "Kindling",
+    legendary: "Explosive",
+};
+
 describe("sellPassiveScroll", () => {
+    it("values each tier per the spec: 10 / 20 / 40 / 80 / 200", () => {
+        expect(PASSIVE_TIERS.map((tier) => PASSIVE_SELL_VALUE[tier])).toEqual([
+            10, 20, 40, 80, 200,
+        ]);
+    });
+
+    it.each(PASSIVE_TIERS)("sells a %s scroll for its tier's value", (tier) => {
+        const id = BY_TIER[tier];
+        const before = mage({ coins: 0, passiveScrolls: { [id]: 2 } });
+        const state = gameReducer(before, sellPassiveScroll(id, 1));
+        expect(state.coins).toBe(PASSIVE_SELL_VALUE[tier]);
+        expect(state.passiveScrolls).toEqual({ [id]: 1 });
+    });
+
     it("sells for the tier's value and removes a 0 count", () => {
         const before = mage({ coins: 0, passiveScrolls: { Brawn: 2, Explosive: 1 } });
         const one = gameReducer(before, sellPassiveScroll("Brawn", 1));
@@ -347,14 +370,6 @@ describe("sellPassiveScroll", () => {
 });
 
 describe("dispelPassiveScroll", () => {
-    // One passive per tier.
-    const BY_TIER: Record<PassiveTier, PassiveType> = {
-        common: "Brawn",
-        fine: "Thrift",
-        rare: "Spite",
-        epic: "Kindling",
-        legendary: "Explosive",
-    };
     const first = () => 0;
 
     it("dispels one scroll for the fee and removes a 0 count", () => {
@@ -369,8 +384,10 @@ describe("dispelPassiveScroll", () => {
 
     it.each(PASSIVE_TIERS)("returns the %s tier's components and specials", (tier) => {
         const id = BY_TIER[tier];
-        const before = mage({ coins: 100, passiveScrolls: { [id]: 1 }, specials: {} });
+        const before = mage({ coins: 100, passiveScrolls: { [id]: 2 }, specials: {} });
         const state = gameReducer(before, dispelPassiveScroll(id, first));
+        expect(state.passiveScrolls).toEqual({ [id]: 1 });
+        expect(state.coins).toBe(100 - SCROLL_DISPEL_COST);
         const { materials, specials } = PASSIVE_DISPEL_RETURN[tier];
         for (const [type, count] of Object.entries(materials) as [ComponentType, number][]) {
             expect(componentTotal(state.components, type)).toBe(count);
