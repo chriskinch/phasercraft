@@ -1,6 +1,8 @@
 import React from "react";
-import { SPELL_DEFS, spellCooldown } from "@/types/game";
+import { SPELL_DEFS } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
+import { useSpellPreview } from "@ui/hooks/useSpellPreview";
+import { formatSeconds } from "@/lib/spellValues";
 import SpellPreviewDetails from "./SpellPreviewDetails";
 import type { SlotState, SpellCost, SpellLevel, SpellType } from "@/types/game";
 import styles from "./AbilityCard.module.css";
@@ -43,7 +45,10 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
     emptyText = "Tap a slot to see its ability.",
     note,
 }) => {
-    if (!spell) {
+    // Cost and cooldown with the passives' reductions (shared with the scroll
+    // tooltip and the runtime through spellPreview).
+    const preview = useSpellPreview(spell, level, resourceType);
+    if (!spell || !preview) {
         return (
             <section className={styles.card} data-testid="ability-card">
                 <p className={styles.muted}>{emptyText}</p>
@@ -54,6 +59,8 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
     const def = SPELL_DEFS[spell];
     const alternate = state === "primary" ? def.alternate : undefined;
     const current = state === "alternate" ? (def.alternate ?? def) : def;
+    const currentCost = state === "alternate" ? (preview.alternate ?? preview) : preview;
+    const alternateCost = preview.alternate;
 
     return (
         <section
@@ -73,19 +80,19 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
                 <div>
                     <dt>Cost</dt>
                     <dd>
-                        {current.cost[resourceType]} {resourceType}
+                        {currentCost.cost} {resourceType}
                     </dd>
                 </div>
                 <div>
                     <dt>Cooldown</dt>
-                    <dd>{spellCooldown(current, resourceType)}s</dd>
+                    <dd>{formatSeconds(currentCost.cooldown)}s</dd>
                 </div>
                 <div>
                     <dt>Range</dt>
                     <dd>{formatRange(current)}</dd>
                 </div>
             </dl>
-            {alternate && (
+            {alternate && alternateCost && (
                 // A two-state slot (#739): the state it switches to in a run.
                 <div data-testid="ability-card-alternate">
                     <p className={styles.alternate}>
@@ -95,12 +102,12 @@ const AbilityCard: React.FC<AbilityCardProps> = ({
                         <div>
                             <dt>Cost</dt>
                             <dd>
-                                {alternate.cost[resourceType]} {resourceType}
+                                {alternateCost.cost} {resourceType}
                             </dd>
                         </div>
                         <div>
                             <dt>Cooldown</dt>
-                            <dd>{spellCooldown(alternate, resourceType)}s</dd>
+                            <dd>{formatSeconds(alternateCost.cooldown)}s</dd>
                         </div>
                     </dl>
                 </div>
