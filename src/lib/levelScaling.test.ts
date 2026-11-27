@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { levelFactor, levelSummary, scaleEffect } from "./levelScaling";
+import {
+    extendDuration,
+    levelFactor,
+    levelSummary,
+    scaleEffect,
+    scaledDuration,
+} from "./levelScaling";
 import { SPELL_ASPECTS, SPELL_DEFS, SPELL_LEVEL_POWER } from "@/types/game";
 import type { SpellType } from "@/types/game";
 import Enrage from "@entities/Spells/Enrage";
@@ -110,5 +116,65 @@ describe("Spell.setLevel → applyLevel (Enrage)", () => {
         expect(spell.value.critical_chance).toBe(15);
         expect(spell.value.attack_power(100)).toBeCloseTo(40);
         expect(spell.value.health_regen_rate).toBe(-0.25);
+    });
+});
+
+// Passives S2 (docs/specs/passives.md → Rules): duration bonuses keep whole ticks.
+describe("extendDuration", () => {
+    const ticks = (duration: number, tick: number) => duration / tick;
+
+    it("rounds a ticking effect up to the next whole tick: 3 s / 0.5 s at +15% → 3.5 s, 7 ticks", () => {
+        expect(extendDuration(3, 15, 0.5)).toBe(3.5);
+        expect(ticks(extendDuration(3, 15, 0.5), 0.5)).toBe(7);
+        // Same in milliseconds.
+        expect(extendDuration(3000, 15, 500)).toBe(3500);
+    });
+
+    it.each([0.01, 1, 8, 15, 23, 50, 99.9, 150])(
+        "adds at least one tick and never ends mid-tick at +%s%%",
+        (pct) => {
+            for (const [base, tick] of [
+                [3, 0.5],
+                [5, 0.5],
+                [10, 2],
+                [4, 1],
+                [5000, 1000],
+                [3.2, 0.5],
+            ] as const) {
+                const extended = extendDuration(base, pct, tick);
+                expect(Number.isInteger(ticks(extended, tick))).toBe(true);
+                expect(Math.floor(ticks(extended, tick))).toBeGreaterThanOrEqual(
+                    Math.floor(ticks(base, tick)) + 1
+                );
+                expect(extended).toBeGreaterThanOrEqual(base * (1 + pct / 100) - 1e-9);
+                expect(extended - base * (1 + pct / 100)).toBeLessThan(tick);
+            }
+        }
+    );
+
+    it("scales a non-ticking duration linearly", () => {
+        expect(extendDuration(4, 15)).toBeCloseTo(4.6);
+        expect(extendDuration(10, 8)).toBeCloseTo(10.8);
+        expect(extendDuration(7, 100)).toBe(14);
+    });
+
+    it("leaves the duration as-is with no bonus", () => {
+        expect(extendDuration(3, 0, 0.5)).toBe(3);
+        expect(extendDuration(4.25, 0)).toBe(4.25);
+        expect(extendDuration(0, 15, 0.5)).toBe(0);
+    });
+});
+
+describe("scaledDuration", () => {
+    it("extends the level-scaled duration", () => {
+        // Enrage's test curve: 1.2 at L2 → 6 s, then +15% (non-ticking) → 6.9 s.
+        expect(scaledDuration("Enrage", 5, 2)).toBeCloseTo(6);
+        expect(scaledDuration("Enrage", 5, 2, 15)).toBeCloseTo(6.9);
+        // Ticking: 7 s at 0.5 s ticks +15% = 8.05 → 8.5 s.
+        expect(scaledDuration("Enrage", 5, 3, 15, 0.5)).toBe(8.5);
+    });
+
+    it("uses only the given aspect's curve (none: factor 1)", () => {
+        expect(scaledDuration("Enrage", 5, 3, 0, undefined, "slowDuration")).toBe(5);
     });
 });

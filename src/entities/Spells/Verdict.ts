@@ -1,11 +1,11 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
-import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Spell from "./Spell";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // CastingController owns the interruptible wind-up. The judgement lands
 // immediately when it completes: no projectile or delayed damage timer.
@@ -29,8 +29,11 @@ class Verdict extends Spell {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.Verdict.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Verdict.duration,
+            this.level
+        );
     }
 
     effect(target: TargetType | undefined): void {

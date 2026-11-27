@@ -5,6 +5,7 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type { SlotState, SpellOptions, TargetType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 class SummonBeast extends Spell {
     public pet?: RangerPet;
@@ -20,7 +21,7 @@ class SummonBeast extends Spell {
 
     applyLevel(): void {
         const base = SPELL_VALUES.SummonBeast;
-        this.duration = base.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(this.spellType, base.duration, this.level);
         this.buff = base.buff * levelFactor(this.spellType, "buff", this.level);
         this.statShare = base.statShare * levelFactor(this.spellType, "stat_share", this.level);
     }

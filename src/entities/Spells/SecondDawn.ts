@@ -5,9 +5,9 @@ import type { GameSceneLike } from "@/types/scene";
 import type Enemy from "@entities/Enemy/Enemy";
 import { spellSource } from "@entities/Enemy/events";
 import { SPELL_VALUES, secondDawnHealing } from "@/lib/spellValues";
-import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults, type SpellOptions } from "@/types/game";
 import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
+import { playerEffectBonuses, playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 class SecondDawn extends Boon {
     public duration = SPELL_VALUES.SecondDawn.duration;
@@ -29,8 +29,11 @@ class SecondDawn extends Boon {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.SecondDawn.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.SecondDawn.duration,
+            this.level
+        );
     }
 
     checkReady(): boolean {
@@ -67,7 +70,12 @@ class SecondDawn extends Boon {
         this.player.boons.refreshActive();
         const stats = this.player.banes.modify(store.getState().game.stats);
         const health = this.player.health;
-        const healing = secondDawnHealing(health.stats.max, stats.magic_power ?? 0, this.level);
+        const healing = secondDawnHealing(
+            health.stats.max,
+            stats.magic_power ?? 0,
+            this.level,
+            playerEffectBonuses()
+        );
         visual.trigger(health.stats.max > 0 ? healing / health.stats.max : 0);
         health.adjustValue(healing, "heal", false);
         this.damageNearby();

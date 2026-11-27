@@ -8,6 +8,7 @@ import type { IncomingDamage } from "@entities/Player/Player";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { applyCC } from "@entities/Enemy/applyCC";
 import { FROSTBOLT_TINT } from "./Frostbolt";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 interface RimeAegisValue {
     [key: string]: EffectValue;
@@ -56,9 +57,20 @@ class RimeAegis extends Spell {
 
     applyLevel(): void {
         // `duration` is a declared aspect with no curve, so the factor stays 1 (fixed 10 s).
-        this.wardDuration =
-            SPELL_VALUES.RimeAegis.duration * levelFactor(this.spellType, "duration", this.level);
+        this.wardDuration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.RimeAegis.duration,
+            this.level
+        );
         this.slow = SPELL_VALUES.RimeAegis.slow * levelFactor(this.spellType, "slow", this.level);
+        // The attacker chill: CC the player applies (no level curve).
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.RimeAegis.slowDuration,
+            this.level,
+            undefined,
+            "slowDuration"
+        );
         const slow = this.slow;
         // Attack speed is the interval between attacks: cutting it by `attackSlow` stretches
         // the interval by 1 / (1 - attackSlow) (50% = twice as long). Not level-scaled.

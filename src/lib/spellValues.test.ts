@@ -5,7 +5,16 @@ import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { AUGMENT_PARAMS, schoolBonuses } from "./augments";
 import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./passives";
-import { formatPreviewRow, nextPreviewRows, spellPreview, type SpellPreview } from "./spellValues";
+import {
+    SPELL_VALUES,
+    entangleHotTicks,
+    formatPreviewRow,
+    nextPreviewRows,
+    scaledSpellValue,
+    spellPreview,
+    type SpellPreview,
+} from "./spellValues";
+import { resolveEffectBonuses } from "./effectBonuses";
 
 const ABILITY_SLOT_FILL: null[] = Array<null>(ABILITY_SLOTS - 1).fill(null);
 
@@ -361,6 +370,135 @@ describe("spell previews with passives", () => {
         expect(row(trap, "Bleed duration")).toBe(row(trapPlain, "Bleed duration"));
         expect(row(spellPreview("Heal", 1, stats, stats, "mana", bonuses), "Healing")).toBe(
             row(spellPreview("Heal", 1, stats), "Healing")
+        );
+    });
+});
+
+// Passives S2 (docs/specs/passives.md → Rules): estimates include the effect
+// bonuses: healing done and shield strength on healing / shield rows, effect
+// duration on applied boons, DoTs/HoTs and CC, rounded to whole ticks as combat is.
+describe("spell previews with effect bonuses", () => {
+    const cleric = (...passives: PassiveType[]): PassiveResolverInput => ({
+        character: "Cleric" as PlayerName,
+        ascension: null,
+        abilityLoadout: [...ABILITY_SLOT_FILL, null],
+        passiveLoadout: passives,
+        learnedPassives: passives,
+    });
+    const row = (preview: SpellPreview, label: string) =>
+        preview.rows.find((entry) => entry.label === label)?.value;
+    const preview = (spell: SpellType, ...passives: PassiveType[]) =>
+        spellPreview(spell, 1, stats, stats, "mana", resolveEffectBonuses(cleric(...passives)));
+
+    it("matches the plain preview with none of the bonuses", () => {
+        for (const spell of SPELL_TYPES) {
+            expect(preview(spell), spell).toEqual(spellPreview(spell, 1, stats));
+        }
+    });
+
+    it("scales heals with healing done (Sanctity) and nothing else", () => {
+        for (const [spell, label] of [
+            ["Heal", "Healing"],
+            ["Smite", "Healing"],
+            ["Faith", "Healing"],
+            ["Absolution", "Healing"],
+            ["Consecration", "Healing"],
+            ["SecondDawn", "Healing"],
+            ["SiphonSoul", "Healing"],
+        ] as const) {
+            const plain = row(spellPreview(spell, 1, stats), label)!;
+            expect(row(preview(spell, "Sanctity"), label), spell).toBeCloseTo(plain * 1.15);
+        }
+        expect(row(preview("Smite", "Sanctity"), "Damage")).toBe(
+            row(spellPreview("Smite", 1, stats), "Damage")
+        );
+        expect(row(preview("ManaShield", "Sanctity"), "Shield")).toBe(
+            row(spellPreview("ManaShield", 1, stats), "Shield")
+        );
+    });
+
+    it("scales shields with shield strength (Aegis Lore)", () => {
+        for (const spell of ["ManaShield", "RimeAegis"] as const) {
+            const plain = row(spellPreview(spell, 1, stats), "Shield")!;
+            expect(row(preview(spell, "AegisLore"), "Shield"), spell).toBeCloseTo(plain * 1.15);
+        }
+        expect(row(preview("Heal", "AegisLore"), "Healing")).toBe(
+            row(spellPreview("Heal", 1, stats), "Healing")
+        );
+    });
+
+    it("extends non-ticking boons and CC exactly (Patience)", () => {
+        expect(row(preview("Enrage", "Patience"), "Duration")).toBeCloseTo(5.75);
+        expect(row(preview("Frostbolt", "Patience"), "Duration")).toBeCloseTo(8.05);
+        expect(row(preview("Petrify", "Patience"), "Stun")).toBeCloseTo(4.6);
+        expect(row(preview("RimeAegis", "Patience"), "Slow lasts")).toBeCloseTo(4.6);
+        expect(row(preview("Enrage", "LingeringArts"), "Duration")).toBeCloseTo(5.4);
+    });
+
+    it("rounds ticking effects up to whole ticks, as combat does", () => {
+        // Immolate: 5 s / 0.5 s at +15% = 5.75 → 6 s, 12 ticks of burn.
+        const immolate = preview("Immolate", "Patience");
+        expect(row(immolate, "Duration")).toBe(6);
+        expect(row(immolate, "Total burn")).toBeCloseTo(row(immolate, "Burn")! * 12);
+        // Faith HoT: 10 s / 2 s at +8% = 10.8 → 12 s.
+        expect(row(preview("Faith", "LingeringArts"), "Duration")).toBe(12);
+        // Per-second boon: Power Infusion 15 s / 1 s at +8% = 16.2 → 17 s.
+        expect(row(preview("PowerInfusion", "LingeringArts"), "Duration")).toBe(17);
+        // Eruption's burn: 2 s / 0.5 s at +8% = 2.16 → 2.5 s.
+        expect(row(preview("Eruption", "LingeringArts"), "Burn duration")).toBe(2.5);
+        // Snare Trap's bleed: 5 s / 1 s at +15% = 5.75 → 6 s; per-tick damage kept.
+        const trap = preview("SnareTrap", "Patience");
+        expect(row(trap, "Bleed duration")).toBe(6);
+        expect(row(trap, "Bleed")).toBeCloseTo(
+            row(spellPreview("SnareTrap", 1, stats), "Bleed")! * 1.2
+        );
+        // Entangle's HoT: 4 × 1 s at +15% = 4.6 → 5 ticks.
+        expect(preview("Entangle", "Patience").notes[0]).toContain("for 5 seconds");
+        expect(entangleHotTicks(1, 15)).toBe(5);
+    });
+
+    it("tags every spell duration with its kind, and a ticking one with its tick", () => {
+        for (const [spell, values] of Object.entries(SPELL_VALUES) as [
+            SpellType,
+            Record<string, unknown>,
+        ][]) {
+            if (values.duration === undefined) {
+                expect(values.durationKind, spell).toBeUndefined();
+                continue;
+            }
+            expect(["effect", "channel", "delayed", "lifetime"], spell).toContain(
+                values.durationKind
+            );
+            if (values.durationTick !== undefined) {
+                expect(values.durationKind, spell).toBe("effect");
+                expect(values.durationTick, spell).toBeGreaterThan(0);
+            }
+        }
+    });
+
+    it("leaves channels, delayed hits and minion lifetimes alone", () => {
+        for (const spell of ["SearingRay", "SiphonSoul", "Doom", "RaiseUndead"] as const) {
+            expect(row(preview(spell, "Patience"), "Duration"), spell).toBe(
+                row(spellPreview(spell, 1, stats), "Duration")
+            );
+        }
+    });
+});
+
+describe("scaledSpellValue effect strength", () => {
+    const bonuses = { durationPct: 0, healingPct: 15, shieldPct: 40 };
+    it("scales tagged healing and shield values only", () => {
+        const heal = scaledSpellValue(SPELL_VALUES.Heal.healing, stats, "Heal", 1);
+        expect(scaledSpellValue(SPELL_VALUES.Heal.healing, stats, "Heal", 1, bonuses)).toBeCloseTo(
+            heal * 1.15
+        );
+        const shield = scaledSpellValue(SPELL_VALUES.ManaShield.shield, stats, "ManaShield", 1);
+        expect(
+            scaledSpellValue(SPELL_VALUES.ManaShield.shield, stats, "ManaShield", 1, bonuses)
+        ).toBeCloseTo(shield * 1.4);
+        const damage = scaledSpellValue(SPELL_VALUES.Fireball.damage, stats, "Fireball", 1);
+        expect(scaledSpellValue(SPELL_VALUES.Fireball.damage, stats, "Fireball", 1, bonuses)).toBe(
+            damage
         );
     });
 });

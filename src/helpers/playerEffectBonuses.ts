@@ -1,0 +1,48 @@
+import isEqual from "lodash/isEqual";
+import store from "@store";
+import mapStateToData from "@helpers/mapStateToData";
+import { resolveEffectBonuses } from "@/lib/effectBonuses";
+import type { EffectBonuses } from "@/lib/effectBonuses";
+import { scaledDuration } from "@/lib/levelScaling";
+import { PASSIVE_INPUT_PATHS } from "@/lib/passives";
+import type { PassiveResolverInput } from "@/lib/passives";
+import type { SpellLevel, SpellType } from "@/types/game";
+
+// The store side of the duration + effect-strength seam (src/lib/effectBonuses.ts):
+// the current player's active passives, read live so a passive learned or
+// swapped mid-run applies on the next cast.
+
+export const playerEffectBonuses = (): EffectBonuses =>
+    resolveEffectBonuses(store.getState().game as PassiveResolverInput | undefined);
+
+// The duration a player's spell applies (its level curve plus the
+// effect-duration bonus); pass `tick` for a ticking effect (whole ticks).
+export const playerEffectDuration = (
+    spell: SpellType | undefined,
+    base: number,
+    level: SpellLevel,
+    tick?: number,
+    aspect?: string
+): number => scaledDuration(spell, base, level, playerEffectBonuses().durationPct, tick, aspect);
+
+/**
+ * Calls `fn` with the active effect bonuses whenever they change: a passive
+ * learned or swapped, or a loadout / ascension change that (in)activates one.
+ * Same store-subscription path as watchAugments. Returns the release; call it
+ * from the owner's cleanup().
+ */
+export function watchEffectBonuses(fn: (bonuses: EffectBonuses) => void): () => void {
+    let last = playerEffectBonuses();
+    const onChange = () => {
+        const next = playerEffectBonuses();
+        if (isEqual(next, last)) return;
+        last = next;
+        fn(next);
+    };
+    const unsubscribes = PASSIVE_INPUT_PATHS.map((path) =>
+        mapStateToData(path, onChange, { init: false })
+    );
+    return () => {
+        for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
+    };
+}
