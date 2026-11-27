@@ -8,6 +8,7 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { GameSceneLike } from "@/types/scene";
 import type { Rect } from "@helpers/walkability";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Dash speed in px/s (player walk speed is ~100).
 export const CHARGE_SPEED = 600;
@@ -41,6 +42,15 @@ class Charge extends Spell {
         this.type = "physical";
         this.duration = SPELL_VALUES.Charge.duration;
         this.minCastRange = CHARGE_MIN_RANGE;
+        this.applyLevel();
+    }
+
+    applyLevel(): void {
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Charge.duration,
+            this.level
+        );
     }
 
     // Min-range gate: too close casts nothing and costs nothing.

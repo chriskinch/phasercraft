@@ -6,6 +6,8 @@ import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { releaseRoot, rootEnemy } from "@entities/Enemy/roots";
 import { spellSource } from "@entities/Enemy/events";
+import { effectStrengthMultiplier } from "@/lib/effectBonuses";
+import { playerEffectBonuses } from "@helpers/playerEffectBonuses";
 
 class SiphonSoul extends Spell {
     public type!: string;
@@ -121,7 +123,9 @@ class SiphonSoul extends Spell {
         });
 
         this.emitter.onParticleDeath(() => {
-            this.player.health.adjustValue(value.amount, "heal", false);
+            // The drain heals as the player's spell healing (healing done).
+            const heal = value.amount * effectStrengthMultiplier("healing", playerEffectBonuses());
+            this.player.health.adjustValue(heal, "heal", false);
         });
     }
 

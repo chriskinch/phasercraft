@@ -2,9 +2,10 @@ import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
-import { levelFactor, scaleEffect } from "@/lib/levelScaling";
+import { scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // `attack_speed` is an interval in seconds (Player.attack uses
 // `delay: attack_speed * 1000`), so a negative modifier means faster attacks.
@@ -44,7 +45,7 @@ class Focus extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(this.spellType, this.baseDuration, this.level);
         this.value = scaleEffect(this.spellType, FOCUS_VALUE, this.level);
     }
 

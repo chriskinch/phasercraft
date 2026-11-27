@@ -6,6 +6,12 @@
     grid-template-rows: minmax(0, 1fr);
 }
 
+/* A "From passives" column between the stats and the gear (F9 option B); the
+   gear cards narrow to make room. */
+.withPassives {
+    grid-template-columns: 170px 168px 1fr;
+}
+
 /* Left column: title, bars and schools stay put; only the stats scroll. One
    gap (--bar-gap) separates every block and every bar. */
 .characterData {

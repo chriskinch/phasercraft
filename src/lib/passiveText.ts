@@ -37,6 +37,28 @@ export const passiveStatLine = (stat: PassiveStat, value: number): string => {
     return `${sign}${value}${unit} ${PASSIVE_STAT_LABELS[stat]}`;
 };
 
+// The passive-only stats whose total reads as a gain ("+15%"); the rest read
+// as a plain amount ("6%"), as on the F9 Character-screen mockup.
+const SIGNED_TOTALS: ReadonlySet<PassiveStat> = new Set([
+    "crit_damage",
+    "effect_duration",
+    "healing_done",
+    "shield_strength",
+    "resource_regen",
+    "resource_max",
+]);
+
+// A Character-screen "From passives" row, worded like the stat rows above it
+// ("cooldown reduction: 6%"); the label is capitalised by the row's CSS.
+export const passiveTotalLabel = (stat: PassiveStat): string =>
+    stat === "cc_reduction" ? "CC reduction" : stat.split("_").join(" ");
+
+export const passiveTotalValue = (stat: PassiveStat, value: number): string => {
+    const rounded = Math.round(value * 100) / 100;
+    const sign = rounded > 0 && SIGNED_TOTALS.has(stat) ? "+" : "";
+    return `${sign}${rounded}%`;
+};
+
 // The passive's stat lines, in catalogue order.
 export const passiveStatLines = (id: PassiveType): string[] =>
     (Object.entries(PASSIVE_DEFS[id].stats) as [PassiveStat, number | undefined][]).flatMap(

@@ -8,6 +8,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import { spellSource } from "@entities/Enemy/events";
 import Spell from "./Spell";
 import { drawUndertowFrame, UNDERTOW_FRAME_COUNT } from "./undertowVfx";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 class Undertow extends Spell {
     public type = "magic";
@@ -29,8 +30,11 @@ class Undertow extends Spell {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.Undertow.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Undertow.duration,
+            this.level
+        );
         this.radius =
             SPELL_VALUES.Undertow.radius * levelFactor(this.spellType, "radius", this.level);
         this.aoeRadius = this.radius;

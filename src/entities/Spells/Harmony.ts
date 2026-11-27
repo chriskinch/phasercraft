@@ -7,6 +7,7 @@ import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Boon from "./Boon";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Approved compact oval: motes sit close beside the shoulders and hips.
 const ORBIT_RADIUS_X = 22;
@@ -30,8 +31,11 @@ class Harmony extends Boon {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.Harmony.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Harmony.duration,
+            this.level
+        );
         this.lifesteal =
             SPELL_VALUES.Harmony.lifesteal * levelFactor(this.spellType, "lifesteal", this.level);
     }

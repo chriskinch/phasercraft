@@ -7,6 +7,7 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor, scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -49,7 +50,12 @@ class PowerInfusion extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            this.baseDuration,
+            this.level,
+            SPELL_VALUES.PowerInfusion.durationTick
+        );
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
     }
 
@@ -62,8 +68,8 @@ class PowerInfusion extends Boon {
         this.timer?.remove();
         this.restorationTimer?.remove();
         this.restorationTimer = this.scene.time.addEvent({
-            delay: 1000,
-            repeat: Math.round(this.duration) - 1,
+            delay: SPELL_VALUES.PowerInfusion.interval * 1000,
+            repeat: Math.round(this.duration / SPELL_VALUES.PowerInfusion.interval) - 1,
             callback: resourceRestorationTick(
                 () =>
                     SPELL_VALUES.PowerInfusion.resourcePerSecond[
