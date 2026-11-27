@@ -54,7 +54,7 @@ class PowerInfusion extends Boon {
             this.spellType,
             this.baseDuration,
             this.level,
-            SPELL_VALUES.PowerInfusion.interval
+            SPELL_VALUES.PowerInfusion.durationTick
         );
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
     }

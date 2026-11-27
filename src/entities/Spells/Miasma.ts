@@ -61,7 +61,7 @@ class Miasma extends Spell {
             this.spellType,
             duration,
             this.level,
-            ENEMY_DOT_DEFS.poison.tick.intervalMs / 1000
+            SPELL_VALUES.Miasma.durationTick
         );
     }
 

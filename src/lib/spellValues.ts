@@ -42,21 +42,34 @@ const physical = (base: number): SpellValueOptions => ({ base, key: "attack_powe
 const healing = (base: number): SpellValueOptions => ({ ...magic(base), kind: "healing" });
 const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "shield" });
 
+// What a spell's `duration` is (docs/specs/passives.md → Seams): an `effect`
+// it applies (a boon, DoT/HoT or CC), which the effect-duration bonus extends,
+// or a `channel` (the cast's length), a `delayed` hit or a minion's `lifetime`,
+// which it leaves alone. `durationTick`: the interval (s) a ticking effect
+// (DoT, HoT, per-second boon) ticks at, so the bonus keeps whole ticks.
+export type DurationKind = "effect" | "channel" | "delayed" | "lifetime";
+export interface DurationTags {
+    durationKind?: DurationKind;
+    durationTick?: number;
+}
+
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
 export const SPELL_VALUES = {
     // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
     Absolution: { healing: healing(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
     AimedShot: { damage: physical(100) },
-    BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
+    BattleStomp: { damage: physical(19), cap: 5, duration: 1.5, durationKind: "effect" },
     BloodFurnace: {
         duration: 5,
+        durationKind: "effect",
+        durationTick: 0.5,
         interval: 0.5,
         hpPerTick: 18,
         manaPerTick: 18,
         resourcePerTick: { rage: 7.5, mana: 18, energy: 4 },
     },
-    Charge: { damage: physical(20), duration: 1 },
+    Charge: { damage: physical(20), duration: 1, durationKind: "effect" },
     Consecration: {
         damage: magic(3),
         healing: healing(5),
@@ -64,13 +77,20 @@ export const SPELL_VALUES = {
         lifespan: 15,
         interval: 1,
     },
-    Doom: { damage: magic(180), duration: 6 },
-    Rewind: { window: 4, maxHealthBonus: 0.25, damageBuff: 0.05, duration: 6 },
+    Doom: { damage: magic(180), duration: 6, durationKind: "delayed" },
+    Rewind: {
+        window: 4,
+        maxHealthBonus: 0.25,
+        damageBuff: 0.05,
+        duration: 6,
+        durationKind: "effect",
+    },
     // Provisional payload for #729; confirm alongside the issue's balance budget.
     GlassSpire: { damage: magic(20), lifespan: 8, range: 250, interval: 1, rootedMultiplier: 1.2 },
     EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
     Enrage: {
         duration: 5,
+        durationKind: "effect",
         modifiers: {
             critical_chance: 10,
             attack_power: (bs: number) => bs * 0.2,
@@ -78,12 +98,17 @@ export const SPELL_VALUES = {
             health_regen_rate: -0.25,
         },
     },
-    Enfeeble: { duration: 10, modifiers: { damage: (bd: number) => -bd * 0.9 } },
+    Enfeeble: {
+        duration: 10,
+        durationKind: "effect",
+        modifiers: { damage: (bd: number) => -bd * 0.9 },
+    },
     // hit: fixed by level, never crits; hot: per rooted enemy, per tick, scaled by `power`.
     Entangle: {
         hit: magic(10),
         hot: healing(3),
         duration: 3,
+        durationKind: "effect",
         radius: 90,
         cap: 5,
         hotTicks: 4,
@@ -93,6 +118,7 @@ export const SPELL_VALUES = {
         damage: magic(20),
         radius: 120,
         duration: 3,
+        durationKind: "effect",
         slow: 0.4,
         steamRadius: 60,
         pullMs: 400,
@@ -106,39 +132,69 @@ export const SPELL_VALUES = {
         cap: 5,
         controlledMultiplier: 1.25,
     },
-    Faith: { healing: healing(20), duration: 10, interval: 2 },
+    Faith: {
+        healing: healing(20),
+        duration: 10,
+        durationKind: "effect",
+        durationTick: 2,
+        interval: 2,
+    },
     Fireball: { damage: magic(45) },
     Focus: {
         duration: 6,
+        durationKind: "effect",
         modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
     },
     // Each jump keeps `falloff` of the last hit.
     ForkedBolt: { damage: magic(60), jumps: 2, hopRange: 120, falloff: 0.8 },
-    Frostbolt: { damage: magic(35), duration: 7, modifiers: { speed: (bs: number) => -bs * 0.5 } },
+    Frostbolt: {
+        damage: magic(35),
+        duration: 7,
+        durationKind: "effect",
+        modifiers: { speed: (bs: number) => -bs * 0.5 },
+    },
     GraniteSigil: {
         duration: 8,
+        durationKind: "effect",
         modifiers: { defence: 500 },
         slow: 0.15,
         shieldGainMultiplier: 1.2,
     },
     SecondDawn: {
         duration: 10,
+        durationKind: "effect",
         heal_pct: 0.3,
         healingPerMagicPower: 0.5,
         damage: magic(20),
         radius: 60,
     },
-    SearingRay: { damage: magic(20), duration: 3, interval: 0.5, maxLength: 230 },
-    Harmony: { duration: 10, lifesteal: 0.2 },
+    SearingRay: {
+        damage: magic(20),
+        duration: 3,
+        durationKind: "channel",
+        interval: 0.5,
+        maxLength: 230,
+    },
+    Harmony: { duration: 10, durationKind: "effect", lifesteal: 0.2 },
     Heal: { healing: healing(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
     // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
     // `duration`), so 200 total at L1. The burn jumps once to the nearest enemy within `jumpRange`
     // px when its target dies burning; a jumped burn never jumps again.
-    Immolate: { damage: magic(20), burn: 20, duration: 5, interval: 0.5, jumpRange: 150 },
+    Immolate: {
+        damage: magic(20),
+        burn: 20,
+        duration: 5,
+        durationKind: "effect",
+        durationTick: 0.5,
+        interval: 0.5,
+        jumpRange: 150,
+    },
     // Restores `resourcePerSecond` in a tick every `interval` s while the channel lasts.
     Invocation: {
         duration: 5,
+        durationKind: "effect",
+        durationTick: 0.5,
         interval: 0.5,
         resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
     },
@@ -146,6 +202,8 @@ export const SPELL_VALUES = {
     Multishot: { damage: physical(30), cap: 3 },
     PowerInfusion: {
         duration: 15,
+        durationKind: "effect",
+        durationTick: 1,
         interval: 1,
         resourcePerSecond: { rage: 1, mana: 2, energy: 1 },
         modifiers: {
@@ -161,18 +219,21 @@ export const SPELL_VALUES = {
     Miasma: {
         poisonPerTick: 12,
         duration: 4,
+        durationKind: "effect",
+        durationTick: ENEMY_DOT_DEFS.poison.tick.intervalMs / 1000,
         lifespan: 6,
         radius: 90,
         interval: 0.5,
         dotBonus: 0.2,
     },
-    Petrify: { duration: 4 },
-    Retaliation: { duration: 5, reflect: 0.5 },
+    Petrify: { duration: 4, durationKind: "effect" },
+    Retaliation: { duration: 5, durationKind: "effect", reflect: 0.5 },
     // Pays `hpCost` of current health on cast (rounded up, never lethal), then
     // boosts attack and magic power by `power` of the base stat for `duration` s.
     // lifesteal: share of all damage dealt (weapon, spell, DoT) healed back while active.
     SanguinePact: {
         duration: 10,
+        durationKind: "effect",
         healingReceivedMultiplier: 1.5,
         hpCost: 0.2,
         lifesteal: 0.2,
@@ -185,17 +246,31 @@ export const SPELL_VALUES = {
     // applies) and spent first; `duration` is the ward and removes only what is left of its own
     // pool. slow/attackSlow/slowDuration are the attacker chill (bosses halve it): attackSlow is
     // a fixed, unscaled cut to the attacker's attack speed (interval x 1 / (1 - attackSlow)).
-    RimeAegis: { shield: shield(160), duration: 10, slow: 0.3, slowDuration: 4, attackSlow: 0.5 },
+    RimeAegis: {
+        shield: shield(160),
+        duration: 10,
+        durationKind: "effect",
+        slow: 0.3,
+        slowDuration: 4,
+        attackSlow: 0.5,
+    },
     Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
         damage: { ...magic(20), reducer: (value: number) => value / 10 },
         duration: 5,
+        durationKind: "channel",
         interval: 0.15,
     },
     Smite: { damage: magic(30), healing: healing(15) },
     // Keep the opening hit; add an equal base budget as attack-power-scaled bleed.
-    SnareTrap: { damage: 20, bleed: physical(20), duration: 6, lifespan: 20 },
-    SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
+    SnareTrap: {
+        damage: 20,
+        bleed: physical(20),
+        duration: 6,
+        durationKind: "effect",
+        lifespan: 20,
+    },
+    SummonBeast: { duration: 3, durationKind: "effect", buff: 0.15, statShare: 0.4 },
     // Thrall: attack power = `damageShare` of magic power, health = `healthShare`
     // of max health (both snapshotted at cast). Its aura pulses every `interval`
     // s on enemies within `radius`, each effect lasting `auraDuration` s.
@@ -209,18 +284,25 @@ export const SPELL_VALUES = {
         slow: 0.15,
         weaken: 0.1,
     },
-    RaiseUndead: { duration: 30, cap: 5, statShare: 0.5 },
+    RaiseUndead: { duration: 30, durationKind: "lifetime", cap: 5, statShare: 0.5 },
     Veilstep: {
         duration: 3,
+        durationKind: "effect",
         minRange: 80,
         rearOffset: 30,
         baseDamageMultiplier: 1.5,
         damageBonusPerBane: 0.5,
         critPointsPerBane: 10,
     },
-    Verdict: { damage: magic(120), duration: 1, castTime: 0.75, weakenMultiplier: 1.3 },
+    Verdict: {
+        damage: magic(120),
+        duration: 1,
+        durationKind: "effect",
+        castTime: 0.75,
+        weakenMultiplier: 1.3,
+    },
     Whirlwind: { damage: physical(32), cap: 5 },
-} satisfies Record<SpellType, object>;
+} satisfies Record<SpellType, DurationTags & Record<string, unknown>>;
 
 // Shared by combat and the ability preview. Apply the heal's level curve once
 // to both components; the damage's separate `power` curve must not multiply it again.
@@ -246,28 +328,17 @@ export interface SpellPreview {
     rows: SpellPreviewRow[];
     notes: string[];
 }
-interface Effects {
+interface Effects extends DurationTags {
     window?: number;
     damage?: SpellValueOptions | number;
     healing?: SpellValueOptions;
     shield?: SpellValueOptions;
     damageMultiplier?: number;
     duration?: number;
-    interval?: number;
     lifespan?: number;
     modifiers?: Record<string, EffectValue>;
 }
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
-
-// Spells whose `duration` is not an effect they apply, so the effect-duration
-// bonus leaves it alone: channels (their length is the cast), a delayed hit
-// and a minion's lifetime. Every other `duration` is a boon, DoT/HoT or CC.
-const UNEXTENDED_DURATIONS: ReadonlySet<SpellType> = new Set<SpellType>([
-    "SearingRay",
-    "SiphonSoul",
-    "Doom",
-    "RaiseUndead",
-]);
 
 // Entangle's HoT ticks per cast: the base ticks, extended in whole ticks by the
 // effect-duration bonus. Shared by combat and the preview.
@@ -390,9 +461,6 @@ export function spellPreview(
             "Verdict",
         ].includes(spell);
         const base = scaled ? scale(def.duration, "duration") : def.duration;
-        // Miasma's `interval` is the cloud's; its poison ticks on the DoT's own.
-        const tick =
-            spell === "Miasma" ? ENEMY_DOT_DEFS.poison.tick.intervalMs / 1000 : def.interval;
         add(
             spell === "SummonBeast"
                 ? "Command duration"
@@ -404,7 +472,7 @@ export function spellPreview(
                       spell === "Petrify"
                     ? "Stun"
                     : "Duration",
-            UNEXTENDED_DURATIONS.has(spell) ? base : extend(base, tick),
+            def.durationKind === "effect" ? extend(base, def.durationTick) : base,
             "s"
         );
     }
@@ -556,10 +624,10 @@ export function spellPreview(
         case "Immolate": {
             const burn = scale(SPELL_VALUES.Immolate.burn, "burnPerTick");
             addDamage("Burn", burn, "per tick");
-            const { duration, interval } = SPELL_VALUES.Immolate;
+            const { duration, durationTick } = SPELL_VALUES.Immolate;
             addDamage(
                 "Total burn",
-                burn * Math.round(extend(scale(duration, "duration"), interval) / interval),
+                burn * Math.round(extend(scale(duration, "duration"), durationTick) / durationTick),
                 "over its duration"
             );
             notes.push(

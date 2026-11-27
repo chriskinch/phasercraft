@@ -43,7 +43,7 @@ class Immolate extends Spell {
             this.spellType,
             SPELL_VALUES.Immolate.duration,
             this.level,
-            SPELL_VALUES.Immolate.interval
+            SPELL_VALUES.Immolate.durationTick
         );
         this.burnPerTick =
             SPELL_VALUES.Immolate.burn * levelFactor(this.spellType, "burnPerTick", this.level);

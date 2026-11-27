@@ -31,13 +31,13 @@ class Faith extends Spell {
         this.scene.events.once("player:dead", this.clearEffect, this);
     }
 
-    // A HoT: the effect-duration bonus keeps whole ticks of `frequency`.
+    // A HoT: the effect-duration bonus keeps whole ticks (`durationTick`).
     applyLevel(): void {
         this.duration = playerEffectDuration(
             this.spellType,
             SPELL_VALUES.Faith.duration,
             this.level,
-            this.frequency
+            SPELL_VALUES.Faith.durationTick
         );
     }
 

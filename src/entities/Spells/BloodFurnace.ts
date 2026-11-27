@@ -49,7 +49,7 @@ class BloodFurnace extends Spell {
             this.spellType,
             this.base.duration,
             this.level,
-            this.tickInterval
+            SPELL_VALUES.BloodFurnace.durationTick
         );
         this.hpPerTick = this.base.hpPerTick * levelFactor(this.spellType, "hpPerTick", this.level);
         this.manaPerTick =

@@ -457,6 +457,25 @@ describe("spell previews with effect bonuses", () => {
         expect(entangleHotTicks(1, 15)).toBe(5);
     });
 
+    it("tags every spell duration with its kind, and a ticking one with its tick", () => {
+        for (const [spell, values] of Object.entries(SPELL_VALUES) as [
+            SpellType,
+            Record<string, unknown>,
+        ][]) {
+            if (values.duration === undefined) {
+                expect(values.durationKind, spell).toBeUndefined();
+                continue;
+            }
+            expect(["effect", "channel", "delayed", "lifetime"], spell).toContain(
+                values.durationKind
+            );
+            if (values.durationTick !== undefined) {
+                expect(values.durationKind, spell).toBe("effect");
+                expect(values.durationTick, spell).toBeGreaterThan(0);
+            }
+        }
+    });
+
     it("leaves channels, delayed hits and minion lifetimes alone", () => {
         for (const spell of ["SearingRay", "SiphonSoul", "Doom", "RaiseUndead"] as const) {
             expect(row(preview(spell, "Patience"), "Duration"), spell).toBe(

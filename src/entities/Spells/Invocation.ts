@@ -51,7 +51,7 @@ class Invocation extends Boon {
             this.spellType,
             this.baseDuration,
             this.level,
-            SPELL_VALUES.Invocation.interval
+            SPELL_VALUES.Invocation.durationTick
         );
         this.channelDuration = this.duration;
         this.value = this.baseValue;
