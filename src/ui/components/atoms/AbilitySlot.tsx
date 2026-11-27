@@ -69,11 +69,22 @@ export const AbilitySlot: React.FC<AbilitySlotProps> = ({
     </button>
 );
 
+interface LockedSlotProps {
+    // Accessible name, e.g. "Passive slot 3: locked until level 30".
+    label: string;
+    // Player level that unlocks the slot, shown as "Lv 30" under the padlock.
+    level: number;
+    // The next slot to unlock: drawn darker than the later ones.
+    next?: boolean;
+}
+
 // A locked slot (a passive slot not yet unlocked): faded emboss with a pixel
-// padlock. Not interactive.
-export const LockedSlot: React.FC = () => (
+// padlock and its unlock level. Not interactive.
+export const LockedSlot: React.FC<LockedSlotProps> = ({ label, level, next }) => (
     <div
-        className={`${theme.pixelEmboss} ${styles.slot} ${styles.locked}`}
+        className={`${theme.pixelEmboss} ${styles.slot} ${styles.locked} ${next ? styles.next : ""}`}
+        role="img"
+        aria-label={label}
         data-testid="locked-slot"
     >
         <svg
@@ -81,8 +92,7 @@ export const LockedSlot: React.FC = () => (
             height="18"
             viewBox="0 0 8 9"
             fill="currentColor"
-            role="img"
-            aria-label="Locked"
+            aria-hidden="true"
             shapeRendering="crispEdges"
         >
             <rect x="2" y="0" width="4" height="1" />
@@ -90,6 +100,9 @@ export const LockedSlot: React.FC = () => (
             <rect x="6" y="1" width="1" height="3" />
             <rect x="0" y="4" width="8" height="5" />
         </svg>
+        <span className={styles.unlockLevel} aria-hidden="true">
+            Lv {level}
+        </span>
     </div>
 );
 

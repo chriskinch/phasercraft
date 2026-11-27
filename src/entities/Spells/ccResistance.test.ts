@@ -299,6 +299,7 @@ describe.each(entities)(
         beforeEach(() => {
             store.dispatch(
                 loadGame({
+                    level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
                     character: "Warrior",
                     currentArea: "forest",
                     learnedPassives: ["Patience"],

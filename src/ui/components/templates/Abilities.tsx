@@ -11,8 +11,13 @@ import SpellIcon from "@components/SpellIcon";
 import { ABILITY_SLOTS, PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
-import { hasPassiveSchool, passiveInactiveReason } from "@/lib/passiveStatus";
-import { passivePickerOrder, unlockedPassiveSlots } from "@/lib/passiveFormat";
+import {
+    hasPassiveSchool,
+    passiveInactiveReason,
+    passiveSlotLevel,
+    unlockedPassiveSlots,
+} from "@/lib/passiveStatus";
+import { passivePickerOrder } from "@/lib/passiveFormat";
 import { costResource } from "@/lib/spellCost";
 import { schoolLabel } from "@/config/classes";
 import type { RootState } from "@store";
@@ -60,6 +65,10 @@ const Abilities: React.FC = () => {
 
     const passiveLoadout = useSelector((state: RootState) => state.game.passiveLoadout);
     const learnedPassives = useSelector((state: RootState) => state.game.learnedPassives);
+    // Passive slots open with player level (derived, never saved).
+    const openPassiveSlots = useSelector((state: RootState) =>
+        unlockedPassiveSlots(state.game.level.currentLevel)
+    );
     const newPassives = useSelector(
         (state: RootState) => state.runtime?.newPassives ?? NO_PASSIVES
     );
@@ -303,7 +312,17 @@ const Abilities: React.FC = () => {
                 </h3>
                 <div className={styles.slotRow} role="group" aria-labelledby="abilities-passive">
                     {Array.from({ length: ABILITY_SLOTS }, (_, i) => {
-                        if (i >= unlockedPassiveSlots()) return <LockedSlot key={i} />;
+                        if (i >= openPassiveSlots) {
+                            const level = passiveSlotLevel(i);
+                            return (
+                                <LockedSlot
+                                    key={i}
+                                    label={`Passive slot ${i + 1}: locked until level ${level}`}
+                                    level={level}
+                                    next={i === openPassiveSlots}
+                                />
+                            );
+                        }
                         const slotted = passiveLoadout[i] ?? null;
                         const inactive = inactiveReason(slotted) !== null;
                         const name = slotted ? PASSIVE_DEFS[slotted].name : "empty";
@@ -340,7 +359,9 @@ const Abilities: React.FC = () => {
                 {!inTown && <p className={styles.townNote}>Change in town</p>}
                 <Button
                     text={(passiveRow ? passive : spell) ? "Change" : "Choose"}
-                    disabled={!inTown}
+                    // A passive slot that re-locked under the selection (god mode
+                    // lowering the level) can't be filled.
+                    disabled={!inTown || (passiveRow && selected >= openPassiveSlots)}
                     onClick={openPicker}
                 />
                 <Button
