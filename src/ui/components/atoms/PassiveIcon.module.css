@@ -1,0 +1,42 @@
+/* Tier frame: a 2px near-black edge, a 2px ring in the tier colour, a
+   tier-tinted dark face and the 32px icon. */
+.frame {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    background: #1d1726;
+    border-radius: 2px;
+}
+
+.frame::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px solid var(--tier-color);
+    background: var(--tier-face);
+}
+
+/* The icon (crafting art or the HUD spell icon), centred in the ring. */
+.frame > :not(.gem) {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 32px;
+    height: 32px;
+}
+
+.art {
+    display: block;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+.gem {
+    position: absolute;
+    right: -4px;
+    top: -4px;
+    z-index: 2;
+}

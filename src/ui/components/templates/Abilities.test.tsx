@@ -4,7 +4,7 @@ import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Abilities from "@components/Abilities";
 import { configureStore } from "@reduxjs/toolkit";
 import { gameReducer, setCurrentArea } from "@store/gameReducer";
-import { runtimeReducer, setAbilityState } from "@store/runtimeReducer";
+import { markPassivesNew, runtimeReducer, setAbilityState } from "@store/runtimeReducer";
 import type { GameState } from "@store/gameReducer";
 import type { PlayerStats } from "@/types/game";
 
@@ -18,7 +18,10 @@ const mage = (overrides: Partial<GameState> = {}): Partial<GameState> => ({
 });
 
 const slot = (n: number) => screen.getByRole("button", { name: new RegExp(`^Slot ${n}:`) });
+const passiveSlot = (n: number) =>
+    screen.getByRole("button", { name: new RegExp(`^Passive slot ${n}:`) });
 const card = () => screen.getByTestId("ability-card");
+const passiveCard = () => screen.getByTestId("passive-card");
 
 describe("Abilities template", () => {
     it("shows the live state's icon and details, restoring Summon when the runtime state clears", () => {
@@ -74,16 +77,15 @@ describe("Abilities template", () => {
         expect(container.querySelector(`img[alt="Loot!"]`)).toBeNull();
     });
 
-    it("shows 5 locked, untappable passive slots", () => {
+    it("shows 5 open passive slots: no padlocks, no 'coming soon'", () => {
         renderWithProviders(<Abilities />, { preloadedGame: mage() });
 
-        const locked = screen.getAllByTestId("locked-slot");
-        expect(locked).toHaveLength(5);
-        locked.forEach((l) => {
-            expect(l.tagName).not.toBe("BUTTON");
-            expect(within(l).getByRole("img", { name: "Locked" })).toBeInTheDocument();
-        });
-        expect(screen.getByText("Passive · coming soon")).toBeInTheDocument();
+        expect(screen.queryAllByTestId("locked-slot")).toHaveLength(0);
+        expect(screen.queryByText(/coming soon/)).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Passive" })).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: /^Passive slot \d:/ })).toHaveLength(5);
+        expect(passiveSlot(1)).toHaveAccessibleName("Passive slot 1: empty");
+        expect(passiveSlot(1)).toHaveTextContent("+");
     });
 
     it("selects slot 1 by default and shows its card", () => {
@@ -365,6 +367,266 @@ describe("Abilities picker", () => {
         expect(equip).toBeDisabled();
         fireEvent.click(equip);
         expect(store.getState().game.abilityLoadout[2]).toBeNull();
+        expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
+    });
+});
+
+describe("Abilities passive row", () => {
+    // Mage (fire, frost, arcane, earth) with Fireball slotted, not Frostbolt.
+    // Slot 5 holds Glacial Spike (Frostbolt legendary): inactive.
+    const withPassives = (overrides: Partial<GameState> = {}) =>
+        mage({
+            abilityLoadout: ["Fireball", null, null, "ManaShield", null],
+            learnedPassives: ["KeenEye", "Insight", "Kindling", "Explosive", "GlacialSpike"],
+            passiveLoadout: ["KeenEye", "Insight", "Kindling", "Explosive", "GlacialSpike"],
+            ...overrides,
+        });
+
+    it("fills the row with tier-framed icons", () => {
+        renderWithProviders(<Abilities />, { preloadedGame: withPassives() });
+
+        expect(passiveSlot(1)).toHaveAccessibleName("Passive slot 1: Keen Eye");
+        expect(passiveSlot(1).querySelector('[data-passive="KeenEye"]')).toHaveAttribute(
+            "data-tier",
+            "fine"
+        );
+        expect(passiveSlot(3).querySelector("[data-tier]")).toHaveAttribute("data-tier", "epic");
+        const explosive = passiveSlot(4).querySelector('[data-passive="Explosive"]')!;
+        expect(explosive.querySelector('[data-icon="icon_0017_fire-ball"]')).not.toBeNull();
+        expect(within(passiveSlot(4)).getByTestId("passive-gem")).toBeInTheDocument();
+        expect(within(passiveSlot(4)).queryByTestId("slot-inactive")).toBeNull();
+    });
+
+    it("marks a legendary whose ability isn't equipped inactive: ! pill and red reason", () => {
+        renderWithProviders(<Abilities />, { preloadedGame: withPassives() });
+
+        expect(passiveSlot(5)).toHaveAccessibleName("Passive slot 5: Glacial Spike, inactive");
+        expect(passiveSlot(5).className).toMatch(/inactive/);
+        expect(within(passiveSlot(5)).getByTestId("slot-inactive")).toHaveTextContent("!");
+
+        fireEvent.click(passiveSlot(5));
+        expect(passiveSlot(5)).toHaveAttribute("aria-pressed", "true");
+        expect(slot(1)).toHaveAttribute("aria-pressed", "false");
+        expect(screen.queryByTestId("ability-card")).not.toBeInTheDocument();
+        expect(
+            within(passiveCard()).getByRole("heading", { name: "Glacial Spike" })
+        ).toBeInTheDocument();
+        expect(passiveCard()).toHaveTextContent("Legendary passive · Frost");
+        expect(passiveCard()).toHaveTextContent("Requires Frostbolt equipped");
+        expect(passiveCard()).toHaveTextContent("Augments Frostbolt");
+    });
+
+    it("an off-school epic is inactive with a greyed badge (school lost on respec)", () => {
+        renderWithProviders(<Abilities />, {
+            preloadedGame: withPassives({
+                learnedPassives: ["Radiance"],
+                passiveLoadout: ["Radiance", null, null, null, null],
+            }),
+        });
+
+        fireEvent.click(passiveSlot(1));
+        expect(passiveCard()).toHaveTextContent("Needs the Light school");
+        expect(within(passiveCard()).getByText("Light")).toHaveAttribute("data-greyed", "true");
+    });
+
+    it("selecting an active slot again shows the ability card", () => {
+        renderWithProviders(<Abilities />, { preloadedGame: withPassives() });
+
+        fireEvent.click(passiveSlot(4));
+        expect(passiveCard()).toHaveTextContent("Explosive");
+        fireEvent.click(slot(1));
+        expect(screen.queryByTestId("passive-card")).not.toBeInTheDocument();
+        expect(within(card()).getByRole("heading", { name: "Fireball" })).toBeInTheDocument();
+    });
+
+    it("Remove empties the selected passive slot", () => {
+        const { store } = renderWithProviders(<Abilities />, { preloadedGame: withPassives() });
+
+        fireEvent.click(passiveSlot(2));
+        fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+        expect(store.getState().game.passiveLoadout[1]).toBeNull();
+        expect(passiveSlot(2)).toHaveAccessibleName("Passive slot 2: empty");
+        expect(passiveCard()).toHaveTextContent("Tap a slot to see its passive.");
+        expect(screen.getByRole("button", { name: "Choose" })).toBeInTheDocument();
+        expect(store.getState().game.abilityLoadout[0]).toBe("Fireball");
+    });
+
+    it("in a dungeon: Change in town; Change/Remove refused, the card still works", () => {
+        const { store } = renderWithProviders(<Abilities />, {
+            preloadedGame: withPassives({ currentArea: "forest" }),
+        });
+
+        fireEvent.click(passiveSlot(3));
+        expect(screen.getByText("Change in town")).toBeInTheDocument();
+        expect(passiveCard()).toHaveTextContent("Kindling");
+        const change = screen.getByRole("button", { name: "Change" });
+        expect(change).toBeDisabled();
+        fireEvent.click(change);
+        expect(screen.queryByTestId("passive-picker")).not.toBeInTheDocument();
+        const remove = screen.getByRole("button", { name: "Remove" });
+        expect(remove).toBeDisabled();
+        fireEvent.click(remove);
+        expect(store.getState().game.passiveLoadout[2]).toBe("Kindling");
+    });
+});
+
+describe("Abilities passive picker", () => {
+    const learned = [
+        "Brawn",
+        "Vigor",
+        "KeenEye",
+        "IronWill",
+        "Kindling",
+        "InnerBlaze",
+        "Explosive",
+        "GlacialSpike",
+        "TwinFlame",
+    ] as const;
+    const withLearned = (overrides: Partial<GameState> = {}) =>
+        mage({
+            abilityLoadout: ["Fireball", null, null, "ManaShield", null],
+            learnedPassives: [...learned],
+            passiveLoadout: ["KeenEye", null, "Kindling", "Explosive", "GlacialSpike"],
+            ...overrides,
+        });
+    const tile = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+    const openPassive = (n: number) => {
+        fireEvent.click(passiveSlot(n));
+        fireEvent.click(screen.getByRole("button", { name: /^(Change|Choose)$/ }));
+    };
+    const makeStore = (game: Partial<GameState>) => {
+        const base = gameReducer(undefined, { type: "@@INIT" });
+        return configureStore({
+            reducer: { game: gameReducer, runtime: runtimeReducer },
+            preloadedState: { game: { ...base, ...game } },
+        });
+    };
+
+    it("opens 'Choose for passive slot N', sorted legendary → common then name; Back returns", () => {
+        renderWithProviders(<Abilities />, { preloadedGame: withLearned() });
+
+        openPassive(2);
+        expect(screen.getByText("Choose for passive slot 2")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /^Passive slot/ })).not.toBeInTheDocument();
+        const names = within(screen.getByRole("group"))
+            .getAllByRole("button")
+            .map((b) => b.getAttribute("aria-label"));
+        expect(names).toEqual([
+            "Explosive, in slot 4",
+            "Glacial Spike, in slot 5, inactive",
+            "Twin Flame",
+            "Inner Blaze",
+            "Kindling, in slot 3",
+            "Iron Will",
+            "Keen Eye, in slot 1",
+            "Brawn",
+            "Vigor",
+        ]);
+        expect(passiveCard()).toHaveTextContent("Tap a passive to see it.");
+        expect(screen.getByRole("button", { name: "Equip" })).toBeDisabled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Back" }));
+        expect(screen.queryByTestId("passive-picker")).not.toBeInTheDocument();
+        expect(passiveSlot(2)).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("shows the slot badge and the detail card to the right; Equip fills the slot", () => {
+        const { store } = renderWithProviders(<Abilities />, { preloadedGame: withLearned() });
+
+        openPassive(2);
+        expect(tile("Explosive")).toHaveTextContent("4");
+        fireEvent.click(tile("Iron Will"));
+        expect(tile("Iron Will")).toHaveAttribute("aria-pressed", "true");
+        expect(passiveCard()).toHaveTextContent("Rare passive");
+        expect(passiveCard()).not.toHaveTextContent("Equipped in slot");
+        fireEvent.click(screen.getByRole("button", { name: "Equip" }));
+
+        expect(store.getState().game.passiveLoadout[1]).toBe("IronWill");
+        expect(screen.queryByTestId("passive-picker")).not.toBeInTheDocument();
+        expect(passiveSlot(2)).toHaveAccessibleName("Passive slot 2: Iron Will");
+    });
+
+    it("Swap trades places with the passive's other slot", () => {
+        const { store } = renderWithProviders(<Abilities />, { preloadedGame: withLearned() });
+
+        openPassive(1);
+        // The slot's current passive is preselected; Equip is off for it.
+        expect(tile("Keen Eye")).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("button", { name: "Equip" })).toBeDisabled();
+        fireEvent.click(tile("Kindling"));
+        expect(passiveCard()).toHaveTextContent("Equipped in slot 3");
+        fireEvent.click(screen.getByRole("button", { name: "Swap" }));
+
+        expect(store.getState().game.passiveLoadout).toEqual([
+            "Kindling",
+            null,
+            "KeenEye",
+            "Explosive",
+            "GlacialSpike",
+        ]);
+    });
+
+    it("an inactive legendary can still be equipped and shows its reason", () => {
+        const { store } = renderWithProviders(<Abilities />, {
+            preloadedGame: withLearned({ passiveLoadout: [null, null, null, null, null] }),
+        });
+
+        openPassive(1);
+        expect(within(tile("Glacial Spike")).getByTestId("slot-inactive")).toBeInTheDocument();
+        fireEvent.click(tile("Glacial Spike"));
+        expect(passiveCard()).toHaveTextContent("Requires Frostbolt equipped");
+        fireEvent.click(screen.getByRole("button", { name: "Equip" }));
+        expect(store.getState().game.passiveLoadout[0]).toBe("GlacialSpike");
+    });
+
+    it("New pill: shown for passives learned this session until first tapped", () => {
+        const store = makeStore(withLearned());
+        store.dispatch(markPassivesNew(["TwinFlame", "Vigor"]));
+        renderWithProviders(<Abilities />, { store: store as never });
+
+        openPassive(2);
+        expect(within(tile("Twin Flame")).getByTestId("slot-new")).toHaveTextContent("New");
+        expect(tile("Twin Flame")).toHaveAccessibleName("Twin Flame, new");
+        expect(within(tile("Vigor")).getByTestId("slot-new")).toBeInTheDocument();
+        expect(within(tile("Brawn")).queryByTestId("slot-new")).toBeNull();
+
+        fireEvent.click(tile("Twin Flame"));
+        expect(within(tile("Twin Flame")).queryByTestId("slot-new")).toBeNull();
+        expect(store.getState().runtime.newPassives).toEqual(["Vigor"]);
+        // Still new after going back and reopening.
+        fireEvent.click(screen.getByRole("button", { name: "Back" }));
+        openPassive(2);
+        expect(within(tile("Vigor")).getByTestId("slot-new")).toBeInTheDocument();
+        expect(within(tile("Twin Flame")).queryByTestId("slot-new")).toBeNull();
+    });
+
+    it("shows the empty state when no passives are learned", () => {
+        renderWithProviders(<Abilities />, {
+            preloadedGame: mage({
+                learnedPassives: [],
+                passiveLoadout: [null, null, null, null, null],
+            }),
+        });
+
+        openPassive(1);
+        expect(screen.getByText("Read passive scrolls to learn passives.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Equip" })).toBeDisabled();
+    });
+
+    it("town-only: leaving town with the picker open refuses Equip", () => {
+        const { store } = renderWithProviders(<Abilities />, { preloadedGame: withLearned() });
+
+        openPassive(2);
+        fireEvent.click(tile("Brawn"));
+        act(() => {
+            store.dispatch(setCurrentArea("forest"));
+        });
+
+        expect(screen.getByText("Change in town")).toBeInTheDocument();
+        const equip = screen.getByRole("button", { name: "Equip" });
+        expect(equip).toBeDisabled();
+        fireEvent.click(equip);
+        expect(store.getState().game.passiveLoadout[1]).toBeNull();
         expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
     });
 });

@@ -19,6 +19,12 @@ interface AbilitySlotProps {
     // Greyed out and marked aria-disabled (a dormant spell): still tappable so
     // its card and "Needs the X school" hint can be read, but not equippable.
     dormant?: boolean;
+    // A slotted passive with no effect right now: the icon at 40% opacity and a
+    // small red "!" pill, top-right. Decorative; fold its meaning into `label`.
+    inactive?: boolean;
+    // Purple "New" pill, top-left (passive picker: learned, not yet tapped).
+    // Decorative; fold its meaning into `label`.
+    isNew?: boolean;
 }
 
 // An ability slot: the Equipment slot's emboss look (56px footprint, see
@@ -30,10 +36,14 @@ export const AbilitySlot: React.FC<AbilitySlotProps> = ({
     children,
     badge,
     dormant,
+    inactive,
+    isNew,
 }) => (
     <button
         type="button"
-        className={`${theme.pixelEmboss} ${styles.slot} ${dormant ? styles.dormant : ""}`}
+        className={`${theme.pixelEmboss} ${styles.slot} ${dormant ? styles.dormant : ""} ${
+            inactive ? styles.inactive : ""
+        }`}
         aria-disabled={dormant || undefined}
         style={selected ? pixelEmbossVars({ rgb: SELECTED_RGB, a: 0.3 }) : undefined}
         aria-label={label}
@@ -41,6 +51,16 @@ export const AbilitySlot: React.FC<AbilitySlotProps> = ({
         onClick={onClick}
     >
         {children ?? <span className={styles.plus}>+</span>}
+        {inactive && (
+            <span className={styles.warn} aria-hidden="true" data-testid="slot-inactive">
+                !
+            </span>
+        )}
+        {isNew && (
+            <span className={styles.newPill} aria-hidden="true" data-testid="slot-new">
+                New
+            </span>
+        )}
         {badge && (
             <span className={styles.badge} aria-hidden="true">
                 {badge}
@@ -49,8 +69,8 @@ export const AbilitySlot: React.FC<AbilitySlotProps> = ({
     </button>
 );
 
-// A locked slot (passives, "coming soon"): faded emboss with a pixel padlock.
-// Not interactive.
+// A locked slot (a passive slot not yet unlocked): faded emboss with a pixel
+// padlock. Not interactive.
 export const LockedSlot: React.FC = () => (
     <div
         className={`${theme.pixelEmboss} ${styles.slot} ${styles.locked}`}

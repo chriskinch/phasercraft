@@ -17,6 +17,17 @@ describe("SpellIcon", () => {
         expect([x, y]).toEqual([-frame.x, -frame.y].map((n) => n + 0));
     });
 
+    it("scales the sprite and the atlas together", () => {
+        const { container } = render(<SpellIcon icon={ICON} scale={0.5} />);
+        const el = container.querySelector<HTMLElement>(`[data-icon="${ICON}"]`)!;
+        expect(el.style.width).toBe(`${frame.w / 2}px`);
+        const [x] = el.style.backgroundPosition.split(" ").map(parseFloat);
+        expect(x).toBe(-frame.x / 2 + 0);
+        expect(el.style.backgroundSize).toBe(
+            `${iconAtlas.meta.size.w / 2}px ${iconAtlas.meta.size.h / 2}px`
+        );
+    });
+
     it("renders nothing for an unknown icon", () => {
         const { container } = render(<SpellIcon icon="no_such_icon" />);
         expect(container).toBeEmptyDOMElement();
