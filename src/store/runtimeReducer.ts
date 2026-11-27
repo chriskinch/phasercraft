@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { SlotState, SpellType } from "@/types/game";
+import type { PassiveType, SlotState, SpellType } from "@/types/game";
 
 // Label on a town POI's action button (#771).
 export type PoiActionLabel = "Enter" | "Travel";
@@ -21,9 +21,18 @@ export interface RuntimeState {
     poiPrompt: PoiPrompt | null;
     // Written by the React button on tap; TownScene acts on it and clears it.
     poiRequest: string | null;
+    // Passives learned this session and not yet tapped in the passive picker
+    // (its purple "New" pill). Session-only by design: not saved, so a reload
+    // clears it.
+    newPassives: PassiveType[];
 }
 
-const initialState: RuntimeState = { abilityStates: {}, poiPrompt: null, poiRequest: null };
+const initialState: RuntimeState = {
+    abilityStates: {},
+    poiPrompt: null,
+    poiRequest: null,
+    newPassives: [],
+};
 const runtime = createSlice({
     name: "runtime",
     initialState,
@@ -41,8 +50,27 @@ const runtime = createSlice({
         clearPoiRequest(state) {
             state.poiRequest = null;
         },
+        markPassivesNew(state, { payload }: PayloadAction<PassiveType[]>) {
+            for (const id of payload) {
+                if (!state.newPassives.includes(id)) state.newPassives.push(id);
+            }
+        },
+        markPassiveSeen(state, { payload }: PayloadAction<PassiveType>) {
+            state.newPassives = state.newPassives.filter((id) => id !== payload);
+        },
+        clearNewPassives(state) {
+            state.newPassives = [];
+        },
     },
 });
 
-export const { setAbilityState, setPoiPrompt, requestPoi, clearPoiRequest } = runtime.actions;
+export const {
+    setAbilityState,
+    setPoiPrompt,
+    requestPoi,
+    clearPoiRequest,
+    markPassivesNew,
+    markPassiveSeen,
+    clearNewPassives,
+} = runtime.actions;
 export const runtimeReducer = runtime.reducer;

@@ -1,0 +1,33 @@
+/* Extras on the ability card's face (AbilityCard.module.css). */
+
+/* Inactive reason: red, right under the type line. */
+.inactive {
+    margin-top: 0.25em !important;
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+/* Stat lines: the stat-positive green. */
+.stats {
+    list-style: none;
+    margin: 0.5em 0 0;
+    padding: 0;
+    color: #047857;
+    font-variant-numeric: tabular-nums;
+}
+
+.augment {
+    margin-top: 0.35em !important;
+}
+
+/* "Augments [icon] Fireball". */
+.augments {
+    margin-top: 0.5em !important;
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+}
+
+.estimate {
+    margin-top: 0.25em;
+}
