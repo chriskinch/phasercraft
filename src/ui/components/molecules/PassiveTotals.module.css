@@ -1,0 +1,22 @@
+/* Same label as the Blacksmith's section headings. */
+.heading {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #4d5d66;
+}
+
+/* Only the rows scroll when the column outgrows the screen, as for the stats. */
+.scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* The stat list's layout (Attributes.module.css), as one group. */
+.list {
+    overflow: hidden;
+    margin: 0;
+}

@@ -5,6 +5,8 @@ import DetailedLoot from "@components/DetailedLoot";
 import GroupedAttributes from "@components/GroupedAttributes";
 import SchoolBadge from "@components/SchoolBadge";
 import CharacterSummary from "@components/CharacterSummary";
+import PassiveTotals from "@components/PassiveTotals";
+import { usePassiveTotals } from "@ui/hooks/usePassiveTotals";
 import { playerSchools } from "@/config/classes";
 import type { RootState } from "@store";
 import styles from "./Character.module.css";
@@ -16,9 +18,13 @@ const Character: React.FC = () => {
         equipment: { amulet, body, helm, weapon },
         stats,
     } = useSelector((state: RootState) => state.game);
+    const passiveTotals = usePassiveTotals();
+    const hasPassiveTotals = passiveTotals.length > 0;
 
     return (
-        <div className={styles.characterContainer}>
+        <div
+            className={`${styles.characterContainer} ${hasPassiveTotals ? styles.withPassives : ""}`}
+        >
             <section className={styles.characterData}>
                 <CharacterSummary />
                 {character && (
@@ -35,6 +41,12 @@ const Character: React.FC = () => {
                     <GroupedAttributes stats={stats} />
                 </div>
             </section>
+            {/* Own column (F9 option B); hidden while every passive total is zero. */}
+            {hasPassiveTotals && (
+                <section className={styles.characterData} aria-label="From passives">
+                    <PassiveTotals totals={passiveTotals} />
+                </section>
+            )}
             <section className={styles.equipmentDisplay}>
                 <Slot
                     loot={helm}

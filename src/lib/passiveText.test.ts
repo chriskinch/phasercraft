@@ -7,6 +7,8 @@ import {
     passiveKindLabel,
     passiveStatLine,
     passiveStatLines,
+    passiveTotalLabel,
+    passiveTotalValue,
     PASSIVE_STAT_LABELS,
 } from "./passiveText";
 
@@ -24,6 +26,23 @@ describe("passiveStatLines", () => {
             for (const line of passiveStatLines(id)) expect(line).not.toMatch(/undefined|_/);
         }
         expect(Object.values(PASSIVE_STAT_LABELS).every(Boolean)).toBe(true);
+    });
+});
+
+describe("passiveTotalLabel / passiveTotalValue (Character screen)", () => {
+    it("labels like the stat rows, with CC in capitals", () => {
+        expect(passiveTotalLabel("cooldown_reduction")).toBe("cooldown reduction");
+        expect(passiveTotalLabel("cc_reduction")).toBe("CC reduction");
+    });
+
+    it("signs the gains, not the reductions or amounts", () => {
+        expect(passiveTotalValue("cooldown_reduction", 6)).toBe("6%");
+        expect(passiveTotalValue("lifesteal", 3)).toBe("3%");
+        expect(passiveTotalValue("cost_reduction", 5)).toBe("5%");
+        expect(passiveTotalValue("crit_damage", 30)).toBe("+30%");
+        expect(passiveTotalValue("effect_duration", 15)).toBe("+15%");
+        expect(passiveTotalValue("resource_max", 12.345)).toBe("+12.35%");
+        expect(passiveTotalValue("crit_damage", -10)).toBe("-10%");
     });
 });
 

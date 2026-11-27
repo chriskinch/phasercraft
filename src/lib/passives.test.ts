@@ -9,6 +9,9 @@ import { hasPassiveSchool } from "./passiveStatus";
 import {
     applyPassiveStats,
     ccDurationMultFor,
+    PASSIVE_TOTAL_ORDER,
+    passiveTotals,
+    passiveTotalsFrom,
     resolvePassives,
     withPassiveStats,
     type PassiveResolverInput,
@@ -175,6 +178,56 @@ describe("ccDurationMultFor (S5: CC reduction)", () => {
 
     it("ignores an unlearned passive", () => {
         expect(ccDurationMultFor(mage(["IronWill"], { learnedPassives: [] }))).toBe(1);
+    });
+});
+
+describe("passiveTotals (F9: Character screen)", () => {
+    it("is empty with no passive-only stats equipped", () => {
+        expect(passiveTotals(mage([]))).toEqual([]);
+        expect(passiveTotals(mage(["Brawn", "Kindling"]))).toEqual([]);
+    });
+
+    it("stacks the totals of several passives, in screen order, zero rows left out", () => {
+        // Stoneskin 5% CCR · Iron Will 15% CCR · Arcane Flow 6% CDR · Spite 10% thorns
+        // and 5% DR · Assassin 20% crit dmg.
+        const totals = passiveTotals(
+            mage(["Stoneskin", "IronWill", "ArcaneFlow", "Spite", "Assassin"])
+        );
+        expect(totals).toEqual([
+            { stat: "cooldown_reduction", value: 6 },
+            { stat: "damage_reduction", value: 5 },
+            { stat: "cc_reduction", value: 20 },
+            { stat: "crit_damage", value: 20 },
+            { stat: "thorns", value: 10 },
+        ]);
+    });
+
+    it("excludes inactive passives", () => {
+        // Kindling (fire epic) and Explosive (Fireball legendary) are inactive for an
+        // Occultist who lost fire; only Keen Eye's crit damage counts.
+        const occultist: Partial<PassiveResolverInput> = {
+            character: "Occultist" as PlayerName,
+            ascension: { class: ascendedClassFor("Occultist", "Ranger"), second: "Ranger" },
+        };
+        const input = mage(["KeenEye", "Kindling", "Explosive"], occultist);
+        expect(resolvePassives(input).inactive).toEqual(["Kindling", "Explosive"]);
+        expect(passiveTotals(input)).toEqual([{ stat: "crit_damage", value: 10 }]);
+    });
+
+    it("orders every passive-only stat exactly once", () => {
+        const mods = resolvePassives(
+            mage(["Patience", "Sanctity", "AegisLore", "DeepReserves", "Thrift"])
+        ).mods;
+        expect(passiveTotalsFrom(mods).map(({ stat }) => stat)).toEqual([
+            "effect_duration",
+            "healing_done",
+            "shield_strength",
+            "resource_regen",
+            "resource_max",
+            "cost_reduction",
+        ]);
+        expect(new Set(PASSIVE_TOTAL_ORDER).size).toBe(PASSIVE_TOTAL_ORDER.length);
+        expect(PASSIVE_TOTAL_ORDER).toHaveLength(12);
     });
 });
 
