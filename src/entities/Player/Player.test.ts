@@ -158,6 +158,8 @@ vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 const SCENE_EVENTS = [
     "player:dead",
     "enemy:attack",
+    // Two listeners: lifesteal and the spell-hit augments.
+    "player:damage-dealt",
     "player:damage-dealt",
     "pointerdown:game",
     "pointermove:game",
@@ -180,6 +182,7 @@ interface PlayerUnderTest {
     death(): void;
     hit(power: number): void;
     lifesteal(): void;
+    spellHitAugments(): void;
     gameDownHandler(): void;
     gameMoveHandler(): void;
     gameUpHandler(): void;
@@ -234,7 +237,10 @@ describe("Player.cleanup", () => {
         );
         expect(byEvent["player:dead"]).toBe(player.death);
         expect(byEvent["enemy:attack"]).toBe(player.hit);
-        expect(byEvent["player:damage-dealt"]).toBe(player.lifesteal);
+        const damageDealt = player.scene_events.off.mock.calls
+            .filter(([event]) => event === "player:damage-dealt")
+            .map(([, fn]) => fn);
+        expect(damageDealt).toEqual([player.lifesteal, player.spellHitAugments]);
         expect(byEvent["pointerdown:game"]).toBe(player.gameDownHandler);
         expect(byEvent["pointermove:game"]).toBe(player.gameMoveHandler);
         expect(byEvent["pointerup:game"]).toBe(player.gameUpHandler);
