@@ -7,11 +7,18 @@ import {
     SPECIAL_RECIPES,
     specialById,
 } from "@/types/game";
-import type { ComponentStack, ComponentType, SpecialCraftId, SpellLevel } from "@/types/game";
+import type {
+    ComponentStack,
+    ComponentType,
+    PassiveType,
+    SpecialCraftId,
+    SpellLevel,
+} from "@/types/game";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import { ASCENDED_SCHOOLS } from "@/config/classes";
 import type { Ascension } from "@/config/classes";
 import { missingMaterials } from "./materials";
+import { passiveDispelYieldText } from "./passiveText";
 
 // Phaser-free rules for Arcanum spell crafting (#580): Trade (learn a recipe),
 // Craft (L1 scroll) and Dispel. The reducers gate on these same checks, so
@@ -116,6 +123,15 @@ export const specialCraftStatus = (
     return { enabled: true, hint: `Crafts 1 ${specialName(id)}.` };
 };
 
+// Short on the flat dispel fee (spell and passive scrolls alike), or null.
+const dispelFeeShort = (coins: number): ActionStatus | null =>
+    coins < SCROLL_DISPEL_COST
+        ? {
+              enabled: false,
+              hint: `Need ${SCROLL_DISPEL_COST - coins} more coins (fee ${SCROLL_DISPEL_COST}).`,
+          }
+        : null;
+
 export const dispelStatus = (
     ctx: CraftContext,
     spell: SpellType,
@@ -125,14 +141,30 @@ export const dispelStatus = (
     if (!ctx.spellRecipes.includes(spell)) {
         return { enabled: false, hint: "Learn its recipe first (Trade)." };
     }
-    if (ctx.coins < SCROLL_DISPEL_COST) {
-        return {
-            enabled: false,
-            hint: `Need ${SCROLL_DISPEL_COST - ctx.coins} more coins (fee ${SCROLL_DISPEL_COST}).`,
-        };
-    }
+    const short = dispelFeeShort(ctx.coins);
+    if (short) return short;
     return {
         enabled: true,
         hint: `Returns ${yieldText(dispelYield(spell, level))} for ${SCROLL_DISPEL_COST} coins.`,
+    };
+};
+
+// Passive scrolls at the Arcanum (#896): no levels and no recipe, so Merge and
+// Trade never apply; Dispel mirrors the `dispelPassiveScroll` reducer's guards.
+export const PASSIVE_TRADE_STATUS: ActionStatus = {
+    enabled: false,
+    hint: "Passives have no recipe.",
+};
+
+export const passiveDispelStatus = (
+    ctx: { passiveScrolls: Partial<Record<PassiveType, number>>; coins: number },
+    id: PassiveType
+): ActionStatus => {
+    if ((ctx.passiveScrolls[id] ?? 0) < 1) return { enabled: false, hint: "No scroll to dispel." };
+    const short = dispelFeeShort(ctx.coins);
+    if (short) return short;
+    return {
+        enabled: true,
+        hint: `Returns ${passiveDispelYieldText(id)} for ${SCROLL_DISPEL_COST} coins.`,
     };
 };

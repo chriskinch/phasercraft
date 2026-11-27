@@ -6,10 +6,11 @@ import ScrollTooltip from "./ScrollTooltip";
 import PaginationControls from "@components/PaginationControls";
 import { usePagination, useMeasuredPageSize } from "@ui/hooks/usePagination";
 import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
+import type { PassiveType } from "@/types/game";
 import { scrollStacks, scrollStatus } from "@/lib/scrollStatus";
 import type { ScrollStackView, ScrollStatus } from "@/lib/scrollStatus";
 import { passiveScrollStacks, passiveScrollStatus } from "@/lib/passiveStatus";
-import type { PassiveScrollStackView } from "@/lib/passiveStatus";
+import type { PassiveScrollStackView, PassiveScrollStatus } from "@/lib/passiveStatus";
 import { NEW_PIP_IMAGE } from "@helpers/passiveScrollSprites";
 import type { RootState } from "@store";
 import { ICON_TILE, ICON_TILE_GAP } from "@ui/themes";
@@ -27,9 +28,12 @@ interface ScrollsGridProps {
     // Tooltip hint per stack. Defaults to the Equipment Learn rules; the Arcanum
     // passes its Merge rules.
     statusFor?: (stack: ScrollStackView) => ScrollStatus;
-    // Also list passive scrolls, after the spell scrolls (Equipment only; the
-    // Arcanum's Merge grid is spell scrolls).
+    // Also list passive scrolls, after the spell scrolls (Equipment Scrolls tab,
+    // Arcanum Merge tab).
     passives?: boolean;
+    // Rewrites a passive tile's Learn status (the Arcanum passes its Merge hint);
+    // its `state` still drives the greyed school badge and the new pip.
+    passiveStatusFor?: (status: PassiveScrollStatus, passive: PassiveType) => PassiveScrollStatus;
 }
 
 type Stack = ({ kind: "spell" } & ScrollStackView) | ({ kind: "passive" } & PassiveScrollStackView);
@@ -42,6 +46,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
     onSelect,
     statusFor,
     passives = false,
+    passiveStatusFor,
 }) => {
     const {
         scrolls,
@@ -121,10 +126,13 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
                     const tooltipId = `scroll-${key}`;
                     if (stack.kind === "passive") {
                         const { passive } = stack;
-                        const status = passiveScrollStatus(
+                        const learnStatus = passiveScrollStatus(
                             { character, ascension, learnedPassives, passiveLoadout },
                             passive
                         );
+                        const status = passiveStatusFor
+                            ? passiveStatusFor(learnStatus, passive)
+                            : learnStatus;
                         return (
                             <React.Fragment key={key}>
                                 <ScrollTooltip
