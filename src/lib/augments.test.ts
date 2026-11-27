@@ -57,6 +57,7 @@ describe("AUGMENT_PARAMS", () => {
     });
 
     it("carries the catalogue numbers (placeholders)", () => {
+        expect(AUGMENT_PARAMS.kindling).toEqual({ burnDurationSec: 2, burnTickDamage: 20 });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
         expect(AUGMENT_PARAMS.legion).toEqual({
