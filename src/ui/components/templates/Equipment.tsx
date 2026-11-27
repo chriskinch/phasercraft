@@ -72,6 +72,7 @@ const Equipment: React.FC = () => {
         passiveScrolls,
         learnedPassives,
         passiveLoadout,
+        level: { currentLevel: playerLevel },
         ascension,
         schematics,
         recipes,
@@ -118,7 +119,7 @@ const Equipment: React.FC = () => {
         ? scrollStatus(abilities, scroll.spell, scroll.level)
         : passiveScroll
           ? passiveScrollStatus(
-                { character, ascension, learnedPassives, passiveLoadout },
+                { character, ascension, learnedPassives, passiveLoadout, level: playerLevel },
                 passiveScroll.passive
             )
           : null;
@@ -134,7 +135,7 @@ const Equipment: React.FC = () => {
         }
         if (!status?.readable) return;
         if (passiveScroll) {
-            const message = passiveLearnToast(passiveLoadout, passiveScroll.passive);
+            const message = passiveLearnToast(passiveLoadout, playerLevel, passiveScroll.passive);
             dispatch(readPassiveScroll(passiveScroll.passive));
             notify(message);
             return;

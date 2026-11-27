@@ -2,14 +2,9 @@
 // Numbers are placeholders (tuned per story), so expectations read them from
 // PASSIVE_DEFS; the format around them is what is under test.
 import { describe, it, expect } from "vitest";
-import { ABILITY_SLOTS, PASSIVE_DEFS, PASSIVE_TYPES } from "@/types/game";
+import { PASSIVE_DEFS, PASSIVE_TYPES } from "@/types/game";
 import type { PassiveType } from "@/types/game";
-import {
-    PASSIVE_TIER_COLOR,
-    formatPassive,
-    passivePickerOrder,
-    unlockedPassiveSlots,
-} from "./passiveFormat";
+import { PASSIVE_TIER_COLOR, formatPassive, passivePickerOrder } from "./passiveFormat";
 
 describe("formatPassive", () => {
     it("common: one stat line, no school, no augment", () => {
@@ -104,11 +99,5 @@ describe("passivePickerOrder", () => {
         ]);
         // Pure: the input is untouched.
         expect(ids[0]).toBe("Brawn");
-    });
-});
-
-describe("unlockedPassiveSlots", () => {
-    it("opens all 5 slots until the level rule lands (F8)", () => {
-        expect(unlockedPassiveSlots()).toBe(ABILITY_SLOTS);
     });
 });

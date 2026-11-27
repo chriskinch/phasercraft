@@ -1,9 +1,13 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { ascendedClassFor } from "@/config/classes";
+import { ABILITY_SLOTS } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
+    PASSIVE_SLOT_LEVELS,
+    firstOpenPassiveSlot,
+    fitPassiveLoadout,
     hasPassiveSchool,
     isPassiveInactive,
     passiveInactiveReason,
@@ -12,16 +16,95 @@ import {
     passiveScrollKey,
     passiveScrollStacks,
     passiveScrollStatus,
+    passiveSlotLevel,
+    unlockedPassiveSlots,
 } from "./passiveStatus";
 
-// Mage schools: fire, frost, arcane, earth.
+// Mage schools: fire, frost, arcane, earth. Level 50: every passive slot open.
 const mage = {
     character: "Mage" as PlayerName,
     ascension: null,
     learnedPassives: [] as PassiveType[],
     passiveLoadout: [null, null, null, null, null] as (PassiveType | null)[],
     abilityLoadout: ["Fireball", null, null, null, null] as (SpellType | null)[],
+    level: 50,
 };
+
+describe("passive slot unlocks (F8)", () => {
+    it("has one unlock level per slot, rising", () => {
+        expect(PASSIVE_SLOT_LEVELS).toHaveLength(ABILITY_SLOTS);
+        expect([...PASSIVE_SLOT_LEVELS].sort((a, b) => a - b)).toEqual(PASSIVE_SLOT_LEVELS);
+        expect(passiveSlotLevel(0)).toBe(PASSIVE_SLOT_LEVELS[0]);
+        expect(passiveSlotLevel(4)).toBe(PASSIVE_SLOT_LEVELS[4]);
+    });
+
+    it.each([
+        [1, 0],
+        [9, 0],
+        [10, 1],
+        [19, 1],
+        [20, 2],
+        [29, 2],
+        [30, 3],
+        [49, 4],
+        [50, 5],
+        [100, 5],
+    ])("level %i opens %i slots", (level, open) => {
+        expect(unlockedPassiveSlots(level)).toBe(open);
+    });
+
+    it("opens none for a missing level", () => {
+        expect(unlockedPassiveSlots(NaN)).toBe(0);
+    });
+
+    it("finds the first empty unlocked slot, or -1", () => {
+        const loadout: (PassiveType | null)[] = ["Brawn", null, null, null, null];
+        expect(firstOpenPassiveSlot(loadout, 25)).toBe(1);
+        expect(firstOpenPassiveSlot(loadout, 10)).toBe(-1);
+        expect(firstOpenPassiveSlot([null, null, null, null, null], 5)).toBe(-1);
+        expect(firstOpenPassiveSlot(["Brawn", "Vigor", null, null, null], 29)).toBe(-1);
+    });
+});
+
+describe("fitPassiveLoadout", () => {
+    it("leaves a loadout that fits untouched", () => {
+        const loadout: (PassiveType | null)[] = [null, "Brawn", null, null, null];
+        expect(fitPassiveLoadout(loadout, 25)).toEqual(loadout);
+    });
+
+    it("moves passives from locked slots into the lowest unlocked slots, in order", () => {
+        expect(fitPassiveLoadout([null, "Brawn", null, "Vigor", null], 25)).toEqual([
+            "Brawn",
+            "Vigor",
+            null,
+            null,
+            null,
+        ]);
+    });
+
+    it("unslots the passives that don't fit", () => {
+        expect(fitPassiveLoadout(["Brawn", "Vigor", "Insight", "Bulwark", null], 20)).toEqual([
+            "Brawn",
+            "Vigor",
+            null,
+            null,
+            null,
+        ]);
+        expect(fitPassiveLoadout(["Brawn", null, null, null, "Vigor"], 5)).toEqual([
+            null,
+            null,
+            null,
+            null,
+            null,
+        ]);
+    });
+
+    it("doesn't mutate its input", () => {
+        const loadout: (PassiveType | null)[] = [null, null, "Brawn", null, null];
+        fitPassiveLoadout(loadout, 10);
+        expect(loadout).toEqual([null, null, "Brawn", null, null]);
+    });
+});
 
 describe("passiveSchool", () => {
     it("is null for stat passives, the school for epics, the ability's school for legendaries", () => {
@@ -73,6 +156,23 @@ describe("passiveScrollStatus", () => {
         };
         expect(passiveScrollStatus(full, "Kindling").hint).toBe(
             "Learns Kindling. Open Abilities to equip it."
+        );
+    });
+
+    it("readable with only locked slots free: just learns", () => {
+        expect(passiveScrollStatus({ ...mage, level: 9 }, "Kindling").hint).toBe(
+            "Learns Kindling. Open Abilities to equip it."
+        );
+        const oneFull = {
+            ...mage,
+            level: 10,
+            passiveLoadout: ["Brawn", null, null, null, null] as (PassiveType | null)[],
+        };
+        expect(passiveScrollStatus(oneFull, "Kindling").hint).toBe(
+            "Learns Kindling. Open Abilities to equip it."
+        );
+        expect(passiveScrollStatus({ ...oneFull, level: 20 }, "Kindling").hint).toBe(
+            "Learns Kindling and fills an empty passive slot."
         );
     });
 
@@ -155,12 +255,24 @@ describe("passiveScrollStacks", () => {
 });
 
 describe("passiveLearnToast", () => {
-    it("names the slot the read fills, or just the passive when the slots are full", () => {
-        expect(passiveLearnToast(["Brawn", null, null, null, null], "Kindling")).toBe(
+    it("names the slot the read fills, or points to Abilities when the slots are full", () => {
+        expect(passiveLearnToast(["Brawn", null, null, null, null], 50, "Kindling")).toBe(
             "Learned Kindling — equipped in passive slot 2"
         );
         expect(
-            passiveLearnToast(["Brawn", "Vigor", "Insight", "Bulwark", "Swiftness"], "Kindling")
-        ).toBe("Learned Kindling");
+            passiveLearnToast(["Brawn", "Vigor", "Insight", "Bulwark", "Swiftness"], 50, "Kindling")
+        ).toBe("Learned Kindling — open Abilities to equip");
+    });
+
+    it("treats locked slots as not free", () => {
+        expect(passiveLearnToast([null, null, null, null, null], 9, "Kindling")).toBe(
+            "Learned Kindling — open Abilities to equip"
+        );
+        expect(passiveLearnToast(["Brawn", null, null, null, null], 10, "Kindling")).toBe(
+            "Learned Kindling — open Abilities to equip"
+        );
+        expect(passiveLearnToast(["Brawn", null, null, null, null], 20, "Kindling")).toBe(
+            "Learned Kindling — equipped in passive slot 2"
+        );
     });
 });

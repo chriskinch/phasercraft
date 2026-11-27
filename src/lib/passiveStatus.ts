@@ -1,4 +1,4 @@
-import { PASSIVE_DEFS, SPELL_DEFS, isPassiveType } from "@/types/game";
+import { ABILITY_SLOTS, PASSIVE_DEFS, SPELL_DEFS, isPassiveType } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { schoolLabel, type AnySchool, type Ascension } from "@/config/classes";
@@ -8,6 +8,44 @@ import { comparePassivesByTier } from "./passiveText";
 // Phaser-free rules for passive scrolls and passive slots (docs/specs/passives.md
 // → Decisions, Screens). Mirrors the `readPassiveScroll` reducer's guards so a
 // Learn button is only enabled when the read would succeed.
+
+// Player level at which each passive slot opens, slot 1 → 5 (docs/specs/passives.md
+// → Decisions: Slot unlocks). No slots below the first. Placeholder numbers.
+export const PASSIVE_SLOT_LEVELS: readonly number[] = [10, 20, 30, 40, 50];
+
+// How many passive slots are open at `level`. Derived, never saved. A missing or
+// non-numeric level opens none.
+export const unlockedPassiveSlots = (level: number): number =>
+    PASSIVE_SLOT_LEVELS.filter((unlock) => level >= unlock).length;
+
+// The player level that unlocks passive slot `slot` (0-based).
+export const passiveSlotLevel = (slot: number): number =>
+    PASSIVE_SLOT_LEVELS[slot] ?? PASSIVE_SLOT_LEVELS[PASSIVE_SLOT_LEVELS.length - 1]!;
+
+// The first empty passive slot that is unlocked at `level`, or -1 when none is.
+// Slots open left to right, so the first empty slot is the only candidate.
+export const firstOpenPassiveSlot = (
+    passiveLoadout: readonly (PassiveType | null)[],
+    level: number
+): number => {
+    const slot = passiveLoadout.indexOf(null);
+    return slot !== -1 && slot < unlockedPassiveSlots(level) ? slot : -1;
+};
+
+// Fit a loadout to the slots open at `level`. Unchanged when every slotted
+// passive already sits in an unlocked slot; otherwise the slotted passives
+// move, in slot order, into the lowest unlocked slots and any that don't fit
+// are unslotted (still learned). For saves written while all 5 slots were open,
+// and for god mode lowering the level.
+export const fitPassiveLoadout = (
+    passiveLoadout: readonly (PassiveType | null)[],
+    level: number
+): (PassiveType | null)[] => {
+    const open = unlockedPassiveSlots(level);
+    if (passiveLoadout.every((id, i) => id === null || i < open)) return [...passiveLoadout];
+    const slotted = passiveLoadout.filter((id): id is PassiveType => id !== null).slice(0, open);
+    return Array.from({ length: ABILITY_SLOTS }, (_, i) => slotted[i] ?? null);
+};
 
 interface SchoolContext {
     character: PlayerName | null;
@@ -42,6 +80,8 @@ export interface PassiveScrollStatus {
 interface PassiveContext extends SchoolContext {
     learnedPassives: readonly PassiveType[];
     passiveLoadout: readonly (PassiveType | null)[];
+    // Player level: only unlocked slots count as free.
+    level: number;
 }
 
 // The spec's Scrolls-tab state table. A learned passive can never be read
@@ -66,9 +106,10 @@ export const passiveScrollStatus = (ctx: PassiveContext, id: PassiveType): Passi
     return {
         state: "learn",
         readable: true,
-        hint: ctx.passiveLoadout.includes(null)
-            ? `Learns ${name} and fills an empty passive slot.`
-            : `Learns ${name}. Open Abilities to equip it.`,
+        hint:
+            firstOpenPassiveSlot(ctx.passiveLoadout, ctx.level) !== -1
+                ? `Learns ${name} and fills an empty passive slot.`
+                : `Learns ${name}. Open Abilities to equip it.`,
     };
 };
 
@@ -114,14 +155,16 @@ export const passiveScrollStacks = (
         .map((id) => ({ key: passiveScrollKey(id), passive: id, count: passiveScrolls[id]! }));
 
 // Toast after a successful passive Learn, worked out from the loadout *before*
-// the read (the reducer slots a newly learned passive in the first empty slot).
+// the read (the reducer slots a newly learned passive in the first empty
+// unlocked slot; with none free it only learns).
 export const passiveLearnToast = (
     passiveLoadout: readonly (PassiveType | null)[],
+    level: number,
     id: PassiveType
 ): string => {
     const name = PASSIVE_DEFS[id].name;
-    const slot = passiveLoadout.indexOf(null);
+    const slot = firstOpenPassiveSlot(passiveLoadout, level);
     return slot === -1
-        ? `Learned ${name}`
+        ? `Learned ${name} — open Abilities to equip`
         : `Learned ${name} — equipped in passive slot ${slot + 1}`;
 };

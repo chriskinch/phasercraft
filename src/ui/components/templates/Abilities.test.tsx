@@ -14,8 +14,12 @@ const mage = (overrides: Partial<GameState> = {}): Partial<GameState> => ({
     stats: { resource_type: "Mana" } as PlayerStats,
     learnedSpells: { Fireball: 2, Frostbolt: 1, ManaShield: 3 },
     abilityLoadout: ["Fireball", "Frostbolt", null, "ManaShield", null],
+    // Level 50: every passive slot open (slots unlock at L10/20/30/40/50).
+    level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
     ...overrides,
 });
+
+const atLevel = (currentLevel: number) => ({ currentLevel, xpRemaining: 0, toNextLevel: 0 });
 
 const slot = (n: number) => screen.getByRole("button", { name: new RegExp(`^Slot ${n}:`) });
 const passiveSlot = (n: number) =>
@@ -77,7 +81,7 @@ describe("Abilities template", () => {
         expect(container.querySelector(`img[alt="Loot!"]`)).toBeNull();
     });
 
-    it("shows 5 open passive slots: no padlocks, no 'coming soon'", () => {
+    it("at level 50 shows 5 open passive slots: no padlocks, no 'coming soon'", () => {
         renderWithProviders(<Abilities />, { preloadedGame: mage() });
 
         expect(screen.queryAllByTestId("locked-slot")).toHaveLength(0);
@@ -86,6 +90,56 @@ describe("Abilities template", () => {
         expect(screen.getAllByRole("button", { name: /^Passive slot \d:/ })).toHaveLength(5);
         expect(passiveSlot(1)).toHaveAccessibleName("Passive slot 1: empty");
         expect(passiveSlot(1)).toHaveTextContent("+");
+    });
+
+    it("at level 1 every passive slot is locked, labelled Lv 10 to Lv 50", () => {
+        renderWithProviders(<Abilities />, { preloadedGame: mage({ level: atLevel(1) }) });
+
+        expect(screen.queryAllByRole("button", { name: /^Passive slot \d:/ })).toHaveLength(0);
+        const locked = screen.getAllByTestId("locked-slot");
+        expect(locked.map((l) => l.textContent)).toEqual([
+            "Lv 10",
+            "Lv 20",
+            "Lv 30",
+            "Lv 40",
+            "Lv 50",
+        ]);
+        expect(locked[0]).toHaveAccessibleName("Passive slot 1: locked until level 10");
+        // The next unlock (Lv 10) is drawn darker than the rest.
+        expect(locked.map((l) => /next/.test(l.className))).toEqual([
+            true,
+            false,
+            false,
+            false,
+            false,
+        ]);
+    });
+
+    it("at level 25 opens 2 passive slots and locks 3; the Lv 30 slot is next", () => {
+        renderWithProviders(<Abilities />, {
+            preloadedGame: mage({
+                level: atLevel(25),
+                learnedPassives: ["Brawn"],
+                passiveLoadout: ["Brawn", null, null, null, null],
+            }),
+        });
+
+        expect(screen.getAllByRole("button", { name: /^Passive slot \d:/ })).toHaveLength(2);
+        expect(passiveSlot(1)).toHaveAccessibleName("Passive slot 1: Brawn");
+        expect(passiveSlot(2)).toHaveAccessibleName("Passive slot 2: empty");
+        const locked = screen.getAllByTestId("locked-slot");
+        expect(locked.map((l) => l.textContent)).toEqual(["Lv 30", "Lv 40", "Lv 50"]);
+        expect(locked.map((l) => /next/.test(l.className))).toEqual([true, false, false]);
+        // Locked slots aren't buttons: tapping one selects nothing.
+        fireEvent.click(locked[0]!);
+        expect(slot(1)).toHaveAttribute("aria-pressed", "true");
+        expect(screen.queryByTestId("passive-card")).not.toBeInTheDocument();
+    });
+
+    it("at level 10 opens slot 1 only", () => {
+        renderWithProviders(<Abilities />, { preloadedGame: mage({ level: atLevel(10) }) });
+        expect(screen.getAllByRole("button", { name: /^Passive slot \d:/ })).toHaveLength(1);
+        expect(screen.getAllByTestId("locked-slot")).toHaveLength(4);
     });
 
     it("selects slot 1 by default and shows its card", () => {

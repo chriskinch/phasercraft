@@ -32,6 +32,7 @@ const base = { attack_power: 100, magic_power: 100, critical_chance: 10 };
 function setup(overrides: Partial<GameState> = {}) {
     store.dispatch(
         loadGame({
+            level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
             character: "Mage",
             currentArea: "forest",
             learnedSpells: { Fireball: 1 },
@@ -71,6 +72,7 @@ describe("Boons: passive stats (F2)", () => {
         // for anything that set them without the passives.
         store.dispatch(
             loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
                 character: "Mage",
                 currentArea: "forest",
                 learnedPassives: ["Brawn"],

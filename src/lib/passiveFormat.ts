@@ -1,4 +1,4 @@
-import { ABILITY_SLOTS, PASSIVE_DEFS } from "@/types/game";
+import { PASSIVE_DEFS } from "@/types/game";
 import type { PassiveTier, PassiveType, SpellType } from "@/types/game";
 import type { AnySchool } from "@/config/classes";
 import { RARITY_COLOR } from "./lootRarity";
@@ -56,7 +56,3 @@ export const formatPassive = (id: PassiveType): PassiveText => {
 // Picker order: legendary → common, then by name (as the Scrolls tab).
 export const passivePickerOrder = (ids: readonly PassiveType[]): PassiveType[] =>
     [...ids].sort(comparePassivesByTier);
-
-// How many passive slots are open. All 5 for now; the level rule (one slot at
-// L10/20/30/40/50) lands in F8 and replaces this.
-export const unlockedPassiveSlots = (): number => ABILITY_SLOTS;

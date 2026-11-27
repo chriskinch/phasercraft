@@ -51,6 +51,7 @@ describe("useSpellPreview with passives", () => {
     it("applies passive stat % and the spell school's bonus, and follows a swap", () => {
         store.dispatch(
             loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
                 character: "Mage",
                 currentArea: "town",
                 learnedSpells: { Fireball: 1, Immolate: 1 },
@@ -85,6 +86,7 @@ describe("useSpellPreview with passives", () => {
     it("leaves a combo-school spell out of a base-school bonus", () => {
         store.dispatch(
             loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
                 character: "Mage",
                 currentArea: "town",
                 learnedSpells: { Immolate: 1 },

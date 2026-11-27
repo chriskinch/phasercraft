@@ -7,6 +7,7 @@ import {
     dispelPassiveScroll,
     equipLoot,
     equipPassive,
+    godModeSetLevel,
     loadGame,
     migratePassives,
     readPassiveScroll,
@@ -36,10 +37,14 @@ import { ascendedClassFor } from "@/config/classes";
 
 const init = () => gameReducer(undefined, { type: "@@INIT" });
 
-// A Mage (fire, frost, arcane, earth) in town with no passives.
+const atLevel = (currentLevel: number) => ({ currentLevel, xpRemaining: 0, toNextLevel: 0 });
+
+// A level 50 Mage (fire, frost, arcane, earth; every passive slot open) in town
+// with no passives.
 const mage = (overrides: Partial<GameState> = {}): GameState => ({
     ...gameReducer(init(), selectCharacter("Mage")),
     currentArea: "town",
+    level: atLevel(50),
     ...overrides,
 });
 
@@ -145,6 +150,37 @@ describe("readPassiveScroll", () => {
         expect(state.passiveLoadout).toEqual(full);
     });
 
+    it("auto-equip fills only unlocked slots (one per 10 levels)", () => {
+        const before = mage({
+            level: atLevel(25),
+            learnedPassives: ["Brawn"],
+            passiveLoadout: slots("Brawn"),
+            passiveScrolls: { Vigor: 1, Insight: 1 },
+        });
+        const once = gameReducer(before, readPassiveScroll("Vigor"));
+        expect(once.passiveLoadout).toEqual(slots("Brawn", "Vigor"));
+        // Slots 1–2 full, 3–5 locked at level 25: learn only.
+        const twice = gameReducer(once, readPassiveScroll("Insight"));
+        expect(twice.learnedPassives).toEqual(["Brawn", "Vigor", "Insight"]);
+        expect(twice.passiveScrolls).toEqual({});
+        expect(twice.passiveLoadout).toEqual(slots("Brawn", "Vigor"));
+    });
+
+    it("below level 10 (no slot open) just learns", () => {
+        const before = mage({ level: atLevel(9), passiveScrolls: { Brawn: 1 } });
+        const state = gameReducer(before, readPassiveScroll("Brawn"));
+        expect(state.learnedPassives).toEqual(["Brawn"]);
+        expect(state.passiveScrolls).toEqual({});
+        expect(state.passiveLoadout).toEqual(slots());
+    });
+
+    it("at level 10 slots into slot 1", () => {
+        const before = mage({ level: atLevel(10), passiveScrolls: { Brawn: 1 } });
+        expect(gameReducer(before, readPassiveScroll("Brawn")).passiveLoadout).toEqual(
+            slots("Brawn")
+        );
+    });
+
     it("stat passives are universal", () => {
         const occultist = {
             ...gameReducer(init(), selectCharacter("Occultist")),
@@ -242,6 +278,41 @@ describe("equipPassive", () => {
         expect(gameReducer(before, equipPassive(5, "Vigor"))).toEqual(before);
         expect(gameReducer(before, equipPassive(-1, "Vigor"))).toEqual(before);
         expect(gameReducer(before, equipPassive(1.5, "Vigor"))).toEqual(before);
+    });
+
+    it("refuses a slot still locked at the player's level", () => {
+        const before = mage({
+            level: atLevel(29),
+            learnedPassives: learned,
+            passiveLoadout: slots("Brawn", "Vigor"),
+        });
+        // Level 29: slots 1–2 open, 3–5 locked.
+        expect(gameReducer(before, equipPassive(2, "Kindling"))).toEqual(before);
+        expect(gameReducer(before, equipPassive(4, "Brawn"))).toEqual(before);
+        expect(gameReducer(before, equipPassive(2, null))).toEqual(before);
+        expect(gameReducer(before, equipPassive(1, "Kindling")).passiveLoadout).toEqual(
+            slots("Brawn", "Kindling")
+        );
+        const low = mage({ level: atLevel(1), learnedPassives: learned });
+        expect(gameReducer(low, equipPassive(0, "Brawn"))).toEqual(low);
+    });
+});
+
+describe("godModeSetLevel and passive slots", () => {
+    it("lowering the level refits the loadout to the slots still open", () => {
+        const before = mage({
+            learnedPassives: ["Brawn", "Vigor", "Insight"],
+            passiveLoadout: [null, "Brawn", null, "Vigor", "Insight"],
+        });
+        const state = gameReducer(before, godModeSetLevel(20));
+        expect(state.passiveLoadout).toEqual(slots("Brawn", "Vigor"));
+        expect(state.learnedPassives).toEqual(["Brawn", "Vigor", "Insight"]);
+    });
+
+    it("keeps the loadout when it still fits", () => {
+        const before = mage({ learnedPassives: ["Brawn"], passiveLoadout: slots("Brawn") });
+        const state = gameReducer(before, godModeSetLevel(10));
+        expect(state.passiveLoadout).toBe(before.passiveLoadout);
     });
 });
 
@@ -383,10 +454,77 @@ describe("passive save migration", () => {
 
     it("keeps only learned passives in the loadout, each once, at ABILITY_SLOTS length", () => {
         const { passiveLoadout } = migratePassives({
+            level: atLevel(50),
             learnedPassives: ["Brawn", "Vigor", "Hunger"],
             passiveLoadout: ["Brawn", "Insight", "Brawn", "Ghost", "Vigor", "Hunger"],
         });
         expect(passiveLoadout).toEqual(["Brawn", null, null, null, "Vigor"]);
+    });
+
+    describe("slot unlocks (F8): passives in now-locked slots", () => {
+        // Saved when all 5 slots were open (F5).
+        const old = (level: number, passiveLoadout: (PassiveType | null)[]) =>
+            ({
+                ...mage(),
+                level: atLevel(level),
+                learnedPassives: ["Brawn", "Vigor", "Insight", "Bulwark", "Thrift"],
+                passiveLoadout,
+            }) as unknown as SaveArg;
+
+        it("move, in slot order, into the lowest unlocked slots", () => {
+            const loaded = gameReducer(
+                init(),
+                loadGame(old(25, [null, "Brawn", null, "Vigor", null]))
+            );
+            expect(loaded.passiveLoadout).toEqual(slots("Brawn", "Vigor"));
+        });
+
+        it("are unslotted when they don't fit, but stay learned", () => {
+            const loaded = gameReducer(
+                init(),
+                loadGame(old(25, ["Brawn", "Vigor", "Insight", "Bulwark", "Thrift"]))
+            );
+            expect(loaded.passiveLoadout).toEqual(slots("Brawn", "Vigor"));
+            expect(loaded.learnedPassives).toEqual([
+                "Brawn",
+                "Vigor",
+                "Insight",
+                "Bulwark",
+                "Thrift",
+            ]);
+        });
+
+        it("are all unslotted below level 10", () => {
+            const loaded = gameReducer(
+                init(),
+                loadGame(old(5, ["Brawn", null, "Vigor", null, null]))
+            );
+            expect(loaded.passiveLoadout).toEqual(slots());
+            expect(loaded.learnedPassives).toHaveLength(5);
+        });
+
+        it("a loadout that already fits loads as saved", () => {
+            const loaded = gameReducer(
+                init(),
+                loadGame(old(30, [null, "Vigor", "Brawn", null, null]))
+            );
+            expect(loaded.passiveLoadout).toEqual([null, "Vigor", "Brawn", null, null]);
+        });
+
+        it("the unslotted passive's stats no longer apply", () => {
+            const save = JSON.parse(
+                JSON.stringify(
+                    mage({
+                        level: atLevel(5),
+                        learnedPassives: ["Brawn"],
+                        passiveLoadout: slots("Brawn"),
+                        base_stats: { attack_power: 100 } as GameState["base_stats"],
+                        stats: { attack_power: 105 } as GameState["stats"],
+                    })
+                )
+            ) as SaveArg;
+            expect(gameReducer(init(), loadGame(save)).stats.attack_power).toBe(100);
+        });
     });
 
     it("keeps a slotted off-school passive (shown inactive, not unslotted)", () => {
