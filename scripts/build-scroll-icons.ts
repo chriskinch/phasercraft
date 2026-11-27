@@ -1,11 +1,15 @@
 // Builds the scroll × level × spell atlas (#547):
 //   public/graphics/atlas/scrolls.png + scrolls.json, frames keyed `<SpellType>_l<level>`;
-// and the generic scroll world drop (#385): public/graphics/images/scroll-drop.png.
+// the generic scroll world drop (#385): public/graphics/images/scroll-drop.png;
+// and the passive scroll sprites (#893): public/graphics/atlas/passive-scrolls.png +
+// .json (one charter per tier), public/graphics/images/passive-drop-<tier>.png and the
+// Scrolls-tab "new" pip, public/graphics/images/passive-pip-new.png.
 //
 //   npm run scrolls:build                      # regenerate the committed atlas
 //   npm run scrolls:build -- --preview out.png # also write a 2× preview sheet
 //
-// File IO only: all pixel logic lives in src/helpers/scrollSprites.ts (unit-tested).
+// File IO only: all pixel logic lives in src/helpers/scrollSprites.ts and
+// src/helpers/passiveScrollSprites.ts (unit-tested).
 // The PNG is encoded by ./png.ts (node:zlib, not sharp).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -20,6 +24,15 @@ import {
     type FrameRect,
     type RgbaImage,
 } from "../src/helpers/scrollSprites.ts";
+import {
+    buildNewPip,
+    buildPassiveDrop,
+    buildPassiveScrollAtlas,
+    CHARTER_TIERS,
+    NEW_PIP_IMAGE,
+    PASSIVE_ATLAS_IMAGE,
+    passiveDropImage,
+} from "../src/helpers/passiveScrollSprites.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ATLAS_DIR = path.join(root, "public/graphics/atlas");
@@ -59,6 +72,19 @@ console.log(
 const drop = buildScrollDrop();
 writeFileSync(path.join(IMAGES_DIR, DROP_IMAGE), encodePng(drop));
 console.log(`wrote ${DROP_IMAGE} (${drop.width}x${drop.height})`);
+
+const passive = buildPassiveScrollAtlas();
+writeFileSync(path.join(ATLAS_DIR, PASSIVE_ATLAS_IMAGE), encodePng(passive.image));
+writeFileSync(
+    path.join(ATLAS_DIR, "passive-scrolls.json"),
+    JSON.stringify(passive.json, null, 4) + "\n"
+);
+console.log(`wrote ${PASSIVE_ATLAS_IMAGE} (${passive.image.width}x${passive.image.height})`);
+for (const tier of CHARTER_TIERS) {
+    writeFileSync(path.join(IMAGES_DIR, passiveDropImage(tier)), encodePng(buildPassiveDrop(tier)));
+}
+writeFileSync(path.join(IMAGES_DIR, NEW_PIP_IMAGE), encodePng(buildNewPip()));
+console.log(`wrote ${CHARTER_TIERS.length} passive drops and ${NEW_PIP_IMAGE}`);
 
 const previewIdx = process.argv.indexOf("--preview");
 if (previewIdx > 0 && process.argv[previewIdx + 1]) {

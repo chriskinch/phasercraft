@@ -6,6 +6,8 @@ import {
     sellComponentStack,
     readScroll,
     sellScroll,
+    readPassiveScroll,
+    sellPassiveScroll,
     learnSchematic,
     sellSchematic,
 } from "@store/gameReducer";
@@ -23,8 +25,16 @@ import DroppableSlot from "@components/DroppableSlot";
 import GroupedAttributes from "@components/GroupedAttributes";
 import CharacterSummary from "@components/CharacterSummary";
 import SellValuePopup from "@components/SellValuePopup";
-import { COMPONENT_DEFS, SCROLL_SELL_VALUE, recipeById, schematicSellValue } from "@/types/game";
+import {
+    COMPONENT_DEFS,
+    PASSIVE_DEFS,
+    PASSIVE_SELL_VALUE,
+    SCROLL_SELL_VALUE,
+    recipeById,
+    schematicSellValue,
+} from "@/types/game";
 import { learnToast, scrollStacks, scrollStatus } from "@/lib/scrollStatus";
+import { passiveLearnToast, passiveScrollStacks, passiveScrollStatus } from "@/lib/passiveStatus";
 import type { RootState } from "@store";
 import theme from "@ui/themes.module.css";
 import styles from "./Equipment.module.css";
@@ -59,6 +69,9 @@ const Equipment: React.FC = () => {
         scrolls,
         learnedSpells,
         abilityLoadout,
+        passiveScrolls,
+        learnedPassives,
+        passiveLoadout,
         ascension,
         schematics,
         recipes,
@@ -98,7 +111,17 @@ const Equipment: React.FC = () => {
     // sold down to zero drops the selection.
     const scroll = scrollStacks(scrolls).find((s) => s.key === selectedScrollKey) ?? null;
     const abilities = { character, ascension, learnedSpells, abilityLoadout };
-    const status = scroll ? scrollStatus(abilities, scroll.spell, scroll.level) : null;
+    // A selected passive scroll (#893), resolved the same way.
+    const passiveScroll =
+        passiveScrollStacks(passiveScrolls).find((s) => s.key === selectedScrollKey) ?? null;
+    const status = scroll
+        ? scrollStatus(abilities, scroll.spell, scroll.level)
+        : passiveScroll
+          ? passiveScrollStatus(
+                { character, ascension, learnedPassives, passiveLoadout },
+                passiveScroll.passive
+            )
+          : null;
 
     const notify = (message: string) => setToast((t) => ({ id: (t?.id ?? 0) + 1, message }));
 
@@ -109,7 +132,14 @@ const Equipment: React.FC = () => {
             notify(`Learnt the ${schematic.result.name} recipe`);
             return;
         }
-        if (!scroll || !status?.readable) return;
+        if (!status?.readable) return;
+        if (passiveScroll) {
+            const message = passiveLearnToast(passiveLoadout, passiveScroll.passive);
+            dispatch(readPassiveScroll(passiveScroll.passive));
+            notify(message);
+            return;
+        }
+        if (!scroll) return;
         const message = learnToast(abilities, scroll.spell, scroll.level);
         dispatch(readScroll(scroll.spell, scroll.level));
         notify(message);
@@ -123,7 +153,8 @@ const Equipment: React.FC = () => {
         }
         if (onScrolls) {
             // One at a time (spec).
-            scroll && dispatch(sellScroll(scroll.spell, scroll.level, 1));
+            if (scroll) dispatch(sellScroll(scroll.spell, scroll.level, 1));
+            else if (passiveScroll) dispatch(sellPassiveScroll(passiveScroll.passive, 1));
             return;
         }
         if (onParts) {
@@ -172,6 +203,7 @@ const Equipment: React.FC = () => {
                                 <ScrollsGrid
                                     selectedKey={selectedScrollKey}
                                     onSelect={setSelectedScrollKey}
+                                    passives
                                 />
                             ) : (
                                 <GearGrid />
@@ -183,6 +215,11 @@ const Equipment: React.FC = () => {
                         )}
                         {onScrolls && scroll && inTown && (
                             <SellValuePopup value={SCROLL_SELL_VALUE[scroll.level]} />
+                        )}
+                        {onScrolls && passiveScroll && inTown && (
+                            <SellValuePopup
+                                value={PASSIVE_SELL_VALUE[PASSIVE_DEFS[passiveScroll.passive].tier]}
+                            />
                         )}
                         {onSchematics && schematic && inTown && (
                             <SellValuePopup value={schematicSellValue(schematic)} />
@@ -237,7 +274,7 @@ const Equipment: React.FC = () => {
                                 disabled={
                                     onSpecial ||
                                     (onParts && !stack) ||
-                                    (onScrolls && !scroll) ||
+                                    (onScrolls && !scroll && !passiveScroll) ||
                                     (onSchematics && !schematic)
                                 }
                                 onClick={sell}
