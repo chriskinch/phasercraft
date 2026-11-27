@@ -40,6 +40,7 @@ interface Counter {
     config: {
         to: number;
         onUpdate: (tween: { getValue(): number }) => void;
+        onComplete: () => void;
     };
     elapsed: number;
     getValue(): number;
@@ -193,16 +194,46 @@ describe("Spell: passive cost and cooldown (S3)", () => {
         expect(spell.checkCooldown()).toBe(true);
     });
 
-    it("a running cooldown ends early when a passive cuts it mid-run", () => {
+    it("a cooldown cut mid-run keeps its start length: readiness, text and overlay end together", () => {
         setup();
         const spell = makeSpell();
         spell.refreshPassives();
+        spell.watchPassives();
+        spells.push(spell);
         spell.cooldownTimer = spell.setCooldown() as never;
         const [counter] = spell.counters;
-        counter!.elapsed = 28.5;
-        expect(spell.checkCooldown()).toBe(false);
+        const button = vi.mocked(spell.button);
+        button.hideCooldown.mockClear();
+        const tick = (elapsed: number) => {
+            counter!.elapsed = elapsed;
+            counter!.config.onUpdate({ getValue: () => elapsed });
+        };
+
+        tick(10);
+        // Learned mid-run: the live cooldown drops to 28.2 s for the next cast.
         store.dispatch(readPassiveScroll("ArcaneFlow"));
-        spell.refreshPassives();
+        expect(spell.effectiveCooldown).toBeCloseTo(28.2);
+        expect(button.hideCooldown).not.toHaveBeenCalled();
+
+        // Past the new length: still counting, still on cooldown, overlay up.
+        tick(28.5);
+        expect(spell.checkCooldown()).toBe(false);
+        expect(button.setCooldownText).toHaveBeenLastCalledWith(2);
+        tick(29.9);
+        expect(spell.checkCooldown()).toBe(false);
+        expect(button.setCooldownText).toHaveBeenLastCalledWith(1);
+        expect(button.hideCooldown).not.toHaveBeenCalled();
+        expect(spell.enabled).toBe(false);
+
+        // The counter's own end (30 s): ready, overlay hidden, enabled at once.
+        tick(30);
         expect(spell.checkCooldown()).toBe(true);
+        counter!.config.onComplete();
+        expect(button.hideCooldown).toHaveBeenCalledTimes(1);
+        expect(spell.enabled).toBe(true);
+
+        // The next cast uses the reduced length.
+        spell.cooldownTimer = spell.setCooldown() as never;
+        expect(spell.counters[1]!.config.to).toBeCloseTo(28.2);
     });
 });

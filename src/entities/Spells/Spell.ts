@@ -105,7 +105,8 @@ class Spell extends GameObjects.Sprite {
     private passiveMods: SpellCostMods = {};
     private passiveSubscriptions?: (() => void)[];
     // Each running cooldown counter's length (s), fixed at cast: a passive or
-    // resource change mid-cooldown never leaves a counter that can't finish.
+    // resource change mid-cooldown applies from the next cast, so a counter
+    // always finishes at its own length.
     private cooldownLengths?: WeakMap<Phaser.Tweens.Tween, number>;
     public name!: string;
     public icon_name!: string;
@@ -374,10 +375,12 @@ class Spell extends GameObjects.Sprite {
         return this.typedCost <= this.player.resource.getValue();
     }
 
-    // How long `timer` runs: the live cooldown, or less when the counter was
-    // started shorter (it stops at its own length).
+    // How long `timer` runs: the length it started with, so readiness, the
+    // countdown text and the overlay all end together; a passive or resource
+    // change applies from the next cast. A counter with no recorded length (not
+    // started by setCooldown) uses the live cooldown.
     private cooldownLength(timer: Phaser.Tweens.Tween): number {
-        return Math.min(this.effectiveCooldown, this.cooldownLengths?.get(timer) ?? Infinity);
+        return this.cooldownLengths?.get(timer) ?? this.effectiveCooldown;
     }
 
     checkCooldown(): boolean {
