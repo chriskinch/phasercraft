@@ -9,6 +9,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { GameSceneLike } from "@/types/scene";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 const STOMP_PIXEL = "battlestomp-pixel";
 const STOMP_PIXEL_SIZE = 4;
@@ -44,6 +45,15 @@ class BattleStomp extends Spell {
         this.range = 100;
         this.cap = SPELL_VALUES.BattleStomp.cap;
         this.duration = SPELL_VALUES.BattleStomp.duration;
+        this.applyLevel();
+    }
+
+    applyLevel(): void {
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.BattleStomp.duration,
+            this.level
+        );
     }
 
     effect(): void {

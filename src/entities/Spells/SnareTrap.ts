@@ -9,6 +9,7 @@ import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { rootEnemy } from "@entities/Enemy/roots";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
 
@@ -21,6 +22,8 @@ class SnareTrap extends Spell {
     public trapDamage = SNARE_TRAP_DAMAGE;
     // L1 values; applyLevel() derives the scaled fields from them.
     private base!: { duration: number; lifespan: number };
+    // The bleed's duration: whole bleed ticks with the effect-duration bonus.
+    public bleedDurationMs = ENEMY_DOT_DEFS.bleed.durationMs;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -41,9 +44,17 @@ class SnareTrap extends Spell {
     }
 
     applyLevel(): void {
-        this.duration = this.base.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(this.spellType, this.base.duration, this.level);
         this.lifespan = this.base.lifespan * levelFactor(this.spellType, "lifespan", this.level);
         this.trapDamage = SNARE_TRAP_DAMAGE * levelFactor(this.spellType, "damage", this.level);
+        const bleed = ENEMY_DOT_DEFS.bleed;
+        this.bleedDurationMs = playerEffectDuration(
+            this.spellType,
+            bleed.durationMs,
+            this.level,
+            bleed.tick.intervalMs,
+            "bleedDuration"
+        );
     }
 
     // Override and remove the default spell animation functions.
@@ -63,6 +74,7 @@ class SnareTrap extends Spell {
         });
         // Snapshot effective attack power when sprung. The enemy owns the DoT,
         // so it survives the consumed trap and ends on expiry/death/cleanup.
+        // Damage per tick is the base budget's; a duration bonus adds ticks.
         const stats = this.player.banes.modify(store.getState().game.stats);
         const bleed = ENEMY_DOT_DEFS.bleed;
         target.banes.applyDot({
@@ -71,6 +83,7 @@ class SnareTrap extends Spell {
             damage:
                 snareTrapBleedDamage(stats, this.level) /
                 (bleed.durationMs / bleed.tick.intervalMs),
+            durationMs: this.bleedDurationMs,
         });
     }
 

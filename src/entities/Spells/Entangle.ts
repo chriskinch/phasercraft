@@ -1,5 +1,5 @@
 import store from "@store";
-import { SPELL_VALUES, scaledSpellValue } from "@/lib/spellValues";
+import { SPELL_VALUES, entangleHotTicks, scaledSpellValue } from "@/lib/spellValues";
 import { levelFactor } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { PlayerStats, SpellOptions, TargetType } from "@/types/game";
@@ -9,6 +9,7 @@ import { applyCC } from "@entities/Enemy/applyCC";
 import type { GameSceneLike } from "@/types/scene";
 import Spell from "./Spell";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectBonuses, playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 const RING_COLOUR = 0x6fbf5a;
 const ROOT_COLOUR = 0x4a7a2e;
@@ -28,6 +29,8 @@ class Entangle extends Spell {
     public duration: number;
     // Per-root, per-tick heal multiplier for the learned level (the `power` aspect).
     public healFactor = 1;
+    // HoT ticks per cast: whole ticks with the effect-duration bonus.
+    public hotTicks: number = SPELL_VALUES.Entangle.hotTicks;
     private releaseHot?: () => void;
     public hotTimer?: Phaser.Time.TimerEvent;
     public vfx: Phaser.GameObjects.Graphics[] = [];
@@ -49,9 +52,13 @@ class Entangle extends Spell {
     }
 
     applyLevel(): void {
-        this.duration =
-            SPELL_VALUES.Entangle.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Entangle.duration,
+            this.level
+        );
         this.healFactor = levelFactor(this.spellType, "power", this.level);
+        this.hotTicks = entangleHotTicks(this.level, playerEffectBonuses().durationPct);
     }
 
     // Player stats with banes (e.g. weaken) applied, as Spell.setValue reads them.
@@ -99,8 +106,11 @@ class Entangle extends Spell {
     private startHot(contributors: number, stats: PlayerStats): void {
         if (!contributors) return;
         this.clearHot();
-        const { hot, hotTicks, hotInterval } = SPELL_VALUES.Entangle;
-        const perTick = contributors * scaledSpellValue(hot, stats, this.spellType, this.level);
+        const { hot, hotInterval } = SPELL_VALUES.Entangle;
+        const { hotTicks } = this;
+        const perTick =
+            contributors *
+            scaledSpellValue(hot, stats, this.spellType, this.level, playerEffectBonuses());
         let remaining = hotTicks;
         const start = () => {
             this.hotTimer?.remove();

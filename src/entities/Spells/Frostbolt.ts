@@ -6,6 +6,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { applyCC } from "@entities/Enemy/applyCC";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that an effect's stats take.
@@ -37,6 +38,15 @@ class Frostbolt extends Spell {
         this.type = "magic";
         this.duration = SPELL_VALUES.Frostbolt.duration;
         this.value = SPELL_VALUES.Frostbolt.modifiers;
+        this.applyLevel();
+    }
+
+    applyLevel(): void {
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Frostbolt.duration,
+            this.level
+        );
     }
 
     effect(target: Enemy): void {

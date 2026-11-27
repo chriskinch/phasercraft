@@ -7,6 +7,8 @@ import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
 import type { ProjectileTarget } from "@entities/Weapons/Projectile";
 import { scaledSpellValue } from "@/lib/spellValues";
+import type { SpellValueOptions } from "@/lib/spellValues";
+import { playerEffectBonuses, watchEffectBonuses } from "@helpers/playerEffectBonuses";
 import { augmentParams, hasAugment, schoolAugments } from "@/lib/augments";
 import { playerAugments, watchAugments } from "@helpers/playerAugments";
 import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
@@ -129,7 +131,8 @@ class Spell extends GameObjects.Sprite {
     // while killed by a cooldown-delay spell), so a resource swap re-binds only
     // a listening spell.
     protected watchingResource = false;
-    // Releases of watchAugments() subscriptions, run in cleanup().
+    // Releases of store subscriptions (watchAugments(), the effect-bonus
+    // watch), run in cleanup().
     private augmentWatchers?: (() => void)[];
 
     constructor({ scene, x, y, key, ...config }: SpellOptions) {
@@ -164,6 +167,7 @@ class Spell extends GameObjects.Sprite {
         // SHUTDOWN and an individual destroy.
         this.scene.events.once(Scenes.Events.SHUTDOWN, this.cleanup, this);
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
+        this.watchEffectDurations();
     }
 
     cleanup(): void {
@@ -219,6 +223,14 @@ class Spell extends GameObjects.Sprite {
     // augments whenever they change, until cleanup().
     protected watchAugments(fn: (augments: AugmentId[]) => void): void {
         (this.augmentWatchers ??= []).push(watchAugments(fn));
+    }
+
+    // Live changes (docs/specs/passives.md → Rules): level-derived fields
+    // (applyLevel) include the effect-duration bonus, so a passive learned or
+    // swapped re-derives them through the mid-run level-change path. Released
+    // in cleanup().
+    protected watchEffectDurations(): void {
+        (this.augmentWatchers ??= []).push(watchEffectBonuses(() => this.setLevel(this.level)));
     }
 
     // The player's resource was swapped (ascension change): move the listener
@@ -536,18 +548,17 @@ class Spell extends GameObjects.Sprite {
         this.anims.play(this.name + "-animation");
     }
 
-    setValue({
-        base,
-        key,
-        reducer = (v: number) => v,
-    }: {
-        base: number;
-        key: string;
-        reducer?: (v: number) => number;
-    }): SpellValue {
+    setValue({ reducer = (v: number) => v, ...value }: SpellValueOptions): SpellValue {
         // Banes (e.g. weaken) apply on read; unchanged when none are active.
         const stats: PlayerStats = this.player.banes.modify(store.getState().game.stats);
-        const scaled = scaledSpellValue({ base, key }, stats, this.spellType, this.level);
+        // A healing or shield value takes the player's effect-strength passives.
+        const scaled = scaledSpellValue(
+            value,
+            stats,
+            this.spellType,
+            this.level,
+            playerEffectBonuses()
+        );
         const crit = this.player.isCritical();
         const total = reducer(crit ? scaled * 1.5 : scaled);
         return { crit: crit, amount: total };

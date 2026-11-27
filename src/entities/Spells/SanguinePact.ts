@@ -2,11 +2,12 @@ import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
-import { levelFactor, scaleEffect } from "@/lib/levelScaling";
+import { scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -61,7 +62,7 @@ class SanguinePact extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = this.baseDuration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(this.spellType, this.baseDuration, this.level);
         this.value = scaleEffect(this.spellType, this.baseValue, this.level);
     }
 

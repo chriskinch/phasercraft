@@ -9,6 +9,7 @@ import type { DeathContext } from "@entities/Enemy/death";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 export const IMMOLATE_TINT = 0xff7a3a;
 
@@ -38,8 +39,12 @@ class Immolate extends Spell {
     }
 
     applyLevel(): void {
-        this.burnDuration =
-            SPELL_VALUES.Immolate.duration * levelFactor(this.spellType, "duration", this.level);
+        this.burnDuration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Immolate.duration,
+            this.level,
+            SPELL_VALUES.Immolate.interval
+        );
         this.burnPerTick =
             SPELL_VALUES.Immolate.burn * levelFactor(this.spellType, "burnPerTick", this.level);
     }

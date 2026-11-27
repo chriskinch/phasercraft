@@ -4,6 +4,7 @@ import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Ten ticks over 5s: 180 HP → 75 Rage / 180 Mana / 40 Energy at L1.
 export const BLOOD_FURNACE_TICK = SPELL_VALUES.BloodFurnace.interval;
@@ -44,7 +45,12 @@ class BloodFurnace extends Spell {
     }
 
     applyLevel(): void {
-        this.duration = this.base.duration * levelFactor(this.spellType, "duration", this.level);
+        this.duration = playerEffectDuration(
+            this.spellType,
+            this.base.duration,
+            this.level,
+            this.tickInterval
+        );
         this.hpPerTick = this.base.hpPerTick * levelFactor(this.spellType, "hpPerTick", this.level);
         this.manaPerTick =
             this.base.manaPerTick * levelFactor(this.spellType, "manaPerTick", this.level);

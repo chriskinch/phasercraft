@@ -3,6 +3,7 @@ import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Player from "@entities/Player/Player";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 class Faith extends Spell {
     private hotCasts?: Map<Phaser.Time.TimerEvent, () => void>;
@@ -25,8 +26,19 @@ class Faith extends Spell {
         this.frequency = SPELL_VALUES.Faith.interval;
         this.duration = SPELL_VALUES.Faith.duration;
         this.type = "heal";
+        this.applyLevel();
 
         this.scene.events.once("player:dead", this.clearEffect, this);
+    }
+
+    // A HoT: the effect-duration bonus keeps whole ticks of `frequency`.
+    applyLevel(): void {
+        this.duration = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Faith.duration,
+            this.level,
+            this.frequency
+        );
     }
 
     effect(target: Player): void {

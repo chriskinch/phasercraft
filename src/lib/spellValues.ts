@@ -1,37 +1,52 @@
 import { costResource } from "./spellCost";
-import { levelFactor, scaleEffect } from "./levelScaling";
+import { extendDuration, levelFactor, scaleEffect, scaledDuration } from "./levelScaling";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import { NO_SCHOOL_BONUSES, type SchoolBonuses } from "./augments";
+import { effectStrengthMultiplier } from "./effectBonuses";
+import { NO_EFFECT_BONUSES } from "./effectBonuses";
+import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
 
 export interface SpellValueOptions {
     base: number;
     key: string;
     reducer?: (value: number) => number;
+    // A heal or a shield: scaled by the player's healing done / shield
+    // strength (docs/specs/passives.md → Seams). Unset: damage, untouched.
+    kind?: EffectStrengthKind;
 }
 
 // Combat keeps critical selection between scaling and reduction. No RNG or
 // rounding here: previews and combat use the same deterministic expression.
+// `bonuses`: the player's effect-strength passives, for a healing or shield value.
 export const scaledSpellValue = (
-    { base, key }: SpellValueOptions,
+    { base, key, kind }: SpellValueOptions,
     stats: PlayerStats,
     spell: SpellType | undefined,
-    level: SpellLevel
+    level: SpellLevel,
+    bonuses: Partial<EffectBonuses> = {}
 ): number => {
     const stat = stats[key];
     const power = typeof stat === "number" ? stat : 0;
-    return (base + base * (power / 100) + power / 10) * levelFactor(spell, "power", level);
+    return (
+        (base + base * (power / 100) + power / 10) *
+        levelFactor(spell, "power", level) *
+        effectStrengthMultiplier(kind, bonuses)
+    );
 };
 
 const magic = (base: number): SpellValueOptions => ({ base, key: "magic_power" });
 const physical = (base: number): SpellValueOptions => ({ base, key: "attack_power" });
+// Magic-scaled healing and shields, tagged for their effect-strength passive.
+const healing = (base: number): SpellValueOptions => ({ ...magic(base), kind: "healing" });
+const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "shield" });
 
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
 export const SPELL_VALUES = {
     // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
-    Absolution: { healing: magic(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
+    Absolution: { healing: healing(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
     AimedShot: { damage: physical(100) },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5 },
     BloodFurnace: {
@@ -44,7 +59,7 @@ export const SPELL_VALUES = {
     Charge: { damage: physical(20), duration: 1 },
     Consecration: {
         damage: magic(3),
-        healing: magic(5),
+        healing: healing(5),
         damageMultiplier: 0.5,
         lifespan: 15,
         interval: 1,
@@ -67,7 +82,7 @@ export const SPELL_VALUES = {
     // hit: fixed by level, never crits; hot: per rooted enemy, per tick, scaled by `power`.
     Entangle: {
         hit: magic(10),
-        hot: magic(3),
+        hot: healing(3),
         duration: 3,
         radius: 90,
         cap: 5,
@@ -91,7 +106,7 @@ export const SPELL_VALUES = {
         cap: 5,
         controlledMultiplier: 1.25,
     },
-    Faith: { healing: magic(20), duration: 10, interval: 2 },
+    Faith: { healing: healing(20), duration: 10, interval: 2 },
     Fireball: { damage: magic(45) },
     Focus: {
         duration: 6,
@@ -115,20 +130,23 @@ export const SPELL_VALUES = {
     },
     SearingRay: { damage: magic(20), duration: 3, interval: 0.5, maxLength: 230 },
     Harmony: { duration: 10, lifesteal: 0.2 },
-    Heal: { healing: magic(150) },
+    Heal: { healing: healing(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
     // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
     // `duration`), so 200 total at L1. The burn jumps once to the nearest enemy within `jumpRange`
     // px when its target dies burning; a jumped burn never jumps again.
     Immolate: { damage: magic(20), burn: 20, duration: 5, interval: 0.5, jumpRange: 150 },
+    // Restores `resourcePerSecond` in a tick every `interval` s while the channel lasts.
     Invocation: {
         duration: 5,
+        interval: 0.5,
         resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
     },
-    ManaShield: { shield: magic(130) },
+    ManaShield: { shield: shield(130) },
     Multishot: { damage: physical(30), cap: 3 },
     PowerInfusion: {
         duration: 15,
+        interval: 1,
         resourcePerSecond: { rage: 1, mana: 2, energy: 1 },
         modifiers: {
             critical_chance: 10,
@@ -167,14 +185,14 @@ export const SPELL_VALUES = {
     // applies) and spent first; `duration` is the ward and removes only what is left of its own
     // pool. slow/attackSlow/slowDuration are the attacker chill (bosses halve it): attackSlow is
     // a fixed, unscaled cut to the attacker's attack speed (interval x 1 / (1 - attackSlow)).
-    RimeAegis: { shield: magic(160), duration: 10, slow: 0.3, slowDuration: 4, attackSlow: 0.5 },
+    RimeAegis: { shield: shield(160), duration: 10, slow: 0.3, slowDuration: 4, attackSlow: 0.5 },
     Shatter: { damage: magic(40), bonus: 0.5 },
     SiphonSoul: {
         damage: { ...magic(20), reducer: (value: number) => value / 10 },
         duration: 5,
         interval: 0.15,
     },
-    Smite: { damage: magic(30), healing: magic(15) },
+    Smite: { damage: magic(30), healing: healing(15) },
     // Keep the opening hit; add an equal base budget as attack-power-scaled bleed.
     SnareTrap: { damage: 20, bleed: physical(20), duration: 6, lifespan: 20 },
     SummonBeast: { duration: 3, buff: 0.15, statShare: 0.4 },
@@ -206,14 +224,17 @@ export const SPELL_VALUES = {
 
 // Shared by combat and the ability preview. Apply the heal's level curve once
 // to both components; the damage's separate `power` curve must not multiply it again.
+// `bonuses`: the player's healing done.
 export const secondDawnHealing = (
     maxHealth: number,
     magicPower: number,
-    level: SpellLevel
+    level: SpellLevel,
+    bonuses: Partial<EffectBonuses> = {}
 ): number =>
     (maxHealth * SPELL_VALUES.SecondDawn.heal_pct +
         magicPower * SPELL_VALUES.SecondDawn.healingPerMagicPower) *
-    levelFactor("SecondDawn", "heal_pct", level);
+    levelFactor("SecondDawn", "heal_pct", level) *
+    effectStrengthMultiplier("healing", bonuses);
 
 export interface SpellPreviewRow {
     label: string;
@@ -232,10 +253,36 @@ interface Effects {
     shield?: SpellValueOptions;
     damageMultiplier?: number;
     duration?: number;
+    interval?: number;
     lifespan?: number;
     modifiers?: Record<string, EffectValue>;
 }
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
+
+// Spells whose `duration` is not an effect they apply, so the effect-duration
+// bonus leaves it alone: channels (their length is the cast), a delayed hit
+// and a minion's lifetime. Every other `duration` is a boon, DoT/HoT or CC.
+const UNEXTENDED_DURATIONS: ReadonlySet<SpellType> = new Set<SpellType>([
+    "SearingRay",
+    "SiphonSoul",
+    "Doom",
+    "RaiseUndead",
+]);
+
+// Entangle's HoT ticks per cast: the base ticks, extended in whole ticks by the
+// effect-duration bonus. Shared by combat and the preview.
+export const entangleHotTicks = (level: SpellLevel, durationPct = 0): number => {
+    const { hotTicks, hotInterval } = SPELL_VALUES.Entangle;
+    const seconds = scaledDuration(
+        "Entangle",
+        hotTicks * hotInterval,
+        level,
+        durationPct,
+        hotInterval,
+        "hotDuration"
+    );
+    return Math.round(seconds / hotInterval);
+};
 
 /** Total bleed per application; shares the trap's existing damage level curve. */
 export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): number =>
@@ -244,26 +291,34 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
 
 // Estimates include passives (docs/specs/passives.md → Rules): `stats` carries
 // the resolved passive stat % (game.stats), and `bonuses` the school-wide
-// bonuses of the spell's school (`schoolBonuses`), applied to every damage row.
+// bonuses of the spell's school (`schoolBonuses`), applied to every damage row,
+// plus the effect bonuses (`resolveEffectBonuses`): healing done and shield
+// strength on healing / shield rows, effect duration on the durations of the
+// boons, DoTs/HoTs and CC the spell applies (whole ticks, as in combat).
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
     stats: PlayerStats,
     baseStats: PlayerStats = stats,
     resource = "mana",
-    bonuses: SchoolBonuses = NO_SCHOOL_BONUSES
+    bonuses: Partial<SchoolBonuses & EffectBonuses> = NO_SCHOOL_BONUSES
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
     const notes: string[] = [];
     const add = (label: string, value: number, unit: string, signed = false) =>
         rows.push({ label, value, unit, signed });
-    const damageMultiplier = 1 + bonuses.damagePct / 100;
+    const damageMultiplier = 1 + (bonuses.damagePct ?? 0) / 100;
     const addDamage = (label: string, value: number, unit: string) =>
         add(label, value * damageMultiplier, unit);
     const scale = (value: number, aspect: string) => value * levelFactor(spell, aspect, level);
+    const effect = { ...NO_EFFECT_BONUSES, ...bonuses };
+    // An applied effect's duration (s) with the effect-duration bonus; `tick`
+    // for a ticking one (whole ticks).
+    const extend = (seconds: number, tick?: number) =>
+        extendDuration(seconds, effect.durationPct, tick);
     const amount = (value: SpellValueOptions) => {
-        const scaled = scaledSpellValue(value, stats, spell, level);
+        const scaled = scaledSpellValue(value, stats, spell, level, effect);
         return value.reducer ? value.reducer(scaled) : scaled;
     };
     const tick = spell === "Consecration" || spell === "Faith" || spell === "SearingRay";
@@ -296,8 +351,15 @@ export function spellPreview(
         );
     }
     if (spell === "SnareTrap") {
-        addDamage("Bleed", snareTrapBleedDamage(stats, level), "over full duration");
-        add("Bleed duration", ENEMY_DOT_DEFS.bleed.durationMs / 1000, "s");
+        // Damage per tick is the base budget's; a duration bonus adds ticks.
+        const { durationMs, tick } = ENEMY_DOT_DEFS.bleed;
+        const bleedMs = extendDuration(durationMs, effect.durationPct, tick.intervalMs);
+        addDamage(
+            "Bleed",
+            (snareTrapBleedDamage(stats, level) * bleedMs) / durationMs,
+            "over full duration"
+        );
+        add("Bleed duration", bleedMs / 1000, "s");
         add("Tick interval", ENEMY_DOT_DEFS.bleed.tick.intervalMs / 1000, "s");
         notes.push(
             "Bleed scales with attack power and cannot crit. Repeated bleeds stack and extend their shared duration."
@@ -327,6 +389,10 @@ export function spellPreview(
             "Veilstep",
             "Verdict",
         ].includes(spell);
+        const base = scaled ? scale(def.duration, "duration") : def.duration;
+        // Miasma's `interval` is the cloud's; its poison ticks on the DoT's own.
+        const tick =
+            spell === "Miasma" ? ENEMY_DOT_DEFS.poison.tick.intervalMs / 1000 : def.interval;
         add(
             spell === "SummonBeast"
                 ? "Command duration"
@@ -338,7 +404,7 @@ export function spellPreview(
                       spell === "Petrify"
                     ? "Stun"
                     : "Duration",
-            scaled ? scale(def.duration, "duration") : def.duration,
+            UNEXTENDED_DURATIONS.has(spell) ? base : extend(base, tick),
             "s"
         );
     }
@@ -394,7 +460,7 @@ export function spellPreview(
             );
             add("Healing", amount(SPELL_VALUES.Entangle.hot), "HP per root, per tick");
             notes.push(
-                `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${SPELL_VALUES.Entangle.hotTicks} seconds per enemy rooted; recasting refreshes the heal.`
+                `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${entangleHotTicks(level, effect.durationPct)} seconds per enemy rooted; recasting refreshes the heal.`
             );
             break;
         case "ForkedBolt":
@@ -417,7 +483,14 @@ export function spellPreview(
             break;
         case "Eruption":
             addDamage("Burn", scale(SPELL_VALUES.Eruption.burn, "burnPerTick"), "per 0.5 s");
-            add("Burn duration", SPELL_VALUES.Eruption.burnDuration, "s");
+            add(
+                "Burn duration",
+                extend(
+                    SPELL_VALUES.Eruption.burnDuration,
+                    ENEMY_DOT_DEFS.burn.tick.intervalMs / 1000
+                ),
+                "s"
+            );
             notes.push(
                 `Bursts after ${SPELL_VALUES.Eruption.telegraph} s; enemies can walk out. Direct-hit damage falls above ${SPELL_VALUES.Eruption.cap} targets. The burn refreshes/replaces your existing burn. The direct hit deals ${Math.round((SPELL_VALUES.Eruption.controlledMultiplier - 1) * 100)}% more against rooted, stunned or frozen enemies.`
             );
@@ -425,7 +498,7 @@ export function spellPreview(
         case "SecondDawn":
             add(
                 "Healing",
-                secondDawnHealing(stats.health_max ?? 0, stats.magic_power ?? 0, level),
+                secondDawnHealing(stats.health_max ?? 0, stats.magic_power ?? 0, level, effect),
                 "HP"
             );
             add("Radius", SPELL_VALUES.SecondDawn.radius, "px");
@@ -483,13 +556,10 @@ export function spellPreview(
         case "Immolate": {
             const burn = scale(SPELL_VALUES.Immolate.burn, "burnPerTick");
             addDamage("Burn", burn, "per tick");
+            const { duration, interval } = SPELL_VALUES.Immolate;
             addDamage(
                 "Total burn",
-                burn *
-                    Math.round(
-                        scale(SPELL_VALUES.Immolate.duration, "duration") /
-                            SPELL_VALUES.Immolate.interval
-                    ),
+                burn * Math.round(extend(scale(duration, "duration"), interval) / interval),
                 "over its duration"
             );
             notes.push(
@@ -529,7 +599,12 @@ export function spellPreview(
             notes.push("Also heals immediately on cast.");
             break;
         case "SiphonSoul":
-            add("Healing", amount(SPELL_VALUES.SiphonSoul.damage), "HP per returning particle");
+            add(
+                "Healing",
+                amount(SPELL_VALUES.SiphonSoul.damage) *
+                    effectStrengthMultiplier("healing", effect),
+                "HP per returning particle"
+            );
             add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
             notes.push("Channel can end early; healing arrives as particles return.");
             break;
@@ -610,7 +685,7 @@ export function spellPreview(
                 true
             );
             add("Attacker attack speed", -SPELL_VALUES.RimeAegis.attackSlow * 100, "% speed", true);
-            add("Slow lasts", SPELL_VALUES.RimeAegis.slowDuration, "s");
+            add("Slow lasts", extend(SPELL_VALUES.RimeAegis.slowDuration), "s");
             notes.push(
                 "Adds its own shield on top of any you have (up to your max health), spent first. When the ward ends only its remaining shield is removed."
             );

@@ -10,6 +10,7 @@ import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import AreaEffect from "../Weapons/AreaEffect";
 import Spell from "./Spell";
 import { spellSource } from "@entities/Enemy/events";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // One placed cloud: where it sits, so DoT ticks can ask "is this enemy inside?".
 interface Cloud {
@@ -55,7 +56,13 @@ class Miasma extends Spell {
         this.lifespan = lifespan * levelFactor(this.spellType, "lifespan", this.level);
         this.poisonPerTick =
             poisonPerTick * levelFactor(this.spellType, "poisonPerTick", this.level);
-        this.duration = duration * levelFactor(this.spellType, "duration", this.level);
+        // The poison a cloud leaves: whole poison ticks with the effect-duration bonus.
+        this.duration = playerEffectDuration(
+            this.spellType,
+            duration,
+            this.level,
+            ENEMY_DOT_DEFS.poison.tick.intervalMs / 1000
+        );
     }
 
     effect(target: TargetType | undefined): void {
