@@ -10,8 +10,10 @@ import {
 } from "@/types/game";
 import type { ComponentType, SpellType } from "@/types/game";
 import {
+    PASSIVE_TRADE_STATUS,
     craftStatus,
     dispelStatus,
+    passiveDispelStatus,
     dispelYield,
     levelMultiplier,
     specialCraftStatus,
@@ -485,5 +487,33 @@ describe("Rime Aegis Arcanum access", () => {
             context.spellRecipes = ["RimeAegis"];
             expect(craftStatus(context, "RimeAegis").enabled).toBe(ascension !== null);
         }
+    });
+});
+
+describe("passive scrolls at the Arcanum (#896)", () => {
+    const held = { passiveScrolls: { Kindling: 1 } };
+
+    it("never trade", () => {
+        expect(PASSIVE_TRADE_STATUS).toEqual({ enabled: false, hint: "Passives have no recipe." });
+    });
+
+    it("dispel for the flat fee, stating the tier's returns", () => {
+        expect(passiveDispelStatus({ ...held, coins: SCROLL_DISPEL_COST }, "Kindling")).toEqual({
+            enabled: true,
+            hint: `Returns 4 Ichor, 1 random special for ${SCROLL_DISPEL_COST} coins.`,
+        });
+    });
+
+    it("refuse without the scroll or the fee", () => {
+        expect(passiveDispelStatus({ passiveScrolls: {}, coins: 999 }, "Kindling")).toEqual({
+            enabled: false,
+            hint: "No scroll to dispel.",
+        });
+        expect(passiveDispelStatus({ ...held, coins: SCROLL_DISPEL_COST - 4 }, "Kindling")).toEqual(
+            {
+                enabled: false,
+                hint: `Need 4 more coins (fee ${SCROLL_DISPEL_COST}).`,
+            }
+        );
     });
 });

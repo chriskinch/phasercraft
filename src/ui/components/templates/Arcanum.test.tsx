@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import React from "react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import store from "@store";
-import { loadGame, setArcanumTab } from "@store/gameReducer";
+import { componentTotal, loadGame, setArcanumTab } from "@store/gameReducer";
 import Arcanum from "@components/Arcanum";
 import type { GameState } from "@store/gameReducer";
-import { SCROLL_DISPEL_COST, SPELL_DEFS, SPELL_RECIPES } from "@/types/game";
+import { PASSIVE_DISPEL_RETURN, SCROLL_DISPEL_COST, SPELL_DEFS, SPELL_RECIPES } from "@/types/game";
+import type { ComponentType } from "@/types/game";
+import { passiveDispelYieldText } from "@/lib/passiveText";
+
+// Render tooltip cards inline so their hint and school badge can be read.
+vi.mock("react-tooltip", () => ({
+    Tooltip: ({ children }: { children: React.ReactNode }) => <div role="tooltip">{children}</div>,
+}));
 
 // Seeds the singleton store (as Equipment.test) so the grid and the Merge
 // button read the same state; restored after each test.
@@ -117,6 +125,93 @@ describe("Arcanum", () => {
         expect(game.coins).toBe(0);
         expect(game.scrolls).toEqual({});
         expect(game.specials).toEqual({ [SPELL_RECIPES.Fireball.special]: 3 });
+    });
+
+    describe("passive scrolls (#896)", () => {
+        const passiveScrolls = { Radiance: 2, Brawn: 1, Explosive: 1 };
+
+        it("lists them after the spell scrolls, legendary → common", () => {
+            open({ scrolls: { Fireball: { 1: 1 } }, passiveScrolls });
+            const tiles = within(screen.getByTestId("scrolls-grid")).getAllByRole("button");
+            expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
+                "Fireball Scroll L1 ×1",
+                "Explosive Scroll ×1, new",
+                "Radiance Scroll ×2",
+                "Brawn Scroll ×1, new",
+            ]);
+        });
+
+        it("shows the grid with only passive scrolls held", () => {
+            open({ scrolls: {}, passiveScrolls: { Brawn: 1 } });
+            expect(screen.queryByText(/No scrolls yet/)).not.toBeInTheDocument();
+            expect(
+                screen.getByRole("button", { name: "Brawn Scroll ×1, new" })
+            ).toBeInTheDocument();
+        });
+
+        it("hints Dispel in the tooltip and greys an off-school badge", () => {
+            open({ scrolls: {}, passiveScrolls });
+            const tip = screen
+                .getAllByTestId("passive-scroll-card")
+                .find((card) => within(card).queryByText("Radiance Scroll"))!;
+            expect(within(tip).getByTestId("scroll-hint")).toHaveTextContent(
+                "Passives don't merge. Dispel it for parts and a special."
+            );
+            // A Mage lacks Light: the epic's school badge is muted.
+            expect(within(tip).getByText("Light")).toHaveAttribute("data-muted", "true");
+        });
+
+        it("disables Merge and Trade, and states the tier's dispel returns", () => {
+            open({ scrolls: {}, passiveScrolls, coins: SCROLL_DISPEL_COST });
+            fireEvent.click(screen.getByRole("button", { name: "Radiance Scroll ×2" }));
+            expect(screen.getByRole("button", { name: "Merge" })).toBeDisabled();
+            expect(screen.getByRole("button", { name: "Trade" })).toBeDisabled();
+            expect(screen.getByRole("button", { name: "Dispel" })).toBeEnabled();
+            const hints = screen.getByTestId("arcanum-hints");
+            expect(hints).toHaveTextContent("Trade: Passives have no recipe.");
+            expect(hints).toHaveTextContent(
+                `Dispel: Returns ${passiveDispelYieldText("Radiance")} for ${SCROLL_DISPEL_COST} coins.`
+            );
+        });
+
+        it("dispels one scroll for the fee and names what it gave", () => {
+            open({
+                scrolls: {},
+                passiveScrolls,
+                coins: SCROLL_DISPEL_COST,
+                components: [],
+                specials: {},
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Radiance Scroll ×2" }));
+            fireEvent.click(screen.getByRole("button", { name: "Dispel" }));
+
+            const game = store.getState().game;
+            expect(game.coins).toBe(0);
+            expect(game.passiveScrolls).toEqual({ Radiance: 1, Brawn: 1, Explosive: 1 });
+            const { materials, specials } = PASSIVE_DISPEL_RETURN.epic;
+            for (const [type, count] of Object.entries(materials) as [ComponentType, number][]) {
+                expect(componentTotal(game.components, type)).toBe(count);
+            }
+            const [special] = Object.keys(game.specials);
+            expect(game.specials).toEqual({ [special!]: specials });
+            expect(
+                screen.getByText(`Got ${passiveDispelYieldText("Radiance", [special!])}`)
+            ).toBeInTheDocument();
+            // Out of coins now: the still-selected scroll can't be dispelled again.
+            expect(screen.getByRole("button", { name: "Dispel" })).toBeDisabled();
+            expect(screen.getByTestId("arcanum-hints")).toHaveTextContent(
+                `Dispel: Need ${SCROLL_DISPEL_COST} more coins (fee ${SCROLL_DISPEL_COST}).`
+            );
+        });
+
+        it("keeps Dispel disabled when short of the fee", () => {
+            open({ scrolls: {}, passiveScrolls: { Brawn: 1 }, coins: SCROLL_DISPEL_COST - 1 });
+            fireEvent.click(screen.getByRole("button", { name: "Brawn Scroll ×1, new" }));
+            expect(screen.getByRole("button", { name: "Dispel" })).toBeDisabled();
+            const before = store.getState().game;
+            fireEvent.click(screen.getByRole("button", { name: "Dispel" }));
+            expect(store.getState().game).toEqual(before);
+        });
     });
 
     it("shows the Craft view on the Craft tab", () => {

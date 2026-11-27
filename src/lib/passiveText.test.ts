@@ -3,7 +3,9 @@ import { PASSIVE_TYPES } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import {
     comparePassivesByTier,
+    passiveArcanumHint,
     passiveAugmentText,
+    passiveDispelYieldText,
     passiveKindLabel,
     passiveStatLine,
     passiveStatLines,
@@ -84,5 +86,33 @@ describe("comparePassivesByTier", () => {
             "Brawn",
             "Vigor",
         ]);
+    });
+});
+
+describe("passiveDispelYieldText / passiveArcanumHint", () => {
+    it("lists the tier's components, then its random specials", () => {
+        expect(passiveDispelYieldText("Brawn")).toBe("2 Cloth");
+        expect(passiveDispelYieldText("Thrift")).toBe("3 Cloth, 2 Bone");
+        expect(passiveDispelYieldText("Spite")).toBe("4 Cloth, 2 Ichor");
+        expect(passiveDispelYieldText("Kindling")).toBe("4 Ichor, 1 random special");
+        expect(passiveDispelYieldText("Explosive")).toBe("6 Ichor, 3 random specials");
+    });
+
+    it("names the specials actually rolled, grouping repeats", () => {
+        expect(passiveDispelYieldText("Kindling", ["ember-core"])).toBe("4 Ichor, 1 Ember Core");
+        expect(
+            passiveDispelYieldText("Explosive", ["frost-shard", "ember-core", "frost-shard"])
+        ).toBe("6 Ichor, 2 Frost Shard, 1 Ember Core");
+        expect(passiveDispelYieldText("Brawn", [])).toBe("2 Cloth");
+    });
+
+    it("says passives don't merge and what a dispel gives", () => {
+        expect(passiveArcanumHint("Brawn")).toBe("Passives don't merge. Dispel it for parts.");
+        expect(passiveArcanumHint("Radiance")).toBe(
+            "Passives don't merge. Dispel it for parts and a special."
+        );
+        expect(passiveArcanumHint("Explosive")).toBe(
+            "Passives don't merge. Dispel it for parts and 3 specials."
+        );
     });
 });
