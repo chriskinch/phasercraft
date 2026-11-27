@@ -2,6 +2,7 @@ import React from "react";
 import { useSelector } from "react-redux";
 import StatBar from "@components/StatBar";
 import { ASCENDED_CLASS_DEFS, ascendedTitle } from "@/config/classes";
+import { displayStatValue } from "@/lib/statConversion";
 import type { RootState } from "@store";
 import styles from "./CharacterSummary.module.css";
 
@@ -42,7 +43,12 @@ const CharacterSummary: React.FC = () => {
                     value={level.xpRemaining}
                     max={level.toNextLevel}
                 />
-                <StatBar type={"health"} label={"HP"} value={stats.health_max || 0} />
+                {/* Passive % (F2) can leave a fractional max; show it whole. */}
+                <StatBar
+                    type={"health"}
+                    label={"HP"}
+                    value={displayStatValue("health_max", stats.health_max || 0)}
+                />
                 <StatBar
                     type={stats.resource_type || "mana"}
                     label={"RP"}

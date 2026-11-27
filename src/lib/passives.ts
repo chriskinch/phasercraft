@@ -116,3 +116,38 @@ export const withPassiveStats = (total: PlayerStats, input: PassiveResolverInput
 // is immunity (a zero duration is not applied).
 export const ccDurationMultFor = (input: PassiveResolverInput): number =>
     Math.max(0, 1 - (resolvePassives(input).mods.cc_reduction ?? 0) / 100);
+
+// Character-screen order of the passive-only stats (F9 design review): combat
+// first, then effect strength, then resource.
+export const PASSIVE_TOTAL_ORDER: readonly PassiveModName[] = [
+    "cooldown_reduction",
+    "damage_reduction",
+    "lifesteal",
+    "cc_reduction",
+    "crit_damage",
+    "thorns",
+    "effect_duration",
+    "healing_done",
+    "shield_strength",
+    "resource_regen",
+    "resource_max",
+    "cost_reduction",
+];
+
+export interface PassiveTotal {
+    stat: PassiveModName;
+    // Whole percent, summed over the active passives.
+    value: number;
+}
+
+// The passive-only stats as the Character screen lists them: the stacked
+// totals of the active passives, in PASSIVE_TOTAL_ORDER, zero rows left out
+// (maintainer, F9). Takes resolved `mods` so a caller can memoise on them.
+export const passiveTotalsFrom = (mods: ResolvedPassives["mods"]): PassiveTotal[] =>
+    PASSIVE_TOTAL_ORDER.flatMap((stat) => {
+        const value = mods[stat] ?? 0;
+        return value !== 0 ? [{ stat, value }] : [];
+    });
+
+export const passiveTotals = (input: PassiveResolverInput): PassiveTotal[] =>
+    passiveTotalsFrom(resolvePassives(input).mods);

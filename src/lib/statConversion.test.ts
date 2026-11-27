@@ -6,6 +6,7 @@ import {
     roundStat,
     statPolarity,
     formatStatValue,
+    displayStatValue,
     DEFAULT_CONVERSION,
 } from "./statConversion";
 
@@ -152,6 +153,18 @@ describe("statConversion", () => {
 
         it("falls back to a bare number for unknown stats", () => {
             expect(formatStatValue("not_a_stat", 7)).toBe("7");
+        });
+    });
+
+    describe("displayStatValue", () => {
+        it.each([
+            ["magic_power", 116.6, 117],
+            ["attack_power", 38.49, 38],
+            ["health_max", 848.72, 849],
+            ["critical_chance", 13.2149, 13.21],
+            ["attack_speed", 0.9409, 0.94],
+        ])("shows %s %s as %s (its display precision)", (name, value, expected) => {
+            expect(displayStatValue(name, value)).toBe(expected);
         });
     });
 });
