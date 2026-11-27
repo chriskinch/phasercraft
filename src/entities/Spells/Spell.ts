@@ -9,6 +9,10 @@ import type { ProjectileTarget } from "@entities/Weapons/Projectile";
 import { scaledSpellValue } from "@/lib/spellValues";
 import type { SpellValueOptions } from "@/lib/spellValues";
 import { playerEffectBonuses, watchEffectBonuses } from "@helpers/playerEffectBonuses";
+import mapStateToData from "@helpers/mapStateToData";
+import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
+import { reducedCooldown, reducedCost } from "@/lib/spellCost";
+import type { SpellCostMods } from "@/lib/spellCost";
 import { augmentParams, hasAugment, schoolAugments } from "@/lib/augments";
 import { playerAugments, watchAugments } from "@helpers/playerAugments";
 import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
@@ -56,6 +60,12 @@ type SlotFields = Pick<
     | "projectile"
 >;
 
+// The equipped passives' cost / cooldown reductions (whole percent).
+function readPassiveMods(): SpellCostMods {
+    const { cost_reduction, cooldown_reduction } = resolvePassives(store.getState().game).mods;
+    return { cost_reduction, cooldown_reduction };
+}
+
 function alternateFields(state: SpellAlternateState): SlotFields {
     return {
         icon_name: state.icon_name,
@@ -83,9 +93,23 @@ class Spell extends GameObjects.Sprite {
     public cooldown!: number;
     public energyCooldown?: number;
 
+    // The live state's cooldown for the current resource, less the passives'
+    // cooldown reduction (S3).
     get effectiveCooldown(): number {
-        return spellCooldown(this, this.player?.resource?.name ?? "mana");
+        return reducedCooldown(
+            spellCooldown(this, this.player?.resource?.name ?? "mana"),
+            this.passiveMods?.cooldown_reduction
+        );
     }
+    // The equipped passives' cost / cooldown reductions, cached and re-read on
+    // any passive input change (refreshPassives), so the per-frame cooldown
+    // reads don't re-resolve.
+    private passiveMods: SpellCostMods = {};
+    private passiveSubscriptions?: (() => void)[];
+    // Each running cooldown counter's length (s), fixed at cast: a passive or
+    // resource change mid-cooldown applies from the next cast, so a counter
+    // always finishes at its own length.
+    private cooldownLengths?: WeakMap<Phaser.Tweens.Tween, number>;
     public name!: string;
     public icon_name!: string;
     public hotkey!: string;
@@ -139,6 +163,7 @@ class Spell extends GameObjects.Sprite {
         super(scene, x, y, key);
         Object.assign(this, config);
 
+        this.passiveMods = readPassiveMods();
         this.typedCost = this.resourceCost();
         this.hasAnimation = true;
         this.enabled = false;
@@ -157,6 +182,7 @@ class Spell extends GameObjects.Sprite {
 
         this.scene.events.on("spell:disableall", this.killSpell, this);
         this.scene.events.on("spell:enableall", this.monitorSpell, this);
+        this.watchPassives();
         this.scene.add.existing(this).setDepth(1000).setVisible(false);
 
         // Lifecycle: the spell registers listeners on external emitters
@@ -173,6 +199,7 @@ class Spell extends GameObjects.Sprite {
     cleanup(): void {
         // Store subscriptions need no scene; released (once) on either path.
         for (const release of this.augmentWatchers?.splice(0) ?? []) release();
+        for (const release of this.passiveSubscriptions?.splice(0) ?? []) release();
         // Spell is the only entity registered on *both* SHUTDOWN and DESTROY, so
         // the two paths can fire for the same instance. Phaser's destroy() clears
         // `this.scene` on its way out (after emitting DESTROY), so if destroy ran
@@ -238,8 +265,30 @@ class Spell extends GameObjects.Sprite {
     // re-check readiness. Cooldowns are untouched.
     // SpellCost defines every player resource (rage/mana/energy), so the
     // active resource always has an entry.
+    // Less the passives' cost reduction (S3; mana / rage / energy only).
     private resourceCost(): number {
-        return this.cost[this.player.resource.name]!;
+        return reducedCost(this.cost[this.player.resource.name]!, this.passiveMods?.cost_reduction);
+    }
+
+    // Live passive changes (auto-equip mid-run, a town swap, a loadout or
+    // ascension change that (in)activates one) re-read cost and cooldown.
+    // Released in cleanup().
+    watchPassives(): void {
+        const subscriptions = (this.passiveSubscriptions ??= []);
+        for (const path of PASSIVE_INPUT_PATHS) {
+            subscriptions.push(mapStateToData(path, () => this.refreshPassives(), { init: false }));
+        }
+    }
+
+    // The equipped passives changed: re-read the reductions, re-price the cast
+    // and re-check readiness, as a resource swap does. A running cooldown keeps
+    // the length it started with; the next cast uses the new one.
+    refreshPassives(): void {
+        if (!this.scene) return;
+        this.passiveMods = readPassiveMods();
+        this.typedCost = this.resourceCost();
+        this.showCooldownState();
+        if (this.watchingResource) this.onResourceChangeHandler();
     }
 
     rebindResource(previous: Pick<Phaser.Events.EventEmitter, "off">): void {
@@ -321,7 +370,9 @@ class Spell extends GameObjects.Sprite {
         const timer = this.cooldownTimer;
         if (timer && !this.checkCooldown()) {
             this.button.showCooldown();
-            this.button.setCooldownText(this.effectiveCooldown - Math.floor(timer.getValue() ?? 0));
+            this.button.setCooldownText(
+                Math.ceil(this.cooldownLength(timer) - (timer.getValue() ?? 0))
+            );
         } else {
             this.button.hideCooldown();
         }
@@ -336,10 +387,23 @@ class Spell extends GameObjects.Sprite {
         return this.typedCost <= this.player.resource.getValue();
     }
 
+    // How long `timer` runs: the length it started with, so readiness, the
+    // countdown text and the overlay all end together; a passive or resource
+    // change applies from the next cast. A counter with no recorded length (not
+    // started by setCooldown) uses the live cooldown.
+    private cooldownLength(timer: Phaser.Tweens.Tween): number {
+        return this.cooldownLengths?.get(timer) ?? this.effectiveCooldown;
+    }
+
     checkCooldown(): boolean {
-        const elapsed = this.cooldownTimer?.getValue();
+        const timer = this.cooldownTimer;
+        const elapsed = timer?.getValue();
         // A retained cooldown blocks from its first frame, including elapsed 0.
-        return this.effectiveCooldown === 0 || elapsed == null || elapsed >= this.effectiveCooldown;
+        return (
+            this.effectiveCooldown === 0 ||
+            elapsed == null ||
+            elapsed >= this.cooldownLength(timer!)
+        );
     }
 
     checkReady(): boolean {
@@ -391,7 +455,13 @@ class Spell extends GameObjects.Sprite {
         const cooldown =
             state === this.slotState
                 ? this.effectiveCooldown
-                : spellCooldown(this.parkedFields ?? { cooldown: 0 }, this.player.resource.name);
+                : reducedCooldown(
+                      spellCooldown(
+                          this.parkedFields ?? { cooldown: 0 },
+                          this.player.resource.name
+                      ),
+                      this.passiveMods?.cooldown_reduction
+                  );
         if (cooldown === 0) {
             if (state === this.slotState) {
                 this.button.hideCooldown();
@@ -399,7 +469,7 @@ class Spell extends GameObjects.Sprite {
             }
             return undefined;
         }
-        return this.scene.tweens.addCounter({
+        const timer = this.scene.tweens.addCounter({
             from: 0,
             to: cooldown,
             duration: cooldown * 1000,
@@ -409,7 +479,8 @@ class Spell extends GameObjects.Sprite {
             },
             onUpdate: (tween: Phaser.Tweens.Tween) => {
                 if (this.slotState !== state || this.effectiveCooldown === 0) return;
-                const time = cooldown - Math.floor(tween.getValue() ?? 0);
+                // Whole seconds left, rounded up (a reduced cooldown can be fractional).
+                const time = Math.ceil(cooldown - (tween.getValue() ?? 0));
                 this.button.setCooldownText(time);
             },
             onComplete: () => {
@@ -418,6 +489,8 @@ class Spell extends GameObjects.Sprite {
                 this.onResourceChangeHandler();
             },
         });
+        (this.cooldownLengths ??= new WeakMap()).set(timer, cooldown);
+        return timer;
     }
 
     // Start the cooldown of the state that was cast — a two-state slot can flip
