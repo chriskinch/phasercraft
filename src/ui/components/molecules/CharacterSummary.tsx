@@ -43,7 +43,7 @@ const CharacterSummary: React.FC = () => {
                     value={level.xpRemaining}
                     max={level.toNextLevel}
                 />
-                {/* Passive % (F2) can leave a fractional max; show it whole. */}
+                {/* Passive % (F2, S3) can leave a fractional max; show it whole. */}
                 <StatBar
                     type={"health"}
                     label={"HP"}
@@ -52,7 +52,7 @@ const CharacterSummary: React.FC = () => {
                 <StatBar
                     type={stats.resource_type || "mana"}
                     label={"RP"}
-                    value={stats.resource_max || 0}
+                    value={displayStatValue("resource_max", stats.resource_max || 0)}
                 />
             </div>
         </div>

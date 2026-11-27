@@ -241,8 +241,9 @@ export const formatStatValue = (
  * A player stat at its display precision: `basic` stats as whole numbers,
  * `percent` stats to 2dp. Passive % (F2) leaves fractional totals (`116.6`
  * magic power); the sheet shows them rounded, the game keeps the exact value.
- * Only for the stats a passive scales (`STAT_NAMES`): the display-only
- * resource stats are `basic` but carry real fractions (Mana regens every 0.2s).
+ * Only for `STAT_NAMES` and `resource_max`: the display-only resource regen
+ * stats are `basic` but carry real fractions (Mana: 2 every 0.2s, 2.2 with a
+ * +10% resource regen passive), so they keep 2dp.
  */
 export const displayStatValue = (name: string, value: number): number =>
     conversionFor(name).format === "basic" ? Math.round(value) : Math.round(value * 100) / 100;

@@ -104,10 +104,37 @@ export const applyPassiveStats = (
     return next;
 };
 
+// The resource-pool mods (S3), as % of the total after gear and boons:
+// `resource_max` raises `resource_max`, `resource_regen` raises
+// `resource_regen_value` (the amount per regen tick). Health is untouched.
+// Keys the stats don't have are left alone. Pure: returns a copy, or `stats`
+// itself when there is nothing to apply.
+const RESOURCE_MODS = [
+    ["resource_max", "resource_max"],
+    ["resource_regen", "resource_regen_value"],
+] as const satisfies readonly (readonly [PassiveModName, keyof PlayerStats])[];
+
+export const applyPassiveMods = (
+    stats: PlayerStats,
+    mods: ResolvedPassives["mods"]
+): PlayerStats => {
+    let next = stats;
+    for (const [mod, key] of RESOURCE_MODS) {
+        const value = mods[mod];
+        const total = stats[key];
+        if (typeof value !== "number" || value === 0 || typeof total !== "number") continue;
+        if (next === stats) next = { ...stats };
+        next[key] = total * (1 + value / 100);
+    }
+    return next;
+};
+
 // The final player stats: `total` (base + gear + boons) with the state's
 // active passives applied.
-export const withPassiveStats = (total: PlayerStats, input: PassiveResolverInput): PlayerStats =>
-    applyPassiveStats(total, resolvePassives(input).stats);
+export const withPassiveStats = (total: PlayerStats, input: PassiveResolverInput): PlayerStats => {
+    const { stats, mods } = resolvePassives(input);
+    return applyPassiveMods(applyPassiveStats(total, stats), mods);
+};
 
 // CC-reduction seam (docs/specs/passives.md → Seams): the multiplier on the
 // duration of control (stuns, roots, freezes, hostile slows) applied to the

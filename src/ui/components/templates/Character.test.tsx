@@ -103,7 +103,9 @@ describe("Character template passive totals (F9)", () => {
                     magic_power: 116.6,
                     critical_chance: 13.2149,
                     health_max: 848.7,
+                    resource_max: 565.5,
                     resource_regen_rate: 0.2,
+                    resource_regen_value: 2.2,
                 },
             },
         });
@@ -111,7 +113,9 @@ describe("Character template passive totals (F9)", () => {
         expect(value("magic power:")).toBe("117");
         expect(value("critical chance:")).toBe("13.21%");
         expect(value("resource regen rate:")).toBe("0.2s");
+        expect(value("resource regen value:")).toBe("2.2");
         expect(screen.getByText("HP").parentElement?.textContent).toContain("849");
+        expect(screen.getByText("RP").parentElement?.textContent).toContain("566");
     });
 });
 

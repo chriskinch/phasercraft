@@ -33,6 +33,10 @@ class Resource extends GameObjects.Sprite {
     public bars!: { background: GameObjects.Image; current: GameObjects.Image };
     public tick: Phaser.Time.TimerEvent;
     private subscriptions: (() => void)[] = [];
+    // The fraction of a point of regen not yet delivered (rage / mana / energy
+    // pools; health and shield unchanged): a passive's regen % can make the
+    // per-tick amount fractional, and setValue rounds each adjustment up.
+    private regenCarry = 0;
 
     constructor(config: ResourceOptions) {
         super(config.scene, config.x, config.y, "resource-frame");
@@ -55,6 +59,7 @@ class Resource extends GameObjects.Sprite {
         if (this.container.name === "player") {
             store.dispatch(setStats(this.resources));
             store.dispatch(setBaseStats(this.resources));
+            if (this.category === "resource") this.applyPassivePool();
 
             // console.log(this.selectKeys(this.category))
             this.selectKeys(this.category).forEach((key) => {
@@ -63,7 +68,10 @@ class Resource extends GameObjects.Sprite {
                         `stats.${key}`,
                         (stat: unknown) => {
                             if (typeof stat === "number") {
-                                this.stats[this.normaliseStat(key) as keyof ResourceStats] = stat;
+                                this.applyStat(
+                                    this.normaliseStat(key) as keyof ResourceStats,
+                                    stat
+                                );
                             }
                         },
                         { init: false }
@@ -104,6 +112,30 @@ class Resource extends GameObjects.Sprite {
         // parent container, e.g. an enemy on death) is destroyed. Scene SHUTDOWN
         // for the player goes through Player.cleanup(), which also calls this.
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
+    }
+
+    // A store stat of this pool changed. For the player's resource, a passive
+    // (or gear) change to the max keeps the current value, clamped to the new
+    // max (no refill).
+    applyStat(field: keyof ResourceStats, value: number): void {
+        this.stats[field] = value;
+        if (field === "max" && this.category === "resource" && this.bars) {
+            this.setValue(this.stats.value);
+        }
+    }
+
+    // A fresh pool starts with the passives' max and regen (S3, already in
+    // game.stats once setBaseStats derives it) at its usual fill: a pool that
+    // starts full (mana, energy) starts full at the raised max, rage at 0.
+    applyPassivePool(): void {
+        const stats = store.getState().game.stats;
+        const max = stats[`${this.category}_max`];
+        const regen = stats[`${this.category}_regen_value`];
+        if (typeof max === "number" && max !== this.stats.max && this.stats.max > 0) {
+            this.stats.value = Math.min(max, Math.ceil((this.stats.value * max) / this.stats.max));
+            this.stats.max = max;
+        }
+        if (typeof regen === "number") this.stats.regen_value = regen;
     }
 
     selectKeys(prefix: string): string[] {
@@ -163,7 +195,17 @@ class Resource extends GameObjects.Sprite {
 
     regenerate(): void {
         if (this.stats.regen_rate > 0 && this.stats.value < this.stats.max) {
-            this.adjustValue(this.stats.regen_value);
+            if (this.category !== "resource") {
+                this.adjustValue(this.stats.regen_value);
+                return;
+            }
+            // Deliver whole points and carry the rest, so a fractional regen
+            // (resource_regen %) restores exactly its amount over time. Whole
+            // regen values deliver as before.
+            const due = this.stats.regen_value + (this.regenCarry ?? 0);
+            const whole = Math.floor(due + 1e-9);
+            this.regenCarry = due - whole > 1e-9 ? due - whole : 0;
+            if (whole !== 0) this.adjustValue(whole);
         }
     }
 

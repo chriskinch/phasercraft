@@ -1,5 +1,7 @@
-import { costResource } from "./spellCost";
+import { costResource, spellCooldownFor, spellCostFor } from "./spellCost";
+import type { SpellCostMods } from "./spellCost";
 import { levelFactor, scaleEffect } from "./levelScaling";
+import { SPELL_DEFS } from "@/types/game";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
@@ -221,9 +223,17 @@ export interface SpellPreviewRow {
     unit: string;
     signed?: boolean;
 }
-export interface SpellPreview {
+// A slot state's cast cost (in the previewed resource) and cooldown (s),
+// with the passives' cost / cooldown reductions applied.
+export interface SpellPreviewCost {
+    cost: number;
+    cooldown: number;
+}
+export interface SpellPreview extends SpellPreviewCost {
     rows: SpellPreviewRow[];
     notes: string[];
+    // A two-state slot's alternate state (#739).
+    alternate?: SpellPreviewCost;
 }
 interface Effects {
     window?: number;
@@ -251,7 +261,8 @@ export function spellPreview(
     stats: PlayerStats,
     baseStats: PlayerStats = stats,
     resource = "mana",
-    bonuses: SchoolBonuses = NO_SCHOOL_BONUSES
+    bonuses: SchoolBonuses = NO_SCHOOL_BONUSES,
+    mods: SpellCostMods = {}
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
@@ -697,10 +708,25 @@ export function spellPreview(
             break;
         }
     }
-    return { rows, notes };
+    const spellDef = SPELL_DEFS[spell];
+    const costOf = (
+        state: Parameters<typeof spellCostFor>[0] & Parameters<typeof spellCooldownFor>[0]
+    ) => ({
+        cost: spellCostFor(state, resource, mods),
+        cooldown: spellCooldownFor(state, resource, mods),
+    });
+    return {
+        rows,
+        notes,
+        ...costOf(spellDef),
+        ...(spellDef.alternate ? { alternate: costOf(spellDef.alternate) } : {}),
+    };
 }
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+// A cooldown in seconds: whole seconds as before, a passive-reduced one to
+// two decimals (9.4, 1.88).
+export const formatSeconds = (seconds: number): string => number.format(seconds);
 export const formatPreviewRow = ({ label, value, unit, signed }: SpellPreviewRow): string =>
     `${label}: ${signed && value >= 0 ? "+" : ""}${number.format(value)}${unit.startsWith("%") ? "" : " "}${unit}`.trim();
 
