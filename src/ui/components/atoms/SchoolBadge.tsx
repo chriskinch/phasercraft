@@ -5,15 +5,17 @@ import styles from "./SchoolBadge.module.css";
 
 interface SchoolBadgeProps {
     school: AnySchool;
+    // Greyed out: the character lacks this school (e.g. an off-school passive scroll).
+    muted?: boolean;
 }
 
 // A spell school's name on its school colour ("Fire" on orange). A combo
 // school (ascension) blends its two base schools' colours ("Holy": light → fire).
-const SchoolBadge: React.FC<SchoolBadgeProps> = ({ school }) => {
+const SchoolBadge: React.FC<SchoolBadgeProps> = ({ school, muted }) => {
     const [first, second] = schoolParents(school);
     return (
         <span
-            className={styles.badge}
+            className={`${styles.badge} ${muted ? styles.muted : ""}`}
             style={
                 {
                     "--school-color": SCHOOL_COLORS[first],
@@ -21,6 +23,7 @@ const SchoolBadge: React.FC<SchoolBadgeProps> = ({ school }) => {
                 } as React.CSSProperties
             }
             data-school={school}
+            data-muted={muted || undefined}
         >
             {schoolLabel(school)}
         </span>
