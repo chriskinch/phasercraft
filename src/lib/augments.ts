@@ -15,7 +15,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     // Epic
     resonance: { costReductionPct: 15 },
     leyline: { cooldownCutSec: 0.5 },
-    kindling: { burnDurationSec: 2 },
+    // burnTickDamage = the default enemy burn tick (ENEMY_DOT_DEFS.burn).
+    kindling: { burnDurationSec: 2, burnTickDamage: 20 },
     innerBlaze: { boonDurationPct: 25, damagePct: 10 },
     radiance: { shieldMaxHpPct: 10 },
     devotion: { damageReductionPct: 3, durationSec: 3, maxStacks: 3 },

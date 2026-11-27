@@ -44,6 +44,9 @@ import type {
 import type Enemy from "@entities/Enemy/Enemy";
 import { PLAYER_DAMAGE_DEALT, THORNS_SOURCE, WEAPON_SOURCE } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
+import { applySpellHitAugments } from "@entities/Spells/spellHitAugments";
+import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
+import { playerAugments } from "@helpers/playerAugments";
 import {
     isPlayerOwned,
     lifestealHeal,
@@ -274,6 +277,7 @@ class Player extends GameObjects.Container {
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
         scene.events.on(PLAYER_DAMAGE_DEALT, this.lifesteal, this);
+        scene.events.on(PLAYER_DAMAGE_DEALT, this.spellHitAugments, this);
         this.health.on("change", this.healthChanged);
 
         // Created before the spells so their disable path can notify it.
@@ -633,6 +637,12 @@ class Player extends GameObjects.Container {
         const { lifesteal } = resolveCombatExtras(store.getState().game);
         const heal = lifestealHeal(event.amount, lifesteal);
         if (heal > 0) this.health.adjustValue(heal, "heal", false);
+    }
+
+    // School augments on a player spell's direct hit (passives, e.g. Kindling),
+    // read live so a passive swapped mid-run applies on the next hit.
+    spellHitAugments(event: PlayerDamageEvent<SpellHitTarget>): void {
+        applySpellHitAugments(event, playerAugments);
     }
 
     hasShield(): boolean {
@@ -1045,6 +1055,7 @@ class Player extends GameObjects.Container {
         this.scene_events.off("player:dead", this.death, this);
         this.scene_events.off("enemy:attack", this.hit, this);
         this.scene_events.off(PLAYER_DAMAGE_DEALT, this.lifesteal, this);
+        this.scene_events.off(PLAYER_DAMAGE_DEALT, this.spellHitAugments, this);
         this.scene_events.off("pointerdown:game", this.gameDownHandler, this);
         this.scene_events.off("pointermove:game", this.gameMoveHandler, this);
         this.scene_events.off("pointerup:game", this.gameUpHandler, this);

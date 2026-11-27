@@ -19,7 +19,7 @@ export interface SchoolBonusParams {
 export interface EpicAugmentParams {
     resonance: { costReductionPct: number } & SchoolBonusParams;
     leyline: { cooldownCutSec: number } & SchoolBonusParams;
-    kindling: { burnDurationSec: number } & SchoolBonusParams;
+    kindling: { burnDurationSec: number; burnTickDamage: number } & SchoolBonusParams;
     // `damagePct` (fire damage +10%) moves to `schoolDamagePct` with its story.
     innerBlaze: { boonDurationPct: number; damagePct: number } & SchoolBonusParams;
     radiance: { shieldMaxHpPct: number } & SchoolBonusParams;
