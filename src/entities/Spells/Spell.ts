@@ -116,6 +116,9 @@ class Spell extends GameObjects.Sprite {
     // resource change mid-cooldown applies from the next cast, so a counter
     // always finishes at its own length.
     private cooldownLengths?: WeakMap<Phaser.Tweens.Tween, number>;
+    // Where a counter restarted part-way (reduceCooldown) began (s): its value
+    // reads 0 until its first update, so elapsed time reads at least this.
+    private cooldownStarts?: WeakMap<Phaser.Tweens.Tween, number>;
     public name!: string;
     public icon_name!: string;
     public hotkey!: string;
@@ -377,7 +380,7 @@ class Spell extends GameObjects.Sprite {
         if (timer && !this.checkCooldown()) {
             this.button.showCooldown();
             this.button.setCooldownText(
-                Math.ceil(this.cooldownLength(timer) - (timer.getValue() ?? 0))
+                Math.ceil(this.cooldownLength(timer) - this.cooldownElapsed(timer))
             );
         } else {
             this.button.hideCooldown();
@@ -399,6 +402,11 @@ class Spell extends GameObjects.Sprite {
     // started by setCooldown) uses the live cooldown.
     private cooldownLength(timer: Phaser.Tweens.Tween): number {
         return this.cooldownLengths?.get(timer) ?? this.effectiveCooldown;
+    }
+
+    // How far `timer` has run (s).
+    private cooldownElapsed(timer: Phaser.Tweens.Tween): number {
+        return Math.max(timer.getValue() ?? 0, this.cooldownStarts?.get(timer) ?? 0);
     }
 
     checkCooldown(): boolean {
@@ -475,10 +483,16 @@ class Spell extends GameObjects.Sprite {
             }
             return undefined;
         }
+        return this.cooldownCounter(state, cooldown);
+    }
+
+    // A counter for `state` running from `from` to `length` (s), at one second
+    // per second, recorded with its length.
+    private cooldownCounter(state: SlotState, length: number, from = 0): Phaser.Tweens.Tween {
         const timer = this.scene.tweens.addCounter({
-            from: 0,
-            to: cooldown,
-            duration: cooldown * 1000,
+            from,
+            to: length,
+            duration: (length - from) * 1000,
             onStart: () => {
                 if (this.slotState !== state || this.effectiveCooldown === 0) return;
                 this.button.showCooldown();
@@ -486,17 +500,57 @@ class Spell extends GameObjects.Sprite {
             onUpdate: (tween: Phaser.Tweens.Tween) => {
                 if (this.slotState !== state || this.effectiveCooldown === 0) return;
                 // Whole seconds left, rounded up (a reduced cooldown can be fractional).
-                const time = Math.ceil(cooldown - (tween.getValue() ?? 0));
+                const time = Math.ceil(length - (tween.getValue() ?? 0));
                 this.button.setCooldownText(time);
             },
-            onComplete: () => {
-                if (this.slotState !== state || this.effectiveCooldown === 0) return;
-                this.button.hideCooldown();
-                this.onResourceChangeHandler();
-            },
+            onComplete: () => this.endCooldown(state),
         });
-        (this.cooldownLengths ??= new WeakMap()).set(timer, cooldown);
+        (this.cooldownLengths ??= new WeakMap()).set(timer, length);
+        if (from > 0) (this.cooldownStarts ??= new WeakMap()).set(timer, from);
         return timer;
+    }
+
+    // A counter for `state` ran out: the slot is ready again if `state` is live.
+    private endCooldown(state: SlotState): void {
+        if (this.slotState !== state || this.effectiveCooldown === 0) return;
+        this.button.hideCooldown();
+        this.onResourceChangeHandler();
+    }
+
+    /**
+     * Takes `seconds` off the remaining time of this slot's running cooldowns
+     * (the live state's, and a primary's parked behind its alternate), floored
+     * at 0: a counter cut to nothing ends now, as if it had run out. Each keeps
+     * its length. Passives (e.g. Leyline) call it; a spell not cooling down is
+     * untouched.
+     */
+    reduceCooldown(seconds: number): void {
+        if (!this.scene || seconds <= 0) return;
+        const live = this.cutCooldown(this.cooldownTimer, this.slotState, seconds);
+        this.cooldownTimer = live.timer;
+        // A parked counter that runs out just goes: the slot reads it on return.
+        this.parkedCooldown = this.cutCooldown(this.parkedCooldown, "primary", seconds).timer;
+        if (live.ended) this.endCooldown(this.slotState);
+    }
+
+    // `timer` (counting for `state`) with `seconds` taken off what is left: a
+    // fresh counter from the new point, or none (`ended`) once nothing is left.
+    private cutCooldown(
+        timer: Phaser.Tweens.Tween | undefined,
+        state: SlotState,
+        seconds: number
+    ): { timer: Phaser.Tweens.Tween | undefined; ended: boolean } {
+        if (!timer) return { timer, ended: false };
+        const length = this.cooldownLength(timer);
+        const elapsed = this.cooldownElapsed(timer);
+        if (elapsed >= length) return { timer, ended: false };
+        timer.stop();
+        const from = elapsed + seconds;
+        if (from >= length) return { timer: undefined, ended: true };
+        const next = this.cooldownCounter(state, length, from);
+        if (state === this.slotState && this.effectiveCooldown !== 0)
+            this.button.setCooldownText(Math.ceil(length - from));
+        return { timer: next, ended: false };
     }
 
     // Start the cooldown of the state that was cast — a two-state slot can flip
