@@ -7,10 +7,12 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     NO_SCHOOL_BONUSES,
+    multishotTargetCap,
     schoolDamageMultiplier,
     summonStatsMultiplier,
     type SchoolBonuses,
 } from "./augments";
+import type { AugmentId } from "@/types/augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
@@ -437,7 +439,8 @@ export function spellPreview(
     baseStats: PlayerStats = stats,
     resource = "mana",
     bonuses: Partial<SchoolBonuses & EffectBonuses> = NO_SCHOOL_BONUSES,
-    mods: SpellCostMods = {}
+    mods: SpellCostMods = {},
+    augments: readonly AugmentId[] = []
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
@@ -730,7 +733,9 @@ export function spellPreview(
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
             break;
         case "Multishot":
-            notes.push(`Hits up to ${SPELL_VALUES.Multishot.cap} targets.`);
+            notes.push(
+                `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
+            );
             break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
