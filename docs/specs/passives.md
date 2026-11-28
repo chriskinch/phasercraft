@@ -201,6 +201,10 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       added to the effect-duration bonus (one extension, whole ticks) by
       `playerBoonDuration` for boons tagged `durationBoon` in `SPELL_VALUES`;
       spells re-derive it live (`watchSchoolBonuses`).
+      Crit vs a slowed target (Brittle, #914): `schoolSlowedCritChance`, read at
+      the roll: a spell that rolls per hit passes its target to
+      `setValue(value, target)`, which adds `schoolCritBonus` to
+      `Player.isCritical(bonus)`.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).
