@@ -11,6 +11,8 @@ import {
     summonStatsMultiplier,
     type SchoolBonuses,
 } from "./augments";
+import { stompRadius, stompTargetCap } from "./augments";
+import type { AugmentId } from "@/types/augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
@@ -400,6 +402,9 @@ interface Effects extends DurationTags {
     lifespan?: number;
     modifiers?: Record<string, EffectValue>;
 }
+// BattleStomp's base stomp radius (px); Fault Line widens it.
+export const BATTLESTOMP_RADIUS = 100;
+
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
 
 // Entangle's HoT ticks per cast: the base ticks, extended in whole ticks by the
@@ -437,7 +442,8 @@ export function spellPreview(
     baseStats: PlayerStats = stats,
     resource = "mana",
     bonuses: Partial<SchoolBonuses & EffectBonuses> = NO_SCHOOL_BONUSES,
-    mods: SpellCostMods = {}
+    mods: SpellCostMods = {},
+    augments: readonly AugmentId[] = []
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
@@ -726,8 +732,15 @@ export function spellPreview(
             notes.push("Deals 30% more damage against weakened targets.");
             break;
         case "Whirlwind":
-        case "BattleStomp":
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
+            break;
+        case "BattleStomp":
+            // Fault Line: wider stomp, higher pack cap (as in combat).
+            if (augments.includes("faultLine"))
+                add("Radius", stompRadius(augments, BATTLESTOMP_RADIUS), "px");
+            notes.push(
+                `Per-target damage falls above ${stompTargetCap(augments, SPELL_VALUES.BattleStomp.cap)} targets.`
+            );
             break;
         case "Multishot":
             notes.push(`Hits up to ${SPELL_VALUES.Multishot.cap} targets.`);

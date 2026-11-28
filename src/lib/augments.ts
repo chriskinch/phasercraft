@@ -92,6 +92,15 @@ export const isEpicAugment = (id: AugmentId): id is EpicAugmentId => EPIC_AUGMEN
 export const hasAugment = (augments: readonly AugmentId[], id: AugmentId): boolean =>
     augments.includes(id);
 
+// BattleStomp's stomp radius (px) and pack cap with Fault Line active: radius
+// +radiusPct %, cap +extraTargets. Shared by combat and the ability card.
+export const stompRadius = (augments: readonly AugmentId[], base: number): number => {
+    const params = augmentParams(augments, "faultLine");
+    return params ? base * (1 + params.radiusPct / 100) : base;
+};
+export const stompTargetCap = (augments: readonly AugmentId[], base: number): number =>
+    base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
+
 // The params of `id` when it is active, else null (an inactive passive's
 // augment is off).
 export const augmentParams = <K extends AugmentId>(

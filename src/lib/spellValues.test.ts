@@ -694,3 +694,16 @@ describe("scaledSpellValue effect strength", () => {
         );
     });
 });
+
+describe("BattleStomp preview with Fault Line", () => {
+    it("shows the wider radius and higher pack cap", () => {
+        const off = spellPreview("BattleStomp", 1, stats);
+        const on = spellPreview("BattleStomp", 1, stats, stats, "rage", undefined, {}, [
+            "faultLine",
+        ]);
+        expect(off.rows.some((r) => r.label === "Radius")).toBe(false);
+        expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(140);
+        expect(off.notes.join()).toContain("above 5 targets");
+        expect(on.notes.join()).toContain("above 8 targets");
+    });
+});
