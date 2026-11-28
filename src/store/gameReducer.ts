@@ -46,6 +46,7 @@ import {
     PASSIVE_DEFS,
     PASSIVE_SELL_VALUE,
     PASSIVE_DISPEL_RETURN,
+    PASSIVE_ATTUNE_COST,
     isPassiveType,
 } from "@/types/game";
 import { CLASS_KITS, STARTING_SPELL, canLearn, isKnownClass, isKnownSpell } from "@/lib/classKits";
@@ -74,6 +75,7 @@ import {
     hasPassiveSchool,
     unlockedPassiveSlots,
 } from "@/lib/passiveStatus";
+import { attuneOutcome, attuneStatus } from "@/lib/passiveAttune";
 import { nextPassivePity } from "@/lib/passiveDrops";
 import { withPassiveStats } from "@/lib/passives";
 import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
@@ -132,8 +134,8 @@ const freshMerchant = (): MerchantState => ({
     gearStock: [],
 });
 
-// The Arcanum's header tabs (#582). Room for a later "fuse" tab (#583).
-export const ARCANUM_TABS = ["merge", "craft"] as const;
+// The Arcanum's header tabs (#582; Attune #901). Room for a later "fuse" tab (#583).
+export const ARCANUM_TABS = ["merge", "craft", "attune"] as const;
 export type ArcanumTab = (typeof ARCANUM_TABS)[number];
 
 export interface GameState {
@@ -888,6 +890,18 @@ export const dispelPassiveScroll = createAction(
     })
 );
 
+// Arcanum Attune (#901): 1 epic passive scroll + PASSIVE_ATTUNE_COST.specials
+// specials (any slottable ones, in any mix) + coins → 1 legendary passive scroll
+// of the epic's school, unlearned ones first. Town only; refused when an input
+// is missing. Off-school epics attune too. The roll is made in the action
+// creator so the reducer stays pure; `rng` is injectable for tests.
+export const attunePassiveScroll = createAction(
+    "ATTUNE_PASSIVE_SCROLL",
+    (id: PassiveType, specials: readonly string[], rng: () => number = Math.random) => ({
+        payload: { id, specials: [...specials], roll: rng() },
+    })
+);
+
 // Arcanum Merge (#386): 3 scrolls of a spell at one level → 1 of the next level.
 // Off-class scrolls merge too. Refused outside town, at max level, or when fewer
 // than 3 are held.
@@ -1528,6 +1542,29 @@ export const gameReducer = createReducer(initState, (builder) => {
                     for (let i = 0; i < count; i++) stackComponent(state.components, type);
                 }
                 for (const sid of specials) state.specials[sid] = (state.specials[sid] ?? 0) + 1;
+            }
+        )
+        .addCase(
+            attunePassiveScroll,
+            (
+                state,
+                action: PayloadAction<{ id: PassiveType; specials: string[]; roll: number }>
+            ) => {
+                const { id, specials, roll } = action.payload;
+                if (state.currentArea !== "town") return;
+                if (!isPassiveType(id) || !Array.isArray(specials)) return;
+                if (typeof roll !== "number" || !(roll >= 0 && roll < 1)) return;
+                if (!attuneStatus(state, id, specials).enabled) return;
+                const result = attuneOutcome(state.learnedPassives, id, roll);
+                if (!result) return;
+
+                takePassiveScrolls(state.passiveScrolls, id, 1);
+                for (const sid of specials) {
+                    state.specials[sid]! -= 1;
+                    if (state.specials[sid]! <= 0) delete state.specials[sid];
+                }
+                state.coins -= PASSIVE_ATTUNE_COST.coins;
+                state.passiveScrolls[result] = (state.passiveScrolls[result] ?? 0) + 1;
             }
         )
         .addCase(

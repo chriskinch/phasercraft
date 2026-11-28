@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
     gameReducer,
     addPassiveScroll,
+    attunePassiveScroll,
     componentTotal,
     dispelPassiveScroll,
     equipLoot,
@@ -20,6 +21,8 @@ import {
 import type { GameState } from "./gameReducer";
 import {
     ABILITY_SLOTS,
+    PASSIVE_ATTUNE_COST,
+    PASSIVE_DEFS,
     PASSIVE_DISPEL_RETURN,
     PASSIVE_SELL_VALUE,
     PASSIVE_TIERS,
@@ -30,6 +33,7 @@ import {
 import type { ComponentType, LootItem, PassiveTier } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import { ascendedClassFor } from "@/config/classes";
+import { schoolLegendaries } from "@/lib/passiveAttune";
 
 // Passives F1 (docs/specs/passives.md → Data model): save fields, read / equip /
 // sell actions and load migration. F2: the stat seam on a gear change (the live
@@ -433,6 +437,147 @@ describe("dispelPassiveScroll", () => {
         expect(gameReducer(before, forged([]))).toEqual(before);
         expect(gameReducer(before, forged(["soul-prism"]))).toEqual(before);
         expect(gameReducer(before, forged(["nope"]))).toEqual(before);
+    });
+});
+
+describe("attunePassiveScroll (#901)", () => {
+    const SPECIALS = ["ember-core", "frost-shard", "void-pearl"];
+    const FIRE = schoolLegendaries("fire");
+    const EPICS = (Object.keys(PASSIVE_DEFS) as PassiveType[]).flatMap((id) => {
+        const def = PASSIVE_DEFS[id];
+        return def.tier === "epic" ? [{ id, school: def.school }] : [];
+    });
+    const ready = (overrides: Partial<GameState> = {}) =>
+        mage({
+            coins: 200,
+            passiveScrolls: { Kindling: 2 },
+            specials: { "ember-core": 1, "frost-shard": 2, "void-pearl": 1 },
+            ...overrides,
+        });
+
+    it("consumes the epic, the 3 specials and the coins for 1 legendary of its school", () => {
+        const state = gameReducer(
+            ready(),
+            attunePassiveScroll("Kindling", SPECIALS, () => 0)
+        );
+        expect(state.coins).toBe(200 - PASSIVE_ATTUNE_COST.coins);
+        expect(state.specials).toEqual({ "frost-shard": 1 });
+        expect(state.passiveScrolls).toEqual({ Kindling: 1, [FIRE[0]!]: 1 });
+    });
+
+    it("takes any mix of specials, including 3 of one", () => {
+        const before = ready({ specials: { "troll-heart": 4 } });
+        const three = ["troll-heart", "troll-heart", "troll-heart"];
+        const state = gameReducer(
+            before,
+            attunePassiveScroll("Kindling", three, () => 0)
+        );
+        expect(state.specials).toEqual({ "troll-heart": 1 });
+    });
+
+    it.each(EPICS)("gives $id a legendary of its school ($school)", ({ id, school }) => {
+        for (const roll of [0, 0.5, 0.9999]) {
+            const before = ready({ passiveScrolls: { [id]: 1 } });
+            const state = gameReducer(
+                before,
+                attunePassiveScroll(id, SPECIALS, () => roll)
+            );
+            const got = Object.keys(state.passiveScrolls) as PassiveType[];
+            expect(got).toHaveLength(1);
+            expect(schoolLegendaries(school)).toContain(got[0]);
+        }
+    });
+
+    it("attunes an off-school epic (a Mage's Hunger → a dark legendary)", () => {
+        const before = ready({ passiveScrolls: { Hunger: 1 } });
+        const state = gameReducer(
+            before,
+            attunePassiveScroll("Hunger", SPECIALS, () => 0)
+        );
+        expect(state.passiveScrolls).toEqual({ [schoolLegendaries("dark")[0]!]: 1 });
+    });
+
+    it("prefers a legendary the player hasn't learned", () => {
+        const left = FIRE[FIRE.length - 1]!;
+        const before = ready({ learnedPassives: FIRE.slice(0, -1) });
+        for (const roll of [0, 0.5, 0.9999]) {
+            const state = gameReducer(
+                before,
+                attunePassiveScroll("Kindling", SPECIALS, () => roll)
+            );
+            expect(state.passiveScrolls[left]).toBe(1);
+        }
+    });
+
+    it("falls back to any of the school's legendaries once all are learned", () => {
+        const before = ready({ learnedPassives: [...FIRE] });
+        const first = gameReducer(
+            before,
+            attunePassiveScroll("Kindling", SPECIALS, () => 0)
+        );
+        expect(first.passiveScrolls[FIRE[0]!]).toBe(1);
+        const last = gameReducer(
+            before,
+            attunePassiveScroll("Kindling", SPECIALS, () => 0.9999)
+        );
+        expect(last.passiveScrolls[FIRE[FIRE.length - 1]!]).toBe(1);
+    });
+
+    it("gives an unread scroll: learning it is the normal read, which respects slot locks", () => {
+        const attuned = (level: number) =>
+            gameReducer(
+                ready({ level: atLevel(level) }),
+                attunePassiveScroll("Kindling", SPECIALS, () => 0)
+            );
+        const got = FIRE[0]!;
+        const low = attuned(9);
+        expect(low.learnedPassives).toEqual([]);
+        expect(low.passiveLoadout).toEqual(slots());
+        const lowRead = gameReducer(low, readPassiveScroll(got));
+        expect(lowRead.learnedPassives).toEqual([got]);
+        expect(lowRead.passiveLoadout).toEqual(slots());
+        const read = gameReducer(attuned(10), readPassiveScroll(got));
+        expect(read.passiveLoadout).toEqual(slots(got));
+    });
+
+    it("refuses outside town", () => {
+        const away = { ...ready(), currentArea: "forest" };
+        expect(gameReducer(away, attunePassiveScroll("Kindling", SPECIALS))).toEqual(away);
+    });
+
+    it("refuses when short on inputs: epic scroll, specials or coins", () => {
+        const before = ready();
+        // No such scroll held; not an epic; unknown id.
+        expect(gameReducer(before, attunePassiveScroll("InnerBlaze", SPECIALS))).toEqual(before);
+        const brawn = ready({ passiveScrolls: { Brawn: 1, Explosive: 1 } });
+        expect(gameReducer(brawn, attunePassiveScroll("Brawn", SPECIALS))).toEqual(brawn);
+        expect(gameReducer(brawn, attunePassiveScroll("Explosive", SPECIALS))).toEqual(brawn);
+        const ghost = attunePassiveScroll("Ghost" as PassiveType, SPECIALS);
+        expect(gameReducer(before, ghost)).toEqual(before);
+        // Fewer than 3 specials, ones not held, too many, or the Soul Prism.
+        const two = ["ember-core", "frost-shard"];
+        expect(gameReducer(before, attunePassiveScroll("Kindling", two))).toEqual(before);
+        const notHeld = ["ember-core", "ember-core", "frost-shard"];
+        expect(gameReducer(before, attunePassiveScroll("Kindling", notHeld))).toEqual(before);
+        const four = [...SPECIALS, "frost-shard"];
+        expect(gameReducer(before, attunePassiveScroll("Kindling", four))).toEqual(before);
+        const prisms = ready({ specials: { "soul-prism": 3 } });
+        const prism = attunePassiveScroll("Kindling", ["soul-prism", "soul-prism", "soul-prism"]);
+        expect(gameReducer(prisms, prism)).toEqual(prisms);
+        // Short on coins.
+        const poor = ready({ coins: PASSIVE_ATTUNE_COST.coins - 1 });
+        expect(gameReducer(poor, attunePassiveScroll("Kindling", SPECIALS))).toEqual(poor);
+    });
+
+    it("refuses a forged roll", () => {
+        const before = ready();
+        for (const roll of [-0.1, 1, NaN, "0" as unknown as number]) {
+            const forged = {
+                type: attunePassiveScroll.type,
+                payload: { id: "Kindling" as PassiveType, specials: SPECIALS, roll },
+            };
+            expect(gameReducer(before, forged)).toEqual(before);
+        }
     });
 });
 
