@@ -633,9 +633,10 @@ class Player extends GameObjects.Container implements SpellCaster {
         this.scene.events.emit("player:attacked", this);
         this.scene.events.emit("player:damaged", incoming);
         const { damage } = incoming;
-        // Forward the attacker's combat type so the caster can decide whether
-        // the hit interrupts (channelled spells ignore ranged attacks).
-        if (!this.hasShield()) this.scene.events.emit("player:hit", this, attackType);
+        // Only a hit the shield absorbs in full spares the cast; any damage that
+        // reaches health interrupts. Forward the attacker's combat type so the
+        // caster can decide whether it does (channelled spells ignore ranged hits).
+        if (!this.shieldAbsorbs(damage)) this.scene.events.emit("player:hit", this, attackType);
         this.takeDamage(damage);
     }
 
@@ -670,18 +671,32 @@ class Player extends GameObjects.Container implements SpellCaster {
         return "hasShield" in this.shield && this.shield.hasShield();
     }
 
-    // Take damage into the shield if one is up, else health. The shared tail of
-    // enemy hits (hit) and bane ticks (PlayerBanes). `textType` shows combat
-    // text on health damage; enemy hits pass none (unchanged). No mitigation,
-    // events or cast interrupt here — those belong to hit().
+    // The absorb left on the shield (0 with none up).
+    shieldValue(): number {
+        return this.hasShield() ? this.shield.getValue() : 0;
+    }
+
+    // Whether the shield would take all of `damage`, leaving health untouched.
+    shieldAbsorbs(damage: number): boolean {
+        return this.hasShield() && damage <= this.shieldValue();
+    }
+
+    // Take damage into the shield up to what it holds; the rest hits health.
+    // The shared tail of enemy hits (hit) and bane ticks (PlayerBanes).
+    // `textType` shows combat text on the health damage; enemy hits pass none
+    // (unchanged). No mitigation, events or cast interrupt here — those belong
+    // to hit().
     takeDamage(damage: number, textType?: string): void {
+        let rest = damage;
         if (this.hasShield()) {
-            this.shield.adjustValue(-damage);
-            return;
+            const absorbed = Math.min(damage, this.shield.getValue());
+            this.shield.adjustValue(-absorbed);
+            if (absorbed >= damage) return;
+            rest = damage - absorbed;
         }
         // AssignResource("Health") always builds a Health; the union type
         // just doesn't know which resource this field holds.
-        (this.health as Health).adjustValue(-damage, textType);
+        (this.health as Health).adjustValue(-rest, textType);
     }
 
     // Auto-target the first enemy to hit the player from within the player's
