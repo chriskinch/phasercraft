@@ -59,6 +59,7 @@ describe("AUGMENT_PARAMS", () => {
 
     it("carries the catalogue numbers (placeholders)", () => {
         expect(AUGMENT_PARAMS.leyline).toEqual({ cooldownCutSec: 0.5 });
+        expect(AUGMENT_PARAMS.radiance).toEqual({ shieldMaxHpPct: 10 });
         expect(AUGMENT_PARAMS.kindling).toEqual({ burnDurationSec: 2, burnTickDamage: 20 });
         expect(AUGMENT_PARAMS.deepChill).toEqual({
             schoolSlowStrengthPct: 40,

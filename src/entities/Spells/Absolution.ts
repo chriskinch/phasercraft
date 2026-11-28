@@ -6,6 +6,7 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
 import { playSfx } from "@services/sfx";
 import Spell from "./Spell";
+import { healFromSpell } from "./spellHealAugments";
 
 const FLAME_COLOUR = 0xffb02e;
 const CORE_COLOUR = 0xfff3c4;
@@ -38,16 +39,17 @@ class Absolution extends Spell {
     }
 
     effect(): void {
-        const { banes, health } = this.player;
+        const { banes } = this.player;
         // Read the count before clearing; clearing first also means a weaken on
         // the player no longer lowers this heal (setValue reads bane modifiers).
         const kinds = banes.activeKinds().length;
         banes.clearAll();
 
         const heal = this.setValue(SPELL_VALUES.Absolution.healing);
-        health.adjustValue(
+        healFromSpell(
+            this,
+            this.player,
             heal.amount * (1 + SPELL_VALUES.Absolution.baneBonus * kinds),
-            "heal",
             heal.crit
         );
 

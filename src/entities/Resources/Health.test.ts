@@ -17,7 +17,7 @@ interface Fake {
     setValue: (v: number) => void;
     fillBar: () => void;
     emit: (event: string, ...args: unknown[]) => boolean;
-    adjustValue: (adj: number, type?: string, crit?: boolean) => void;
+    adjustValue: (adj: number, type?: string, crit?: boolean) => number;
 }
 
 function makeHealth(value = 100): Fake {
@@ -128,6 +128,31 @@ describe("Health.adjustValue", () => {
             expect.objectContaining({ value: 20, type: "physical" })
         );
         expect(h.container.add).toHaveBeenCalledTimes(1);
+    });
+
+    // The overheal feeds the spell-heal augment hook (Radiance, #911).
+    it("returns the overheal: healing past max, after healing-received modifiers", () => {
+        const h = makeHealth(90);
+        expect(h.adjustValue(25, "heal")).toBe(15);
+
+        const partial = makeHealth(50);
+        expect(partial.adjustValue(25, "heal")).toBe(0);
+
+        const player = makeHealth(90);
+        player.container = {
+            name: "player",
+            add: vi.fn(),
+            boons: { healingReceivedMultiplier: 2 },
+        } as Fake["container"];
+        expect(player.adjustValue(10, "heal")).toBe(10); // 10 × 2 = 20, 10 past max
+    });
+
+    it("reports no overheal for damage, or once the resource is gone", () => {
+        expect(makeHealth().adjustValue(-30, "damage")).toBe(0);
+        const gone = makeHealth(90);
+        gone.scene = undefined;
+        expect(gone.adjustValue(50, "heal")).toBe(0);
+        expect(gone.stats.value).toBe(90);
     });
 });
 
