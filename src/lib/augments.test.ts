@@ -59,6 +59,10 @@ describe("AUGMENT_PARAMS", () => {
     it("carries the catalogue numbers (placeholders)", () => {
         expect(AUGMENT_PARAMS.leyline).toEqual({ cooldownCutSec: 0.5 });
         expect(AUGMENT_PARAMS.kindling).toEqual({ burnDurationSec: 2, burnTickDamage: 20 });
+        expect(AUGMENT_PARAMS.deepChill).toEqual({
+            schoolSlowStrengthPct: 40,
+            schoolSlowDurationPct: 50,
+        });
         expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
@@ -73,6 +77,10 @@ describe("AUGMENT_PARAMS", () => {
         const epics = AUGMENT_IDS.filter(isEpicAugment);
         for (const id of epics) {
             expect(AUGMENT_PARAMS[id].schoolDamagePct, id).toBeUndefined();
+            // Deep Chill (#913) wires the slow seam (Frostbolt's slow).
+            if (id === "deepChill") continue;
+            expect(AUGMENT_PARAMS[id].schoolSlowStrengthPct, id).toBeUndefined();
+            expect(AUGMENT_PARAMS[id].schoolSlowDurationPct, id).toBeUndefined();
         }
     });
 });
@@ -164,17 +172,37 @@ describe("schoolBonuses", () => {
         kindling: { ...AUGMENT_PARAMS.kindling, schoolDamagePct: 5 },
     };
 
-    it("is none with the shipped params (no epic declares one yet)", () => {
+    it("is none for fire with the shipped params (no fire epic declares one yet)", () => {
         const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
         expect(schoolBonuses(augments, "fire")).toEqual(NO_SCHOOL_BONUSES);
     });
 
     it("sums the active epics of the spell's school", () => {
         const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
-        expect(schoolBonuses(augments, "fire", params)).toEqual({ damagePct: 15 });
+        expect(schoolBonuses(augments, "fire", params)).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            damagePct: 15,
+        });
         expect(schoolBonuses(augmentsOf(mage(["InnerBlaze"])), "fire", params)).toEqual({
+            ...NO_SCHOOL_BONUSES,
             damagePct: 10,
         });
+    });
+
+    // Deep Chill (#913): frost slows 40% stronger, 50% longer.
+    it("gives frost the Deep Chill slow bonuses, and only frost", () => {
+        const augments = augmentsOf(mage(["DeepChill"]));
+        expect(schoolBonuses(augments, "frost")).toEqual({
+            damagePct: 0,
+            slowStrengthPct: 40,
+            slowDurationPct: 50,
+        });
+        for (const school of ["fire", "ice", "cryo", "water"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // A Ranger (arcane, earth) has no frost school: Deep Chill is inactive.
+        const offSchool = mage(["DeepChill"], { character: "Ranger" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "frost")).toEqual(NO_SCHOOL_BONUSES);
     });
 
     it("skips other schools, combo schools and inactive epics", () => {

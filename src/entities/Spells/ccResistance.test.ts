@@ -9,6 +9,7 @@ import Banes from "@entities/UI/Banes";
 import { attachEffects } from "@entities/Effects/testEffects";
 import type { EffectId } from "@entities/Effects/effectDefs";
 import type { SpellOptions } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Frostbolt from "./Frostbolt";
 import BattleStomp from "./BattleStomp";
@@ -356,3 +357,71 @@ describe.each(entities)(
         });
     }
 );
+
+// Deep Chill (#913): frost slows are 40% stronger and last 50% longer (the
+// shared slow seam, read live per cast); boss resistance still applies after it.
+describe.each(entities)("%s Frostbolt slow with Deep Chill", (_name, Entity, mult) => {
+    const equip = (character: PlayerName, ...passives: ("DeepChill" | "Patience")[]) =>
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
+                character,
+                currentArea: "forest",
+                learnedPassives: passives,
+                passiveLoadout: [...passives, ...Array<null>(5 - passives.length).fill(null)],
+            })
+        );
+    afterEach(() => {
+        store.dispatch(
+            loadGame({ learnedPassives: [], passiveLoadout: [null, null, null, null, null] })
+        );
+    });
+
+    function cast() {
+        const { enemy, gameClock, config } = fixture(Entity);
+        const spell = new Frostbolt(config("Frostbolt"));
+        spell.target = enemy;
+        spell.effect(enemy);
+        return { enemy, gameClock, spell };
+    }
+
+    it("slows 40% harder (50% → 70%) for 50% longer, then resisted", () => {
+        equip("Mage", "DeepChill");
+        const { enemy, gameClock } = cast();
+        expect(enemy.stats.speed).toBeCloseTo(30);
+        gameClock.advance(SPELL_VALUES.Frostbolt.duration * 1.5 * mult * 1000 - 1);
+        expect(enemy.stats.speed).toBeCloseTo(30);
+        gameClock.advance(1);
+        expect(enemy.stats.speed).toBe(100);
+        // The tint timer follows the same chilled, resisted duration.
+        expect(enemy.monster.clearTint).not.toHaveBeenCalled();
+        gameClock.advance(1);
+        expect(enemy.monster.clearTint).toHaveBeenCalledOnce();
+    });
+
+    it("adds its duration bonus to effect duration (Patience: × 1.65)", () => {
+        equip("Mage", "DeepChill", "Patience");
+        const { enemy, gameClock } = cast();
+        gameClock.advance(SPELL_VALUES.Frostbolt.duration * 1.65 * mult * 1000 - 1);
+        expect(enemy.stats.speed).toBeCloseTo(30);
+        gameClock.advance(1);
+        expect(enemy.stats.speed).toBe(100);
+    });
+
+    it("is off when inactive: a Warrior has no frost school", () => {
+        equip("Warrior", "DeepChill");
+        const { enemy, gameClock } = cast();
+        expect(enemy.stats.speed).toBe(50);
+        gameClock.advance(SPELL_VALUES.Frostbolt.duration * mult * 1000);
+        expect(enemy.stats.speed).toBe(100);
+    });
+
+    it("applies to the next cast after it is equipped mid-run", () => {
+        equip("Mage");
+        const { enemy, spell } = cast();
+        expect(enemy.stats.speed).toBe(50);
+        equip("Mage", "DeepChill");
+        spell.effect(enemy);
+        expect(enemy.stats.speed).toBeCloseTo(30);
+    });
+});

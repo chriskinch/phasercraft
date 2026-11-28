@@ -1,12 +1,14 @@
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { SPELL_VALUES, slowDurationPct, slowStrengthMultiplier } from "@/lib/spellValues";
+import { scaledDuration } from "@/lib/levelScaling";
 import Spell from "./Spell";
-import { spellDefDefaults } from "@/types/game";
+import { SPELL_DEFS, spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { applyCC } from "@entities/Enemy/applyCC";
 import { spellSource } from "@entities/Enemy/events";
-import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerEffectBonuses, playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerSchoolBonuses } from "@helpers/playerAugments";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that an effect's stats take.
@@ -49,6 +51,29 @@ class Frostbolt extends Spell {
         );
     }
 
+    // The slow this cast applies, read live so a passive swapped mid-run applies
+    // on the next hit: the level curve, the effect-duration bonus and the frost
+    // school's slow bonuses (Deep Chill), through the shared slow seam. Boss
+    // resistance shortens it on apply (cc-tagged effect, applyCC).
+    slow(): { durationSec: number; stats: FrostboltValue } {
+        const bonuses = {
+            ...playerEffectBonuses(),
+            ...playerSchoolBonuses(SPELL_DEFS.Frostbolt.school),
+        };
+        const durationSec = scaledDuration(
+            this.spellType,
+            SPELL_VALUES.Frostbolt.duration,
+            this.level,
+            slowDurationPct(bonuses)
+        );
+        const strength = slowStrengthMultiplier(bonuses);
+        const { speed } = this.value;
+        return {
+            durationSec,
+            stats: strength === 1 ? this.value : { speed: (bs: number) => speed(bs) * strength },
+        };
+    }
+
     effect(target: Enemy): void {
         const value = this.setValue(SPELL_VALUES.Frostbolt.damage);
         target.hit({
@@ -58,18 +83,19 @@ class Frostbolt extends Spell {
             source: spellSource(this.spellType),
         });
 
+        const slow = this.slow();
         target.effects.apply({
             id: "frostbolt",
             source: this,
-            durationMs: this.duration * 1000,
-            stats: this.value,
+            durationMs: slow.durationSec * 1000,
+            stats: slow.stats,
             onConsumed: () => this.onSlowConsumed(target),
         });
         target.monster.setTint(FROSTBOLT_TINT);
 
         const timers = this.slowTintTimers.get(target) ?? new Set<Phaser.Time.TimerEvent>();
         const timer = this.scene.time.addEvent({
-            delay: applyCC(target, this.duration) * 1000 + 1, // After the bane expires
+            delay: applyCC(target, slow.durationSec) * 1000 + 1, // After the bane expires
             callback: () => {
                 timers.delete(timer);
                 if (!timers.size) this.slowTintTimers.delete(target);

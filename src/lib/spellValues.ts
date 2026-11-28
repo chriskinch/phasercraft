@@ -49,11 +49,26 @@ const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "sh
 // or a `channel` (the cast's length), a `delayed` hit or a minion's `lifetime`,
 // which it leaves alone. `durationTick`: the interval (s) a ticking effect
 // (DoT, HoT, per-second boon) ticks at, so the bonus keeps whole ticks.
+// `durationCC: "slow"`: the effect is a slow, so its school's slow bonuses
+// (slowDurationPct) extend it too and its speed cut takes slowStrengthPct.
 export type DurationKind = "effect" | "channel" | "delayed" | "lifetime";
 export interface DurationTags {
     durationKind?: DurationKind;
     durationTick?: number;
+    durationCC?: "slow";
 }
+
+// The slow seam (docs/specs/passives.md → Deep Chill): a slow the player's
+// spell applies, with its school's slow bonuses (`schoolBonuses`, exact school).
+// Duration: the slow-duration bonus adds to the effect-duration bonus, one
+// extension through the S2 seam. Strength: the speed cut grows by the
+// slow-strength bonus. Boss resistance still shortens it (cc-tagged Effects).
+// Shared by combat and the preview.
+export const slowDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>): number =>
+    (bonuses.durationPct ?? 0) + (bonuses.slowDurationPct ?? 0);
+
+export const slowStrengthMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
+    1 + (bonuses.slowStrengthPct ?? 0) / 100;
 
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
@@ -153,6 +168,7 @@ export const SPELL_VALUES = {
         damage: magic(35),
         duration: 7,
         durationKind: "effect",
+        durationCC: "slow",
         modifiers: { speed: (bs: number) => -bs * 0.5 },
     },
     GraniteSigil: {
@@ -375,7 +391,8 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
 // bonuses of the spell's school (`schoolBonuses`), applied to every damage row,
 // plus the effect bonuses (`resolveEffectBonuses`): healing done and shield
 // strength on healing / shield rows, effect duration on the durations of the
-// boons, DoTs/HoTs and CC the spell applies (whole ticks, as in combat).
+// boons, DoTs/HoTs and CC the spell applies (whole ticks, as in combat), and
+// the school's slow bonuses on a slow's strength and duration (`durationCC`).
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
@@ -483,7 +500,11 @@ export function spellPreview(
                       spell === "Petrify"
                     ? "Stun"
                     : "Duration",
-            def.durationKind === "effect" ? extend(base, def.durationTick) : base,
+            def.durationKind !== "effect"
+                ? base
+                : def.durationCC === "slow"
+                  ? extendDuration(base, slowDurationPct(effect), def.durationTick)
+                  : extend(base, def.durationTick),
             "s"
         );
     }
@@ -790,7 +811,11 @@ export function spellPreview(
             );
             break;
         case "Frostbolt":
-            add("Target speed", SPELL_VALUES.Frostbolt.modifiers.speed(1) * 100, "% for duration");
+            add(
+                "Target speed",
+                SPELL_VALUES.Frostbolt.modifiers.speed(1) * slowStrengthMultiplier(effect) * 100,
+                "% for duration"
+            );
             break;
         case "Enfeeble":
             add(
