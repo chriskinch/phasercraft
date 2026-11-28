@@ -161,6 +161,7 @@ const SCENE_EVENTS = [
     // Two listeners: lifesteal and the spell-hit augments.
     "player:damage-dealt",
     "player:damage-dealt",
+    "spell:cast",
     "pointerdown:game",
     "pointermove:game",
     "pointerup:game",
@@ -183,6 +184,7 @@ interface PlayerUnderTest {
     hit(power: number): void;
     lifesteal(): void;
     spellHitAugments(): void;
+    spellCastAugments(): void;
     gameDownHandler(): void;
     gameMoveHandler(): void;
     gameUpHandler(): void;
@@ -241,6 +243,7 @@ describe("Player.cleanup", () => {
             .filter(([event]) => event === "player:damage-dealt")
             .map(([, fn]) => fn);
         expect(damageDealt).toEqual([player.lifesteal, player.spellHitAugments]);
+        expect(byEvent["spell:cast"]).toBe(player.spellCastAugments);
         expect(byEvent["pointerdown:game"]).toBe(player.gameDownHandler);
         expect(byEvent["pointermove:game"]).toBe(player.gameMoveHandler);
         expect(byEvent["pointerup:game"]).toBe(player.gameUpHandler);
