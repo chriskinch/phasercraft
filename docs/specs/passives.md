@@ -191,8 +191,8 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       one shared timer per source, added to the S4 DR in `Player.hit`). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
-    - **Legendary on the card** (set by Explosive, #939): `spellPreview` takes the
-      active augments (last argument, from `useSpellPreview`) and adds the
+    - **Legendary on the card** (Split Arrows #931, Explosive #939): `spellPreview`
+      takes the active augments (last argument, from `useSpellPreview`) and adds the
       legendary's rows in its ability's `case`, through a helper shared with
       combat (e.g. `explosiveSplash` in `spellValues.ts`).
     - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a

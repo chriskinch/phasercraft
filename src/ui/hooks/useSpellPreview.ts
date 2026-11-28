@@ -11,7 +11,7 @@ import { nextPreviewRows, spellPreview } from "@/lib/spellValues";
 
 // The estimate the ability card, scroll tooltip and Arcanum show. game.stats
 // already carries the resolved passive stat %; the active augments add the
-// school-wide bonuses and a legendary's changes to its ability (e.g. a splash), and the active passives the effect-duration / healing /
+// school-wide bonuses, and the active passives the effect-duration / healing /
 // shield bonuses (docs/specs/passives.md → Rules).
 export function useSpellPreview(spell: SpellType | null, level: SpellLevel, resource?: string) {
     const stats = useSelector((state: RootState) => state.game.stats);

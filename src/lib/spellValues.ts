@@ -8,6 +8,7 @@ import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     augmentParams,
     NO_SCHOOL_BONUSES,
+    multishotTargetCap,
     schoolDamageMultiplier,
     summonStatsMultiplier,
     type SchoolBonuses,
@@ -442,7 +443,7 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
 // the school's slow bonuses on a slow's strength and duration (`durationCC`),
 // and the school's boon-duration bonus on a boon's duration (`durationBoon`).
 // `augments`: the active augments, for a legendary that changes its named
-// ability's numbers (Explosive: Fireball's splash).
+// ability's numbers (Split Arrows: Volley's targets; Explosive: Fireball's splash).
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
@@ -759,7 +760,9 @@ export function spellPreview(
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
             break;
         case "Multishot":
-            notes.push(`Hits up to ${SPELL_VALUES.Multishot.cap} targets.`);
+            notes.push(
+                `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
+            );
             break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
