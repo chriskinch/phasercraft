@@ -179,7 +179,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `PLAYER_DAMAGE_DEALT` listener; spell sources only, so DoT ticks never
       trigger). Minions: add to `ON_SUMMON` / `ON_KILL` in
       `src/entities/Minion/minionAugments.ts` (called from `Allies` on each summon
-      and each `ENEMY_KILLED`; keyed by the summoning spell's exact school). A
+      and each `ENEMY_KILLED`; keyed by the summoning spell's exact school). Spell
+      casts: add to `ON_SPELL_CAST` in `src/entities/Spells/spellCastAugments.ts`
+      (called from the player's `"spell:cast"` listener, after the cast has paid
+      and started its own cooldown; keyed by the cast spell's exact school; it
+      sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
