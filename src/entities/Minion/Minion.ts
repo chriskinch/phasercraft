@@ -261,6 +261,24 @@ class Minion extends GameObjects.Container {
         this.lifespan_timer = this.scene.time.delayedCall(duration * 1000, this.expire, [], this);
     }
 
+    /**
+     * Adds `seconds` to a timed minion's remaining lifespan (e.g. Grave Pact):
+     * the timer restarts at what was left plus `seconds`. Nothing for an
+     * unlimited or gone minion.
+     */
+    extendLifespan(seconds: number): void {
+        const timer = this.lifespan_timer;
+        if (!this.alive || !timer || seconds <= 0) return;
+        const remaining = Math.max(0, timer.getRemaining());
+        timer.remove(false);
+        this.lifespan_timer = this.scene.time.delayedCall(
+            remaining + seconds * 1000,
+            this.expire,
+            [],
+            this
+        );
+    }
+
     hasTag(tag: string): boolean {
         return this.tags.has(tag);
     }
