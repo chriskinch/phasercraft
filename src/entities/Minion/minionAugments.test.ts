@@ -4,10 +4,11 @@ import store from "@store";
 import { loadGame } from "@store/gameReducer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { ABILITY_SLOTS } from "@/types/game";
-import type { PassiveType, SpellType } from "@/types/game";
+import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { KillerKind } from "@entities/Enemy/death";
 import type { MinionSummon } from "./Allies";
+import { rangerPetDefinition } from "./RangerPet";
 import { applyKillAugments, applySummonAugments, summonSchool } from "./minionAugments";
 
 // Grave Pact (#918, docs/specs/passives.md → Augment hook pattern): minions
@@ -142,5 +143,66 @@ describe("applyKillAugments (Grave Pact)", () => {
         applyKillAugments({ killer: "enemy" }, [minion("RaiseUndead")], augments);
         applyKillAugments({ killer: "player" }, [], augments);
         expect(augments).not.toHaveBeenCalled();
+    });
+});
+
+// Rootbound (#915): minions summoned by earth spells have +20% attack power
+// and max health (the summon stats school bonus), snapshotted at summon.
+describe("applySummonAugments (Rootbound)", () => {
+    const beast = () =>
+        rangerPetDefinition(
+            {
+                attack_power: 50,
+                health_max: 400,
+                health_regen_value: 4,
+                speed: 60,
+                attack_speed: 1,
+            } as PlayerStats,
+            SPELL_VALUES.SummonBeast.statShare
+        );
+
+    it("an earth summon has ×1.2 attack power and max health", () => {
+        equip(["Rootbound"], "Ranger");
+        const base = beast();
+        const summoned = applySummonAugments(base, playerAugments);
+        expect(summoned.stats.attack_power).toBeCloseTo(base.stats.attack_power * 1.2);
+        expect(summoned.stats.health_max).toBeCloseTo(base.stats.health_max * 1.2);
+        // Speed, reach, attack interval and regen are not "stats" it scales.
+        expect(summoned).toEqual({
+            ...base,
+            stats: {
+                ...base.stats,
+                attack_power: summoned.stats.attack_power,
+                health_max: summoned.stats.health_max,
+            },
+        });
+        // The definition passed in is not mutated.
+        expect(base).toEqual(beast());
+    });
+
+    it("does nothing without Rootbound, or when it is inactive (school lost)", () => {
+        equip(["Stonehide"], "Ranger");
+        expect(applySummonAugments(beast(), playerAugments)).toEqual(beast());
+        // Occultist (frost, dark) has no earth school: the equipped epic is inactive.
+        equip(["Rootbound"], "Occultist");
+        expect(applySummonAugments(beast(), playerAugments)).toEqual(beast());
+    });
+
+    it.each(["RaiseUndead", "RaiseThrall", "Entangle", "test-source"])(
+        "a non-earth (%s: dark, undead, nature combo, none) summon is unaffected",
+        (source) => {
+            equip(["Rootbound"], "Mage");
+            const other = summon({ source });
+            expect(applySummonAugments(other, playerAugments)).toEqual(other);
+        }
+    );
+
+    it("stacks with another school's summon augment only on that school", () => {
+        // Grave Pact is dark; on an earth summon only Rootbound applies.
+        const augments = () => ["rootbound", "gravePact"] as const;
+        const raised = applySummonAugments(summon({ source: "SummonBeast" }), augments);
+        expect(raised.duration).toBe(SPELL_VALUES.RaiseUndead.duration);
+        expect(raised.stats.attack_power).toBeCloseTo(6);
+        expect(raised.stats.health_max).toBeCloseTo(24);
     });
 });

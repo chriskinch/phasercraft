@@ -22,7 +22,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     devotion: { damageReductionPct: 3, durationSec: 3, maxStacks: 3 },
     deepChill: { schoolSlowStrengthPct: 40, schoolSlowDurationPct: 50 },
     brittle: { schoolSlowedCritChance: 15 },
-    rootbound: { rootDurationPct: 30, summonStatsPct: 20 },
+    rootbound: { schoolRootDurationPct: 30, schoolSummonStatsPct: 20 },
     stonehide: { shieldMaxHpPct: 5 },
     hunger: { healthCostReductionPct: 25, damageHealPct: 10 },
     gravePact: { minionDurationPct: 25, killExtendSec: 0.25 },
@@ -128,6 +128,12 @@ export interface SchoolBonuses {
     // Crit chance (points) added to the spell's hits on a slowed target, on
     // top of the player's crit chance (additively).
     slowedCritChance: number;
+    // Whole percent added to the duration of the roots the spell applies (on
+    // top of the effect-duration bonus, additively: the S2 seam).
+    rootDurationPct: number;
+    // Whole percent added to the attack power and max health of the minions
+    // the spell summons.
+    summonStatsPct: number;
 }
 
 export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
@@ -137,6 +143,8 @@ export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
     slowDurationPct: 0,
     boonDurationPct: 0,
     slowedCritChance: 0,
+    rootDurationPct: 0,
+    summonStatsPct: 0,
 });
 
 export const schoolBonuses = (
@@ -152,6 +160,8 @@ export const schoolBonuses = (
         bonuses.slowDurationPct += params[id].schoolSlowDurationPct ?? 0;
         bonuses.boonDurationPct += params[id].schoolBoonDurationPct ?? 0;
         bonuses.slowedCritChance += params[id].schoolSlowedCritChance ?? 0;
+        bonuses.rootDurationPct += params[id].schoolRootDurationPct ?? 0;
+        bonuses.summonStatsPct += params[id].schoolSummonStatsPct ?? 0;
     }
     return bonuses;
 };
@@ -160,6 +170,12 @@ export const schoolBonuses = (
 // fire spell at +10% → ×1.1. Shared by combat (`Enemy.hit`) and the preview.
 export const schoolDamageMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.damagePct ?? 0) / 100;
+
+// The multiplier on a summoned minion's attack power and max health from its
+// summoning spell's school (Rootbound): e.g. an earth summon at
+// +20% → ×1.2. Shared by the summon hook (`applySummonAugments`) and the preview.
+export const summonStatsMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
+    1 + (bonuses.summonStatsPct ?? 0) / 100;
 /** What the crit seam reads off a spell's target (the Enemy seam). */
 export interface CritTarget {
     isSlowed?(): boolean;

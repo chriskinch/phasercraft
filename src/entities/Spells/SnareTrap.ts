@@ -9,7 +9,7 @@ import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { rootEnemy } from "@entities/Enemy/roots";
 import { spellSource } from "@entities/Enemy/events";
-import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerEffectDuration, playerRootDuration } from "@helpers/playerEffectBonuses";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
 
@@ -44,7 +44,9 @@ class SnareTrap extends Spell {
     }
 
     applyLevel(): void {
-        this.duration = playerEffectDuration(this.spellType, this.base.duration, this.level);
+        // The root: the effect-duration bonus plus the earth school's root
+        // bonus (Rootbound), re-derived live (watchEffectDurations).
+        this.duration = playerRootDuration(this.spellType, this.base.duration, this.level);
         this.lifespan = this.base.lifespan * levelFactor(this.spellType, "lifespan", this.level);
         this.trapDamage = SNARE_TRAP_DAMAGE * levelFactor(this.spellType, "damage", this.level);
         const bleed = ENEMY_DOT_DEFS.bleed;
