@@ -175,4 +175,44 @@ describe("useSpellPreview with passives", () => {
         });
         expect(duration()).toBe(15);
     });
+
+    // Rootbound (#915): the cards show Snare Trap's root 30% longer and Summon
+    // Beast's pet with 20% more attack power and max health, live.
+    it("shows Rootbound's earth root and summon bonuses, live", () => {
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
+                character: "Ranger",
+                currentArea: "town",
+                learnedSpells: { SnareTrap: 1, SummonBeast: 1 },
+                abilityLoadout: slots<SpellType>("SnareTrap", "SummonBeast"),
+                learnedPassives: ["Rootbound"],
+                passiveLoadout: slots<PassiveType>(),
+                base_stats: { attack_power: 100 },
+            })
+        );
+        boons = new Boons({ time: fakeClock().clock } as never, {} as never);
+        const { result } = renderHook(
+            () => ({
+                trap: useSpellPreview("SnareTrap", 1, "energy"),
+                beast: useSpellPreview("SummonBeast", 1, "energy"),
+            }),
+            { wrapper }
+        );
+        const value = (spell: "trap" | "beast", label: string) =>
+            result.current[spell]?.rows.find((row) => row.label === label)?.value;
+        expect(value("trap", "Root")).toBe(6);
+        expect(value("beast", "Pet attack power")).toBe(40);
+        expect(value("beast", "Pet max health")).toBe(200);
+        act(() => {
+            store.dispatch(equipPassive(0, "Rootbound"));
+        });
+        expect(value("trap", "Root")).toBeCloseTo(7.8);
+        expect(value("beast", "Pet attack power")).toBeCloseTo(48);
+        expect(value("beast", "Pet max health")).toBeCloseTo(240);
+        act(() => {
+            store.dispatch(equipPassive(0, null));
+        });
+        expect(value("trap", "Root")).toBe(6);
+    });
 });

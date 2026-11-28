@@ -1,7 +1,12 @@
 import { SPELL_DEFS } from "@/types/game";
 import type { SpellType } from "@/types/game";
 import type { AnySchool } from "@/config/classes";
-import { AUGMENT_PARAMS, schoolAugments } from "@/lib/augments";
+import {
+    AUGMENT_PARAMS,
+    schoolAugments,
+    schoolBonuses,
+    summonStatsMultiplier,
+} from "@/lib/augments";
 import type { AugmentId, EpicAugmentId } from "@/types/augments";
 import type { DeathContext } from "@entities/Enemy/death";
 import type Minion from "./Minion";
@@ -39,16 +44,38 @@ export function summonSchool(source: string): AnySchool | null {
     return def?.school ?? null;
 }
 
-/** `summon` with the active school augments of its source spell applied. */
+// The summon stats school bonus (Rootbound): the minion's attack power and max
+// health scale by its source spell's school bonus (summed over that school's
+// active epics, `schoolBonuses`), snapshotted at summon. Speed, reach, attack
+// interval and regen are left alone.
+function scaleSummonStats(summon: MinionSummon, multiplier: number): MinionSummon {
+    if (multiplier === 1) return summon;
+    const { stats } = summon;
+    return {
+        ...summon,
+        stats: {
+            ...stats,
+            attack_power: stats.attack_power * multiplier,
+            health_max: stats.health_max * multiplier,
+        },
+    };
+}
+
+/**
+ * `summon` with the active school augments of its source spell applied: the
+ * school's summon stats bonus, then each epic's own summon augment.
+ */
 export function applySummonAugments(
     summon: MinionSummon,
     augments: () => readonly AugmentId[]
 ): MinionSummon {
     const school = summonSchool(summon.source);
     if (!school) return summon;
-    return schoolAugments(augments(), school).reduce(
+    const active = augments();
+    const scaled = scaleSummonStats(summon, summonStatsMultiplier(schoolBonuses(active, school)));
+    return schoolAugments(active, school).reduce(
         (next, id) => ON_SUMMON[id]?.(next) ?? next,
-        summon
+        scaled
     );
 }
 

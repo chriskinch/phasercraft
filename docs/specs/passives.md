@@ -207,6 +207,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       the roll: a spell that rolls per hit passes its target to
       `setValue(value, target)`, which adds `schoolCritBonus` to
       `Player.isCritical(bonus)`.
+      Root duration and summon stats (Rootbound, #915): `schoolRootDurationPct`,
+      added to the effect-duration bonus (one extension) by `playerRootDuration`
+      for roots tagged `durationCC: "root"` (boss resistance still shortens them);
+      `schoolSummonStatsPct`, scaling a summon's attack power and max health in
+      `applySummonAugments` (by the summoning spell's exact school, snapshotted
+      at summon) and the summon rows of `spellPreview`.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

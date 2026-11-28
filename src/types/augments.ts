@@ -18,8 +18,13 @@ export type NoAugmentParams = Record<never, never>;
 // spells apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat
 // and `spellPreview`; `schoolSlowedCritChance` adds crit chance (points) to
 // the school's spell hits on a slowed target, at the crit roll (`Spell.setValue`
-// with its target). An epic sets one only when its story also wires the same
-// bonus into combat, so estimates never run ahead of play.
+// with its target); `schoolRootDurationPct` extends the roots the school's
+// spells apply (`playerRootDuration`, roots tagged `durationCC: "root"`), in
+// combat and `spellPreview`; `schoolSummonStatsPct` scales the attack power
+// and max health of the minions the school's spells summon (the minion
+// augment hook, `applySummonAugments`), in combat and `spellPreview`.
+// An epic sets one only when its story also wires the same bonus into combat,
+// so estimates never run ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
     schoolSlowStrengthPct?: number;
@@ -27,6 +32,8 @@ export interface SchoolBonusParams {
     schoolCostReductionPct?: number;
     schoolBoonDurationPct?: number;
     schoolSlowedCritChance?: number;
+    schoolRootDurationPct?: number;
+    schoolSummonStatsPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
@@ -47,7 +54,8 @@ export interface EpicAugmentParams {
     deepChill: { schoolSlowStrengthPct: number; schoolSlowDurationPct: number } & SchoolBonusParams;
     // All school-wide crit chance vs slowed targets, read at the crit roll (#914).
     brittle: { schoolSlowedCritChance: number } & SchoolBonusParams;
-    rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
+    // All school-wide: earth root duration and earth summon stats (#915).
+    rootbound: { schoolRootDurationPct: number; schoolSummonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
     hunger: { healthCostReductionPct: number; damageHealPct: number } & SchoolBonusParams;
     gravePact: { minionDurationPct: number; killExtendSec: number } & SchoolBonusParams;
