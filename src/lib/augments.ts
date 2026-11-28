@@ -17,7 +17,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     leyline: { cooldownCutSec: 0.5 },
     // burnTickDamage = the default enemy burn tick (ENEMY_DOT_DEFS.burn).
     kindling: { burnDurationSec: 2, burnTickDamage: 20 },
-    innerBlaze: { boonDurationPct: 25, damagePct: 10 },
+    innerBlaze: { schoolBoonDurationPct: 25, schoolDamagePct: 10 },
     radiance: { shieldMaxHpPct: 10 },
     devotion: { damageReductionPct: 3, durationSec: 3, maxStacks: 3 },
     deepChill: { schoolSlowStrengthPct: 40, schoolSlowDurationPct: 50 },
@@ -122,6 +122,9 @@ export interface SchoolBonuses {
     // Whole percent added to the duration of the slows the spell applies (on
     // top of the effect-duration bonus, additively: the S2 seam).
     slowDurationPct: number;
+    // Whole percent added to the duration of the boons the spell applies (on
+    // top of the effect-duration bonus, additively: the S2 seam, whole ticks).
+    boonDurationPct: number;
 }
 
 export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
@@ -129,6 +132,7 @@ export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
     costReductionPct: 0,
     slowStrengthPct: 0,
     slowDurationPct: 0,
+    boonDurationPct: 0,
 });
 
 export const schoolBonuses = (
@@ -142,6 +146,12 @@ export const schoolBonuses = (
         bonuses.costReductionPct += params[id].schoolCostReductionPct ?? 0;
         bonuses.slowStrengthPct += params[id].schoolSlowStrengthPct ?? 0;
         bonuses.slowDurationPct += params[id].schoolSlowDurationPct ?? 0;
+        bonuses.boonDurationPct += params[id].schoolBoonDurationPct ?? 0;
     }
     return bonuses;
 };
+
+// The multiplier on a spell's damage from its school's damage bonus: e.g. a
+// fire spell at +10% → ×1.1. Shared by combat (`Enemy.hit`) and the preview.
+export const schoolDamageMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
+    1 + (bonuses.damagePct ?? 0) / 100;

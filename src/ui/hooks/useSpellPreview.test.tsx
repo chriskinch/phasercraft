@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { act, renderHook } from "@testing-library/react";
@@ -9,21 +9,6 @@ import type { PassiveType, SpellType } from "@/types/game";
 import Boons from "@entities/UI/Boons";
 import { fakeClock } from "@entities/Effects/testEffects";
 import { useSpellPreview } from "./useSpellPreview";
-
-// Inner Blaze declaring its fire damage on the shared school hook, as its story
-// will (the shipped params declare none yet).
-vi.mock("@/lib/augments", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@/lib/augments")>();
-    const params = {
-        ...actual.AUGMENT_PARAMS,
-        innerBlaze: { ...actual.AUGMENT_PARAMS.innerBlaze, schoolDamagePct: 10 },
-    };
-    return {
-        ...actual,
-        schoolBonuses: (...[augments, school]: Parameters<typeof actual.schoolBonuses>) =>
-            actual.schoolBonuses(augments, school, params),
-    };
-});
 
 // Passives F7 (docs/specs/passives.md → Rules): the ability card, scroll
 // tooltip and Arcanum estimates include the resolved passives, live. The town
@@ -158,5 +143,36 @@ describe("useSpellPreview with passives", () => {
         });
         expect(value("Target speed")).toBeCloseTo(-70);
         expect(value("Duration")).toBeCloseTo(10.5);
+    });
+
+    // Inner Blaze (#910): the card shows fire damage +10% and fire boons 25%
+    // longer (whole ticks), live.
+    it("shows Inner Blaze's fire boon duration, live", () => {
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
+                character: "Cleric",
+                currentArea: "town",
+                learnedSpells: { PowerInfusion: 1 },
+                abilityLoadout: slots<SpellType>("PowerInfusion"),
+                learnedPassives: ["InnerBlaze"],
+                passiveLoadout: slots<PassiveType>(),
+                base_stats: { magic_power: 100 },
+            })
+        );
+        boons = new Boons({ time: fakeClock().clock } as never, {} as never);
+        const { result } = renderHook(() => useSpellPreview("PowerInfusion", 1, "mana"), {
+            wrapper,
+        });
+        const duration = () => result.current?.rows.find((row) => row.label === "Duration")?.value;
+        expect(duration()).toBe(15);
+        act(() => {
+            store.dispatch(equipPassive(0, "InnerBlaze"));
+        });
+        expect(duration()).toBe(19);
+        act(() => {
+            store.dispatch(equipPassive(0, null));
+        });
+        expect(duration()).toBe(15);
     });
 });

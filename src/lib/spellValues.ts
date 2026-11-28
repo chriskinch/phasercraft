@@ -5,7 +5,7 @@ import { SPELL_DEFS } from "@/types/game";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
-import { NO_SCHOOL_BONUSES, type SchoolBonuses } from "./augments";
+import { NO_SCHOOL_BONUSES, schoolDamageMultiplier, type SchoolBonuses } from "./augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
@@ -51,11 +51,14 @@ const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "sh
 // (DoT, HoT, per-second boon) ticks at, so the bonus keeps whole ticks.
 // `durationCC: "slow"`: the effect is a slow, so its school's slow bonuses
 // (slowDurationPct) extend it too and its speed cut takes slowStrengthPct.
+// `durationBoon`: the effect is a boon on the player, so its school's
+// boon-duration bonus (boonDurationPct) extends it too.
 export type DurationKind = "effect" | "channel" | "delayed" | "lifetime";
 export interface DurationTags {
     durationKind?: DurationKind;
     durationTick?: number;
     durationCC?: "slow";
+    durationBoon?: true;
 }
 
 // The slow seam (docs/specs/passives.md → Deep Chill): a slow the player's
@@ -69,6 +72,14 @@ export const slowDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>)
 
 export const slowStrengthMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.slowStrengthPct ?? 0) / 100;
+
+// The boon seam (docs/specs/passives.md → Inner Blaze): the bonus on a boon a
+// player's spell applies. Its school's boon-duration bonus (`schoolBonuses`,
+// exact school) adds to the effect-duration bonus: one extension through the
+// S2 seam, so a ticking boon keeps whole ticks. Shared by combat
+// (`playerBoonDuration`) and the preview.
+export const boonDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>): number =>
+    (bonuses.durationPct ?? 0) + (bonuses.boonDurationPct ?? 0);
 
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
@@ -101,6 +112,7 @@ export const SPELL_VALUES = {
         damageBuff: 0.05,
         duration: 6,
         durationKind: "effect",
+        durationBoon: true,
     },
     // Provisional payload for #729; confirm alongside the issue's balance budget.
     GlassSpire: { damage: magic(20), lifespan: 8, range: 250, interval: 1, rootedMultiplier: 1.2 },
@@ -108,6 +120,7 @@ export const SPELL_VALUES = {
     Enrage: {
         duration: 5,
         durationKind: "effect",
+        durationBoon: true,
         modifiers: {
             critical_chance: 10,
             attack_power: (bs: number) => bs * 0.2,
@@ -160,6 +173,7 @@ export const SPELL_VALUES = {
     Focus: {
         duration: 6,
         durationKind: "effect",
+        durationBoon: true,
         modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
     },
     // Each jump keeps `falloff` of the last hit.
@@ -174,6 +188,7 @@ export const SPELL_VALUES = {
     GraniteSigil: {
         duration: 8,
         durationKind: "effect",
+        durationBoon: true,
         modifiers: { defence: 500 },
         slow: 0.15,
         shieldGainMultiplier: 1.2,
@@ -181,6 +196,7 @@ export const SPELL_VALUES = {
     SecondDawn: {
         duration: 10,
         durationKind: "effect",
+        durationBoon: true,
         heal_pct: 0.3,
         healingPerMagicPower: 0.5,
         damage: magic(20),
@@ -193,7 +209,7 @@ export const SPELL_VALUES = {
         interval: 0.5,
         maxLength: 230,
     },
-    Harmony: { duration: 10, durationKind: "effect", lifesteal: 0.2 },
+    Harmony: { duration: 10, durationKind: "effect", durationBoon: true, lifesteal: 0.2 },
     Heal: { healing: healing(150) },
     // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
     // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
@@ -212,6 +228,7 @@ export const SPELL_VALUES = {
     Invocation: {
         duration: 5,
         durationKind: "effect",
+        durationBoon: true,
         durationTick: 0.5,
         interval: 0.5,
         resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
@@ -221,6 +238,7 @@ export const SPELL_VALUES = {
     PowerInfusion: {
         duration: 15,
         durationKind: "effect",
+        durationBoon: true,
         durationTick: 1,
         interval: 1,
         resourcePerSecond: { rage: 1, mana: 2, energy: 1 },
@@ -245,13 +263,14 @@ export const SPELL_VALUES = {
         dotBonus: 0.2,
     },
     Petrify: { duration: 4, durationKind: "effect" },
-    Retaliation: { duration: 5, durationKind: "effect", reflect: 0.5 },
+    Retaliation: { duration: 5, durationKind: "effect", durationBoon: true, reflect: 0.5 },
     // Pays `hpCost` of current health on cast (rounded up, never lethal), then
     // boosts attack and magic power by `power` of the base stat for `duration` s.
     // lifesteal: share of all damage dealt (weapon, spell, DoT) healed back while active.
     SanguinePact: {
         duration: 10,
         durationKind: "effect",
+        durationBoon: true,
         healingReceivedMultiplier: 1.5,
         hpCost: 0.2,
         lifesteal: 0.2,
@@ -306,6 +325,7 @@ export const SPELL_VALUES = {
     Veilstep: {
         duration: 3,
         durationKind: "effect",
+        durationBoon: true,
         minRange: 80,
         rearOffset: 30,
         baseDamageMultiplier: 1.5,
@@ -392,7 +412,8 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
 // plus the effect bonuses (`resolveEffectBonuses`): healing done and shield
 // strength on healing / shield rows, effect duration on the durations of the
 // boons, DoTs/HoTs and CC the spell applies (whole ticks, as in combat), and
-// the school's slow bonuses on a slow's strength and duration (`durationCC`).
+// the school's slow bonuses on a slow's strength and duration (`durationCC`),
+// and the school's boon-duration bonus on a boon's duration (`durationBoon`).
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
@@ -407,7 +428,7 @@ export function spellPreview(
     const notes: string[] = [];
     const add = (label: string, value: number, unit: string, signed = false) =>
         rows.push({ label, value, unit, signed });
-    const damageMultiplier = 1 + (bonuses.damagePct ?? 0) / 100;
+    const damageMultiplier = schoolDamageMultiplier(bonuses);
     const addDamage = (label: string, value: number, unit: string) =>
         add(label, value * damageMultiplier, unit);
     const scale = (value: number, aspect: string) => value * levelFactor(spell, aspect, level);
@@ -504,7 +525,9 @@ export function spellPreview(
                 ? base
                 : def.durationCC === "slow"
                   ? extendDuration(base, slowDurationPct(effect), def.durationTick)
-                  : extend(base, def.durationTick),
+                  : def.durationBoon
+                    ? extendDuration(base, boonDurationPct(effect), def.durationTick)
+                    : extend(base, def.durationTick),
             "s"
         );
     }

@@ -304,11 +304,8 @@ describe("spell previews with passives", () => {
         passiveLoadout: passives,
         learnedPassives: passives,
     });
-    // Inner Blaze declaring its fire damage on the shared hook, as its story will.
-    const params = {
-        ...AUGMENT_PARAMS,
-        innerBlaze: { ...AUGMENT_PARAMS.innerBlaze, schoolDamagePct: 10 },
-    };
+    // Inner Blaze declares its fire damage on the shared hook (#910).
+    const params = AUGMENT_PARAMS;
     const row = (preview: SpellPreview, label: string) =>
         preview.rows.find((entry) => entry.label === label)?.value;
 
@@ -421,6 +418,94 @@ describe("spell previews with Deep Chill", () => {
             expect(preview(spell, mage("DeepChill"))).toEqual(spellPreview(spell, 1, stats));
         }
     );
+});
+
+// Inner Blaze (#910): fire boons last 25% longer (whole ticks for a ticking
+// boon, adding to the effect-duration bonus) and fire damage is +10%, through
+// the shared boon seam (`durationBoon`) and the school damage bonus.
+describe("spell previews with Inner Blaze", () => {
+    const fireSpells: SpellType[] = ["Fireball", "Consecration", "Enrage", "PowerInfusion"];
+    const caster = (
+        passives: PassiveType[],
+        character: PlayerName = "Mage"
+    ): PassiveResolverInput => ({
+        character,
+        ascension: null,
+        abilityLoadout: [...ABILITY_SLOT_FILL, null],
+        passiveLoadout: passives,
+        learnedPassives: passives,
+    });
+    const row = (preview: SpellPreview, label: string) =>
+        preview.rows.find((entry) => entry.label === label)?.value;
+    const preview = (spell: SpellType, input: PassiveResolverInput, level: 1 | 2 | 3 = 1) =>
+        spellPreview(spell, level, stats, stats, "mana", {
+            ...schoolBonuses(resolvePassives(input).augments, SPELL_DEFS[spell].school),
+            ...resolveEffectBonuses(input),
+        });
+    const blaze = caster(["InnerBlaze"]);
+
+    it("tags every boon spell for the boon seam, and only those", () => {
+        const boons = SPELL_TYPES.filter((spell) => "durationBoon" in SPELL_VALUES[spell]);
+        expect(boons.sort()).toEqual(
+            [
+                "Enrage",
+                "Focus",
+                "GraniteSigil",
+                "Harmony",
+                "Invocation",
+                "PowerInfusion",
+                "Retaliation",
+                "Rewind",
+                "SanguinePact",
+                "SecondDawn",
+                "Veilstep",
+            ].sort()
+        );
+    });
+
+    it("shows fire boons 25% longer: exact when non-ticking", () => {
+        expect(row(preview("Enrage", blaze), "Duration")).toBeCloseTo(6.25);
+        expect(row(preview("Retaliation", blaze), "Duration")).toBeCloseTo(6.25);
+        // Retaliation's duration scales by level (×1.5 at L3): 7.5 s → 9.375 s.
+        expect(row(preview("Retaliation", blaze, 3), "Duration")).toBeCloseTo(9.375);
+    });
+
+    it("rounds a ticking fire boon up to whole ticks: Power Infusion 15 s / 1 s → 19 s", () => {
+        // 15 × 1.25 = 18.75 s → 19 ticks.
+        expect(row(preview("PowerInfusion", blaze), "Duration")).toBe(19);
+    });
+
+    it("adds to the effect-duration bonus (Patience +15%): one extension", () => {
+        const both = caster(["InnerBlaze", "Patience"]);
+        expect(row(preview("Enrage", both), "Duration")).toBeCloseTo(7);
+        // 15 × 1.40 = 21 s, already whole ticks.
+        expect(row(preview("PowerInfusion", both), "Duration")).toBe(21);
+    });
+
+    it("shows fire damage +10% and leaves healing alone", () => {
+        for (const spell of ["Fireball", "Consecration"] as const) {
+            expect(row(preview(spell, blaze), "Damage"), spell).toBeCloseTo(
+                row(spellPreview(spell, 1, stats), "Damage")! * 1.1
+            );
+        }
+        expect(row(preview("Consecration", blaze), "Healing")).toBe(
+            row(spellPreview("Consecration", 1, stats), "Healing")
+        );
+    });
+
+    it.each<SpellType>(["SanguinePact", "Immolate", "Focus", "Rewind", "Smite", "Frostbolt"])(
+        "leaves combo-school and non-fire %s unchanged",
+        (spell) => {
+            expect(preview(spell, blaze)).toEqual(spellPreview(spell, 1, stats));
+        }
+    );
+
+    it("is off when inactive: a Ranger has no fire school", () => {
+        const ranger = caster(["InnerBlaze"], "Ranger" as PlayerName);
+        for (const spell of fireSpells) {
+            expect(preview(spell, ranger), spell).toEqual(spellPreview(spell, 1, stats));
+        }
+    });
 });
 
 // Passives S2 (docs/specs/passives.md → Rules): estimates include the effect

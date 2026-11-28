@@ -14,7 +14,7 @@ import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
 import { reducedCooldown, reducedCost, schoolCostMods } from "@/lib/spellCost";
 import type { SpellCostMods } from "@/lib/spellCost";
 import { augmentParams, hasAugment, schoolAugments, schoolBonuses } from "@/lib/augments";
-import { playerAugments, watchAugments } from "@helpers/playerAugments";
+import { playerAugments, watchAugments, watchSchoolBonuses } from "@helpers/playerAugments";
 import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
 import type {
     SpellOptions,
@@ -262,11 +262,17 @@ class Spell extends GameObjects.Sprite {
     }
 
     // Live changes (docs/specs/passives.md → Rules): level-derived fields
-    // (applyLevel) include the effect-duration bonus, so a passive learned or
-    // swapped re-derives them through the mid-run level-change path. Released
-    // in cleanup().
+    // (applyLevel) include the effect-duration bonus and the spell's school
+    // bonuses (e.g. a boon's duration), so a passive learned or swapped
+    // re-derives them through the mid-run level-change path. Released in
+    // cleanup().
     protected watchEffectDurations(): void {
-        (this.augmentWatchers ??= []).push(watchEffectBonuses(() => this.setLevel(this.level)));
+        const rederive = () => this.setLevel(this.level);
+        const watchers = (this.augmentWatchers ??= []);
+        watchers.push(watchEffectBonuses(rederive));
+        if (this.spellType) {
+            watchers.push(watchSchoolBonuses(SPELL_DEFS[this.spellType].school, rederive));
+        }
     }
 
     // The player's resource was swapped (ascension change): move the listener

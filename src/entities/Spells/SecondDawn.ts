@@ -7,7 +7,7 @@ import { spellSource } from "@entities/Enemy/events";
 import { SPELL_VALUES, secondDawnHealing } from "@/lib/spellValues";
 import { spellDefDefaults, type SpellOptions } from "@/types/game";
 import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
-import { playerEffectBonuses, playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerBoonDuration, playerEffectBonuses } from "@helpers/playerEffectBonuses";
 
 class SecondDawn extends Boon {
     public duration = SPELL_VALUES.SecondDawn.duration;
@@ -29,7 +29,7 @@ class SecondDawn extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = playerEffectDuration(
+        this.duration = playerBoonDuration(
             this.spellType,
             SPELL_VALUES.SecondDawn.duration,
             this.level

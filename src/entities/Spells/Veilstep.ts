@@ -10,7 +10,7 @@ import Boon from "./Boon";
 import { veilstepStrikeModifiers } from "./veilstepStrike";
 import { spawnDirection } from "@helpers/spawnGeometry";
 import { SPAWN_CONE_HALF_ANGLE_DEG, SPAWN_MOVING_SPEED } from "@config/area";
-import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 
 class Veilstep extends Boon {
     // Moves the player: blocked while rooted (#639).
@@ -31,7 +31,7 @@ class Veilstep extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = playerEffectDuration(
+        this.duration = playerBoonDuration(
             this.spellType,
             SPELL_VALUES.Veilstep.duration,
             this.level

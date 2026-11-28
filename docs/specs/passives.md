@@ -195,6 +195,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       school by `schoolBonuses`. Combat and `spellPreview` read it through one
       shared helper (e.g. `slowDurationPct` / `slowStrengthMultiplier` in
       `spellValues.ts`, for slows tagged `durationCC: "slow"`), never the augment id.
+    - **More school bonuses** (Inner Blaze, #910), same pattern. Damage:
+      `schoolDamagePct`, applied to every player spell hit in `Enemy.hit`
+      (`playerSourceDamageMultiplier`). Boon duration: `schoolBoonDurationPct`,
+      added to the effect-duration bonus (one extension, whole ticks) by
+      `playerBoonDuration` for boons tagged `durationBoon` in `SPELL_VALUES`;
+      spells re-derive it live (`watchSchoolBonuses`).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

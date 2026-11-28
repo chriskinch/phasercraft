@@ -14,6 +14,7 @@ import { v4 as uuid } from "uuid";
 import store from "@store";
 import { recordKill } from "@store/gameReducer";
 import { critDamageMultiplier, isPlayerOwned, resolveCombatExtras } from "@/lib/combatExtras";
+import { playerSourceDamageMultiplier } from "@helpers/playerAugments";
 import { playSfx } from "@services/sfx";
 import AssignResource, { AssignResourceType } from "@entities/Resources/AssignResource";
 import Monster from "./Monster";
@@ -707,13 +708,18 @@ class Enemy extends GameObjects.Container {
      */
     hit({ power: dealt, type = "physical", crit, by, source }: HitParams): void {
         const credited = source ?? (by?.killer === "minion" ? MINION_SOURCE : UNNAMED_SOURCE);
+        const playerOwned = by?.killer !== "enemy" && isPlayerOwned(credited);
         // Crit damage passives (combat extras): every player-owned crit lands
-        // harder, on top of the crit multiplier the hit already carries.
-        const power =
-            crit && by?.killer !== "enemy" && isPlayerOwned(credited)
-                ? dealt *
-                  critDamageMultiplier(resolveCombatExtras(store.getState().game).critDamage)
-                : dealt;
+        // harder, on top of the crit multiplier the hit already carries. School
+        // damage (epic augments, e.g. Inner Blaze): a player spell hit takes its
+        // exact school's damage bonus; weapon, DoT, minion and thorns hits don't.
+        const power = !playerOwned
+            ? dealt
+            : dealt *
+              (crit
+                  ? critDamageMultiplier(resolveCombatExtras(store.getState().game).critDamage)
+                  : 1) *
+              playerSourceDamageMultiplier(credited);
         const before = this.health.getValue();
         this.health.adjustValue(-power, type, crit);
         const after = this.health.getValue();
