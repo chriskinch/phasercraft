@@ -6,6 +6,7 @@ import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
+    augmentParams,
     NO_SCHOOL_BONUSES,
     schoolDamageMultiplier,
     summonStatsMultiplier,
@@ -14,6 +15,7 @@ import {
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
+import type { AugmentId, AugmentParams } from "@/types/augments";
 
 export interface SpellValueOptions {
     base: number;
@@ -372,6 +374,15 @@ export const secondDawnHealing = (
     levelFactor("SecondDawn", "heal_pct", level) *
     effectStrengthMultiplier("healing", bonuses);
 
+// Explosive (#939): the splash a Fireball deals on impact to each other enemy
+// near its target, as a share of the hit that exploded (before the school
+// damage bonus, which each hit takes in `Enemy.hit`). Shared by combat
+// (Fireball) and the preview.
+export const explosiveSplash = (
+    hit: number,
+    { splashPct }: Pick<AugmentParams<"explosive">, "splashPct">
+): number => (hit * splashPct) / 100;
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -430,6 +441,8 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
 // boons, DoTs/HoTs and CC the spell applies (whole ticks, as in combat), and
 // the school's slow bonuses on a slow's strength and duration (`durationCC`),
 // and the school's boon-duration bonus on a boon's duration (`durationBoon`).
+// `augments`: the active augments, for a legendary that changes its named
+// ability's numbers (Explosive: Fireball's splash).
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
@@ -437,7 +450,8 @@ export function spellPreview(
     baseStats: PlayerStats = stats,
     resource = "mana",
     bonuses: Partial<SchoolBonuses & EffectBonuses> = NO_SCHOOL_BONUSES,
-    mods: SpellCostMods = {}
+    mods: SpellCostMods = {},
+    augments: readonly AugmentId[] = []
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
@@ -607,6 +621,21 @@ export function spellPreview(
                 `Roots the nearest ${SPELL_VALUES.Entangle.cap} enemies in the area. Heals each second for ${entangleHotTicks(level, effect.durationPct)} seconds per enemy rooted; recasting refreshes the heal.`
             );
             break;
+        case "Fireball": {
+            const explosive = augmentParams(augments, "explosive");
+            if (explosive) {
+                addDamage(
+                    "Splash",
+                    explosiveSplash(amount(SPELL_VALUES.Fireball.damage), explosive),
+                    "per nearby enemy"
+                );
+                add("Splash radius", explosive.splashRadius, "px");
+                notes.push(
+                    `Explodes on impact: ${explosive.splashPct}% of the hit to every other enemy within ${explosive.splashRadius} px.`
+                );
+            }
+            break;
+        }
         case "ForkedBolt":
             add("Jumps", Math.round(scale(SPELL_VALUES.ForkedBolt.jumps, "jumps")), "jumps");
             notes.push(

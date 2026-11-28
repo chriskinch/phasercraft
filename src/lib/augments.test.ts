@@ -81,7 +81,7 @@ describe("AUGMENT_PARAMS", () => {
             schoolBoonDurationPct: 25,
             schoolDamagePct: 10,
         });
-        expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
+        expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60, splashRadius: 70 });
         expect(AUGMENT_PARAMS.legion).toEqual({
             minionsPerCorpse: 2,
             minionCap: 8,
@@ -150,7 +150,7 @@ describe("hasAugment", () => {
 describe("augmentParams", () => {
     it("returns the params of an active augment and null for an inactive one", () => {
         const active = augmentsOf(mage(["Explosive"]));
-        expect(augmentParams(active, "explosive")).toEqual({ splashPct: 60 });
+        expect(augmentParams(active, "explosive")).toEqual({ splashPct: 60, splashRadius: 70 });
         const inactive = augmentsOf(
             mage(["Explosive"], { abilityLoadout: slots<SpellType>("Frostbolt") })
         );
@@ -160,6 +160,7 @@ describe("augmentParams", () => {
     it("is typed per id", () => {
         expectTypeOf(augmentParams([], "explosive")).toEqualTypeOf<Readonly<{
             splashPct: number;
+            splashRadius: number;
         }> | null>();
         expectTypeOf(augmentParams([], "legion")).toEqualTypeOf<AugmentParams<"legion"> | null>();
         expectTypeOf<NonNullable<ReturnType<typeof augmentParams<"cyclone">>>>().toHaveProperty(

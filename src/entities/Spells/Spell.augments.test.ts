@@ -119,7 +119,7 @@ describe("Spell augment hook", () => {
 
         store.dispatch(equipPassive(0, "Explosive"));
         expect(spell.hasAugment("explosive")).toBe(true);
-        expect(spell.augmentParams("explosive")).toEqual({ splashPct: 60 });
+        expect(spell.augmentParams("explosive")).toEqual({ splashPct: 60, splashRadius: 70 });
 
         // Inactive (ability unslotted): off.
         store.dispatch(equipAbility(0, null));

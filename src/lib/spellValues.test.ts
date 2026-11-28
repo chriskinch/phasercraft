@@ -8,6 +8,7 @@ import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./
 import {
     SPELL_VALUES,
     entangleHotTicks,
+    explosiveSplash,
     formatPreviewRow,
     nextPreviewRows,
     scaledSpellValue,
@@ -691,6 +692,72 @@ describe("scaledSpellValue effect strength", () => {
         const damage = scaledSpellValue(SPELL_VALUES.Fireball.damage, stats, "Fireball", 1);
         expect(scaledSpellValue(SPELL_VALUES.Fireball.damage, stats, "Fireball", 1, bonuses)).toBe(
             damage
+        );
+    });
+});
+
+// Explosive (#939): with Fireball slotted, the card shows the splash each
+// other nearby enemy takes, through the same helper combat uses.
+describe("spell previews with Explosive", () => {
+    const caster = (passives: PassiveType[], fireball = true): PassiveResolverInput => ({
+        character: "Mage" as PlayerName,
+        ascension: null,
+        abilityLoadout: [...ABILITY_SLOT_FILL, fireball ? "Fireball" : null],
+        passiveLoadout: passives,
+        learnedPassives: passives,
+    });
+    const preview = (input: PassiveResolverInput, level: 1 | 2 | 3 = 1) => {
+        const augments = resolvePassives(input).augments;
+        return spellPreview(
+            "Fireball",
+            level,
+            stats,
+            stats,
+            "mana",
+            {
+                ...schoolBonuses(augments, "fire"),
+                ...resolveEffectBonuses(input),
+            },
+            {},
+            augments
+        );
+    };
+    const row = (value: SpellPreview, label: string) =>
+        value.rows.find((entry) => entry.label === label)?.value;
+
+    it("adds the 60% splash and its radius", () => {
+        const card = preview(caster(["Explosive"]));
+        // 100 damage at 100 MP, L1.
+        expect(row(card, "Damage")).toBe(100);
+        expect(row(card, "Splash")).toBeCloseTo(60);
+        expect(row(card, "Splash radius")).toBe(70);
+        expect(explosiveSplash(100, AUGMENT_PARAMS.explosive)).toBeCloseTo(60);
+        expect(card.notes.join(" ")).toContain("60%");
+    });
+
+    it("scales the splash with the level curve, as the hit does", () => {
+        const card = preview(caster(["Explosive"]), 3);
+        expect(row(card, "Splash")).toBeCloseTo(row(card, "Damage")! * 0.6);
+    });
+
+    it("takes the fire damage bonus on the splash too (Inner Blaze)", () => {
+        const card = preview(caster(["Explosive", "InnerBlaze"]));
+        expect(row(card, "Damage")).toBeCloseTo(110);
+        expect(row(card, "Splash")).toBeCloseTo(66);
+    });
+
+    it("shows no splash when Explosive is unequipped or inactive", () => {
+        const plain = spellPreview("Fireball", 1, stats);
+        expect(preview(caster([]))).toEqual(plain);
+        // Inactive: Fireball not in the loadout.
+        expect(preview(caster(["Explosive"], false))).toEqual(plain);
+        expect(row(plain, "Splash")).toBeUndefined();
+    });
+
+    it("leaves other spells' cards alone", () => {
+        const augments = resolvePassives(caster(["Explosive"])).augments;
+        expect(spellPreview("Frostbolt", 1, stats, stats, "mana", undefined, {}, augments)).toEqual(
+            spellPreview("Frostbolt", 1, stats)
         );
     });
 });
