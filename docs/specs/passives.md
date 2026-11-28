@@ -186,7 +186,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       casts: add to `ON_SPELL_CAST` in `src/entities/Spells/spellCastAugments.ts`
       (called from the player's `"spell:cast"` listener, after the cast has paid
       and started its own cooldown; keyed by the cast spell's exact school; it
-      sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others). A
+      sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others, and
+      the caster, e.g. Devotion's `grantDamageReduction`: a stack of short DR,
+      one shared timer per source, added to the S4 DR in `Player.hit`). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
     - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a

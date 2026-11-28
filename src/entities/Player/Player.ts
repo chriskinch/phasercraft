@@ -46,6 +46,9 @@ import { PLAYER_DAMAGE_DEALT, THORNS_SOURCE, WEAPON_SOURCE } from "@entities/Ene
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
 import { applySpellHitAugments } from "@entities/Spells/spellHitAugments";
 import { applySpellCastAugments } from "@entities/Spells/spellCastAugments";
+import type { SpellCaster } from "@entities/Spells/spellCastAugments";
+import DamageReductionStacks from "./DamageReductionStacks";
+import type { DamageReductionStack } from "./DamageReductionStacks";
 import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
 import { playerAugments } from "@helpers/playerAugments";
 import {
@@ -97,7 +100,7 @@ export interface IncomingDamage {
     attacker?: Enemy;
 }
 
-class Player extends GameObjects.Container {
+class Player extends GameObjects.Container implements SpellCaster {
     public classification: string;
     public name: string;
     public uuid: string;
@@ -112,6 +115,8 @@ class Player extends GameObjects.Container {
     public boons: Boons;
     // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
     public banes: PlayerBanes;
+    // Short stacking DR buffs from cast augments (e.g. Devotion); scene clock.
+    private damageReductionStacks?: DamageReductionStacks;
     public alive: boolean;
     // Control-state edges (#639), so a stun/root acts once when it starts.
     private controlHeld = false;
@@ -274,6 +279,7 @@ class Player extends GameObjects.Container {
         this.watchAscension();
 
         this.scene_events = scene.events;
+        this.damageReductionStacks = new DamageReductionStacks(scene.time);
 
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
@@ -611,10 +617,12 @@ class Player extends GameObjects.Container {
     hit(power: number, attackType?: CombatType, attacker?: Enemy): void {
         this.retaliate(attacker);
         const extras = resolveCombatExtras(store.getState().game);
-        // Mitigation order: defence, then damage reduction (passives). Listeners
-        // (e.g. Retaliation) may lower `damage` further before it is applied.
+        // Mitigation order: defence, then damage reduction (passives, plus any
+        // live cast-granted stacks, additively). Listeners (e.g. Retaliation)
+        // may lower `damage` further before it is applied.
+        const damageReduction = extras.damageReduction + (this.damageReductionStacks?.total() ?? 0);
         const incoming: IncomingDamage = {
-            damage: mitigateIncoming(power, this.stats.defence || 0, extras.damageReduction),
+            damage: mitigateIncoming(power, this.stats.defence || 0, damageReduction),
             attackType,
             attacker,
         };
@@ -650,7 +658,12 @@ class Player extends GameObjects.Container {
     // School augments on casting one of the player's spells (passives, e.g.
     // Leyline), read live so a passive swapped mid-run applies on the next cast.
     spellCastAugments(spell: Spell): void {
-        applySpellCastAugments(spell, this.spells, playerAugments);
+        applySpellCastAugments(spell, this.spells, playerAugments, this);
+    }
+
+    // A stack of a short damage-reduction buff (cast augments, e.g. Devotion).
+    grantDamageReduction(source: string, stack: DamageReductionStack): void {
+        this.damageReductionStacks?.grant(source, stack);
     }
 
     hasShield(): boolean {
@@ -1085,6 +1098,7 @@ class Player extends GameObjects.Container {
         // Pending boon/bane timers live on the scene clock.
         this.boons.cleanup();
         this.banes.cleanup();
+        this.damageReductionStacks?.cleanup();
     }
 }
 

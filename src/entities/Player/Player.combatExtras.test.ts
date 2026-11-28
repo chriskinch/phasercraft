@@ -10,6 +10,9 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import store from "@store";
 import { loadGame } from "@store/gameReducer";
 import type { PassiveType, SpellType } from "@/types/game";
+import type { Time } from "phaser";
+import type Spell from "@entities/Spells/Spell";
+import DamageReductionStacks from "./DamageReductionStacks";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -284,5 +287,101 @@ describe("damage reduction and thorns (Spite)", () => {
             [0.3, "heal", false],
             [-95, undefined],
         ]);
+    });
+});
+
+// Devotion (#912): each light cast adds 3% DR for 3 s (×3), through the cast
+// hook into the same hit path, additively with the passives' DR.
+describe("cast-granted damage reduction (Devotion)", () => {
+    function equipAs(character: "Cleric" | "Mage", ...passives: PassiveType[]) {
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
+                character,
+                currentArea: "forest",
+                learnedSpells: {},
+                abilityLoadout: slots<SpellType>(),
+                learnedPassives: passives,
+                passiveLoadout: slots(...passives),
+            })
+        );
+    }
+
+    // A player whose stacks run on a clock advanced by hand.
+    function makeCaster() {
+        let now = 0;
+        const timers: { due: number; callback: () => void; removed: boolean }[] = [];
+        const clock = {
+            addEvent: ({ delay, callback }: { delay: number; callback: () => void }) => {
+                const timer = { due: now + delay, callback, removed: false };
+                timers.push(timer);
+                return { remove: () => (timer.removed = true) } as unknown as Time.TimerEvent;
+            },
+        };
+        const advance = (ms: number) => {
+            now += ms;
+            for (const timer of timers.filter((t) => !t.removed && t.due <= now)) {
+                timer.removed = true;
+                timer.callback();
+            }
+        };
+        const made = makePlayer();
+        Object.assign(made.player, { damageReductionStacks: new DamageReductionStacks(clock) });
+        const castSpell = (spellType: SpellType) => {
+            const spell = { spellType, reduceCooldown: vi.fn() } as unknown as Spell;
+            vi.spyOn(made.player, "spells", "get").mockReturnValue([spell]);
+            made.player.spellCastAugments(spell);
+        };
+        // Damage taken from one 100-power hit (no defence).
+        const hitFor = () => {
+            made.health.adjustValue.mockClear();
+            made.player.hit(100, "ranged");
+            return -made.health.adjustValue.mock.calls[0]![0];
+        };
+        return { ...made, advance, castSpell, hitFor };
+    }
+
+    it("stacks to ×3 (9% DR) and no further", () => {
+        equipAs("Cleric", "Devotion");
+        const { castSpell, hitFor } = makeCaster();
+        expect(hitFor()).toBe(100);
+        castSpell("Heal");
+        expect(hitFor()).toBe(97);
+        castSpell("Smite");
+        castSpell("Faith");
+        expect(hitFor()).toBe(91);
+        castSpell("Heal");
+        expect(hitFor()).toBe(91);
+    });
+
+    it("expires 3 s after the last light cast", () => {
+        equipAs("Cleric", "Devotion");
+        const { castSpell, hitFor, advance } = makeCaster();
+        castSpell("Heal");
+        castSpell("Heal");
+        advance(2999);
+        expect(hitFor()).toBe(94);
+        advance(1);
+        expect(hitFor()).toBe(100);
+    });
+
+    it("non-light casts grant nothing; nothing while inactive (school lost)", () => {
+        equipAs("Cleric", "Devotion");
+        const cleric = makeCaster();
+        cleric.castSpell("Fireball");
+        cleric.castSpell("Absolution");
+        expect(cleric.hitFor()).toBe(100);
+        // Mage has no light school: the equipped epic is inactive.
+        equipAs("Mage", "Devotion");
+        const mage = makeCaster();
+        mage.castSpell("Heal");
+        expect(mage.hitFor()).toBe(100);
+    });
+
+    it("adds to the passives' DR: Spite 5% + 3 stacks = 14%", () => {
+        equipAs("Cleric", "Devotion", "Spite");
+        const { castSpell, hitFor } = makeCaster();
+        for (let i = 0; i < 3; i++) castSpell("Heal");
+        expect(hitFor()).toBe(86);
     });
 });
