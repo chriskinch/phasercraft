@@ -185,6 +185,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       and each `ENEMY_KILLED`; keyed by the summoning spell's exact school). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+    - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a
+      shared value (damage, slow strength / duration) declares a generic
+      `SchoolBonusParams` field (`schoolSlowStrengthPct`, …), summed per exact
+      school by `schoolBonuses`. Combat and `spellPreview` read it through one
+      shared helper (e.g. `slowDurationPct` / `slowStrengthMultiplier` in
+      `spellValues.ts`, for slows tagged `durationCC: "slow"`), never the augment id.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).
