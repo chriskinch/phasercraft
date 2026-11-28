@@ -213,6 +213,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `schoolSummonStatsPct`, scaling a summon's attack power and max health in
       `applySummonAugments` (by the summoning spell's exact school, snapshotted
       at summon) and the summon rows of `spellPreview`.
+    - **Damage taken** (Withering, #962): a legendary spell passes
+      `damageTakenPct` on the effect it applies (`EffectRequest`); `Effects`
+      sums it (`damageTakenMultiplier`) and `Enemy.hit` multiplies every
+      player-owned hit by it. `spellPreview` takes the active augments for the
+      card row.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

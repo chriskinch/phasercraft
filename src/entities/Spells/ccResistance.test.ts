@@ -33,6 +33,9 @@ vi.mock("./Spell", () => ({
             return { amount: 20, crit: false };
         }
         cleanup() {}
+        augmentParams() {
+            return null;
+        }
     },
 }));
 

@@ -6,11 +6,13 @@ import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
+    augmentParams,
     NO_SCHOOL_BONUSES,
     schoolDamageMultiplier,
     summonStatsMultiplier,
     type SchoolBonuses,
 } from "./augments";
+import type { AugmentId } from "@/types/augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
@@ -437,7 +439,8 @@ export function spellPreview(
     baseStats: PlayerStats = stats,
     resource = "mana",
     bonuses: Partial<SchoolBonuses & EffectBonuses> = NO_SCHOOL_BONUSES,
-    mods: SpellCostMods = {}
+    mods: SpellCostMods = {},
+    augments: readonly AugmentId[] = []
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
@@ -869,6 +872,12 @@ export function spellPreview(
                 scale(SPELL_VALUES.Enfeeble.modifiers.damage(1), "damage") * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const withering = augmentParams(augments, "withering");
+                if (withering)
+                    add("Damage taken", withering.damageTakenPct, "% for duration", true);
+            }
             break;
         case "GraniteSigil":
             add(
