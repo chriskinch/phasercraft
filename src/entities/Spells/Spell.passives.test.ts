@@ -49,11 +49,12 @@ interface Counter {
 
 type SpellUnderTest = Spell & { counters: Counter[] };
 
-function makeSpell(resource = "mana", mana = 1000): SpellUnderTest {
+function makeSpell(resource = "mana", mana = 1000, spellType?: SpellType): SpellUnderTest {
     const spell = Object.create(Spell.prototype) as SpellUnderTest;
     const counters: Counter[] = [];
     Object.assign(spell, {
         counters,
+        spellType,
         slotState: "primary",
         cost: { rage: 30, mana: 50, energy: 40 },
         cooldown: 30,
@@ -236,5 +237,71 @@ describe("Spell: passive cost and cooldown (S3)", () => {
         // The next cast uses the reduced length.
         spell.cooldownTimer = spell.setCooldown() as never;
         expect(spell.counters[1]!.config.to).toBeCloseTo(28.2);
+    });
+});
+
+// Resonance (#907): arcane spells cost 15% less, through the same cost seam
+// (the active epics of the spell's exact school). The fake's cost is
+// 50 mana / 30 rage / 40 energy whatever its spellType.
+describe("Spell: Resonance (arcane cost −15%)", () => {
+    const resonance = {
+        learnedPassives: ["Resonance"] as PassiveType[],
+        passiveLoadout: slots<PassiveType>("Resonance"),
+    };
+
+    it("cuts an arcane spell's cost 15%, rounded down, cooldown untouched", () => {
+        setup(resonance);
+        const mana = makeSpell("mana", 1000, "ManaShield");
+        mana.refreshPassives();
+        expect(mana.typedCost).toBe(42); // 42.5
+        expect(mana.effectiveCooldown).toBe(30);
+        const rage = makeSpell("rage", 1000, "Whirlwind");
+        rage.refreshPassives();
+        expect(rage.typedCost).toBe(25); // 25.5
+    });
+
+    it("stacks with Thrift as one 20% cut", () => {
+        setup({
+            learnedPassives: ["Resonance", "Thrift"],
+            passiveLoadout: slots<PassiveType>("Resonance", "Thrift"),
+        });
+        const spell = makeSpell("mana", 1000, "ManaShield");
+        spell.refreshPassives();
+        expect(spell.typedCost).toBe(40);
+    });
+
+    it.each<SpellType>(["Fireball", "Rewind", "ForkedBolt", "SearingRay"])(
+        "leaves non-arcane and combo-school %s at full price",
+        (spellType) => {
+            setup(resonance);
+            const spell = makeSpell("mana", 1000, spellType);
+            spell.refreshPassives();
+            expect(spell.typedCost).toBe(50);
+        }
+    );
+
+    it("is off without the arcane school (a Cleric)", () => {
+        setup({ ...resonance, character: "Cleric" });
+        const spell = makeSpell("mana", 1000, "ManaShield");
+        spell.refreshPassives();
+        expect(spell.typedCost).toBe(50);
+    });
+
+    it("re-prices live when learned mid-run and when the school is lost", () => {
+        setup({ passiveScrolls: { Resonance: 1 } });
+        const spell = makeSpell("mana", 45, "ManaShield");
+        spells.push(spell);
+        spell.refreshPassives();
+        spell.watchPassives();
+        expect(spell.typedCost).toBe(50);
+        expect(spell.checkResource()).toBe(false);
+
+        store.dispatch(readPassiveScroll("Resonance"));
+        expect(spell.typedCost).toBe(42);
+        expect(spell.enabled).toBe(true);
+
+        // The arcane school lost (a character without it): inactive, full price.
+        store.dispatch(loadGame({ ...store.getState().game, character: "Cleric" }));
+        expect(spell.typedCost).toBe(50);
     });
 });

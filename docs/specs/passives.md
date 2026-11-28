@@ -159,6 +159,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
     - `effect_duration`, `healing_done`, `shield_strength` → spell value / boon / bane
       resolvers (`spellValues.ts`, `levelScaling.ts`)
     - cost / cooldown / resource → `Spell` cost and `effectiveCooldown`, resource regen
+      (an epic's school-wide cost cut, e.g. Resonance, is a `schoolCostReductionPct`
+      `SchoolBonusParams` field added to `cost_reduction` by `schoolCostMods`, in
+      `Spell` and `spellPreview` alike)
     - crit damage, lifesteal, DR, thorns → the player hit/damage path
     - CC reduction → the player control-state application
     - augments → a typed `AugmentId` hook: a spell asks `hasAugment(id)` and reads its

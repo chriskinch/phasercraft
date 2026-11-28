@@ -13,7 +13,7 @@ import type { AugmentId, AugmentParams, EpicAugmentId, SchoolBonusParams } from 
 // epic / legendary story consumes and tunes its own.
 export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     // Epic
-    resonance: { costReductionPct: 15 },
+    resonance: { schoolCostReductionPct: 15 },
     leyline: { cooldownCutSec: 0.5 },
     // burnTickDamage = the default enemy burn tick (ENEMY_DOT_DEFS.burn).
     kindling: { burnDurationSec: 2, burnTickDamage: 20 },
@@ -114,9 +114,12 @@ export const schoolAugments = (
 export interface SchoolBonuses {
     // Whole percent added to the spell's damage.
     damagePct: number;
+    // Whole percent off the spell's mana / rage / energy cost, added to the
+    // passives' `cost_reduction` (the S3 cost seam: `schoolCostMods`).
+    costReductionPct: number;
 }
 
-export const NO_SCHOOL_BONUSES: SchoolBonuses = { damagePct: 0 };
+export const NO_SCHOOL_BONUSES: SchoolBonuses = { damagePct: 0, costReductionPct: 0 };
 
 export const schoolBonuses = (
     augments: readonly AugmentId[],
@@ -126,6 +129,7 @@ export const schoolBonuses = (
     const bonuses = { ...NO_SCHOOL_BONUSES };
     for (const id of schoolAugments(augments, school)) {
         bonuses.damagePct += params[id].schoolDamagePct ?? 0;
+        bonuses.costReductionPct += params[id].schoolCostReductionPct ?? 0;
     }
     return bonuses;
 };

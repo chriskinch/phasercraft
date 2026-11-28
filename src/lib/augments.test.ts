@@ -59,6 +59,7 @@ describe("AUGMENT_PARAMS", () => {
     it("carries the catalogue numbers (placeholders)", () => {
         expect(AUGMENT_PARAMS.kindling).toEqual({ burnDurationSec: 2, burnTickDamage: 20 });
         expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
+        expect(AUGMENT_PARAMS.resonance).toEqual({ schoolCostReductionPct: 15 });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
         expect(AUGMENT_PARAMS.legion).toEqual({
@@ -72,6 +73,9 @@ describe("AUGMENT_PARAMS", () => {
         const epics = AUGMENT_IDS.filter(isEpicAugment);
         for (const id of epics) {
             expect(AUGMENT_PARAMS[id].schoolDamagePct, id).toBeUndefined();
+            // Resonance (#907) wires the cost seam (Spell's cost, the cards).
+            if (id === "resonance") continue;
+            expect(AUGMENT_PARAMS[id].schoolCostReductionPct, id).toBeUndefined();
         }
     });
 });
@@ -163,17 +167,37 @@ describe("schoolBonuses", () => {
         kindling: { ...AUGMENT_PARAMS.kindling, schoolDamagePct: 5 },
     };
 
-    it("is none with the shipped params (no epic declares one yet)", () => {
+    it("is none for fire with the shipped params (no fire epic declares one yet)", () => {
         const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
         expect(schoolBonuses(augments, "fire")).toEqual(NO_SCHOOL_BONUSES);
     });
 
     it("sums the active epics of the spell's school", () => {
         const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
-        expect(schoolBonuses(augments, "fire", params)).toEqual({ damagePct: 15 });
+        expect(schoolBonuses(augments, "fire", params)).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            damagePct: 15,
+        });
         expect(schoolBonuses(augmentsOf(mage(["InnerBlaze"])), "fire", params)).toEqual({
+            ...NO_SCHOOL_BONUSES,
             damagePct: 10,
         });
+    });
+
+    // Resonance (#907): arcane spells cost 15% less.
+    it("gives arcane the Resonance cost reduction, and only arcane", () => {
+        const augments = augmentsOf(mage(["Resonance"]));
+        expect(schoolBonuses(augments, "arcane")).toEqual({
+            damagePct: 0,
+            costReductionPct: 15,
+        });
+        // Combo schools with an arcane parent are their own schools.
+        for (const school of ["fire", "lightning", "time", "beam", "shadow"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // A Cleric (light, fire) has no arcane school: Resonance is inactive.
+        const offSchool = mage(["Resonance"], { character: "Cleric" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "arcane")).toEqual(NO_SCHOOL_BONUSES);
     });
 
     it("skips other schools, combo schools and inactive epics", () => {
