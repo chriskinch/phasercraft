@@ -10,6 +10,9 @@ class Whirlwind extends Spell {
     public type: string;
     public range: number;
     public cap: number;
+    // Cyclone's pending follow-up spins, one timer per cast (a recast inside
+    // the window runs its own); removed in cleanup().
+    private spinTimers: Phaser.Time.TimerEvent[] = [];
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -28,7 +31,30 @@ class Whirlwind extends Spell {
         this.cap = SPELL_VALUES.Whirlwind.cap;
     }
 
-    effect(target?: Enemy): void {
+    effect(): void {
+        this.spin();
+        // Cyclone (legendary augment, read live at cast): the cast spins
+        // `spins` times, evenly spaced, the first now and the last
+        // `durationSec` later. Each spin re-scans and hits like the first; the
+        // extra spins are hits, not casts: no cost, cooldown or "spell:cast"
+        // (so cast hooks such as Leyline's cut fire once).
+        const cyclone = this.augmentParams("cyclone");
+        if (!cyclone || cyclone.spins <= 1) return;
+        const timer = this.scene.time.addEvent({
+            delay: (cyclone.durationSec * 1000) / (cyclone.spins - 1),
+            repeat: cyclone.spins - 2,
+            callback: () => {
+                if (timer.getRepeatCount() === 0) this.dropSpinTimer(timer);
+                if (!this.player.alive) return;
+                this.spin();
+                if (this.hasAnimation) this.startAnimation();
+            },
+        });
+        this.spinTimers.push(timer);
+    }
+
+    // One spin: hits every enemy in range now (one crit roll per spin).
+    spin(): void {
         // getChildren(): `children.entries` stopped being an array in Phaser 4
         // (children is a plain array there), which made this scan throw.
         const enemiesInRange = ((this.scene as GameSceneLike).enemies.getChildren() as Enemy[])
@@ -62,6 +88,15 @@ class Whirlwind extends Spell {
         const split = enemies.length < this.cap ? this.cap : enemies.length;
         const spread = this.cap / split;
         return spread;
+    }
+
+    private dropSpinTimer(timer: Phaser.Time.TimerEvent): void {
+        this.spinTimers = this.spinTimers.filter((t) => t !== timer);
+    }
+
+    cleanup(): void {
+        for (const timer of this.spinTimers.splice(0)) timer.remove();
+        super.cleanup();
     }
 
     animationUpdate(): void {
