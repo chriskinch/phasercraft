@@ -371,6 +371,55 @@ describe("spell previews with passives", () => {
     });
 });
 
+// Deep Chill (#913): frost slows 40% stronger and 50% longer, through the
+// shared slow seam; the slow-duration bonus adds to the effect-duration one.
+describe("spell previews with Deep Chill", () => {
+    const mage = (...passives: PassiveType[]): PassiveResolverInput => ({
+        character: "Mage" as PlayerName,
+        ascension: null,
+        abilityLoadout: [...ABILITY_SLOT_FILL, "Frostbolt"],
+        passiveLoadout: passives,
+        learnedPassives: passives,
+    });
+    const row = (preview: SpellPreview, label: string) =>
+        preview.rows.find((entry) => entry.label === label)?.value;
+    const preview = (spell: SpellType, input: PassiveResolverInput, level: 1 | 2 | 3 = 1) =>
+        spellPreview(spell, level, stats, stats, "mana", {
+            ...schoolBonuses(resolvePassives(input).augments, SPELL_DEFS[spell].school),
+            ...resolveEffectBonuses(input),
+        });
+
+    it("shows Frostbolt's slow 40% stronger and 50% longer", () => {
+        for (const level of SPELL_LEVELS) {
+            const chilled = preview("Frostbolt", mage("DeepChill"), level);
+            expect(row(chilled, "Target speed"), `L${level}`).toBeCloseTo(-70);
+            expect(row(chilled, "Duration"), `L${level}`).toBeCloseTo(10.5);
+        }
+        // Damage is untouched (Deep Chill's +10% MP arrives through the stats).
+        expect(row(preview("Frostbolt", mage("DeepChill")), "Damage")).toBe(
+            row(spellPreview("Frostbolt", 1, stats), "Damage")
+        );
+    });
+
+    it("adds the slow-duration bonus to effect duration (Patience: 7 s × 1.65)", () => {
+        expect(row(preview("Frostbolt", mage("DeepChill", "Patience")), "Duration")).toBeCloseTo(
+            11.55
+        );
+    });
+
+    it("is off when inactive: a Ranger has no frost school", () => {
+        const ranger = { ...mage("DeepChill"), character: "Ranger" as PlayerName };
+        expect(preview("Frostbolt", ranger)).toEqual(spellPreview("Frostbolt", 1, stats));
+    });
+
+    it.each<SpellType>(["RimeAegis", "Undertow", "Shatter", "Fireball"])(
+        "leaves combo-school and non-frost %s unchanged",
+        (spell) => {
+            expect(preview(spell, mage("DeepChill"))).toEqual(spellPreview(spell, 1, stats));
+        }
+    );
+});
+
 // Inner Blaze (#910): fire boons last 25% longer (whole ticks for a ticking
 // boon, adding to the effect-duration bonus) and fire damage is +10%, through
 // the shared boon seam (`durationBoon`) and the school damage bonus.

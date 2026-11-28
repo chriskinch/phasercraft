@@ -21,7 +21,7 @@ export const selectAugments = (game: PassiveResolverInput): AugmentId[] =>
 export const playerAugments = (): AugmentId[] => selectAugments(store.getState().game);
 
 // The school-wide bonuses of the active epics for a spell of exactly `school`
-// (shared seams, e.g. boon duration), read live; none for a state without a
+// (shared seams, e.g. slows, boon duration), read live; none for a state without a
 // passive loadout (a partial test or pre-load state).
 export const playerSchoolBonuses = (school: AnySchool): Readonly<SchoolBonuses> => {
     const game = store.getState().game as PassiveResolverInput | undefined;

@@ -1,4 +1,4 @@
-import { costResource, spellCooldownFor, spellCostFor } from "./spellCost";
+import { costResource, schoolCostMods, spellCooldownFor, spellCostFor } from "./spellCost";
 import type { SpellCostMods } from "./spellCost";
 import { extendDuration, levelFactor, scaleEffect, scaledDuration } from "./levelScaling";
 import { SPELL_DEFS } from "@/types/game";
@@ -49,14 +49,29 @@ const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "sh
 // or a `channel` (the cast's length), a `delayed` hit or a minion's `lifetime`,
 // which it leaves alone. `durationTick`: the interval (s) a ticking effect
 // (DoT, HoT, per-second boon) ticks at, so the bonus keeps whole ticks.
+// `durationCC: "slow"`: the effect is a slow, so its school's slow bonuses
+// (slowDurationPct) extend it too and its speed cut takes slowStrengthPct.
 // `durationBoon`: the effect is a boon on the player, so its school's
 // boon-duration bonus (boonDurationPct) extends it too.
 export type DurationKind = "effect" | "channel" | "delayed" | "lifetime";
 export interface DurationTags {
     durationKind?: DurationKind;
     durationTick?: number;
+    durationCC?: "slow";
     durationBoon?: true;
 }
+
+// The slow seam (docs/specs/passives.md → Deep Chill): a slow the player's
+// spell applies, with its school's slow bonuses (`schoolBonuses`, exact school).
+// Duration: the slow-duration bonus adds to the effect-duration bonus, one
+// extension through the S2 seam. Strength: the speed cut grows by the
+// slow-strength bonus. Boss resistance still shortens it (cc-tagged Effects).
+// Shared by combat and the preview.
+export const slowDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>): number =>
+    (bonuses.durationPct ?? 0) + (bonuses.slowDurationPct ?? 0);
+
+export const slowStrengthMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
+    1 + (bonuses.slowStrengthPct ?? 0) / 100;
 
 // The boon seam (docs/specs/passives.md → Inner Blaze): the bonus on a boon a
 // player's spell applies. Its school's boon-duration bonus (`schoolBonuses`,
@@ -167,6 +182,7 @@ export const SPELL_VALUES = {
         damage: magic(35),
         duration: 7,
         durationKind: "effect",
+        durationCC: "slow",
         modifiers: { speed: (bs: number) => -bs * 0.5 },
     },
     GraniteSigil: {
@@ -396,7 +412,8 @@ export const snareTrapBleedDamage = (stats: PlayerStats, level: SpellLevel): num
 // plus the effect bonuses (`resolveEffectBonuses`): healing done and shield
 // strength on healing / shield rows, effect duration on the durations of the
 // boons, DoTs/HoTs and CC the spell applies (whole ticks, as in combat), and
-// the school's boon-duration bonus on a boon's duration (`durationBoon`).
+// the school's slow bonuses on a slow's strength and duration (`durationCC`),
+// and the school's boon-duration bonus on a boon's duration (`durationBoon`).
 export function spellPreview(
     spell: SpellType,
     level: SpellLevel,
@@ -506,9 +523,11 @@ export function spellPreview(
                     : "Duration",
             def.durationKind !== "effect"
                 ? base
-                : def.durationBoon
-                  ? extendDuration(base, boonDurationPct(effect), def.durationTick)
-                  : extend(base, def.durationTick),
+                : def.durationCC === "slow"
+                  ? extendDuration(base, slowDurationPct(effect), def.durationTick)
+                  : def.durationBoon
+                    ? extendDuration(base, boonDurationPct(effect), def.durationTick)
+                    : extend(base, def.durationTick),
             "s"
         );
     }
@@ -815,7 +834,11 @@ export function spellPreview(
             );
             break;
         case "Frostbolt":
-            add("Target speed", SPELL_VALUES.Frostbolt.modifiers.speed(1) * 100, "% for duration");
+            add(
+                "Target speed",
+                SPELL_VALUES.Frostbolt.modifiers.speed(1) * slowStrengthMultiplier(effect) * 100,
+                "% for duration"
+            );
             break;
         case "Enfeeble":
             add(
@@ -877,10 +900,12 @@ export function spellPreview(
         }
     }
     const spellDef = SPELL_DEFS[spell];
+    // The school's cost reduction (Resonance) adds to the passives' one.
+    const costMods = schoolCostMods(mods, bonuses);
     const costOf = (
         state: Parameters<typeof spellCostFor>[0] & Parameters<typeof spellCooldownFor>[0]
     ) => ({
-        cost: spellCostFor(state, resource, mods),
+        cost: spellCostFor(state, resource, costMods),
         cooldown: spellCooldownFor(state, resource, mods),
     });
     return {

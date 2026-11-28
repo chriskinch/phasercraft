@@ -11,9 +11,9 @@ import type { SpellValueOptions } from "@/lib/spellValues";
 import { playerEffectBonuses, watchEffectBonuses } from "@helpers/playerEffectBonuses";
 import mapStateToData from "@helpers/mapStateToData";
 import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
-import { reducedCooldown, reducedCost } from "@/lib/spellCost";
+import { reducedCooldown, reducedCost, schoolCostMods } from "@/lib/spellCost";
 import type { SpellCostMods } from "@/lib/spellCost";
-import { augmentParams, hasAugment, schoolAugments } from "@/lib/augments";
+import { augmentParams, hasAugment, schoolAugments, schoolBonuses } from "@/lib/augments";
 import { playerAugments, watchAugments, watchSchoolBonuses } from "@helpers/playerAugments";
 import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
 import type {
@@ -60,10 +60,16 @@ type SlotFields = Pick<
     | "projectile"
 >;
 
-// The equipped passives' cost / cooldown reductions (whole percent).
-function readPassiveMods(): SpellCostMods {
-    const { cost_reduction, cooldown_reduction } = resolvePassives(store.getState().game).mods;
-    return { cost_reduction, cooldown_reduction };
+// The equipped passives' cost / cooldown reductions (whole percent), plus the
+// cost reduction of the active epics of the spell's exact school (Resonance),
+// through the shared S3 cost seam.
+function readPassiveMods(spellType?: SpellType): SpellCostMods {
+    const { mods, augments } = resolvePassives(store.getState().game);
+    const { cost_reduction, cooldown_reduction } = mods;
+    const passive = { cost_reduction, cooldown_reduction };
+    return spellType
+        ? schoolCostMods(passive, schoolBonuses(augments, SPELL_DEFS[spellType].school))
+        : passive;
 }
 
 function alternateFields(state: SpellAlternateState): SlotFields {
@@ -163,7 +169,7 @@ class Spell extends GameObjects.Sprite {
         super(scene, x, y, key);
         Object.assign(this, config);
 
-        this.passiveMods = readPassiveMods();
+        this.passiveMods = readPassiveMods(this.spellType);
         this.typedCost = this.resourceCost();
         this.hasAnimation = true;
         this.enabled = false;
@@ -291,7 +297,7 @@ class Spell extends GameObjects.Sprite {
     // the length it started with; the next cast uses the new one.
     refreshPassives(): void {
         if (!this.scene) return;
-        this.passiveMods = readPassiveMods();
+        this.passiveMods = readPassiveMods(this.spellType);
         this.typedCost = this.resourceCost();
         this.showCooldownState();
         if (this.watchingResource) this.onResourceChangeHandler();

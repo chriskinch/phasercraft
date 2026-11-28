@@ -188,7 +188,11 @@ describe("manual update checks", () => {
             worker.state = "installed";
             worker.dispatchEvent(new Event("statechange"));
         });
-        expect(screen.getByTestId("update-status")).toHaveTextContent("current");
+        // The worker effect may not have attached its listener yet; it reads the
+        // state on mount, so wait for it rather than assert synchronously.
+        await waitFor(() =>
+            expect(screen.getByTestId("update-status")).toHaveTextContent("current")
+        );
         expect(screen.queryByTestId("update-banner")).toBeNull();
     });
 

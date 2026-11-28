@@ -159,6 +159,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
     - `effect_duration`, `healing_done`, `shield_strength` → spell value / boon / bane
       resolvers (`spellValues.ts`, `levelScaling.ts`)
     - cost / cooldown / resource → `Spell` cost and `effectiveCooldown`, resource regen
+      (an epic's school-wide cost cut, e.g. Resonance, is a `schoolCostReductionPct`
+      `SchoolBonusParams` field added to `cost_reduction` by `schoolCostMods`, in
+      `Spell` and `spellPreview` alike)
     - crit damage, lifesteal, DR, thorns → the player hit/damage path
     - CC reduction → the player control-state application
     - augments → a typed `AugmentId` hook: a spell asks `hasAugment(id)` and reads its
@@ -177,17 +180,23 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `school`), never in each spell. Spell hits: add an entry to `ON_SPELL_HIT` in
       `src/entities/Spells/spellHitAugments.ts` (called from the player's
       `PLAYER_DAMAGE_DEALT` listener; spell sources only, so DoT ticks never
-      trigger). A legendary (one named ability) reads its augment inside that spell
-      via `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
-    - **School bonus on a value** (set by Inner Blaze, #910): an epic that scales a
-      shared value declares a generic `SchoolBonusParams` field, summed per exact
-      school by `schoolBonuses`; combat and `spellPreview` read it through one shared
-      helper, never the augment id. Damage: `schoolDamagePct`, applied to every
-      player spell hit in `Enemy.hit` (`playerSourceDamageMultiplier`). Boon
-      duration: `schoolBoonDurationPct`, added to the effect-duration bonus (one
-      extension, whole ticks) by `playerBoonDuration` for boons tagged
-      `durationBoon` in `SPELL_VALUES`; spells re-derive it live
-      (`watchSchoolBonuses`).
+      trigger). Minions: add to `ON_SUMMON` / `ON_KILL` in
+      `src/entities/Minion/minionAugments.ts` (called from `Allies` on each summon
+      and each `ENEMY_KILLED`; keyed by the summoning spell's exact school). A
+      legendary (one named ability) reads its augment inside that spell via
+      `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+    - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a
+      shared value (damage, slow strength / duration) declares a generic
+      `SchoolBonusParams` field (`schoolSlowStrengthPct`, …), summed per exact
+      school by `schoolBonuses`. Combat and `spellPreview` read it through one
+      shared helper (e.g. `slowDurationPct` / `slowStrengthMultiplier` in
+      `spellValues.ts`, for slows tagged `durationCC: "slow"`), never the augment id.
+    - **More school bonuses** (Inner Blaze, #910), same pattern. Damage:
+      `schoolDamagePct`, applied to every player spell hit in `Enemy.hit`
+      (`playerSourceDamageMultiplier`). Boon duration: `schoolBoonDurationPct`,
+      added to the effect-duration bonus (one extension, whole ticks) by
+      `playerBoonDuration` for boons tagged `durationBoon` in `SPELL_VALUES`;
+      spells re-derive it live (`watchSchoolBonuses`).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

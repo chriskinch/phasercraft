@@ -186,7 +186,11 @@ describe("watchSchoolBonuses", () => {
         expect(fire).not.toHaveBeenCalled();
         store.dispatch(equipPassive(1, "InnerBlaze"));
         expect(fire).toHaveBeenCalledOnce();
-        expect(playerSchoolBonuses("fire")).toEqual({ damagePct: 10, boonDurationPct: 25 });
+        expect(playerSchoolBonuses("fire")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            damagePct: 10,
+            boonDurationPct: 25,
+        });
         expect(frost).not.toHaveBeenCalled();
         expect(playerSchoolBonuses("frost")).toEqual(NO_SCHOOL_BONUSES);
     });

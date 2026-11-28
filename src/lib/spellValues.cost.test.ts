@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from "vitest";
-import { SPELL_DEFS } from "@/types/game";
-import type { PlayerStats } from "@/types/game";
-import { NO_SCHOOL_BONUSES } from "./augments";
+import { ABILITY_SLOTS, SPELL_DEFS } from "@/types/game";
+import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
+import { NO_SCHOOL_BONUSES, schoolBonuses } from "./augments";
+import { resolvePassives, type PassiveResolverInput } from "./passives";
 import { formatSeconds, spellPreview } from "./spellValues";
 
 // Passives S3 (#904): spellPreview carries the cast cost and cooldown with the
@@ -53,6 +55,54 @@ describe("spellPreview cost / cooldown", () => {
         const result = spellPreview("Fireball", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, mods);
         expect(result.alternate).toEqual({ cost: 18, cooldown: 4.5 });
         expect(spellPreview("Rewind", 1, stats).alternate).toBeUndefined();
+    });
+});
+
+// Resonance (#907): arcane spells cost 15% less, through the S3 cost seam
+// (exact school); it stacks additively with the passives' cost_reduction.
+describe("spellPreview cost with Resonance", () => {
+    const input = (character: string, ...passives: PassiveType[]): PassiveResolverInput => ({
+        character: character as PlayerName,
+        ascension: null,
+        abilityLoadout: Array<null>(ABILITY_SLOTS).fill(null),
+        passiveLoadout: [...passives, ...Array<null>(ABILITY_SLOTS - passives.length).fill(null)],
+        learnedPassives: passives,
+    });
+    const costOf = (spell: SpellType, game: PassiveResolverInput, resource = "mana") => {
+        const { augments, mods } = resolvePassives(game);
+        return spellPreview(
+            spell,
+            1,
+            stats,
+            stats,
+            resource,
+            schoolBonuses(augments, SPELL_DEFS[spell].school),
+            mods
+        ).cost;
+    };
+
+    it("cuts an arcane spell's cost 15% in each resource, rounded down", () => {
+        // Barrier (ManaShield, arcane): 70 mana / 30 rage / 40 energy.
+        const mage = input("Mage", "Resonance");
+        expect(costOf("ManaShield", input("Mage"))).toBe(70);
+        expect(costOf("ManaShield", mage)).toBe(59); // 59.5
+        expect(costOf("ManaShield", mage, "rage")).toBe(25); // 25.5
+        expect(costOf("ManaShield", mage, "energy")).toBe(34);
+    });
+
+    it("stacks with Thrift's cost_reduction as one 20% cut", () => {
+        expect(costOf("ManaShield", input("Mage", "Resonance", "Thrift"))).toBe(56);
+    });
+
+    it.each<SpellType>(["Fireball", "Frostbolt", "Rewind", "ForkedBolt", "SearingRay", "Verdict"])(
+        "leaves non-arcane and combo-school %s unchanged",
+        (spell) => {
+            expect(costOf(spell, input("Mage", "Resonance"))).toBe(SPELL_DEFS[spell].cost.mana);
+        }
+    );
+
+    it("is off when inactive: a Cleric has no arcane school", () => {
+        expect(costOf("ManaShield", input("Cleric", "Resonance"))).toBe(70);
     });
 });
 

@@ -90,6 +90,61 @@ describe("useSpellPreview with passives", () => {
         expect(damage(result.current)).toBe(before);
     });
 
+    // Resonance (#907): the card shows an arcane spell's cost 15% lower, live.
+    it("shows the arcane school's cost reduction on Barrier, not on Fireball", () => {
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
+                character: "Mage",
+                currentArea: "town",
+                learnedSpells: { ManaShield: 1, Fireball: 1 },
+                abilityLoadout: slots<SpellType>("ManaShield", "Fireball"),
+                learnedPassives: ["Resonance"],
+                passiveLoadout: slots<PassiveType>(),
+                base_stats: { magic_power: 100, attack_power: 100 },
+            })
+        );
+        boons = new Boons({ time: fakeClock().clock } as never, {} as never);
+        const barrier = renderHook(() => useSpellPreview("ManaShield", 1, "mana"), { wrapper });
+        const fireball = renderHook(() => useSpellPreview("Fireball", 1, "mana"), { wrapper });
+        expect(barrier.result.current?.cost).toBe(70);
+        expect(fireball.result.current?.cost).toBe(50);
+        act(() => {
+            store.dispatch(equipPassive(0, "Resonance"));
+        });
+        expect(barrier.result.current?.cost).toBe(59);
+        expect(fireball.result.current?.cost).toBe(50);
+    });
+
+    // Deep Chill (#913): the card shows Frostbolt's slow 40% stronger, 50% longer.
+    it("shows the frost school's slow bonuses on Frostbolt, live", () => {
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
+                character: "Mage",
+                currentArea: "town",
+                learnedSpells: { Frostbolt: 1 },
+                abilityLoadout: slots<SpellType>("Frostbolt"),
+                learnedPassives: ["DeepChill"],
+                passiveLoadout: slots<PassiveType>(),
+                base_stats: { magic_power: 100 },
+            })
+        );
+        boons = new Boons({ time: fakeClock().clock } as never, {} as never);
+        const { result } = renderHook(() => useSpellPreview("Frostbolt", 1, "mana"), {
+            wrapper,
+        });
+        const value = (label: string) =>
+            result.current?.rows.find((row) => row.label === label)?.value;
+        expect(value("Target speed")).toBe(-50);
+        expect(value("Duration")).toBe(7);
+        act(() => {
+            store.dispatch(equipPassive(0, "DeepChill"));
+        });
+        expect(value("Target speed")).toBeCloseTo(-70);
+        expect(value("Duration")).toBeCloseTo(10.5);
+    });
+
     // Inner Blaze (#910): the card shows fire damage +10% and fire boons 25%
     // longer (whole ticks), live.
     it("shows Inner Blaze's fire boon duration, live", () => {

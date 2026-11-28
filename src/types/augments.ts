@@ -10,18 +10,26 @@ export type NoAugmentParams = Record<never, never>;
 // Generic school-wide bonuses an epic can declare. Read by shared seams, never
 // by a named spell: `schoolDamagePct` scales the damage of the epic's school's
 // spells (every player spell hit, in `Enemy.hit`) and every damage estimate in
-// `spellPreview`; `schoolBoonDurationPct` extends the boons the school's spells
-// apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat and
-// `spellPreview`. An epic sets one only when its story also wires the same
+// `spellPreview`; `schoolSlowStrengthPct` / `schoolSlowDurationPct` scale the
+// speed cut and duration of the slows the school's spells apply, in combat and
+// `spellPreview`; `schoolCostReductionPct` cuts the mana / rage / energy cost
+// of the school's spells through the S3 cost seam (`schoolCostMods`), in combat
+// and on the cards; `schoolBoonDurationPct` extends the boons the school's
+// spells apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat
+// and `spellPreview`. An epic sets one only when its story also wires the same
 // bonus into combat, so estimates never run ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
+    schoolSlowStrengthPct?: number;
+    schoolSlowDurationPct?: number;
+    schoolCostReductionPct?: number;
     schoolBoonDurationPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
 export interface EpicAugmentParams {
-    resonance: { costReductionPct: number } & SchoolBonusParams;
+    // All school-wide cost reduction, read by the S3 cost seam (#907).
+    resonance: { schoolCostReductionPct: number } & SchoolBonusParams;
     leyline: { cooldownCutSec: number } & SchoolBonusParams;
     kindling: { burnDurationSec: number; burnTickDamage: number } & SchoolBonusParams;
     // All school-wide: fire boon duration and fire damage (#910).
@@ -32,7 +40,8 @@ export interface EpicAugmentParams {
         durationSec: number;
         maxStacks: number;
     } & SchoolBonusParams;
-    deepChill: { slowStrengthPct: number; slowDurationPct: number } & SchoolBonusParams;
+    // All school-wide slow bonus, read by the shared slow seam (#913).
+    deepChill: { schoolSlowStrengthPct: number; schoolSlowDurationPct: number } & SchoolBonusParams;
     brittle: { critChance: number } & SchoolBonusParams;
     rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;

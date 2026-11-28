@@ -4,6 +4,7 @@ import {
     costResource,
     reducedCooldown,
     reducedCost,
+    schoolCostMods,
     spellCooldownFor,
     spellCostFor,
 } from "./spellCost";
@@ -69,5 +70,29 @@ describe("spellCostFor / spellCooldownFor", () => {
         expect(spellCooldownFor(def, "Energy", { cooldown_reduction: 6 })).toBeCloseTo(9.4);
         const noEnergyCooldown = { ...def, energyCooldown: 0 };
         expect(spellCooldownFor(noEnergyCooldown, "energy", { cooldown_reduction: 6 })).toBe(0);
+    });
+});
+
+// Resonance (#907): a school's cost reduction joins the passives' one.
+describe("schoolCostMods", () => {
+    it("adds the school's cost reduction to the passives' cost_reduction", () => {
+        expect(schoolCostMods({}, { costReductionPct: 15 })).toEqual({ cost_reduction: 15 });
+        expect(
+            schoolCostMods({ cost_reduction: 5, cooldown_reduction: 6 }, { costReductionPct: 15 })
+        ).toEqual({ cost_reduction: 20, cooldown_reduction: 6 });
+    });
+
+    it("leaves the mods alone with no school cost reduction", () => {
+        const mods = { cost_reduction: 5 };
+        expect(schoolCostMods(mods, {})).toBe(mods);
+        expect(schoolCostMods(mods, { costReductionPct: 0 })).toBe(mods);
+    });
+
+    it("prices one reduction, rounded down once", () => {
+        // 50 mana less 5% + 15%: 40, not floor(floor(47.5) × 0.85) = 39.
+        const def = { cost: { rage: 30, mana: 50, energy: 40 } };
+        const mods = schoolCostMods({ cost_reduction: 5 }, { costReductionPct: 15 });
+        expect(spellCostFor(def, "mana", mods)).toBe(40);
+        expect(spellCostFor(def, "Rage", mods)).toBe(24);
     });
 });
