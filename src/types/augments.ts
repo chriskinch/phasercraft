@@ -18,7 +18,11 @@ export type NoAugmentParams = Record<never, never>;
 // spells apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat
 // and `spellPreview`; `schoolSlowedCritChance` adds crit chance (points) to
 // the school's spell hits on a slowed target, at the crit roll (`Spell.setValue`
-// with its target). An epic sets one only when its story also wires the same
+// with its target); `schoolHealthCostReductionPct` cuts the health the school's
+// spells cost (`reducedHealthCost`, e.g. Blood Furnace's drain), in combat and
+// `spellPreview` (the generic `cost_reduction` never touches health costs);
+// `schoolLifestealPct` heals the player for a share of the damage the school's
+// spell hits deal, added to the S4 lifesteal (`Player.lifesteal`). An epic sets one only when its story also wires the same
 // bonus into combat, so estimates never run ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
@@ -27,6 +31,8 @@ export interface SchoolBonusParams {
     schoolCostReductionPct?: number;
     schoolBoonDurationPct?: number;
     schoolSlowedCritChance?: number;
+    schoolHealthCostReductionPct?: number;
+    schoolLifestealPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
@@ -49,7 +55,11 @@ export interface EpicAugmentParams {
     brittle: { schoolSlowedCritChance: number } & SchoolBonusParams;
     rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
-    hunger: { healthCostReductionPct: number; damageHealPct: number } & SchoolBonusParams;
+    // All school-wide: dark health costs and dark spell-hit lifesteal (#917).
+    hunger: {
+        schoolHealthCostReductionPct: number;
+        schoolLifestealPct: number;
+    } & SchoolBonusParams;
     gravePact: { minionDurationPct: number; killExtendSec: number } & SchoolBonusParams;
 }
 

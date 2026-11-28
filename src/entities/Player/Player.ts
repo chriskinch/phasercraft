@@ -50,7 +50,7 @@ import type { SpellCaster } from "@entities/Spells/spellCastAugments";
 import DamageReductionStacks from "./DamageReductionStacks";
 import type { DamageReductionStack } from "./DamageReductionStacks";
 import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
-import { playerAugments } from "@helpers/playerAugments";
+import { playerAugments, playerSourceLifesteal } from "@helpers/playerAugments";
 import {
     isPlayerOwned,
     lifestealHeal,
@@ -640,12 +640,13 @@ class Player extends GameObjects.Container implements SpellCaster {
     }
 
     // Lifesteal (passives): heal a share of every player-owned hit's damage
-    // (health actually removed), alongside any lifesteal boon.
+    // (health actually removed), alongside any lifesteal boon. A spell hit adds
+    // its exact school's lifesteal bonus (Hunger), additively: one heal.
     lifesteal(event: PlayerDamageEvent): void {
         if (!this.alive || !isPlayerOwned(event.source)) return;
         if (this.health.getValue() <= 0) return;
         const { lifesteal } = resolveCombatExtras(store.getState().game);
-        const heal = lifestealHeal(event.amount, lifesteal);
+        const heal = lifestealHeal(event.amount, lifesteal + playerSourceLifesteal(event.source));
         if (heal > 0) this.health.adjustValue(heal, "heal", false);
     }
 

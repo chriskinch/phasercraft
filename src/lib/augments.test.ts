@@ -270,6 +270,29 @@ describe("schoolBonuses", () => {
         expect(schoolBonuses(augmentsOf(offSchool), "frost")).toEqual(NO_SCHOOL_BONUSES);
     });
 
+    // Hunger (#917): dark health costs −25%; dark spell hits heal 10%.
+    it("gives dark the Hunger health-cost cut and lifesteal, and only dark", () => {
+        const occultist = (passives: PassiveType[], character = "Occultist") =>
+            mage(passives, { character: character as PlayerName });
+        const augments = augmentsOf(occultist(["Hunger"]));
+        expect(schoolBonuses(augments, "dark")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            healthCostReductionPct: 25,
+            lifestealPct: 10,
+        });
+        // Combo schools with a dark parent (death is dark + dark) are their own.
+        for (const school of ["frost", "blood", "death", "undead", "shadow", "ki"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // Stacks with Grave Pact (which declares no school bonus).
+        expect(schoolBonuses(augmentsOf(occultist(["Hunger", "GravePact"])), "dark")).toEqual(
+            schoolBonuses(augments, "dark")
+        );
+        // A Mage (fire, frost, arcane, earth) has no dark school: Hunger is inactive.
+        const offSchool = occultist(["Hunger"], "Mage");
+        expect(schoolBonuses(augmentsOf(offSchool), "dark")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
     it("skips other schools, combo schools and inactive epics", () => {
         const augments = augmentsOf(mage(["InnerBlaze"]));
         expect(schoolBonuses(augments, "frost", params)).toEqual(NO_SCHOOL_BONUSES);
