@@ -25,6 +25,7 @@ function equip(passives: PassiveType[], character: PlayerName = "Occultist") {
         loadGame({
             character,
             currentArea: "forest",
+            level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
             learnedSpells: {},
             abilityLoadout: slots<SpellType>(),
             learnedPassives: passives,
