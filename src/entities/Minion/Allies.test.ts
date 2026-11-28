@@ -3,6 +3,7 @@ import { GameObjects } from "phaser";
 import Allies, { type MinionSummon } from "./Allies";
 import type { GameObjects as GO, Scene } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
+import type { AugmentId } from "@/types/augments";
 
 // Allies (#731): lazy allied group + colliders, per-source cap with
 // replace-oldest, tag queries, the enemy-side nearest lookup, and cleanup.
@@ -23,6 +24,7 @@ interface FakeMinion {
     emit(event: string, ...args: unknown[]): void;
     hasTag(tag: string): boolean;
     dismiss: ReturnType<typeof vi.fn>;
+    extendLifespan: ReturnType<typeof vi.fn>;
     cleanup: ReturnType<typeof vi.fn>;
     options: Record<string, unknown>;
 }
@@ -51,6 +53,7 @@ vi.mock("./Minion", () => ({
             this.alive = false;
             this.emit(GameObjects.Events.DESTROY, this);
         });
+        this.extendLifespan = vi.fn();
         this.cleanup = vi.fn();
         minions.push(this);
     }),
@@ -64,10 +67,23 @@ function collider() {
     return c;
 }
 
-function setup(obstacles: GO.GameObject[] = []) {
+function setup(obstacles: GO.GameObject[] = [], augments?: () => readonly AugmentId[]) {
     const group = { add: vi.fn(), remove: vi.fn(), runChildUpdate: true };
+    // The scene emitter: listeners by event, fired by hand.
+    const listeners = new Map<string, { fn: (...args: unknown[]) => void; context: unknown }>();
+    const events = {
+        on: vi.fn((event: string, fn: (...args: unknown[]) => void, context: unknown) =>
+            listeners.set(event, { fn, context })
+        ),
+        off: vi.fn((event: string) => listeners.delete(event)),
+        fire: (event: string, ...args: unknown[]) => {
+            const listener = listeners.get(event);
+            listener?.fn.apply(listener.context, args);
+        },
+    };
     const colliders: ReturnType<typeof collider>[] = [];
     const scene = {
+        events,
         add: { group: vi.fn(() => group) },
         physics: {
             add: {
@@ -86,8 +102,9 @@ function setup(obstacles: GO.GameObject[] = []) {
         player: () => hero,
         enemies: () => enemies,
         obstacles: () => obstacles,
+        augments,
     });
-    return { allies, scene, group, colliders, hero, enemies };
+    return { allies, scene, events, group, colliders, hero, enemies };
 }
 
 const undead = (overrides: Partial<MinionSummon> = {}): MinionSummon => ({
@@ -111,7 +128,9 @@ describe("Allies", () => {
         expect(allies.nearest({ x: 0, y: 0 }, 1000)).toBeNull();
         expect(scene.add.group).not.toHaveBeenCalled();
         expect(scene.physics.add.collider).not.toHaveBeenCalled();
+        expect(scene.events.on).not.toHaveBeenCalled();
         expect(() => allies.cleanup()).not.toThrow();
+        expect(scene.events.off).not.toHaveBeenCalled();
     });
 
     it("first summon creates the group and colliders once: minions, player, enemies, map", () => {
@@ -286,5 +305,43 @@ describe("Allies", () => {
         colliders[0]!.world = null;
         expect(() => allies.cleanup()).not.toThrow();
         expect(colliders[0]!.destroy).not.toHaveBeenCalled();
+    });
+
+    describe("minion augment hook", () => {
+        const gravePact = (): readonly AugmentId[] => ["gravePact"];
+
+        it("runs summon augments of the source spell's school (Grave Pact: Raise Undead +25%)", () => {
+            const { allies } = setup([], gravePact);
+            allies.summon(undead({ source: "RaiseUndead", duration: 30 }), { x: 0, y: 0 });
+            expect(minions[0]!.options.duration).toBe(37.5);
+        });
+
+        it("runs no augments without the option", () => {
+            const { allies } = setup();
+            allies.summon(undead({ source: "RaiseUndead", duration: 30 }), { x: 0, y: 0 });
+            expect(minions[0]!.options.duration).toBe(30);
+        });
+
+        it("listens for kills from the first summon and runs kill augments on live minions", () => {
+            const { allies, events } = setup([], gravePact);
+            const raised = allies.summon(undead({ source: "RaiseUndead" }), { x: 0, y: 0 });
+            const pet = allies.summon(undead({ source: "SummonBeast", cap: 1 }), { x: 0, y: 0 });
+            expect(events.on).toHaveBeenCalledTimes(1);
+            expect(events.on).toHaveBeenCalledWith("enemy:killed", allies.onEnemyKilled, allies);
+
+            events.fire("enemy:killed", { killer: "minion" });
+
+            expect((raised as unknown as FakeMinion).extendLifespan).toHaveBeenCalledWith(0.25);
+            expect((pet as unknown as FakeMinion).extendLifespan).not.toHaveBeenCalled();
+        });
+
+        it("cleanup releases the kill listener once", () => {
+            const { allies, events } = setup([], gravePact);
+            allies.summon(undead({ source: "RaiseUndead" }), { x: 0, y: 0 });
+            allies.cleanup();
+            allies.cleanup();
+            expect(events.off).toHaveBeenCalledTimes(1);
+            expect(events.off).toHaveBeenCalledWith("enemy:killed", allies.onEnemyKilled, allies);
+        });
     });
 });

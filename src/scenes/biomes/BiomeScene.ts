@@ -10,6 +10,7 @@ import type Minion from "@entities/Minion/Minion";
 import type { MinionHost, MinionSpawnOptions } from "@entities/Enemy/abilities/types";
 import UI from "@entities/UI/HUD";
 import Allies from "@entities/Minion/Allies";
+import { playerAugments } from "@helpers/playerAugments";
 import MinibossRoar from "@entities/UI/MinibossRoar";
 import enemyTypes from "@config/enemies.json";
 import type { EnemyType } from "@/types/game";
@@ -271,6 +272,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             scene: this,
             player: () => this.player.hero,
             enemies: () => this.active_enemies,
+            augments: playerAugments,
             // The same layers that stop the player and enemies (setupMapCollisions).
             obstacles: () =>
                 [...this.collision_layers, this.shore, this.cliff_edges].filter(

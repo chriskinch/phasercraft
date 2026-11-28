@@ -177,8 +177,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `school`), never in each spell. Spell hits: add an entry to `ON_SPELL_HIT` in
       `src/entities/Spells/spellHitAugments.ts` (called from the player's
       `PLAYER_DAMAGE_DEALT` listener; spell sources only, so DoT ticks never
-      trigger). A legendary (one named ability) reads its augment inside that spell
-      via `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+      trigger). Minions: add to `ON_SUMMON` / `ON_KILL` in
+      `src/entities/Minion/minionAugments.ts` (called from `Allies` on each summon
+      and each `ENEMY_KILLED`; keyed by the summoning spell's exact school). A
+      legendary (one named ability) reads its augment inside that spell via
+      `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
     - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a
       shared value (damage, slow strength / duration) declares a generic
       `SchoolBonusParams` field (`schoolSlowStrengthPct`, …), summed per exact

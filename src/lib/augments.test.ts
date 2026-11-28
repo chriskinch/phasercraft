@@ -62,6 +62,7 @@ describe("AUGMENT_PARAMS", () => {
             schoolSlowStrengthPct: 40,
             schoolSlowDurationPct: 50,
         });
+        expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
         expect(AUGMENT_PARAMS.legion).toEqual({

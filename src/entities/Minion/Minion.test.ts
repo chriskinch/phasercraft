@@ -72,8 +72,10 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
         time: {
             now: 0,
             delayedCall: vi.fn(
-                (_delay: number, cb: () => void, args: unknown[] = [], scope?: unknown) => ({
+                (delay: number, cb: () => void, args: unknown[] = [], scope?: unknown) => ({
                     ...timer(),
+                    // As if none of it has elapsed yet; a test overrides it.
+                    getRemaining: vi.fn(() => delay),
                     fire: () => cb.apply(scope, args as []),
                 })
             ),
@@ -165,6 +167,40 @@ function makeMinion(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 describe("Minion lifespan", () => {
+    it("extendLifespan restarts the timer at what was left plus the extension", () => {
+        const { minion, scene } = makeMinion();
+        minion.startLifespan(20);
+        const first = minion.lifespan_timer as unknown as { remove: Fn; getRemaining: Fn };
+        first.getRemaining.mockReturnValue(5000);
+
+        minion.extendLifespan(0.25);
+
+        expect(first.remove).toHaveBeenCalledWith(false);
+        expect(scene.time.delayedCall).toHaveBeenLastCalledWith(5250, minion.expire, [], minion);
+        expect(minion.lifespan_timer).not.toBe(first);
+        // Extensions add up.
+        minion.extendLifespan(0.25);
+        expect(scene.time.delayedCall).toHaveBeenLastCalledWith(5500, minion.expire, [], minion);
+    });
+
+    it("extendLifespan leaves an unlimited, gone or zero-extended minion alone", () => {
+        const { minion, scene } = makeMinion();
+        minion.startLifespan(null);
+        minion.extendLifespan(0.25);
+        expect(scene.time.delayedCall).not.toHaveBeenCalled();
+        expect(minion.lifespan_timer).toBeNull();
+
+        minion.startLifespan(20);
+        minion.extendLifespan(0);
+        expect(scene.time.delayedCall).toHaveBeenCalledTimes(1);
+
+        minion.expire();
+        const calls = scene.time.delayedCall.mock.calls.length;
+        minion.extendLifespan(0.25);
+        expect(scene.time.delayedCall).toHaveBeenCalledTimes(calls);
+        expect(minion.lifespan_timer).toBeNull();
+    });
+
     it("unlimited duration (null or omitted) sets no lifespan timer", () => {
         const { minion, scene } = makeMinion();
         minion.startLifespan(null);
