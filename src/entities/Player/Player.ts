@@ -817,9 +817,11 @@ class Player extends GameObjects.Container implements SpellCaster {
         }
     }
 
-    isCritical(): boolean {
+    // `bonus`: extra crit chance (points) for this one roll, e.g. a spell's
+    // school bonus against its target (Brittle), added to the stat.
+    isCritical(bonus = 0): boolean {
         const rng = Math.random() * 100;
-        return rng < (this.stats.critical_chance || 0);
+        return rng < (this.stats.critical_chance || 0) + bonus;
     }
 
     positionWeapon(target: Enemy): void {

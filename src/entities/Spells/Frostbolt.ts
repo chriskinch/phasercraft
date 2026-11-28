@@ -75,7 +75,8 @@ class Frostbolt extends Spell {
     }
 
     effect(target: Enemy): void {
-        const value = this.setValue(SPELL_VALUES.Frostbolt.damage);
+        // Rolled against the target before this hit's slow lands (Brittle).
+        const value = this.setValue(SPELL_VALUES.Frostbolt.damage, target);
         target.hit({
             power: value.amount,
             type: this.type,

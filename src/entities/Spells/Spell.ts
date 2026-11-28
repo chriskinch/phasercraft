@@ -13,8 +13,20 @@ import mapStateToData from "@helpers/mapStateToData";
 import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
 import { reducedCooldown, reducedCost, schoolCostMods } from "@/lib/spellCost";
 import type { SpellCostMods } from "@/lib/spellCost";
-import { augmentParams, hasAugment, schoolAugments, schoolBonuses } from "@/lib/augments";
-import { playerAugments, watchAugments, watchSchoolBonuses } from "@helpers/playerAugments";
+import {
+    augmentParams,
+    hasAugment,
+    schoolAugments,
+    schoolBonuses,
+    schoolCritBonus,
+} from "@/lib/augments";
+import type { CritTarget } from "@/lib/augments";
+import {
+    playerAugments,
+    playerSchoolBonuses,
+    watchAugments,
+    watchSchoolBonuses,
+} from "@helpers/playerAugments";
 import type { AugmentId, AugmentParams, EpicAugmentId } from "@/types/augments";
 import type {
     SpellOptions,
@@ -687,7 +699,14 @@ class Spell extends GameObjects.Sprite {
         this.anims.play(this.name + "-animation");
     }
 
-    setValue({ reducer = (v: number) => v, ...value }: SpellValueOptions): SpellValue {
+    // `target`: the one target this value hits, when the spell rolls per hit.
+    // Its crit roll then takes the spell's exact-school bonuses against that
+    // target (Brittle: +crit vs a slowed one), read live, before this hit's own
+    // effects land.
+    setValue(
+        { reducer = (v: number) => v, ...value }: SpellValueOptions,
+        target?: CritTarget
+    ): SpellValue {
         // Banes (e.g. weaken) apply on read; unchanged when none are active.
         const stats: PlayerStats = this.player.banes.modify(store.getState().game.stats);
         // A healing or shield value takes the player's effect-strength passives.
@@ -698,9 +717,17 @@ class Spell extends GameObjects.Sprite {
             this.level,
             playerEffectBonuses()
         );
-        const crit = this.player.isCritical();
+        const crit = this.player.isCritical(this.critBonus(target));
         const total = reducer(crit ? scaled * 1.5 : scaled);
         return { crit: crit, amount: total };
+    }
+
+    // Extra crit chance (points) for one hit on `target` from the active epics
+    // of the spell's exact school (combo schools are their own); none without
+    // a target or a registry key.
+    critBonus(target?: CritTarget): number {
+        if (!target || !this.spellType) return 0;
+        return schoolCritBonus(playerSchoolBonuses(SPELL_DEFS[this.spellType].school), target);
     }
 }
 

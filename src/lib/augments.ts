@@ -21,7 +21,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     radiance: { shieldMaxHpPct: 10 },
     devotion: { damageReductionPct: 3, durationSec: 3, maxStacks: 3 },
     deepChill: { schoolSlowStrengthPct: 40, schoolSlowDurationPct: 50 },
-    brittle: { critChance: 15 },
+    brittle: { schoolSlowedCritChance: 15 },
     rootbound: { rootDurationPct: 30, summonStatsPct: 20 },
     stonehide: { shieldMaxHpPct: 5 },
     hunger: { healthCostReductionPct: 25, damageHealPct: 10 },
@@ -125,6 +125,9 @@ export interface SchoolBonuses {
     // Whole percent added to the duration of the boons the spell applies (on
     // top of the effect-duration bonus, additively: the S2 seam, whole ticks).
     boonDurationPct: number;
+    // Crit chance (points) added to the spell's hits on a slowed target, on
+    // top of the player's crit chance (additively).
+    slowedCritChance: number;
 }
 
 export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
@@ -133,6 +136,7 @@ export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
     slowStrengthPct: 0,
     slowDurationPct: 0,
     boonDurationPct: 0,
+    slowedCritChance: 0,
 });
 
 export const schoolBonuses = (
@@ -147,6 +151,7 @@ export const schoolBonuses = (
         bonuses.slowStrengthPct += params[id].schoolSlowStrengthPct ?? 0;
         bonuses.slowDurationPct += params[id].schoolSlowDurationPct ?? 0;
         bonuses.boonDurationPct += params[id].schoolBoonDurationPct ?? 0;
+        bonuses.slowedCritChance += params[id].schoolSlowedCritChance ?? 0;
     }
     return bonuses;
 };
@@ -155,3 +160,16 @@ export const schoolBonuses = (
 // fire spell at +10% → ×1.1. Shared by combat (`Enemy.hit`) and the preview.
 export const schoolDamageMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.damagePct ?? 0) / 100;
+/** What the crit seam reads off a spell's target (the Enemy seam). */
+export interface CritTarget {
+    isSlowed?(): boolean;
+}
+
+// The crit chance (points) a spell's school bonuses add to one hit on
+// `target`, on top of the player's crit chance: the slowed-target bonus
+// (Brittle) while the target is slowed when the roll is made. None without a
+// target, or for a target that cannot be slowed (the player, an ally).
+export const schoolCritBonus = (
+    bonuses: Partial<SchoolBonuses>,
+    target: CritTarget | undefined
+): number => (target?.isSlowed?.() ? (bonuses.slowedCritChance ?? 0) : 0);

@@ -15,6 +15,7 @@ import {
     schoolAugments,
     schoolBonuses,
     schoolDamageMultiplier,
+    schoolCritBonus,
 } from "./augments";
 
 const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
@@ -247,6 +248,28 @@ describe("schoolBonuses", () => {
         expect(schoolBonuses(augmentsOf(offSchool), "frost")).toEqual(NO_SCHOOL_BONUSES);
     });
 
+    // Brittle (#914): +15 crit chance vs slowed enemies with frost spells.
+    it("gives frost the Brittle slowed-target crit chance, and only frost", () => {
+        const augments = augmentsOf(mage(["Brittle"]));
+        expect(schoolBonuses(augments, "frost")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            slowedCritChance: 15,
+        });
+        for (const school of ["fire", "ice", "cryo", "water", "time"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // Stacks with Deep Chill (both frost epics).
+        expect(schoolBonuses(augmentsOf(mage(["Brittle", "DeepChill"])), "frost")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            slowStrengthPct: 40,
+            slowDurationPct: 50,
+            slowedCritChance: 15,
+        });
+        // A Ranger (arcane, earth) has no frost school: Brittle is inactive.
+        const offSchool = mage(["Brittle"], { character: "Ranger" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "frost")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
     it("skips other schools, combo schools and inactive epics", () => {
         const augments = augmentsOf(mage(["InnerBlaze"]));
         expect(schoolBonuses(augments, "frost", params)).toEqual(NO_SCHOOL_BONUSES);
@@ -257,5 +280,20 @@ describe("schoolBonuses", () => {
         // A Ranger (arcane, earth) has no fire school: Inner Blaze is inactive.
         const offSchool = mage(["InnerBlaze"], { character: "Ranger" as PlayerName });
         expect(schoolBonuses(augmentsOf(offSchool), "fire", params)).toEqual(NO_SCHOOL_BONUSES);
+    });
+});
+
+describe("schoolCritBonus", () => {
+    const bonuses = { ...NO_SCHOOL_BONUSES, slowedCritChance: 15 };
+
+    it("adds the slowed-target crit chance only while the target is slowed", () => {
+        expect(schoolCritBonus(bonuses, { isSlowed: () => true })).toBe(15);
+        expect(schoolCritBonus(bonuses, { isSlowed: () => false })).toBe(0);
+    });
+
+    it("adds nothing without a target, a slowable target or a bonus", () => {
+        expect(schoolCritBonus(bonuses, undefined)).toBe(0);
+        expect(schoolCritBonus(bonuses, {})).toBe(0);
+        expect(schoolCritBonus(NO_SCHOOL_BONUSES, { isSlowed: () => true })).toBe(0);
     });
 });

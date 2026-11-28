@@ -16,7 +16,9 @@ export type NoAugmentParams = Record<never, never>;
 // of the school's spells through the S3 cost seam (`schoolCostMods`), in combat
 // and on the cards; `schoolBoonDurationPct` extends the boons the school's
 // spells apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat
-// and `spellPreview`. An epic sets one only when its story also wires the same
+// and `spellPreview`; `schoolSlowedCritChance` adds crit chance (points) to
+// the school's spell hits on a slowed target, at the crit roll (`Spell.setValue`
+// with its target). An epic sets one only when its story also wires the same
 // bonus into combat, so estimates never run ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
@@ -24,6 +26,7 @@ export interface SchoolBonusParams {
     schoolSlowDurationPct?: number;
     schoolCostReductionPct?: number;
     schoolBoonDurationPct?: number;
+    schoolSlowedCritChance?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
@@ -42,7 +45,8 @@ export interface EpicAugmentParams {
     } & SchoolBonusParams;
     // All school-wide slow bonus, read by the shared slow seam (#913).
     deepChill: { schoolSlowStrengthPct: number; schoolSlowDurationPct: number } & SchoolBonusParams;
-    brittle: { critChance: number } & SchoolBonusParams;
+    // All school-wide crit chance vs slowed targets, read at the crit roll (#914).
+    brittle: { schoolSlowedCritChance: number } & SchoolBonusParams;
     rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
     hunger: { healthCostReductionPct: number; damageHealPct: number } & SchoolBonusParams;
