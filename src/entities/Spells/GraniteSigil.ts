@@ -4,7 +4,7 @@ import { scaleEffect } from "@/lib/levelScaling";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import Boon from "./Boon";
-import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 
 // Defence uses the existing Boons stat path. The slow has a separate source
 // identity and clock: cleansing it never removes or re-applies the defence.
@@ -29,7 +29,7 @@ class GraniteSigil extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = playerEffectDuration(
+        this.duration = playerBoonDuration(
             this.spellType,
             SPELL_VALUES.GraniteSigil.duration,
             this.level

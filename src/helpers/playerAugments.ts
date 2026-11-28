@@ -3,7 +3,13 @@ import store from "@store";
 import mapStateToData from "@helpers/mapStateToData";
 import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
 import type { PassiveResolverInput } from "@/lib/passives";
+import { NO_SCHOOL_BONUSES, schoolBonuses, schoolDamageMultiplier } from "@/lib/augments";
+import type { SchoolBonuses } from "@/lib/augments";
+import type { AnySchool } from "@/config/classes";
+import { SPELL_DEFS } from "@/types/game";
+import type { SpellType } from "@/types/game";
 import type { AugmentId } from "@/types/augments";
+import type { DamageSource } from "@entities/Enemy/events";
 
 // The current player's active augments (docs/specs/passives.md → Data model):
 // the store side of the augment hook (src/lib/augments.ts).
@@ -13,6 +19,24 @@ export const selectAugments = (game: PassiveResolverInput): AugmentId[] =>
 
 // Read live: a passive learned or swapped mid-run applies on the next read.
 export const playerAugments = (): AugmentId[] => selectAugments(store.getState().game);
+
+// The school-wide bonuses of the active epics for a spell of exactly `school`
+// (shared seams, e.g. boon duration), read live; none for a state without a
+// passive loadout (a partial test or pre-load state).
+export const playerSchoolBonuses = (school: AnySchool): Readonly<SchoolBonuses> => {
+    const game = store.getState().game as PassiveResolverInput | undefined;
+    if (!game?.passiveLoadout || !game.learnedPassives) return NO_SCHOOL_BONUSES;
+    return schoolBonuses(selectAugments(game), school);
+};
+
+// The school damage multiplier on a player hit from `source` (Inner Blaze):
+// a spell hit takes its spell's exact school's damage bonus; anything else
+// (weapon, DoT tick, minion, thorns) is ×1. Read live, on every spell hit.
+export const playerSourceDamageMultiplier = (source: DamageSource): number => {
+    if (source.kind !== "spell" || !source.id) return 1;
+    const def = SPELL_DEFS[source.id as SpellType] as (typeof SPELL_DEFS)[SpellType] | undefined;
+    return def ? schoolDamageMultiplier(playerSchoolBonuses(def.school)) : 1;
+};
 
 /**
  * Calls `fn` with the active augments whenever they change: a passive learned
@@ -31,6 +55,27 @@ export function watchAugments(
         if (isEqual(next, last)) return;
         last = next;
         fn(next);
+    };
+    const unsubscribes = PASSIVE_INPUT_PATHS.map((path) =>
+        mapStateToData(path, onChange, { init: false })
+    );
+    return () => {
+        for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
+    };
+}
+
+/**
+ * Calls `fn` whenever the school-wide bonuses for `school` change (an epic of
+ * that school learned, swapped or (in)activated). Returns the release; call it
+ * from the owner's cleanup().
+ */
+export function watchSchoolBonuses(school: AnySchool, fn: () => void): () => void {
+    let last = playerSchoolBonuses(school);
+    const onChange = () => {
+        const next = playerSchoolBonuses(school);
+        if (isEqual(next, last)) return;
+        last = next;
+        fn();
     };
     const unsubscribes = PASSIVE_INPUT_PATHS.map((path) =>
         mapStateToData(path, onChange, { init: false })

@@ -7,7 +7,7 @@ import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
-import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -47,7 +47,7 @@ class Invocation extends Boon {
     }
 
     applyLevel(): void {
-        this.duration = playerEffectDuration(
+        this.duration = playerBoonDuration(
             this.spellType,
             this.baseDuration,
             this.level,

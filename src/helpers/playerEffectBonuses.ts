@@ -4,6 +4,9 @@ import mapStateToData from "@helpers/mapStateToData";
 import { resolveEffectBonuses } from "@/lib/effectBonuses";
 import type { EffectBonuses } from "@/lib/effectBonuses";
 import { scaledDuration } from "@/lib/levelScaling";
+import { boonDurationPct } from "@/lib/spellValues";
+import { playerSchoolBonuses } from "@helpers/playerAugments";
+import { SPELL_DEFS } from "@/types/game";
 import { PASSIVE_INPUT_PATHS } from "@/lib/passives";
 import type { PassiveResolverInput } from "@/lib/passives";
 import type { SpellLevel, SpellType } from "@/types/game";
@@ -24,6 +27,21 @@ export const playerEffectDuration = (
     tick?: number,
     aspect?: string
 ): number => scaledDuration(spell, base, level, playerEffectBonuses().durationPct, tick, aspect);
+
+// The duration of a boon a player's spell applies: as playerEffectDuration,
+// plus its school's boon-duration bonus (Inner Blaze), added to the
+// effect-duration bonus (one extension, whole ticks with `tick`). The boon
+// seam: every boon spell reads its duration here, tagged `durationBoon`.
+export const playerBoonDuration = (
+    spell: SpellType | undefined,
+    base: number,
+    level: SpellLevel,
+    tick?: number
+): number => {
+    const school = spell ? playerSchoolBonuses(SPELL_DEFS[spell].school) : {};
+    const pct = boonDurationPct({ ...playerEffectBonuses(), ...school });
+    return scaledDuration(spell, base, level, pct, tick);
+};
 
 /**
  * Calls `fn` with the active effect bonuses whenever they change: a passive

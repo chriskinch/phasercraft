@@ -179,6 +179,15 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `PLAYER_DAMAGE_DEALT` listener; spell sources only, so DoT ticks never
       trigger). A legendary (one named ability) reads its augment inside that spell
       via `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+    - **School bonus on a value** (set by Inner Blaze, #910): an epic that scales a
+      shared value declares a generic `SchoolBonusParams` field, summed per exact
+      school by `schoolBonuses`; combat and `spellPreview` read it through one shared
+      helper, never the augment id. Damage: `schoolDamagePct`, applied to every
+      player spell hit in `Enemy.hit` (`playerSourceDamageMultiplier`). Boon
+      duration: `schoolBoonDurationPct`, added to the effect-duration bonus (one
+      extension, whole ticks) by `playerBoonDuration` for boons tagged
+      `durationBoon` in `SPELL_VALUES`; spells re-derive it live
+      (`watchSchoolBonuses`).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

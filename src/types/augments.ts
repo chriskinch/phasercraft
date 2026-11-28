@@ -8,11 +8,15 @@
 export type NoAugmentParams = Record<never, never>;
 
 // Generic school-wide bonuses an epic can declare. Read by shared seams, never
-// by a named spell: `schoolDamagePct` scales every damage estimate of the
-// epic's school in `spellPreview`. An epic sets one only when its story also
-// wires the same bonus into combat, so estimates never run ahead of play.
+// by a named spell: `schoolDamagePct` scales the damage of the epic's school's
+// spells (every player spell hit, in `Enemy.hit`) and every damage estimate in
+// `spellPreview`; `schoolBoonDurationPct` extends the boons the school's spells
+// apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat and
+// `spellPreview`. An epic sets one only when its story also wires the same
+// bonus into combat, so estimates never run ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
+    schoolBoonDurationPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
@@ -20,8 +24,8 @@ export interface EpicAugmentParams {
     resonance: { costReductionPct: number } & SchoolBonusParams;
     leyline: { cooldownCutSec: number } & SchoolBonusParams;
     kindling: { burnDurationSec: number; burnTickDamage: number } & SchoolBonusParams;
-    // `damagePct` (fire damage +10%) moves to `schoolDamagePct` with its story.
-    innerBlaze: { boonDurationPct: number; damagePct: number } & SchoolBonusParams;
+    // All school-wide: fire boon duration and fire damage (#910).
+    innerBlaze: { schoolBoonDurationPct: number; schoolDamagePct: number } & SchoolBonusParams;
     radiance: { shieldMaxHpPct: number } & SchoolBonusParams;
     devotion: {
         damageReductionPct: number;

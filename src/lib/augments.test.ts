@@ -14,6 +14,7 @@ import {
     isEpicAugment,
     schoolAugments,
     schoolBonuses,
+    schoolDamageMultiplier,
 } from "./augments";
 
 const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
@@ -58,7 +59,10 @@ describe("AUGMENT_PARAMS", () => {
 
     it("carries the catalogue numbers (placeholders)", () => {
         expect(AUGMENT_PARAMS.kindling).toEqual({ burnDurationSec: 2, burnTickDamage: 20 });
-        expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
+        expect(AUGMENT_PARAMS.innerBlaze).toEqual({
+            schoolBoonDurationPct: 25,
+            schoolDamagePct: 10,
+        });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
         expect(AUGMENT_PARAMS.legion).toEqual({
             minionsPerCorpse: 2,
@@ -70,7 +74,10 @@ describe("AUGMENT_PARAMS", () => {
     it("declares no school-wide bonus until an epic's story wires it into combat", () => {
         const epics = AUGMENT_IDS.filter(isEpicAugment);
         for (const id of epics) {
+            // Inner Blaze (#910) wires fire damage and fire boon duration.
+            if (id === "innerBlaze") continue;
             expect(AUGMENT_PARAMS[id].schoolDamagePct, id).toBeUndefined();
+            expect(AUGMENT_PARAMS[id].schoolBoonDurationPct, id).toBeUndefined();
         }
     });
 });
@@ -154,24 +161,30 @@ describe("schoolAugments", () => {
 });
 
 describe("schoolBonuses", () => {
-    // A table where Inner Blaze declares its fire damage on the shared hook, as
-    // its story will.
+    // A table where Kindling also declares a fire damage bonus, to show summing.
     const params = {
         ...AUGMENT_PARAMS,
-        innerBlaze: { ...AUGMENT_PARAMS.innerBlaze, schoolDamagePct: 10 },
-        kindling: { ...AUGMENT_PARAMS.kindling, schoolDamagePct: 5 },
+        kindling: { ...AUGMENT_PARAMS.kindling, schoolDamagePct: 5, schoolBoonDurationPct: 10 },
     };
 
-    it("is none with the shipped params (no epic declares one yet)", () => {
-        const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
+    it("is none for fire without Inner Blaze (Kindling declares none)", () => {
+        const augments = augmentsOf(mage(["Kindling"]));
         expect(schoolBonuses(augments, "fire")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
+    // Inner Blaze (#910): fire boons last 25% longer; fire damage +10%.
+    it("gives fire the Inner Blaze bonuses with the shipped params", () => {
+        const augments = augmentsOf(mage(["InnerBlaze"]));
+        expect(schoolBonuses(augments, "fire")).toEqual({ damagePct: 10, boonDurationPct: 25 });
+        expect(schoolDamageMultiplier(schoolBonuses(augments, "fire"))).toBeCloseTo(1.1);
+        expect(schoolDamageMultiplier(NO_SCHOOL_BONUSES)).toBe(1);
     });
 
     it("sums the active epics of the spell's school", () => {
         const augments = augmentsOf(mage(["Kindling", "InnerBlaze"]));
-        expect(schoolBonuses(augments, "fire", params)).toEqual({ damagePct: 15 });
-        expect(schoolBonuses(augmentsOf(mage(["InnerBlaze"])), "fire", params)).toEqual({
-            damagePct: 10,
+        expect(schoolBonuses(augments, "fire", params)).toEqual({
+            damagePct: 15,
+            boonDurationPct: 35,
         });
     });
 
@@ -179,6 +192,9 @@ describe("schoolBonuses", () => {
         const augments = augmentsOf(mage(["InnerBlaze"]));
         expect(schoolBonuses(augments, "frost", params)).toEqual(NO_SCHOOL_BONUSES);
         expect(schoolBonuses(augments, "flare", params)).toEqual(NO_SCHOOL_BONUSES);
+        for (const school of ["arcane", "light", "flare", "blood", "water", "holy"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
         // A Ranger (arcane, earth) has no fire school: Inner Blaze is inactive.
         const offSchool = mage(["InnerBlaze"], { character: "Ranger" as PlayerName });
         expect(schoolBonuses(augmentsOf(offSchool), "fire", params)).toEqual(NO_SCHOOL_BONUSES);
