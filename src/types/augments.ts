@@ -22,8 +22,14 @@ export type NoAugmentParams = Record<never, never>;
 // spells cost (`reducedHealthCost`, e.g. Blood Furnace's drain), in combat and
 // `spellPreview` (the generic `cost_reduction` never touches health costs);
 // `schoolLifestealPct` heals the player for a share of the damage the school's
-// spell hits deal, added to the S4 lifesteal (`Player.lifesteal`). An epic sets one only when its story also wires the same
-// bonus into combat, so estimates never run ahead of play.
+// spell hits deal, added to the S4 lifesteal (`Player.lifesteal`);
+// `schoolRootDurationPct` extends the roots the school's
+// spells apply (`playerRootDuration`, roots tagged `durationCC: "root"`), in
+// combat and `spellPreview`; `schoolSummonStatsPct` scales the attack power
+// and max health of the minions the school's spells summon (the minion
+// augment hook, `applySummonAugments`), in combat and `spellPreview`.
+// An epic sets one only when its story also wires the same bonus into combat,
+// so estimates never run ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
     schoolSlowStrengthPct?: number;
@@ -33,6 +39,8 @@ export interface SchoolBonusParams {
     schoolSlowedCritChance?: number;
     schoolHealthCostReductionPct?: number;
     schoolLifestealPct?: number;
+    schoolRootDurationPct?: number;
+    schoolSummonStatsPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
@@ -53,7 +61,8 @@ export interface EpicAugmentParams {
     deepChill: { schoolSlowStrengthPct: number; schoolSlowDurationPct: number } & SchoolBonusParams;
     // All school-wide crit chance vs slowed targets, read at the crit roll (#914).
     brittle: { schoolSlowedCritChance: number } & SchoolBonusParams;
-    rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
+    // All school-wide: earth root duration and earth summon stats (#915).
+    rootbound: { schoolRootDurationPct: number; schoolSummonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
     // All school-wide: dark health costs and dark spell-hit lifesteal (#917).
     hunger: {
@@ -97,7 +106,7 @@ export interface LegendaryAugmentParams {
     overflow: NoAugmentParams;
     chainOfLight: { jumps: number; damagePct: number };
     judgement: { healMultiplier: number };
-    glacialSpike: NoAugmentParams;
+    glacialSpike: { throughPx: number };
     frozenSolid: { freezeSec: number };
     bedrock: { extraCharges: number; damageReductionPctPerCharge: number };
     quakeShell: { stunSec: number };

@@ -420,6 +420,64 @@ describe("spell previews with Deep Chill", () => {
     );
 });
 
+// Rootbound (#915): earth roots last 30% longer (the shared root seam, added to
+// the effect-duration bonus) and earth summons have +20% attack power and max
+// health (the summon stats bonus), as in combat.
+describe("spell previews with Rootbound", () => {
+    const caster = (character: PlayerName, ...passives: PassiveType[]): PassiveResolverInput => ({
+        character,
+        ascension: null,
+        abilityLoadout: [...ABILITY_SLOT_FILL, "SnareTrap"],
+        passiveLoadout: passives,
+        learnedPassives: passives,
+    });
+    const ranger = (...passives: PassiveType[]) => caster("Ranger" as PlayerName, ...passives);
+    const row = (preview: SpellPreview, label: string) =>
+        preview.rows.find((entry) => entry.label === label)?.value;
+    const preview = (spell: SpellType, input: PassiveResolverInput, level: 1 | 2 | 3 = 1) =>
+        spellPreview(spell, level, stats, stats, "mana", {
+            ...schoolBonuses(resolvePassives(input).augments, SPELL_DEFS[spell].school),
+            ...resolveEffectBonuses(input),
+        });
+
+    it("shows Snare Trap's root 30% longer, leaving its bleed and damage alone", () => {
+        for (const level of SPELL_LEVELS) {
+            const base = spellPreview("SnareTrap", level, stats);
+            const rooted = preview("SnareTrap", ranger("Rootbound"), level);
+            expect(row(rooted, "Root"), `L${level}`).toBeCloseTo(row(base, "Root")! * 1.3);
+            for (const label of ["Damage", "Bleed", "Bleed duration", "Lasts"]) {
+                expect(row(rooted, label), `${label} L${level}`).toBe(row(base, label));
+            }
+        }
+    });
+
+    it("adds the root bonus to effect duration (Patience: 6 s × 1.45)", () => {
+        expect(row(preview("SnareTrap", ranger("Rootbound", "Patience")), "Root")).toBeCloseTo(8.7);
+    });
+
+    it("shows Summon Beast's pet with 20% more attack power and max health", () => {
+        const base = spellPreview("SummonBeast", 1, stats);
+        const rooted = preview("SummonBeast", ranger("Rootbound"));
+        expect(row(rooted, "Pet attack power")).toBeCloseTo(row(base, "Pet attack power")! * 1.2);
+        expect(row(rooted, "Pet max health")).toBeCloseTo(240);
+        expect(row(rooted, "Command attack power")).toBe(row(base, "Command attack power"));
+    });
+
+    it("is off when inactive: a Warrior has no earth school", () => {
+        const warrior = caster("Warrior" as PlayerName, "Rootbound");
+        for (const spell of ["SnareTrap", "SummonBeast"] as const) {
+            expect(preview(spell, warrior)).toEqual(spellPreview(spell, 1, stats));
+        }
+    });
+
+    it.each<SpellType>(["Entangle", "Petrify", "RaiseThrall", "RaiseUndead", "EarthShield"])(
+        "leaves combo-school, non-earth and non-root/summon %s unchanged",
+        (spell) => {
+            expect(preview(spell, ranger("Rootbound"))).toEqual(spellPreview(spell, 1, stats));
+        }
+    );
+});
+
 // Inner Blaze (#910): fire boons last 25% longer (whole ticks for a ticking
 // boon, adding to the effect-duration bonus) and fire damage is +10%, through
 // the shared boon seam (`durationBoon`) and the school damage bonus.
@@ -634,5 +692,27 @@ describe("scaledSpellValue effect strength", () => {
         expect(scaledSpellValue(SPELL_VALUES.Fireball.damage, stats, "Fireball", 1, bonuses)).toBe(
             damage
         );
+    });
+});
+
+describe("Multishot preview with Split Arrows", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview(
+            "Multishot",
+            1,
+            {} as PlayerStats,
+            undefined,
+            "energy",
+            undefined,
+            {},
+            augments
+        ).notes;
+
+    it("shows base + extra targets only while the augment is active", () => {
+        expect(notes([])).toContain("Hits up to 3 targets.");
+        expect(notes(["splitArrows"])).toContain(
+            `Hits up to ${3 + AUGMENT_PARAMS.splitArrows.extraTargets} targets.`
+        );
+        expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
     });
 });

@@ -16,6 +16,7 @@ import {
     schoolBonuses,
     schoolDamageMultiplier,
     schoolCritBonus,
+    summonStatsMultiplier,
 } from "./augments";
 
 const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
@@ -72,11 +73,16 @@ describe("AUGMENT_PARAMS", () => {
         });
         expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
         expect(AUGMENT_PARAMS.resonance).toEqual({ schoolCostReductionPct: 15 });
+        expect(AUGMENT_PARAMS.rootbound).toEqual({
+            schoolRootDurationPct: 30,
+            schoolSummonStatsPct: 20,
+        });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({
             schoolBoonDurationPct: 25,
             schoolDamagePct: 10,
         });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
+        expect(AUGMENT_PARAMS.glacialSpike).toEqual({ throughPx: 200 });
         expect(AUGMENT_PARAMS.legion).toEqual({
             minionsPerCorpse: 2,
             minionCap: 8,
@@ -95,6 +101,11 @@ describe("AUGMENT_PARAMS", () => {
             // Resonance (#907) wires the cost seam (Spell's cost, the cards).
             if (id !== "resonance") {
                 expect(AUGMENT_PARAMS[id].schoolCostReductionPct, id).toBeUndefined();
+            }
+            // Rootbound (#915) wires the root seam and the summon stats hook.
+            if (id !== "rootbound") {
+                expect(AUGMENT_PARAMS[id].schoolRootDurationPct, id).toBeUndefined();
+                expect(AUGMENT_PARAMS[id].schoolSummonStatsPct, id).toBeUndefined();
             }
             // Deep Chill (#913) wires the slow seam (Frostbolt's slow).
             if (id !== "deepChill") {
@@ -291,6 +302,33 @@ describe("schoolBonuses", () => {
         // A Mage (fire, frost, arcane, earth) has no dark school: Hunger is inactive.
         const offSchool = occultist(["Hunger"], "Mage");
         expect(schoolBonuses(augmentsOf(offSchool), "dark")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
+    // Rootbound (#915): earth roots last 30% longer; earth summons +20% stats.
+    it("gives earth the Rootbound root and summon bonuses, and only earth", () => {
+        const augments = augmentsOf(mage(["Rootbound"]));
+        expect(schoolBonuses(augments, "earth")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            rootDurationPct: 30,
+            summonStatsPct: 20,
+        });
+        expect(summonStatsMultiplier(schoolBonuses(augments, "earth"))).toBeCloseTo(1.2);
+        expect(summonStatsMultiplier(NO_SCHOOL_BONUSES)).toBe(1);
+        // Combo schools with an earth parent are their own schools.
+        for (const school of [
+            "nature",
+            "lava",
+            "stone",
+            "fortify",
+            "obsidian",
+            "poison",
+            "dark",
+        ] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // A Warrior (arcane, fire) has no earth school: Rootbound is inactive.
+        const offSchool = mage(["Rootbound"], { character: "Warrior" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "earth")).toEqual(NO_SCHOOL_BONUSES);
     });
 
     it("skips other schools, combo schools and inactive epics", () => {

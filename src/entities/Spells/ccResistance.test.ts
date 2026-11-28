@@ -11,6 +11,7 @@ import type { EffectId } from "@entities/Effects/effectDefs";
 import type { SpellOptions } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { SPELL_VALUES } from "@/lib/spellValues";
+import { playerRootDuration } from "@helpers/playerEffectBonuses";
 import Frostbolt from "./Frostbolt";
 import BattleStomp from "./BattleStomp";
 import Charge from "./Charge";
@@ -423,5 +424,60 @@ describe.each(entities)("%s Frostbolt slow with Deep Chill", (_name, Entity, mul
         equip("Mage", "DeepChill");
         spell.effect(enemy);
         expect(enemy.stats.speed).toBeCloseTo(30);
+    });
+});
+
+// Rootbound (#915): earth roots last 30% longer (the shared root seam, added to
+// the effect-duration bonus); boss resistance still applies after it.
+describe.each(entities)("%s Snare Trap root with Rootbound", (_name, Entity, mult) => {
+    const equip = (character: PlayerName, ...passives: ("Rootbound" | "Patience")[]) =>
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
+                character,
+                currentArea: "forest",
+                learnedPassives: passives,
+                passiveLoadout: [...passives, ...Array<null>(5 - passives.length).fill(null)],
+            })
+        );
+    afterEach(() => {
+        store.dispatch(
+            loadGame({ learnedPassives: [], passiveLoadout: [null, null, null, null, null] })
+        );
+    });
+
+    function rootedFor(seconds: number) {
+        const { enemy, banes, gameClock, config } = fixture(Entity);
+        new SnareTrap(config("SnareTrap")).triggerTrap(enemy);
+        gameClock.advance(seconds * mult * 1000 - 1);
+        expect(enemy.isRooted()).toBe(true);
+        gameClock.advance(1);
+        expect(enemy.isRooted()).toBe(false);
+        return { banes };
+    }
+
+    it("roots 30% longer (× 1.3), then resisted; the bleed is not a root", () => {
+        equip("Ranger", "Rootbound");
+        const { banes } = rootedFor(SPELL_VALUES.SnareTrap.duration * 1.3);
+        expect(banes.applyDot).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: "bleed", durationMs: ENEMY_DOT_DEFS.bleed.durationMs })
+        );
+    });
+
+    it("adds its bonus to effect duration (Patience: × 1.45)", () => {
+        equip("Ranger", "Rootbound", "Patience");
+        rootedFor(SPELL_VALUES.SnareTrap.duration * 1.45);
+    });
+
+    it("is off when inactive: a Warrior has no earth school", () => {
+        equip("Warrior", "Rootbound");
+        rootedFor(SPELL_VALUES.SnareTrap.duration);
+    });
+
+    it("extends only exact-earth roots: not a combo-school (nature) or dark one", () => {
+        equip("Mage", "Rootbound");
+        expect(playerRootDuration("SnareTrap", 6, 1)).toBeCloseTo(7.8);
+        expect(playerRootDuration("Entangle", 3, 1)).toBe(3);
+        expect(playerRootDuration("SiphonSoul", 5, 1)).toBe(5);
     });
 });
