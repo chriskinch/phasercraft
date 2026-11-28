@@ -18,6 +18,18 @@ export interface SpellCostMods {
     cooldown_reduction?: number;
 }
 
+// The cost mods of a spell with its school's bonuses (`schoolBonuses`, exact
+// school): the school's cost reduction (Resonance) adds to the passives'
+// `cost_reduction`, one reduction through `reducedCost`. Shared by the runtime
+// (Spell) and the cards (spellPreview).
+export const schoolCostMods = (
+    mods: SpellCostMods,
+    bonuses: { costReductionPct?: number }
+): SpellCostMods =>
+    bonuses.costReductionPct
+        ? { ...mods, cost_reduction: (mods.cost_reduction ?? 0) + bonuses.costReductionPct }
+        : mods;
+
 // A mana / rage / energy cost less `reduction`%. Rounded down to a whole
 // point: Resource.setValue rounds the pool up after a cast, so a fractional
 // cost already charges its floor; rounding here keeps the readiness check and

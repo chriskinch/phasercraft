@@ -63,6 +63,7 @@ describe("AUGMENT_PARAMS", () => {
             schoolSlowDurationPct: 50,
         });
         expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
+        expect(AUGMENT_PARAMS.resonance).toEqual({ schoolCostReductionPct: 15 });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({ boonDurationPct: 25, damagePct: 10 });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
         expect(AUGMENT_PARAMS.legion).toEqual({
@@ -76,10 +77,15 @@ describe("AUGMENT_PARAMS", () => {
         const epics = AUGMENT_IDS.filter(isEpicAugment);
         for (const id of epics) {
             expect(AUGMENT_PARAMS[id].schoolDamagePct, id).toBeUndefined();
+            // Resonance (#907) wires the cost seam (Spell's cost, the cards).
+            if (id !== "resonance") {
+                expect(AUGMENT_PARAMS[id].schoolCostReductionPct, id).toBeUndefined();
+            }
             // Deep Chill (#913) wires the slow seam (Frostbolt's slow).
-            if (id === "deepChill") continue;
-            expect(AUGMENT_PARAMS[id].schoolSlowStrengthPct, id).toBeUndefined();
-            expect(AUGMENT_PARAMS[id].schoolSlowDurationPct, id).toBeUndefined();
+            if (id !== "deepChill") {
+                expect(AUGMENT_PARAMS[id].schoolSlowStrengthPct, id).toBeUndefined();
+                expect(AUGMENT_PARAMS[id].schoolSlowDurationPct, id).toBeUndefined();
+            }
         }
     });
 });
@@ -188,11 +194,27 @@ describe("schoolBonuses", () => {
         });
     });
 
+    // Resonance (#907): arcane spells cost 15% less.
+    it("gives arcane the Resonance cost reduction, and only arcane", () => {
+        const augments = augmentsOf(mage(["Resonance"]));
+        expect(schoolBonuses(augments, "arcane")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            costReductionPct: 15,
+        });
+        // Combo schools with an arcane parent are their own schools.
+        for (const school of ["fire", "lightning", "time", "beam", "shadow"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // A Cleric (light, fire) has no arcane school: Resonance is inactive.
+        const offSchool = mage(["Resonance"], { character: "Cleric" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "arcane")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
     // Deep Chill (#913): frost slows 40% stronger, 50% longer.
     it("gives frost the Deep Chill slow bonuses, and only frost", () => {
         const augments = augmentsOf(mage(["DeepChill"]));
         expect(schoolBonuses(augments, "frost")).toEqual({
-            damagePct: 0,
+            ...NO_SCHOOL_BONUSES,
             slowStrengthPct: 40,
             slowDurationPct: 50,
         });

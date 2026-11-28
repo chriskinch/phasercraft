@@ -11,18 +11,22 @@ export type NoAugmentParams = Record<never, never>;
 // by a named spell: `schoolDamagePct` scales every damage estimate of the
 // epic's school in `spellPreview`; `schoolSlowStrengthPct` /
 // `schoolSlowDurationPct` scale the speed cut and duration of the slows the
-// school's spells apply, in combat and `spellPreview`. An epic sets one only
+// school's spells apply, in combat and `spellPreview`; `schoolCostReductionPct`
+// cuts the mana / rage / energy cost of the school's spells through the S3 cost
+// seam (`schoolCostMods`), in combat and on the cards. An epic sets one only
 // when its story also wires the same bonus into combat, so estimates never run
 // ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
     schoolSlowStrengthPct?: number;
     schoolSlowDurationPct?: number;
+    schoolCostReductionPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
 export interface EpicAugmentParams {
-    resonance: { costReductionPct: number } & SchoolBonusParams;
+    // All school-wide cost reduction, read by the S3 cost seam (#907).
+    resonance: { schoolCostReductionPct: number } & SchoolBonusParams;
     leyline: { cooldownCutSec: number } & SchoolBonusParams;
     kindling: { burnDurationSec: number; burnTickDamage: number } & SchoolBonusParams;
     // `damagePct` (fire damage +10%) moves to `schoolDamagePct` with its story.

@@ -1,4 +1,4 @@
-import { costResource, spellCooldownFor, spellCostFor } from "./spellCost";
+import { costResource, schoolCostMods, spellCooldownFor, spellCostFor } from "./spellCost";
 import type { SpellCostMods } from "./spellCost";
 import { extendDuration, levelFactor, scaleEffect, scaledDuration } from "./levelScaling";
 import { SPELL_DEFS } from "@/types/game";
@@ -877,10 +877,12 @@ export function spellPreview(
         }
     }
     const spellDef = SPELL_DEFS[spell];
+    // The school's cost reduction (Resonance) adds to the passives' one.
+    const costMods = schoolCostMods(mods, bonuses);
     const costOf = (
         state: Parameters<typeof spellCostFor>[0] & Parameters<typeof spellCooldownFor>[0]
     ) => ({
-        cost: spellCostFor(state, resource, mods),
+        cost: spellCostFor(state, resource, costMods),
         cooldown: spellCooldownFor(state, resource, mods),
     });
     return {
