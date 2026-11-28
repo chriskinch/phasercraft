@@ -3,6 +3,9 @@ import store from "@store";
 import mapStateToData from "@helpers/mapStateToData";
 import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
 import type { PassiveResolverInput } from "@/lib/passives";
+import { schoolBonuses } from "@/lib/augments";
+import type { SchoolBonuses } from "@/lib/augments";
+import type { AnySchool } from "@/config/classes";
 import type { AugmentId } from "@/types/augments";
 
 // The current player's active augments (docs/specs/passives.md → Data model):
@@ -13,6 +16,11 @@ export const selectAugments = (game: PassiveResolverInput): AugmentId[] =>
 
 // Read live: a passive learned or swapped mid-run applies on the next read.
 export const playerAugments = (): AugmentId[] => selectAugments(store.getState().game);
+
+// The school-wide bonuses of the active epics for a spell of exactly `school`
+// (shared seams, e.g. slows), read live.
+export const playerSchoolBonuses = (school: AnySchool): SchoolBonuses =>
+    schoolBonuses(playerAugments(), school);
 
 /**
  * Calls `fn` with the active augments whenever they change: a passive learned

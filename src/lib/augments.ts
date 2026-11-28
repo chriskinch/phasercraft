@@ -20,7 +20,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     innerBlaze: { boonDurationPct: 25, damagePct: 10 },
     radiance: { shieldMaxHpPct: 10 },
     devotion: { damageReductionPct: 3, durationSec: 3, maxStacks: 3 },
-    deepChill: { slowStrengthPct: 40, slowDurationPct: 50 },
+    deepChill: { schoolSlowStrengthPct: 40, schoolSlowDurationPct: 50 },
     brittle: { critChance: 15 },
     rootbound: { rootDurationPct: 30, summonStatsPct: 20 },
     stonehide: { shieldMaxHpPct: 5 },
@@ -114,9 +114,18 @@ export const schoolAugments = (
 export interface SchoolBonuses {
     // Whole percent added to the spell's damage.
     damagePct: number;
+    // Whole percent added to the speed cut of the slows the spell applies.
+    slowStrengthPct: number;
+    // Whole percent added to the duration of the slows the spell applies (on
+    // top of the effect-duration bonus, additively: the S2 seam).
+    slowDurationPct: number;
 }
 
-export const NO_SCHOOL_BONUSES: SchoolBonuses = { damagePct: 0 };
+export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
+    damagePct: 0,
+    slowStrengthPct: 0,
+    slowDurationPct: 0,
+});
 
 export const schoolBonuses = (
     augments: readonly AugmentId[],
@@ -126,6 +135,8 @@ export const schoolBonuses = (
     const bonuses = { ...NO_SCHOOL_BONUSES };
     for (const id of schoolAugments(augments, school)) {
         bonuses.damagePct += params[id].schoolDamagePct ?? 0;
+        bonuses.slowStrengthPct += params[id].schoolSlowStrengthPct ?? 0;
+        bonuses.slowDurationPct += params[id].schoolSlowDurationPct ?? 0;
     }
     return bonuses;
 };

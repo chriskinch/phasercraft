@@ -9,10 +9,15 @@ export type NoAugmentParams = Record<never, never>;
 
 // Generic school-wide bonuses an epic can declare. Read by shared seams, never
 // by a named spell: `schoolDamagePct` scales every damage estimate of the
-// epic's school in `spellPreview`. An epic sets one only when its story also
-// wires the same bonus into combat, so estimates never run ahead of play.
+// epic's school in `spellPreview`; `schoolSlowStrengthPct` /
+// `schoolSlowDurationPct` scale the speed cut and duration of the slows the
+// school's spells apply, in combat and `spellPreview`. An epic sets one only
+// when its story also wires the same bonus into combat, so estimates never run
+// ahead of play.
 export interface SchoolBonusParams {
     schoolDamagePct?: number;
+    schoolSlowStrengthPct?: number;
+    schoolSlowDurationPct?: number;
 }
 
 // Epic: school-wide augments, 2 per base school.
@@ -28,7 +33,8 @@ export interface EpicAugmentParams {
         durationSec: number;
         maxStacks: number;
     } & SchoolBonusParams;
-    deepChill: { slowStrengthPct: number; slowDurationPct: number } & SchoolBonusParams;
+    // All school-wide slow bonus, read by the shared slow seam (#913).
+    deepChill: { schoolSlowStrengthPct: number; schoolSlowDurationPct: number } & SchoolBonusParams;
     brittle: { critChance: number } & SchoolBonusParams;
     rootbound: { rootDurationPct: number; summonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
