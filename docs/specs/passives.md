@@ -191,6 +191,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       one shared timer per source, added to the S4 DR in `Player.hit`). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+      Extra hits of one cast (Cyclone, #933: Whirlwind's follow-up spins on a
+      `scene.time` event, removed in `cleanup()`) are hits, not casts: no cost,
+      cooldown or `"spell:cast"`, so cast hooks (Leyline) fire once per cast,
+      while per-hit effects (spell-hit hooks, a hit-stacking pair such as
+      Lacerate) apply on every spin.
     - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a
       shared value (damage, slow strength / duration) declares a generic
       `SchoolBonusParams` field (`schoolSlowStrengthPct`, …), summed per exact
