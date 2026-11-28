@@ -213,6 +213,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `schoolSummonStatsPct`, scaling a summon's attack power and max health in
       `applySummonAugments` (by the summoning spell's exact school, snapshotted
       at summon) and the summon rows of `spellPreview`.
+    - **Projectile pierce** (Glacial Spike, #951): a projectile spell overrides
+      `projectilePierce()` (none by default), read at launch; `Projectile` then
+      hits each live enemy whose body its path touches, once, and flies on
+      through its target for `throughPx`. The aimed target takes the impact
+      (and VFX); every other one runs the same `effect(target)`, so per-hit
+      rules (Brittle's roll, Deep Chill's slow) apply to each.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

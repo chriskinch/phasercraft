@@ -95,7 +95,7 @@ export interface LegendaryAugmentParams {
     overflow: NoAugmentParams;
     chainOfLight: { jumps: number; damagePct: number };
     judgement: { healMultiplier: number };
-    glacialSpike: NoAugmentParams;
+    glacialSpike: { throughPx: number };
     frozenSolid: { freezeSec: number };
     bedrock: { extraCharges: number; damageReductionPctPerCharge: number };
     quakeShell: { stunSec: number };
