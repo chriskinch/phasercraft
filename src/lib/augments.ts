@@ -59,7 +59,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     overflow: {},
     chainOfLight: { jumps: 2, damagePct: 70 },
     judgement: { healMultiplier: 2 },
-    glacialSpike: {},
+    // How far the bolt flies on past its target, piercing all in its path.
+    glacialSpike: { throughPx: 200 },
     frozenSolid: { freezeSec: 1 },
     bedrock: { extraCharges: 4, damageReductionPctPerCharge: 1 },
     quakeShell: { stunSec: 1 },
