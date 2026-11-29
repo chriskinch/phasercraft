@@ -6,8 +6,8 @@ import { scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
-import { enrageKillExtension } from "@/lib/augments";
-import { playerAugments } from "@helpers/playerAugments";
+import { enrageBerserk, enrageKillExtension } from "@/lib/augments";
+import { playerAugments, watchAugments } from "@helpers/playerAugments";
 import { ENEMY_KILLED, type DeathContext } from "@entities/Enemy/death";
 
 // Index signature lets the concrete stat-modifier map satisfy the
@@ -31,6 +31,7 @@ class Enrage extends Boon {
     // Seconds Bloodlust has added to the current cast (capped); a recast or
     // refresh restarts at the full duration, so it resets.
     private extendedSec = 0;
+    private releaseBerserk?: () => void;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -55,7 +56,66 @@ class Enrage extends Boon {
 
     applyLevel(): void {
         this.duration = playerBoonDuration(this.spellType, this.baseDuration, this.level);
-        this.value = scaleEffect(this.spellType, this.baseValue, this.level);
+        this.value = this.berserkValue(scaleEffect(this.spellType, this.baseValue, this.level));
+    }
+
+    // The player's HP as a whole percent of max (100 when unknown).
+    private healthPct(): number {
+        const health = this.player?.health;
+        const max = health?.stats?.max;
+        return health && max ? (health.getValue() / max) * 100 : 100;
+    }
+
+    // Berserk (live): each bonus is a getter, so it reads the augment and the
+    // player's HP whenever the stats are recomputed. Without the augment it is
+    // the plain scaled value; with it, crit/attack double below the threshold
+    // and the regen pair is zeroed (see `watchBerserk` for the recompute).
+    private berserkValue(scaled: EnrageValue): EnrageValue {
+        const live = {} as EnrageValue;
+        for (const key of Object.keys(scaled)) {
+            Object.defineProperty(live, key, {
+                enumerable: true,
+                get: (): EffectValue => {
+                    const raw = scaled[key] ?? 0;
+                    const berserk = enrageBerserk(playerAugments(), this.healthPct());
+                    if (!berserk) return raw;
+                    const factor = key.startsWith("health_regen") ? 0 : berserk.multiplier;
+                    return typeof raw === "function"
+                        ? (base: number) => raw(base) * factor
+                        : raw * factor;
+                },
+            });
+        }
+        return live;
+    }
+
+    // The stats are derived, so a crossing of the Berserk threshold (or the
+    // augment being swapped) has to trigger a recompute while Enrage is up.
+    private watchBerserk(): void {
+        this.unwatchBerserk();
+        let last = this.berserkState();
+        const recheck = () => {
+            const next = this.berserkState();
+            if (next === last) return;
+            last = next;
+            if (this.player.boons.contains(this)) this.player.boons.calculate();
+        };
+        this.player.health.on("change", recheck);
+        const unwatchAugments = watchAugments(recheck);
+        this.releaseBerserk = () => {
+            this.player.health.off("change", recheck);
+            unwatchAugments();
+        };
+    }
+
+    private unwatchBerserk(): void {
+        this.releaseBerserk?.();
+        this.releaseBerserk = undefined;
+    }
+
+    private berserkState(): string {
+        const berserk = enrageBerserk(playerAugments(), this.healthPct());
+        return berserk ? String(berserk.multiplier) : "off";
     }
 
     refreshDuration(): void {
@@ -87,6 +147,7 @@ class Enrage extends Boon {
     effect(): void {
         this.extendedSec = 0;
         this.player.boons.addEffect(this);
+        this.watchBerserk();
         this.player.hero.setTint(0xff3333);
 
         const timer_config = {
@@ -99,12 +160,16 @@ class Enrage extends Boon {
 
     clearEffect(): void {
         this.timer = undefined;
-        if (!this.player.boons.contains(this)) this.player.hero.clearTint();
+        if (!this.player.boons.contains(this)) {
+            this.player.hero.clearTint();
+            this.unwatchBerserk();
+        }
     }
 
     cleanup(): void {
         this.timer?.remove();
         this.timer = undefined;
+        this.unwatchBerserk();
         this.scene?.events.off(ENEMY_KILLED, this.onEnemyKilled, this);
         super.cleanup();
     }

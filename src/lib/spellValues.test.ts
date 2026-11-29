@@ -923,6 +923,23 @@ describe("Enrage preview with Bloodlust", () => {
     });
 });
 
+describe("Enrage preview with Berserk", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enrage", 1, {} as PlayerStats, undefined, "rage", undefined, {}, augments);
+    const { healthThresholdPct, bonusMultiplier } = AUGMENT_PARAMS.berserk;
+
+    it("notes the doubling and drops the regen rows only while active", () => {
+        const note = `Below ${healthThresholdPct}% HP its bonuses are ×${bonusMultiplier}, but it no longer gives HP regen.`;
+        const plain = preview([]);
+        const berserk = preview(["berserk"]);
+        expect(plain.notes).not.toContain(note);
+        expect(berserk.notes).toContain(note);
+        expect(JSON.stringify(plain)).toContain("Health regen");
+        expect(JSON.stringify(berserk)).not.toContain("Health regen");
+        expect(JSON.stringify(berserk)).toContain("Attack power");
+    });
+});
+
 describe("Focus preview with Afterimage", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
