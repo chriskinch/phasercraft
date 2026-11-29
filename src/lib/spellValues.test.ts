@@ -889,3 +889,27 @@ describe("Focus preview with Afterimage", () => {
         expect(notes(["tunnelVision"])).not.toContain(note);
     });
 });
+
+describe("Smite preview with Judgement", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Smite", 1, {} as PlayerStats, undefined, "mana", undefined, {}, augments);
+    const value = (p: ReturnType<typeof preview>, label: string) =>
+        p.rows.find((r) => r.label === label)?.value;
+
+    it("doubles the Healing row only while the augment is active", () => {
+        const base = value(preview([]), "Healing")!;
+        const judged = preview(["judgement"]);
+        expect(value(judged, "Healing")).toBeCloseTo(
+            base * AUGMENT_PARAMS.judgement.healMultiplier
+        );
+        expect(judged.notes.join(" ")).toContain("overheal becomes a shield");
+        expect(value(preview(["chainOfLight"]), "Healing")).toBeCloseTo(base);
+    });
+
+    it("jump healing inherits the doubled heal", () => {
+        const base = value(preview(["chainOfLight"]), "Jump healing")!;
+        expect(value(preview(["chainOfLight", "judgement"]), "Jump healing")).toBeCloseTo(
+            base * AUGMENT_PARAMS.judgement.healMultiplier
+        );
+    });
+});

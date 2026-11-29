@@ -261,6 +261,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       its damage **and** its self-heal) at `jumpPct`, so a heal rule on the
       strike (Judgement) applies per jump. Combat and the ability card read
       `chainOfLightJumps` (Jumps / Jump damage / Jump healing rows).
+    - **Smite heal rule** (Judgement, #950): `Smite.strike` multiplies its heal by
+      `healMultiplier` and tops the shield up with the overheal (`healFromSpell`
+      returns it) to `shieldMaxHpPct` of max health via `Player.topUpShield`; a
+      chained jump is its own strike, so each jump counts. Combat and the card
+      read `judgementHeal` (the Healing row is doubled).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

@@ -15,6 +15,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     chainOfLightJumps,
+    judgementHeal,
     focusAfterimage,
     multishotTargetCap,
     schoolDamageMultiplier,
@@ -840,6 +841,16 @@ export function spellPreview(
         case "Smite": {
             // Chain of Light: each jump is a strike at the chain's scale, as in
             // combat (`Smite.effect`).
+            // Judgement multiplies the Healing row first, so jumps inherit it.
+            const judgement = judgementHeal(augments);
+            if (judgement) {
+                const at = rows.findIndex((r) => r.label === "Healing");
+                if (at >= 0)
+                    rows[at] = { ...rows[at]!, value: rows[at]!.value * judgement.multiplier };
+                notes.push(
+                    `Judgement: healing is doubled and overheal becomes a shield of up to ${judgement.shieldMaxHpPct}% max health.`
+                );
+            }
             const chain = chainOfLightJumps(augments);
             if (!chain) break;
             const row = (label: string) => rows.find((r) => r.label === label)?.value ?? 0;
