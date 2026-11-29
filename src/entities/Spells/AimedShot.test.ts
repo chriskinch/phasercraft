@@ -23,6 +23,7 @@ vi.mock("./Spell", async (importActual) => {
         castSpell: proto.castSpell,
         launchProjectile: proto.launchProjectile,
         projectilePierce: proto.projectilePierce,
+        augmentParams: () => undefined,
         // Helpers the cast path calls (per-state effect/cooldown, #739).
         stateEffect: proto.stateEffect,
         startCooldown: proto.startCooldown,

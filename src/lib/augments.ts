@@ -27,7 +27,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     hunger: { schoolHealthCostReductionPct: 25, schoolLifestealPct: 10 },
     gravePact: { minionDurationPct: 25, killExtendSec: 0.25 },
     // Legendary
-    truestrike: { extraPierce: 2 },
+    truestrike: { extraPierce: 2, throughPx: 400 },
     huntersPatience: { windUpReductionPct: 50, fullHealthDamagePct: 50 },
     aftershock: { delaySec: 1, damagePct: 50 },
     faultLine: { radiusPct: 40, extraTargets: 3 },

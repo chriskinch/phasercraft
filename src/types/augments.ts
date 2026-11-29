@@ -74,7 +74,7 @@ export interface EpicAugmentParams {
 
 // Legendary: named-ability augments, 2 per base-school spell.
 export interface LegendaryAugmentParams {
-    truestrike: { extraPierce: number };
+    truestrike: { extraPierce: number; throughPx: number };
     huntersPatience: { windUpReductionPct: number; fullHealthDamagePct: number };
     aftershock: { delaySec: number; damagePct: number };
     faultLine: { radiusPct: number; extraTargets: number };

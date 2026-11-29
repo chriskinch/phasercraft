@@ -650,7 +650,7 @@ class Spell extends GameObjects.Sprite {
     // How a projectile cast passes through targets, read at launch; none by
     // default. A spell whose augment pierces (e.g. a legendary) overrides it.
     protected projectilePierce():
-        | { targets(): readonly PierceTarget[]; throughPx: number }
+        | { targets(): readonly PierceTarget[]; throughPx: number; maxExtra?: number }
         | undefined {
         return undefined;
     }
