@@ -94,6 +94,7 @@ function makeEnemy(x: number) {
                 }),
             },
         },
+        banes: { dots: vi.fn(() => []), applyDot: vi.fn() },
         ...hittable(),
     };
 }
@@ -311,8 +312,8 @@ describe("Whirlwind without an active Cyclone", () => {
 
 describe("Cyclone + Lacerate", () => {
     // The pair is built to stack: Cyclone's spins are full Whirlwind hits, so
-    // each enemy takes 3 spell hits per cast — the per-hit seam Lacerate's
-    // bleed stack applies on (3 stacks per cast once Lacerate, #934, lands).
+    // each enemy takes 3 spell hits per cast, each adding a Lacerate bleed
+    // stack (the stacking itself is covered in Whirlwind.lacerate.test.ts).
     it("with both equipped, each enemy takes 3 Whirlwind hits per cast", () => {
         setup({
             learnedPassives: ["Cyclone", "Lacerate"],
@@ -329,5 +330,7 @@ describe("Cyclone + Lacerate", () => {
 
         expect(a.hit).toHaveBeenCalledTimes(3);
         expect(b.hit).toHaveBeenCalledTimes(3);
+        expect(a.banes.applyDot).toHaveBeenCalledTimes(3);
+        expect(b.banes.applyDot).toHaveBeenCalledTimes(3);
     });
 });

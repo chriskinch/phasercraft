@@ -768,6 +768,11 @@ export function spellPreview(
             break;
         case "Whirlwind":
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
+            {
+                const lacerate = augmentParams(augments, "lacerate");
+                if (lacerate)
+                    notes.push(`Each hit applies a bleed stack (up to ${lacerate.maxStacks}).`);
+            }
             break;
         case "BattleStomp":
             // Fault Line: wider stomp, higher pack cap (as in combat).
