@@ -1,6 +1,9 @@
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { CONSECRATION_RADIUS, SPELL_VALUES } from "@/lib/spellValues";
+import { consecrationRadius } from "@/lib/augments";
+import { playerAugments } from "@helpers/playerAugments";
 import Spell from "./Spell";
 import { healFromSpell } from "./spellHealAugments";
+import { applyPassiveBurn } from "./spellHitAugments";
 import AreaEffect from "../Weapons/AreaEffect";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -19,7 +22,7 @@ class Consecration extends Spell {
             name: "consecration",
             ...spellDefDefaults("Consecration"),
             type: "magic",
-            range: 80,
+            range: CONSECRATION_RADIUS,
             cap: 5,
             lifespan: SPELL_VALUES.Consecration.lifespan,
         };
@@ -28,18 +31,25 @@ class Consecration extends Spell {
 
         this.hasAnimation = false;
         this.type = "magic";
-        this.range = 80;
+        this.range = CONSECRATION_RADIUS;
         this.cap = 5;
         this.lifespan = SPELL_VALUES.Consecration.lifespan;
     }
 
+    // Sanctified Ground (read live at cast): the zone's radius.
+    zoneRadius(): number {
+        return consecrationRadius(playerAugments(), this.range);
+    }
+
     areaEffect(): void {
+        const radius = this.zoneRadius();
         this.item = new AreaEffect(
             this.scene,
             this.player.x,
             this.player.y + 14,
             this.lifespan,
-            this.range
+            radius,
+            { visualScale: radius / this.range }
         );
         this.item.on("enemy:area:overlap", this.effect, this);
         this.item.on("player:area:overlap", this.playerEffect, this);
@@ -53,6 +63,11 @@ class Consecration extends Spell {
                 type: this.type,
                 source: spellSource(this.spellType),
             });
+            // Sanctified Ground: each pulse burns an enemy inside the zone.
+            // applyPassiveBurn skips an already-burning target (never
+            // downgrades, never stacks), so it re-applies once the burn ends.
+            const sanctified = this.augmentParams("sanctifiedGround");
+            if (sanctified && target.alive) applyPassiveBurn(target, sanctified);
         } else {
             this.areaEffect();
         }
