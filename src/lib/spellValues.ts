@@ -14,6 +14,7 @@ import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     NO_SCHOOL_BONUSES,
     augmentParams,
+    chainOfLightJumps,
     focusAfterimage,
     multishotTargetCap,
     schoolDamageMultiplier,
@@ -783,6 +784,20 @@ export function spellPreview(
                 `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
             );
             break;
+        case "Smite": {
+            // Chain of Light: each jump is a strike at the chain's scale, as in
+            // combat (`Smite.effect`).
+            const chain = chainOfLightJumps(augments);
+            if (!chain) break;
+            const row = (label: string) => rows.find((r) => r.label === label)?.value ?? 0;
+            add("Jumps", chain.jumps, "enemies");
+            add("Jump damage", row("Damage") * chain.scale, "per jump");
+            add("Jump healing", row("Healing") * chain.scale, "HP per jump");
+            notes.push(
+                `Each jump strikes the nearest unhit enemy within ${chain.range} px at ${Math.round(chain.scale * 100)}% damage and healing.`
+            );
+            break;
+        }
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             break;

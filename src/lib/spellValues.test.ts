@@ -811,6 +811,28 @@ describe("Multishot preview with Split Arrows", () => {
     });
 });
 
+describe("Smite preview with Chain of Light", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Smite", 1, {} as PlayerStats, undefined, "mana", undefined, {}, augments);
+    const value = (p: ReturnType<typeof preview>, label: string) =>
+        p.rows.find((r) => r.label === label)?.value;
+
+    it("shows the jump rows at the chain scale only while the augment is active", () => {
+        const scale = AUGMENT_PARAMS.chainOfLight.jumpPct / 100;
+        const base = preview([]);
+        const chained = preview(["chainOfLight"]);
+
+        expect(value(base, "Jump damage")).toBeUndefined();
+        expect(value(preview(["judgement"]), "Jump damage")).toBeUndefined();
+        expect(value(chained, "Jumps")).toBe(AUGMENT_PARAMS.chainOfLight.jumps);
+        expect(value(chained, "Jump damage")).toBeCloseTo(value(base, "Damage")! * scale);
+        expect(value(chained, "Jump healing")).toBeCloseTo(value(base, "Healing")! * scale);
+        expect(chained.notes.join(" ")).toContain(
+            `within ${AUGMENT_PARAMS.chainOfLight.jumpRange} px`
+        );
+    });
+});
+
 describe("Focus preview with Tunnel Vision", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)

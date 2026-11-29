@@ -250,6 +250,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       rules (Brittle's roll, Deep Chill's slow) apply to each. An optional
       `maxExtra` caps the other targets hit (Truestrike, #919: Piercing Bolt's
       arrow takes the nearest `extraPierce` = 2 more, then ends).
+    - **Chained strikes** (Chain of Light, #949): after its hit, the spell
+      jumps to the nearest unhit live enemy within `jumpRange` of the last hit,
+      up to `jumps` times; each jump is the spell's own strike (own crit roll,
+      its damage **and** its self-heal) at `jumpPct`, so a heal rule on the
+      strike (Judgement) applies per jump. Combat and the ability card read
+      `chainOfLightJumps` (Jumps / Jump damage / Jump healing rows).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

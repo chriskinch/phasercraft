@@ -58,7 +58,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     zeal: {},
     swiftPrayer: { healingReductionPct: 20 },
     overflow: {},
-    chainOfLight: { jumps: 2, damagePct: 70 },
+    chainOfLight: { jumps: 2, jumpPct: 70, jumpRange: 150 },
     judgement: { healMultiplier: 2 },
     // How far the bolt flies on past its target, piercing all in its path.
     glacialSpike: { throughPx: 200 },
@@ -202,6 +202,19 @@ export const summonStatsMultiplier = (bonuses: Partial<SchoolBonuses>): number =
 // Shared by combat (`Multishot.enemiesInRange`) and the preview.
 export const multishotTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "splitArrows")?.extraTargets ?? 0);
+
+// The chain of the active Chain of Light augment: up to `jumps` further
+// distinct enemies, each the nearest unhit one within `range` px of the last
+// hit, struck at `scale` × the hit's damage and healing. Null when inactive.
+// Shared by combat (`Smite.effect`) and the preview.
+export const chainOfLightJumps = (
+    augments: readonly AugmentId[]
+): { jumps: number; scale: number; range: number } | null => {
+    const params = augmentParams(augments, "chainOfLight");
+    return params
+        ? { jumps: params.jumps, scale: params.jumpPct / 100, range: params.jumpRange }
+        : null;
+};
 
 // Seconds a crit adds to the running Focus: Tunnel Vision's step, held to its
 // total cap given the `extendedSec` already added to this cast. 0 without the
