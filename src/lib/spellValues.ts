@@ -992,6 +992,12 @@ export function spellPreview(
                                 : "";
                 add(label, delta, unit, true);
             }
+            const bloodlust = spell === "Enrage" ? augmentParams(augments, "bloodlust") : null;
+            if (bloodlust) {
+                notes.push(
+                    `Kills extend it by ${bloodlust.extendSec} s (max +${bloodlust.maxExtendSec} s).`
+                );
+            }
             const tunnel = spell === "Focus" ? augmentParams(augments, "tunnelVision") : null;
             if (tunnel) {
                 notes.push(
