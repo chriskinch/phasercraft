@@ -1,4 +1,10 @@
-import { SPELL_VALUES, snareTrapBleedDamage } from "@/lib/spellValues";
+import {
+    SPELL_VALUES,
+    snareTrapBleedDamage,
+    snareTrapCount,
+    snareTrapMultiplier,
+} from "@/lib/spellValues";
+import { GameObjects } from "phaser";
 import store from "@store";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import Spell from "./Spell";
@@ -12,12 +18,16 @@ import { spellSource } from "@entities/Enemy/events";
 import { playerEffectDuration, playerRootDuration } from "@helpers/playerEffectBonuses";
 
 export const SNARE_TRAP_DAMAGE = SPELL_VALUES.SnareTrap.damage;
+// Horizontal gap (px) between the traps of one Caltrops cast.
+export const TRAP_SPACING = 24;
 
 class SnareTrap extends Spell {
     public type: string;
     public duration: number;
     public lifespan: number;
     public item!: Trap;
+    // Every trap still waiting to spring, released by cleanup().
+    private traps = new Set<Trap>();
     // Opening hit stays flat and cannot crit; the additional bleed scales with attack power.
     public trapDamage = SNARE_TRAP_DAMAGE;
     // L1 values; applyLevel() derives the scaled fields from them.
@@ -63,13 +73,14 @@ class SnareTrap extends Spell {
     setAnimation(): void {}
     startAnimation(): void {}
 
-    triggerTrap(target: Enemy): void {
+    // `multiplier`: Caltrops' damage and bleed bonus, fixed when the trap was laid.
+    triggerTrap(target: Enemy, multiplier = 1): void {
         // Shared enemy root (#698): owned by this spell, freed when it wears off
         // unless another source still holds the enemy.
         rootEnemy(target, this, this.duration);
         // Using a flat value and false so trap cannot crit.
         target.hit({
-            power: this.trapDamage,
+            power: this.trapDamage * multiplier,
             type: this.type,
             crit: false,
             source: spellSource(this.spellType),
@@ -83,18 +94,40 @@ class SnareTrap extends Spell {
             kind: "bleed",
             source: "player",
             damage:
-                snareTrapBleedDamage(stats, this.level) /
+                (snareTrapBleedDamage(stats, this.level) * multiplier) /
                 (bleed.durationMs / bleed.tick.intervalMs),
             durationMs: this.bleedDurationMs,
         });
     }
 
+    // One cast lays every trap: Caltrops places extra ones side by side, each
+    // with the augment's damage and bleed bonus (read once, at the cast).
     layTrap(point?: { x: number; y: number }): void {
         // The CastingController passes the committed placement point; fall
         // back to the pointer for safety.
         const { x, y } = point ?? this.scene.input.activePointer;
-        this.item = new Trap(this.scene, x, y, this.lifespan);
-        this.item.once("trap:collide", this.effect, this);
+        const caltrops = this.augmentParams("caltrops");
+        const count = snareTrapCount(caltrops);
+        const multiplier = snareTrapMultiplier(caltrops);
+        for (let i = 0; i < count; i++) {
+            const trap = new Trap(
+                this.scene,
+                x + (i - (count - 1) / 2) * TRAP_SPACING,
+                y,
+                this.lifespan
+            );
+            this.item = trap;
+            this.traps.add(trap);
+            trap.once(GameObjects.Events.DESTROY, () => this.traps.delete(trap));
+            trap.once("trap:collide", (target: Enemy) => this.triggerTrap(target, multiplier));
+        }
+    }
+
+    cleanup(): void {
+        // Destroying a trap releases its timer and colliders (Trap.cleanup).
+        for (const trap of [...this.traps]) trap.destroy();
+        this.traps.clear();
+        super.cleanup();
     }
 
     // Invoked from two callers: castSpell passes the placement point (no

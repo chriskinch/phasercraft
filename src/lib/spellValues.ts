@@ -394,6 +394,15 @@ export const explosiveSplash = (
     { splashPct }: Pick<AugmentParams<"explosive">, "splashPct">
 ): number => (hit * splashPct) / 100;
 
+// Caltrops (#955): Snare Trap's traps per cast and the multiplier on each
+// trap's damage and bleed (+damagePct %). Shared by combat and the preview.
+export const snareTrapCount = (
+    caltrops: Pick<AugmentParams<"caltrops">, "traps"> | null
+): number => (caltrops ? caltrops.traps : 1);
+export const snareTrapMultiplier = (
+    caltrops: Pick<AugmentParams<"caltrops">, "damagePct"> | null
+): number => (caltrops ? 1 + caltrops.damagePct / 100 : 1);
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -498,11 +507,13 @@ export function spellPreview(
         spell === "Eruption" ||
         spell === "Undertow" ||
         spell === "SecondDawn";
+    const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
+    const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
         addDamage(
             "Damage",
             typeof def.damage === "number"
-                ? scale(def.damage, "damage")
+                ? scale(def.damage, "damage") * (spell === "SnareTrap" ? trapMultiplier : 1)
                 : amount(def.damage) * (def.damageMultiplier ?? 1),
             particle
                 ? "per particle"
@@ -523,7 +534,7 @@ export function spellPreview(
         const bleedMs = extendDuration(durationMs, effect.durationPct, tick.intervalMs);
         addDamage(
             "Bleed",
-            (snareTrapBleedDamage(stats, level) * bleedMs) / durationMs,
+            (snareTrapBleedDamage(stats, level) * trapMultiplier * bleedMs) / durationMs,
             "over full duration"
         );
         add("Bleed duration", bleedMs / 1000, "s");
@@ -531,6 +542,12 @@ export function spellPreview(
         notes.push(
             "Bleed scales with attack power and cannot crit. Repeated bleeds stack and extend their shared duration."
         );
+        if (caltrops) {
+            add("Traps", snareTrapCount(caltrops), "per cast");
+            notes.push(
+                `Places ${caltrops.traps} traps per cast; each trap's damage and bleed is +${caltrops.damagePct}%.`
+            );
+        }
     }
     if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
