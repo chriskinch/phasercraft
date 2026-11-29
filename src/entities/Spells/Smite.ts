@@ -1,5 +1,5 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
-import { chainOfLightJumps } from "@/lib/augments";
+import { chainOfLightJumps, judgementHeal } from "@/lib/augments";
 import { playerAugments } from "@helpers/playerAugments";
 import Spell from "./Spell";
 import { healFromSpell } from "./spellHealAugments";
@@ -58,7 +58,21 @@ class Smite extends Spell {
     private strike(target: Enemy, scale: number): void {
         const value = this.setValue(SPELL_VALUES.Smite.damage);
         const heal = this.setValue(SPELL_VALUES.Smite.healing);
-        healFromSpell(this, this.player, heal.amount * scale, heal.crit);
+        // Judgement: read live. The heal is multiplied, and the overheal becomes
+        // a shield (so every chained jump counts). One conversion: Radiance (same
+        // school) shields first, Judgement only the remainder, up to its own cap.
+        const judgement = judgementHeal(playerAugments());
+        const shieldBefore = judgement ? this.player.shieldValue() : 0;
+        const overheal = healFromSpell(
+            this,
+            this.player,
+            heal.amount * scale * (judgement?.multiplier ?? 1),
+            heal.crit
+        );
+        if (judgement && overheal > 0) {
+            const converted = this.player.shieldValue() - shieldBefore;
+            this.player.topUpShield(judgement.shieldMaxHpPct, overheal - converted);
+        }
         target.hit({
             power: value.amount * scale,
             type: this.type,
