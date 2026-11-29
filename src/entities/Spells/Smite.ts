@@ -2,6 +2,7 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import { chainOfLightJumps } from "@/lib/augments";
 import { playerAugments } from "@helpers/playerAugments";
 import Spell from "./Spell";
+import { healFromSpell } from "./spellHealAugments";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -57,7 +58,7 @@ class Smite extends Spell {
     private strike(target: Enemy, scale: number): void {
         const value = this.setValue(SPELL_VALUES.Smite.damage);
         const heal = this.setValue(SPELL_VALUES.Smite.healing);
-        this.player.health.adjustValue(heal.amount * scale, "heal", heal.crit);
+        healFromSpell(this, this.player, heal.amount * scale, heal.crit);
         target.hit({
             power: value.amount * scale,
             type: this.type,

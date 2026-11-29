@@ -106,6 +106,50 @@ describe("spellPreview cost with Resonance", () => {
     });
 });
 
+// Hunger (#917): dark health costs −25% (the one health-cost cut), on the card
+// as in combat; the resource restored is unchanged.
+describe("spellPreview health cost with Hunger", () => {
+    const input = (character: string, ...passives: PassiveType[]): PassiveResolverInput => ({
+        character: character as PlayerName,
+        ascension: null,
+        abilityLoadout: Array<null>(ABILITY_SLOTS).fill(null),
+        passiveLoadout: [...passives, ...Array<null>(ABILITY_SLOTS - passives.length).fill(null)],
+        learnedPassives: passives,
+    });
+    const rowsOf = (game: PassiveResolverInput, level: 1 | 2 | 3 = 1) => {
+        const { augments, mods } = resolvePassives(game);
+        const bonuses = schoolBonuses(augments, SPELL_DEFS.BloodFurnace.school);
+        const { rows } = spellPreview("BloodFurnace", level, stats, stats, "mana", bonuses, mods);
+        return Object.fromEntries(rows.map((row) => [row.label, row.value]));
+    };
+
+    it("shows Blood Furnace's health spent ×0.75, mana restored unchanged", () => {
+        const base = rowsOf(input("Occultist"));
+        const hunger = rowsOf(input("Occultist", "Hunger"));
+        expect(base["Health spent"]).toBe(18);
+        expect(hunger["Health spent"]).toBe(13.5);
+        expect(hunger["Resource restored"]).toBe(base["Resource restored"]);
+        for (const level of [2, 3] as const) {
+            expect(rowsOf(input("Occultist", "Hunger"), level)["Health spent"]).toBeCloseTo(
+                rowsOf(input("Occultist"), level)["Health spent"]! * 0.75
+            );
+        }
+    });
+
+    it("is off when inactive: a Mage has no dark school", () => {
+        expect(rowsOf(input("Mage", "Hunger"))["Health spent"]).toBe(18);
+    });
+
+    it("never cuts health costs through cost_reduction (Thrift, Resonance)", () => {
+        const { augments } = resolvePassives(input("Occultist"));
+        const bonuses = { ...schoolBonuses(augments, "dark"), costReductionPct: 50 };
+        const { rows } = spellPreview("BloodFurnace", 1, stats, stats, "mana", bonuses, {
+            cost_reduction: 50,
+        });
+        expect(rows.find((row) => row.label === "Health spent")?.value).toBe(18);
+    });
+});
+
 describe("formatSeconds", () => {
     it("keeps whole seconds and shows a reduced one to two decimals", () => {
         expect(formatSeconds(30)).toBe("30");

@@ -1,7 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import BloodFurnace from "./BloodFurnace";
-import type { SpellOptions } from "@/types/game";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
+import type { PassiveType, SpellOptions } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam.
 vi.mock("./Spell", () => ({
@@ -108,5 +111,55 @@ describe("BloodFurnace", () => {
         spell.cleanup();
         expect(timers[0]!.remove).toHaveBeenCalledTimes(1);
         expect(timers[1]!.remove).toHaveBeenCalledTimes(1);
+    });
+});
+
+// Hunger (#917): the drain is a dark health cost, −25%; the mana restored is
+// unchanged. Real store and resolver; read on (re)derive (applyLevel).
+describe("BloodFurnace with Hunger", () => {
+    const equip = (character: PlayerName, ...passives: PassiveType[]) =>
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all slots open
+                character,
+                currentArea: "forest",
+                learnedSpells: {},
+                abilityLoadout: [null, null, null, null, null],
+                learnedPassives: passives,
+                passiveLoadout: [...passives, ...Array<null>(5 - passives.length).fill(null)],
+            })
+        );
+    afterEach(() => equip("Occultist"));
+
+    it("drains 25% less health per tick and restores the same mana", () => {
+        equip("Occultist", "Hunger");
+        const { spell, timers, health, resource, fire } = setup();
+        expect(spell.hpPerTick).toBe(13.5);
+        spell.effect();
+        fire(timers[0]!);
+        fire(timers[0]!);
+        expect(health.adjustValue).toHaveBeenCalledWith(-13.5, "physical", false);
+        expect(health.value).toBe(973);
+        expect(resource.value).toBe(36);
+    });
+
+    it("judges the never-kill check on the reduced drain", () => {
+        equip("Occultist", "Hunger");
+        const { spell, timers, health, fire } = setup(18);
+        spell.effect();
+        fire(timers[0]!);
+        expect(health.adjustValue).toHaveBeenCalledWith(-13.5, "physical", false);
+    });
+
+    it("is off without the dark school, and re-derives when Hunger changes", () => {
+        equip("Mage", "Hunger");
+        const { spell } = setup();
+        expect(spell.hpPerTick).toBe(18);
+        equip("Occultist", "Hunger");
+        spell.applyLevel();
+        expect(spell.hpPerTick).toBe(13.5);
+        equip("Occultist");
+        spell.applyLevel();
+        expect(spell.hpPerTick).toBe(18);
     });
 });
