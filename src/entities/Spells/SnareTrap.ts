@@ -78,6 +78,7 @@ class SnareTrap extends Spell {
         // Shared enemy root (#698): owned by this spell, freed when it wears off
         // unless another source still holds the enemy.
         rootEnemy(target, this, this.duration);
+        this.spreadRoot(target);
         // Using a flat value and false so trap cannot crit.
         target.hit({
             power: this.trapDamage * multiplier,
@@ -98,6 +99,22 @@ class SnareTrap extends Spell {
                 (bleed.durationMs / bleed.tick.intervalMs),
             durationMs: this.bleedDurationMs,
         });
+    }
+
+    // Barbed Net: the root spreads once, from the trapped enemy to every other
+    // living enemy within `spreadRadius`, for the same duration. Each goes
+    // through rootEnemy, so boss resistance (cc_duration_mult) still applies;
+    // spread targets take no damage or bleed. Read live, at the spring.
+    private spreadRoot(target: Enemy): void {
+        const barbed = this.augmentParams("barbedNet");
+        if (!barbed) return;
+        const enemies = (this.scene as unknown as { enemies?: { getChildren(): unknown[] } })
+            .enemies;
+        for (const other of (enemies?.getChildren() ?? []) as Enemy[]) {
+            if (other === target || !other.alive || !other.active) continue;
+            if (Math.hypot(other.x - target.x, other.y - target.y) <= barbed.spreadRadius)
+                rootEnemy(other, this, this.duration);
+        }
     }
 
     // One cast lays every trap: Caltrops places extra ones side by side, each

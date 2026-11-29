@@ -529,6 +529,7 @@ export function spellPreview(
         spell === "SecondDawn";
     const ricochet = spell === "Multishot" ? augmentParams(augments, "ricochet") : null;
     const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
+    const barbedNet = spell === "SnareTrap" ? augmentParams(augments, "barbedNet") : null;
     const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
         addDamage(
@@ -569,6 +570,12 @@ export function spellPreview(
                 `Places ${caltrops.traps} traps per cast; each trap's damage and bleed is +${caltrops.damagePct}%.`
             );
         }
+    }
+    if (barbedNet) {
+        add("Root spread", barbedNet.spreadRadius, "px");
+        notes.push(
+            `The root spreads to enemies within ${barbedNet.spreadRadius} px of the trapped enemy, for the same duration.`
+        );
     }
     // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
     const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
