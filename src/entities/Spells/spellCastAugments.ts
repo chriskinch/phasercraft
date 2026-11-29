@@ -4,6 +4,7 @@ import type { AnySchool } from "@/config/classes";
 import { AUGMENT_PARAMS, schoolAugments } from "@/lib/augments";
 import type { AugmentId, EpicAugmentId } from "@/types/augments";
 import type Spell from "./Spell";
+import type { DamageReductionStack } from "@entities/Player/DamageReductionStacks";
 
 // The spell-cast augment hook (docs/specs/passives.md → Augment hook pattern):
 // school-wide augments that react when the player casts a spell. The one
@@ -15,6 +16,12 @@ import type Spell from "./Spell";
 /** What a cast augment touches on a slotted spell (the Spell seam). */
 export type SpellCastSlot = Pick<Spell, "spellType" | "reduceCooldown">;
 
+/** What a cast augment touches on the caster (the Player seam). */
+export interface SpellCaster {
+    /** Adds a stack of a short damage-reduction buff, keyed by `source`. */
+    grantDamageReduction(source: string, stack: DamageReductionStack): void;
+}
+
 interface SpellCast {
     /** The spell just cast. */
     spell: SpellCastSlot;
@@ -22,6 +29,8 @@ interface SpellCast {
     school: AnySchool;
     /** Every slotted spell, the cast one included. */
     spells: readonly SpellCastSlot[];
+    /** The player who cast it. */
+    caster: SpellCaster;
 }
 
 type SpellCastAugment = (cast: SpellCast) => void;
@@ -43,6 +52,16 @@ const ON_SPELL_CAST: Partial<Record<EpicAugmentId, SpellCastAugment>> = {
                 other.reduceCooldown(cooldownCutSec);
         }
     },
+    // Devotion: each cast adds a stack of damage reduction (capped), and
+    // restarts the shared timer.
+    devotion: ({ caster }) => {
+        const { damageReductionPct, durationSec, maxStacks } = AUGMENT_PARAMS.devotion;
+        caster.grantDamageReduction("devotion", {
+            pctPerStack: damageReductionPct,
+            durationMs: durationSec * 1000,
+            maxStacks,
+        });
+    },
 };
 
 /**
@@ -52,10 +71,11 @@ const ON_SPELL_CAST: Partial<Record<EpicAugmentId, SpellCastAugment>> = {
 export function applySpellCastAugments(
     spell: SpellCastSlot,
     spells: readonly SpellCastSlot[],
-    augments: () => readonly AugmentId[]
+    augments: () => readonly AugmentId[],
+    caster: SpellCaster
 ): void {
     const school = spellSchool(spell);
     if (!school) return;
     for (const id of schoolAugments(augments(), school))
-        ON_SPELL_CAST[id]?.({ spell, school, spells });
+        ON_SPELL_CAST[id]?.({ spell, school, spells, caster });
 }

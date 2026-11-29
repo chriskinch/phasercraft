@@ -180,6 +180,7 @@ interface PlayerUnderTest {
     shield: { cleanup: ReturnType<typeof vi.fn> };
     boons: { cleanup: ReturnType<typeof vi.fn> };
     banes: { cleanup: ReturnType<typeof vi.fn> };
+    damageReductionStacks: { cleanup: ReturnType<typeof vi.fn> };
     death(): void;
     hit(power: number): void;
     lifesteal(): void;
@@ -208,6 +209,7 @@ function makePlayer(): PlayerUnderTest {
     player.shield = { cleanup: vi.fn() };
     player.boons = { cleanup: vi.fn() };
     player.banes = { cleanup: vi.fn() };
+    player.damageReductionStacks = { cleanup: vi.fn() };
     return player;
 }
 
@@ -278,6 +280,7 @@ describe("Player.cleanup", () => {
         expect(player.shield.cleanup).toHaveBeenCalled();
         expect(player.boons.cleanup).toHaveBeenCalled();
         expect(player.banes.cleanup).toHaveBeenCalled();
+        expect(player.damageReductionStacks.cleanup).toHaveBeenCalled();
     });
 
     it("is idempotent — a second cleanup does not throw", () => {

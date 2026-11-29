@@ -4,7 +4,7 @@ import mapStateToData from "@helpers/mapStateToData";
 import { resolveEffectBonuses } from "@/lib/effectBonuses";
 import type { EffectBonuses } from "@/lib/effectBonuses";
 import { scaledDuration } from "@/lib/levelScaling";
-import { boonDurationPct } from "@/lib/spellValues";
+import { boonDurationPct, rootDurationPct } from "@/lib/spellValues";
 import { playerSchoolBonuses } from "@helpers/playerAugments";
 import { SPELL_DEFS } from "@/types/game";
 import { PASSIVE_INPUT_PATHS } from "@/lib/passives";
@@ -41,6 +41,21 @@ export const playerBoonDuration = (
     const school = spell ? playerSchoolBonuses(SPELL_DEFS[spell].school) : {};
     const pct = boonDurationPct({ ...playerEffectBonuses(), ...school });
     return scaledDuration(spell, base, level, pct, tick);
+};
+
+// The duration of a root a player's spell applies: as playerEffectDuration,
+// plus its school's root-duration bonus (Rootbound), added to the
+// effect-duration bonus (one extension). The root seam: every root spell
+// tagged `durationCC: "root"` reads its duration here; boss resistance still
+// shortens it on apply (the cc-tagged `root` effect).
+export const playerRootDuration = (
+    spell: SpellType | undefined,
+    base: number,
+    level: SpellLevel
+): number => {
+    const school = spell ? playerSchoolBonuses(SPELL_DEFS[spell].school) : {};
+    const pct = rootDurationPct({ ...playerEffectBonuses(), ...school });
+    return scaledDuration(spell, base, level, pct);
 };
 
 /**

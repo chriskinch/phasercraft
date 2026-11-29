@@ -15,6 +15,8 @@ import {
     schoolAugments,
     schoolBonuses,
     schoolDamageMultiplier,
+    schoolCritBonus,
+    summonStatsMultiplier,
 } from "./augments";
 
 const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
@@ -60,6 +62,11 @@ describe("AUGMENT_PARAMS", () => {
     it("carries the catalogue numbers (placeholders)", () => {
         expect(AUGMENT_PARAMS.leyline).toEqual({ cooldownCutSec: 0.5 });
         expect(AUGMENT_PARAMS.radiance).toEqual({ shieldMaxHpPct: 10 });
+        expect(AUGMENT_PARAMS.devotion).toEqual({
+            damageReductionPct: 3,
+            durationSec: 3,
+            maxStacks: 3,
+        });
         expect(AUGMENT_PARAMS.kindling).toEqual({ burnDurationSec: 2, burnTickDamage: 20 });
         expect(AUGMENT_PARAMS.deepChill).toEqual({
             schoolSlowStrengthPct: 40,
@@ -67,6 +74,10 @@ describe("AUGMENT_PARAMS", () => {
         });
         expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
         expect(AUGMENT_PARAMS.resonance).toEqual({ schoolCostReductionPct: 15 });
+        expect(AUGMENT_PARAMS.rootbound).toEqual({
+            schoolRootDurationPct: 30,
+            schoolSummonStatsPct: 20,
+        });
         expect(AUGMENT_PARAMS.innerBlaze).toEqual({
             schoolBoonDurationPct: 25,
             schoolDamagePct: 10,
@@ -90,6 +101,11 @@ describe("AUGMENT_PARAMS", () => {
             // Resonance (#907) wires the cost seam (Spell's cost, the cards).
             if (id !== "resonance") {
                 expect(AUGMENT_PARAMS[id].schoolCostReductionPct, id).toBeUndefined();
+            }
+            // Rootbound (#915) wires the root seam and the summon stats hook.
+            if (id !== "rootbound") {
+                expect(AUGMENT_PARAMS[id].schoolRootDurationPct, id).toBeUndefined();
+                expect(AUGMENT_PARAMS[id].schoolSummonStatsPct, id).toBeUndefined();
             }
             // Deep Chill (#913) wires the slow seam (Frostbolt's slow).
             if (id !== "deepChill") {
@@ -243,6 +259,55 @@ describe("schoolBonuses", () => {
         expect(schoolBonuses(augmentsOf(offSchool), "frost")).toEqual(NO_SCHOOL_BONUSES);
     });
 
+    // Brittle (#914): +15 crit chance vs slowed enemies with frost spells.
+    it("gives frost the Brittle slowed-target crit chance, and only frost", () => {
+        const augments = augmentsOf(mage(["Brittle"]));
+        expect(schoolBonuses(augments, "frost")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            slowedCritChance: 15,
+        });
+        for (const school of ["fire", "ice", "cryo", "water", "time"] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // Stacks with Deep Chill (both frost epics).
+        expect(schoolBonuses(augmentsOf(mage(["Brittle", "DeepChill"])), "frost")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            slowStrengthPct: 40,
+            slowDurationPct: 50,
+            slowedCritChance: 15,
+        });
+        // A Ranger (arcane, earth) has no frost school: Brittle is inactive.
+        const offSchool = mage(["Brittle"], { character: "Ranger" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "frost")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
+    // Rootbound (#915): earth roots last 30% longer; earth summons +20% stats.
+    it("gives earth the Rootbound root and summon bonuses, and only earth", () => {
+        const augments = augmentsOf(mage(["Rootbound"]));
+        expect(schoolBonuses(augments, "earth")).toEqual({
+            ...NO_SCHOOL_BONUSES,
+            rootDurationPct: 30,
+            summonStatsPct: 20,
+        });
+        expect(summonStatsMultiplier(schoolBonuses(augments, "earth"))).toBeCloseTo(1.2);
+        expect(summonStatsMultiplier(NO_SCHOOL_BONUSES)).toBe(1);
+        // Combo schools with an earth parent are their own schools.
+        for (const school of [
+            "nature",
+            "lava",
+            "stone",
+            "fortify",
+            "obsidian",
+            "poison",
+            "dark",
+        ] as const) {
+            expect(schoolBonuses(augments, school), school).toEqual(NO_SCHOOL_BONUSES);
+        }
+        // A Warrior (arcane, fire) has no earth school: Rootbound is inactive.
+        const offSchool = mage(["Rootbound"], { character: "Warrior" as PlayerName });
+        expect(schoolBonuses(augmentsOf(offSchool), "earth")).toEqual(NO_SCHOOL_BONUSES);
+    });
+
     it("skips other schools, combo schools and inactive epics", () => {
         const augments = augmentsOf(mage(["InnerBlaze"]));
         expect(schoolBonuses(augments, "frost", params)).toEqual(NO_SCHOOL_BONUSES);
@@ -253,5 +318,20 @@ describe("schoolBonuses", () => {
         // A Ranger (arcane, earth) has no fire school: Inner Blaze is inactive.
         const offSchool = mage(["InnerBlaze"], { character: "Ranger" as PlayerName });
         expect(schoolBonuses(augmentsOf(offSchool), "fire", params)).toEqual(NO_SCHOOL_BONUSES);
+    });
+});
+
+describe("schoolCritBonus", () => {
+    const bonuses = { ...NO_SCHOOL_BONUSES, slowedCritChance: 15 };
+
+    it("adds the slowed-target crit chance only while the target is slowed", () => {
+        expect(schoolCritBonus(bonuses, { isSlowed: () => true })).toBe(15);
+        expect(schoolCritBonus(bonuses, { isSlowed: () => false })).toBe(0);
+    });
+
+    it("adds nothing without a target, a slowable target or a bonus", () => {
+        expect(schoolCritBonus(bonuses, undefined)).toBe(0);
+        expect(schoolCritBonus(bonuses, {})).toBe(0);
+        expect(schoolCritBonus(NO_SCHOOL_BONUSES, { isSlowed: () => true })).toBe(0);
     });
 });

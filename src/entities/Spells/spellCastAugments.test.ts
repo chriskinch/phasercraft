@@ -43,13 +43,15 @@ afterEach(() => {
 });
 
 const fakeSlot = (spellType?: SpellType) => ({ spellType, reduceCooldown: vi.fn() });
+const fakeCaster = () => ({ grantDamageReduction: vi.fn() });
 
-// Casts `cast` with `others` slotted beside it; returns the slots.
+// Casts `cast` with `others` slotted beside it; returns the slots and caster.
 function cast(spellType: SpellType, ...others: (SpellType | undefined)[]) {
     const spell = fakeSlot(spellType);
     const rest = others.map(fakeSlot);
-    applySpellCastAugments(spell, [spell, ...rest], playerAugments);
-    return { spell, rest };
+    const caster = fakeCaster();
+    applySpellCastAugments(spell, [spell, ...rest], playerAugments, caster);
+    return { spell, rest, caster };
 }
 
 describe("applySpellCastAugments (Leyline)", () => {
@@ -91,9 +93,50 @@ describe("applySpellCastAugments (Leyline)", () => {
         const augments = vi.fn(playerAugments);
         const spell = fakeSlot();
         const other = fakeSlot("ManaShield");
-        applySpellCastAugments(spell, [spell, other], augments);
+        applySpellCastAugments(spell, [spell, other], augments, fakeCaster());
         expect(augments).not.toHaveBeenCalled();
         expect(cast("Focus", undefined).rest[0]!.reduceCooldown).not.toHaveBeenCalled();
+    });
+});
+
+// Devotion (#912): casting a light spell grants a stack of 3% damage reduction
+// for 3 s, up to ×3 (the stacks themselves: DamageReductionStacks.test.ts; in
+// the hit path: Player.combatExtras.test.ts).
+describe("applySpellCastAugments (Devotion)", () => {
+    const DEVOTION_STACK = { pctPerStack: 3, durationMs: 3000, maxStacks: 3 };
+
+    it.each<SpellType>(["Heal", "Faith", "Smite"])(
+        "a light cast (%s) grants one Devotion stack",
+        (spell) => {
+            equip(["Devotion"], "Cleric");
+            const { caster } = cast(spell);
+            expect(caster.grantDamageReduction).toHaveBeenCalledExactlyOnceWith(
+                "devotion",
+                DEVOTION_STACK
+            );
+        }
+    );
+
+    it.each<SpellType>(["Fireball", "Absolution", "SecondDawn", "Focus"])(
+        "a non-light cast (%s: fire, light combos, arcane) grants nothing",
+        (spell) => {
+            equip(["Devotion"], "Cleric");
+            expect(cast(spell).caster.grantDamageReduction).not.toHaveBeenCalled();
+        }
+    );
+
+    it("grants nothing without Devotion, or when it is inactive (school lost)", () => {
+        equip(["Radiance"], "Cleric");
+        expect(cast("Heal").caster.grantDamageReduction).not.toHaveBeenCalled();
+        // Mage has no light school: the equipped epic is inactive.
+        equip(["Devotion"], "Mage");
+        expect(cast("Heal").caster.grantDamageReduction).not.toHaveBeenCalled();
+    });
+
+    it("leaves the other slotted spells' cooldowns alone", () => {
+        equip(["Devotion"], "Cleric");
+        const { rest } = cast("Heal", "Faith", "Smite");
+        for (const other of rest) expect(other.reduceCooldown).not.toHaveBeenCalled();
     });
 });
 
@@ -243,7 +286,7 @@ describe("Leyline end to end (real spells)", () => {
         const shieldCounter = coolingFor(shield, 1);
         const fireCounter = coolingFor(fireball, 1);
         const spells: SpellCastSlot[] = [focus, shield, fireball];
-        applySpellCastAugments(focus, spells, playerAugments);
+        applySpellCastAugments(focus, spells, playerAugments, fakeCaster());
         expect(shieldCounter.stop).toHaveBeenCalled();
         expect(shield.counters.at(-1)!.config).toMatchObject({ from: 1.5, to: 10 });
         expect(fireCounter.stop).not.toHaveBeenCalled();
@@ -260,5 +303,19 @@ describe("Player.spellCastAugments", () => {
         Player.prototype.spellCastAugments.call(player, focus as unknown as Spell);
         expect(shield.reduceCooldown).toHaveBeenCalledExactlyOnceWith(0.5);
         expect(focus.reduceCooldown).not.toHaveBeenCalled();
+    });
+
+    it("grants cast augments' buffs to the player itself", () => {
+        equip(["Devotion"], "Cleric");
+        const heal = fakeSlot("Heal");
+        const player = { spells: [heal], grantDamageReduction: vi.fn() };
+        Player.prototype.spellCastAugments.call(
+            player as unknown as Player,
+            heal as unknown as Spell
+        );
+        expect(player.grantDamageReduction).toHaveBeenCalledExactlyOnceWith(
+            "devotion",
+            expect.objectContaining({ pctPerStack: 3 })
+        );
     });
 });

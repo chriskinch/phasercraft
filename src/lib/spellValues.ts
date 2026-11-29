@@ -5,7 +5,14 @@ import { SPELL_DEFS } from "@/types/game";
 import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
-import { NO_SCHOOL_BONUSES, schoolDamageMultiplier, type SchoolBonuses } from "./augments";
+import {
+    NO_SCHOOL_BONUSES,
+    multishotTargetCap,
+    schoolDamageMultiplier,
+    summonStatsMultiplier,
+    type SchoolBonuses,
+} from "./augments";
+import type { AugmentId } from "@/types/augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
@@ -51,13 +58,15 @@ const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "sh
 // (DoT, HoT, per-second boon) ticks at, so the bonus keeps whole ticks.
 // `durationCC: "slow"`: the effect is a slow, so its school's slow bonuses
 // (slowDurationPct) extend it too and its speed cut takes slowStrengthPct.
+// `durationCC: "root"`: the effect is a root, so its school's root-duration
+// bonus (rootDurationPct) extends it too.
 // `durationBoon`: the effect is a boon on the player, so its school's
 // boon-duration bonus (boonDurationPct) extends it too.
 export type DurationKind = "effect" | "channel" | "delayed" | "lifetime";
 export interface DurationTags {
     durationKind?: DurationKind;
     durationTick?: number;
-    durationCC?: "slow";
+    durationCC?: "slow" | "root";
     durationBoon?: true;
 }
 
@@ -72,6 +81,14 @@ export const slowDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>)
 
 export const slowStrengthMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.slowStrengthPct ?? 0) / 100;
+
+// The root seam (docs/specs/passives.md → Rootbound): a root the player's spell
+// applies, with its school's root-duration bonus (`schoolBonuses`, exact
+// school) added to the effect-duration bonus: one extension through the S2
+// seam. Boss resistance still shortens it (the cc-tagged `root` effect).
+// Shared by combat (`playerRootDuration`) and the preview.
+export const rootDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>): number =>
+    (bonuses.durationPct ?? 0) + (bonuses.rootDurationPct ?? 0);
 
 // The boon seam (docs/specs/passives.md → Inner Blaze): the bonus on a boon a
 // player's spell applies. Its school's boon-duration bonus (`schoolBonuses`,
@@ -305,6 +322,7 @@ export const SPELL_VALUES = {
         bleed: physical(20),
         duration: 6,
         durationKind: "effect",
+        durationCC: "root",
         lifespan: 20,
     },
     SummonBeast: { duration: 3, durationKind: "effect", buff: 0.15, statShare: 0.4 },
@@ -421,7 +439,8 @@ export function spellPreview(
     baseStats: PlayerStats = stats,
     resource = "mana",
     bonuses: Partial<SchoolBonuses & EffectBonuses> = NO_SCHOOL_BONUSES,
-    mods: SpellCostMods = {}
+    mods: SpellCostMods = {},
+    augments: readonly AugmentId[] = []
 ): SpellPreview {
     const def = effects[spell];
     const rows: SpellPreviewRow[] = [];
@@ -431,6 +450,9 @@ export function spellPreview(
     const damageMultiplier = schoolDamageMultiplier(bonuses);
     const addDamage = (label: string, value: number, unit: string) =>
         add(label, value * damageMultiplier, unit);
+    // A summoned minion's attack power / health rows take its school's summon
+    // stats bonus, as the summon hook does in combat.
+    const summonStats = summonStatsMultiplier(bonuses);
     const scale = (value: number, aspect: string) => value * levelFactor(spell, aspect, level);
     const effect = { ...NO_EFFECT_BONUSES, ...bonuses };
     // An applied effect's duration (s) with the effect-duration bonus; `tick`
@@ -525,9 +547,11 @@ export function spellPreview(
                 ? base
                 : def.durationCC === "slow"
                   ? extendDuration(base, slowDurationPct(effect), def.durationTick)
-                  : def.durationBoon
-                    ? extendDuration(base, boonDurationPct(effect), def.durationTick)
-                    : extend(base, def.durationTick),
+                  : def.durationCC === "root"
+                    ? extendDuration(base, rootDurationPct(effect), def.durationTick)
+                    : def.durationBoon
+                      ? extendDuration(base, boonDurationPct(effect), def.durationTick)
+                      : extend(base, def.durationTick),
             "s"
         );
     }
@@ -709,7 +733,9 @@ export function spellPreview(
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
             break;
         case "Multishot":
-            notes.push(`Hits up to ${SPELL_VALUES.Multishot.cap} targets.`);
+            notes.push(
+                `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
+            );
             break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
@@ -751,10 +777,10 @@ export function spellPreview(
         case "SummonBeast":
             add(
                 "Pet attack power",
-                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100,
+                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100 * summonStats,
                 "% of your attack power"
             );
-            add("Pet max health", 200, "% of your max HP");
+            add("Pet max health", 200 * summonStats, "% of your max HP");
             add(
                 "Command attack power",
                 scale(SPELL_VALUES.SummonBeast.buff, "buff") * 100,
@@ -776,14 +802,16 @@ export function spellPreview(
                 "Thrall attack power",
                 (stats.magic_power ?? 0) *
                     SPELL_VALUES.RaiseThrall.damageShare *
-                    levelFactor(spell, "power", level),
+                    levelFactor(spell, "power", level) *
+                    summonStats,
                 "per hit"
             );
             add(
                 "Thrall max health",
                 (stats.health_max ?? 0) *
                     SPELL_VALUES.RaiseThrall.healthShare *
-                    levelFactor(spell, "health", level),
+                    levelFactor(spell, "health", level) *
+                    summonStats,
                 "HP"
             );
             add("Aura slow", -SPELL_VALUES.RaiseThrall.slow * 100, "% speed", true);
@@ -793,7 +821,7 @@ export function spellPreview(
         case "RaiseUndead":
             add(
                 "Minion stats",
-                scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100,
+                scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100 * summonStats,
                 "% of the corpse's attack power and health"
             );
             notes.push(

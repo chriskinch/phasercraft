@@ -5,6 +5,9 @@ import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
+// The player's active augments, read live (Spell hook); tests set them per case.
+const augments = vi.hoisted(() => ({ active: [] as string[] }));
+vi.mock("@helpers/playerAugments", () => ({ playerAugments: () => augments.active }));
 vi.mock("@store", () => ({
     default: { getState: () => ({ game: { stats: { attack_power: 0 } } }) },
 }));
@@ -92,6 +95,10 @@ describe("Multishot cast", () => {
         vi.mocked(Projectile).mockClear();
     });
 
+    beforeEach(() => {
+        augments.active = [];
+    });
+
     it("never damages the player", () => {
         const spell = makeSpell([makeUnit(50), makeUnit(100)]);
 
@@ -140,6 +147,41 @@ describe("Multishot cast", () => {
         expect(a.health.adjustValue).toHaveBeenCalledWith(-45, "physical", true);
         expect(b.health.adjustValue).toHaveBeenCalledWith(-30, "physical", false);
         expect(c.health.adjustValue).toHaveBeenCalledWith(-45, "physical", true);
+    });
+});
+
+describe("Multishot Split Arrows (legendary)", () => {
+    const crowd = () => [50, 70, 90, 110, 130, 150].map((x) => makeUnit(x));
+
+    beforeEach(() => {
+        vi.mocked(Projectile).mockClear();
+        augments.active = [];
+    });
+
+    it("hits +2 targets when active", () => {
+        augments.active = ["splitArrows"];
+        makeSpell(crowd()).castSpell(undefined);
+        expect(Projectile).toHaveBeenCalledTimes(5);
+    });
+
+    it("changes nothing when inactive", () => {
+        makeSpell(crowd()).castSpell(undefined);
+        expect(Projectile).toHaveBeenCalledTimes(3);
+    });
+
+    it("stacks with Ricochet (target count unchanged by it)", () => {
+        augments.active = ["splitArrows", "ricochet"];
+        makeSpell(crowd()).castSpell(undefined);
+        expect(Projectile).toHaveBeenCalledTimes(5);
+    });
+
+    it("picks the nearest targets first", () => {
+        augments.active = ["splitArrows"];
+        const units = crowd();
+        makeSpell(units).castSpell(undefined);
+        landAllArrows();
+        units.slice(0, 5).forEach((e) => expect(e.health.adjustValue).toHaveBeenCalledTimes(1));
+        expect(units[5]!.health.adjustValue).not.toHaveBeenCalled();
     });
 });
 

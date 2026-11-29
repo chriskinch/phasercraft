@@ -186,7 +186,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       casts: add to `ON_SPELL_CAST` in `src/entities/Spells/spellCastAugments.ts`
       (called from the player's `"spell:cast"` listener, after the cast has paid
       and started its own cooldown; keyed by the cast spell's exact school; it
-      sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others). Spell
+      sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others, and
+      the caster, e.g. Devotion's `grantDamageReduction`: a stack of short DR,
+      one shared timer per source, added to the S4 DR in `Player.hit`). Spell
       heals: add to `ON_SPELL_HEAL` in `src/entities/Spells/spellHealAugments.ts`
       (every spell heal on the player goes through `healFromSpell`, which runs the
       hook with the overheal that `Health.adjustValue` returns; keyed by the
@@ -205,6 +207,16 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       added to the effect-duration bonus (one extension, whole ticks) by
       `playerBoonDuration` for boons tagged `durationBoon` in `SPELL_VALUES`;
       spells re-derive it live (`watchSchoolBonuses`).
+      Crit vs a slowed target (Brittle, #914): `schoolSlowedCritChance`, read at
+      the roll: a spell that rolls per hit passes its target to
+      `setValue(value, target)`, which adds `schoolCritBonus` to
+      `Player.isCritical(bonus)`.
+      Root duration and summon stats (Rootbound, #915): `schoolRootDurationPct`,
+      added to the effect-duration bonus (one extension) by `playerRootDuration`
+      for roots tagged `durationCC: "root"` (boss resistance still shortens them);
+      `schoolSummonStatsPct`, scaling a summon's attack power and max health in
+      `applySummonAugments` (by the summoning spell's exact school, snapshotted
+      at summon) and the summon rows of `spellPreview`.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

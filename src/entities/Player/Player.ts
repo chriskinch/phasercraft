@@ -46,6 +46,9 @@ import { PLAYER_DAMAGE_DEALT, THORNS_SOURCE, WEAPON_SOURCE } from "@entities/Ene
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
 import { applySpellHitAugments } from "@entities/Spells/spellHitAugments";
 import { applySpellCastAugments } from "@entities/Spells/spellCastAugments";
+import type { SpellCaster } from "@entities/Spells/spellCastAugments";
+import DamageReductionStacks from "./DamageReductionStacks";
+import type { DamageReductionStack } from "./DamageReductionStacks";
 import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
 import { playerAugments } from "@helpers/playerAugments";
 import {
@@ -97,7 +100,7 @@ export interface IncomingDamage {
     attacker?: Enemy;
 }
 
-class Player extends GameObjects.Container {
+class Player extends GameObjects.Container implements SpellCaster {
     public classification: string;
     public name: string;
     public uuid: string;
@@ -112,6 +115,8 @@ class Player extends GameObjects.Container {
     public boons: Boons;
     // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
     public banes: PlayerBanes;
+    // Short stacking DR buffs from cast augments (e.g. Devotion); scene clock.
+    private damageReductionStacks?: DamageReductionStacks;
     public alive: boolean;
     // Control-state edges (#639), so a stun/root acts once when it starts.
     private controlHeld = false;
@@ -274,6 +279,7 @@ class Player extends GameObjects.Container {
         this.watchAscension();
 
         this.scene_events = scene.events;
+        this.damageReductionStacks = new DamageReductionStacks(scene.time);
 
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
@@ -611,10 +617,12 @@ class Player extends GameObjects.Container {
     hit(power: number, attackType?: CombatType, attacker?: Enemy): void {
         this.retaliate(attacker);
         const extras = resolveCombatExtras(store.getState().game);
-        // Mitigation order: defence, then damage reduction (passives). Listeners
-        // (e.g. Retaliation) may lower `damage` further before it is applied.
+        // Mitigation order: defence, then damage reduction (passives, plus any
+        // live cast-granted stacks, additively). Listeners (e.g. Retaliation)
+        // may lower `damage` further before it is applied.
+        const damageReduction = extras.damageReduction + (this.damageReductionStacks?.total() ?? 0);
         const incoming: IncomingDamage = {
-            damage: mitigateIncoming(power, this.stats.defence || 0, extras.damageReduction),
+            damage: mitigateIncoming(power, this.stats.defence || 0, damageReduction),
             attackType,
             attacker,
         };
@@ -625,9 +633,10 @@ class Player extends GameObjects.Container {
         this.scene.events.emit("player:attacked", this);
         this.scene.events.emit("player:damaged", incoming);
         const { damage } = incoming;
-        // Forward the attacker's combat type so the caster can decide whether
-        // the hit interrupts (channelled spells ignore ranged attacks).
-        if (!this.hasShield()) this.scene.events.emit("player:hit", this, attackType);
+        // Only a hit the shield absorbs in full spares the cast; any damage that
+        // reaches health interrupts. Forward the attacker's combat type so the
+        // caster can decide whether it does (channelled spells ignore ranged hits).
+        if (!this.shieldAbsorbs(damage)) this.scene.events.emit("player:hit", this, attackType);
         this.takeDamage(damage);
     }
 
@@ -650,25 +659,44 @@ class Player extends GameObjects.Container {
     // School augments on casting one of the player's spells (passives, e.g.
     // Leyline), read live so a passive swapped mid-run applies on the next cast.
     spellCastAugments(spell: Spell): void {
-        applySpellCastAugments(spell, this.spells, playerAugments);
+        applySpellCastAugments(spell, this.spells, playerAugments, this);
+    }
+
+    // A stack of a short damage-reduction buff (cast augments, e.g. Devotion).
+    grantDamageReduction(source: string, stack: DamageReductionStack): void {
+        this.damageReductionStacks?.grant(source, stack);
     }
 
     hasShield(): boolean {
         return "hasShield" in this.shield && this.shield.hasShield();
     }
 
-    // Take damage into the shield if one is up, else health. The shared tail of
-    // enemy hits (hit) and bane ticks (PlayerBanes). `textType` shows combat
-    // text on health damage; enemy hits pass none (unchanged). No mitigation,
-    // events or cast interrupt here — those belong to hit().
+    // The absorb left on the shield (0 with none up).
+    shieldValue(): number {
+        return this.hasShield() ? this.shield.getValue() : 0;
+    }
+
+    // Whether the shield would take all of `damage`, leaving health untouched.
+    shieldAbsorbs(damage: number): boolean {
+        return this.hasShield() && damage <= this.shieldValue();
+    }
+
+    // Take damage into the shield up to what it holds; the rest hits health.
+    // The shared tail of enemy hits (hit) and bane ticks (PlayerBanes).
+    // `textType` shows combat text on the health damage; enemy hits pass none
+    // (unchanged). No mitigation, events or cast interrupt here — those belong
+    // to hit().
     takeDamage(damage: number, textType?: string): void {
+        let rest = damage;
         if (this.hasShield()) {
-            this.shield.adjustValue(-damage);
-            return;
+            const absorbed = Math.min(damage, this.shield.getValue());
+            this.shield.adjustValue(-absorbed);
+            if (absorbed >= damage) return;
+            rest = damage - absorbed;
         }
         // AssignResource("Health") always builds a Health; the union type
         // just doesn't know which resource this field holds.
-        (this.health as Health).adjustValue(-damage, textType);
+        (this.health as Health).adjustValue(-rest, textType);
     }
 
     // Auto-target the first enemy to hit the player from within the player's
@@ -804,9 +832,11 @@ class Player extends GameObjects.Container {
         }
     }
 
-    isCritical(): boolean {
+    // `bonus`: extra crit chance (points) for this one roll, e.g. a spell's
+    // school bonus against its target (Brittle), added to the stat.
+    isCritical(bonus = 0): boolean {
         const rng = Math.random() * 100;
-        return rng < (this.stats.critical_chance || 0);
+        return rng < (this.stats.critical_chance || 0) + bonus;
     }
 
     positionWeapon(target: Enemy): void {
@@ -1085,6 +1115,7 @@ class Player extends GameObjects.Container {
         // Pending boon/bane timers live on the scene clock.
         this.boons.cleanup();
         this.banes.cleanup();
+        this.damageReductionStacks?.cleanup();
     }
 }
 

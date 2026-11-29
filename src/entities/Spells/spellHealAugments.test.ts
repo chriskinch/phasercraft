@@ -4,7 +4,9 @@ import { loadGame } from "@store/gameReducer";
 import { ABILITY_SLOTS } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
-import type Player from "@entities/Player/Player";
+import Player from "@entities/Player/Player";
+import Shield from "@entities/Resources/Shield";
+import { Events } from "phaser";
 import Heal from "./Heal";
 import Smite from "./Smite";
 import { applySpellHealAugments, healFromSpell } from "./spellHealAugments";
@@ -172,5 +174,61 @@ describe("Radiance end to end (real spells)", () => {
         const second = cast(Smite, "Smite");
         second.spell.effect(enemy as never);
         expect(second.pool.value).toBe(0);
+    });
+});
+
+// With shield overflow (#996): a hit spends only what the shield holds, the
+// rest reaches health; Radiance refills a drained or partly drained shield.
+describe("Radiance with shield overflow (real Shield, Player.takeDamage)", () => {
+    function setup() {
+        const bar = () => ({ setVisible: vi.fn() });
+        const shield = Object.assign(
+            Object.create(Shield.prototype) as Shield,
+            new Events.EventEmitter(),
+            {
+                stats: { value: 0, max: 1000, missing: 1000 },
+                bars: { current: bar(), background: bar() },
+                setVisible: vi.fn(),
+                fillBar: vi.fn(),
+            }
+        );
+        shield.on("change", shield.onChangeHandler, shield);
+        let overheal = 0;
+        const health = {
+            stats: { max: 1000 },
+            adjustValue: vi.fn((adj: number) => (adj > 0 ? overheal : 0)),
+        };
+        const player = Object.assign(Object.create(Player.prototype) as Player, {
+            health,
+            shield,
+        });
+        const healFor = (amount: number, over: number) => {
+            overheal = over;
+            healFromSpell({ spellType: "Faith", player }, player, amount);
+        };
+        return { player, shield, health, healFor };
+    }
+
+    it("a hit past the Radiance shield spends it and the rest reaches health", () => {
+        equip(["Radiance"]);
+        const { player, shield, health, healFor } = setup();
+        healFor(150, 150);
+        expect(shield.getValue()).toBe(100); // capped at 10% of 1000
+        player.takeDamage(250);
+        expect(shield.getValue()).toBe(0);
+        expect(health.adjustValue).toHaveBeenLastCalledWith(-150, undefined);
+    });
+
+    it("refills a partly spent shield back up to the cap", () => {
+        equip(["Radiance"]);
+        const { player, shield, health, healFor } = setup();
+        healFor(150, 150);
+        player.takeDamage(70);
+        expect(shield.getValue()).toBe(30);
+        expect(health.adjustValue).toHaveBeenCalledTimes(1); // the heal only
+        healFor(40, 40);
+        expect(shield.getValue()).toBe(70);
+        healFor(200, 200);
+        expect(shield.getValue()).toBe(100);
     });
 });
