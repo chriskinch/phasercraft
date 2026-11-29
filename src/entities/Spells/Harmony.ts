@@ -7,6 +7,7 @@ import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import Boon from "./Boon";
+import { healFromSpell } from "./spellHealAugments";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 
 // Approved compact oval: motes sit close beside the shoulders and hips.
@@ -191,7 +192,7 @@ class Harmony extends Boon {
         if (!this.cast || !this.player.boons.contains(this)) return;
         if (this.player.health.getValue() <= 0) return;
         const heal = event.amount * this.lifesteal;
-        if (heal > 0) this.player.health.adjustValue(heal, "heal", false);
+        if (heal > 0) healFromSpell(this, this.player, heal, false);
     }
 
     private endHarmony(): void {

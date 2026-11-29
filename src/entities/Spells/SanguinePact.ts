@@ -1,6 +1,7 @@
 import { restartEffectTimer } from "@entities/UI/restartEffectTimer";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
+import { healFromSpell } from "./spellHealAugments";
 import { spellDefDefaults } from "@/types/game";
 import { scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
@@ -101,7 +102,7 @@ class SanguinePact extends Boon {
 
     private onDamageDealt(event: PlayerDamageEvent): void {
         const heal = event.amount * SPELL_VALUES.SanguinePact.lifesteal;
-        if (heal > 0) this.player.health.adjustValue(heal, "heal", false);
+        if (heal > 0) healFromSpell(this, this.player, heal, false);
     }
 
     clearEffect(): void {

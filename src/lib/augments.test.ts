@@ -62,6 +62,7 @@ describe("AUGMENT_PARAMS", () => {
 
     it("carries the catalogue numbers (placeholders)", () => {
         expect(AUGMENT_PARAMS.leyline).toEqual({ cooldownCutSec: 0.5 });
+        expect(AUGMENT_PARAMS.radiance).toEqual({ shieldMaxHpPct: 10 });
         expect(AUGMENT_PARAMS.devotion).toEqual({
             damageReductionPct: 3,
             durationSec: 3,

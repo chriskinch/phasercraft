@@ -1,6 +1,7 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
 import { Geom } from "phaser";
 import Spell from "./Spell";
+import { healFromSpell } from "./spellHealAugments";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -125,7 +126,7 @@ class SiphonSoul extends Spell {
         this.emitter.onParticleDeath(() => {
             // The drain heals as the player's spell healing (healing done).
             const heal = value.amount * effectStrengthMultiplier("healing", playerEffectBonuses());
-            this.player.health.adjustValue(heal, "heal", false);
+            healFromSpell(this, this.player, heal, false);
         });
     }
 

@@ -71,7 +71,13 @@ function setup(kinds: string[] = [], crit = false) {
         }),
         clearAll: vi.fn(() => order.push("clear")),
     };
-    const health = { adjustValue: vi.fn(() => order.push("heal")) };
+    // Health.adjustValue returns the overheal: none here.
+    const health = {
+        adjustValue: vi.fn(() => {
+            order.push("heal");
+            return 0;
+        }),
+    };
     const player = { x: 0, y: 0, isCritical: () => crit, banes, health };
     const spell = new Absolution({
         scene,
