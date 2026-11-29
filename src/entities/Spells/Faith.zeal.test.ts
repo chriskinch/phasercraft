@@ -34,7 +34,7 @@ function setup(augments: AugmentId[], hp: { value: number; max: number }, enemie
         type: "heal",
         scene: { enemies: { getChildren: () => enemies } },
         setValue: () => ({ amount: 20, crit: true }),
-        hasAugment: (id: AugmentId) => augments.includes(id),
+        augmentParams: (id: AugmentId) => (augments.includes(id) ? { rangePx: 200 } : null),
     });
     return { spell, target, enemies };
 }
@@ -64,6 +64,18 @@ describe("Faith with Zeal", () => {
         const b = setup(["zeal"], { value: 100, max: 100 }, []);
         b.spell.overTimeEffect(b.target);
         expect(b.target.health.adjustValue).not.toHaveBeenCalled();
+    });
+
+    it("ignores enemies beyond the range: nothing happens", () => {
+        const out = enemy(201);
+        const { spell, target } = setup(["zeal"], { value: 100, max: 100 }, [out]);
+        spell.overTimeEffect(target);
+        expect(out.hit).not.toHaveBeenCalled();
+        expect(target.health.adjustValue).not.toHaveBeenCalled();
+        const edge = enemy(200);
+        const b = setup(["zeal"], { value: 100, max: 100 }, [edge]);
+        b.spell.overTimeEffect(b.target);
+        expect(edge.hit).toHaveBeenCalledOnce();
     });
 
     it("below full HP the tick heals as normal", () => {
@@ -96,7 +108,7 @@ describe("Faith card", () => {
     const notes = (augments: AugmentId[]) =>
         spellPreview("Faith", 1, STATS, STATS, "mana", undefined, {}, augments).notes;
     it("notes Zeal only when active", () => {
-        expect(notes(["zeal"]).join(" ")).toMatch(/nearest enemy/);
-        expect(notes([]).join(" ")).not.toMatch(/nearest enemy/);
+        expect(notes(["zeal"]).join(" ")).toMatch(/within 200 px/);
+        expect(notes([]).join(" ")).not.toMatch(/within 200 px/);
     });
 });

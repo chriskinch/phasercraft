@@ -205,8 +205,8 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       while per-hit effects (spell-hit hooks, a hit-stacking pair such as
       Lacerate) apply on every spin.
     - **Zeal** (#946): Faith's DoT ticks check the player's health when they fire.
-      At full health a tick hits the nearest living enemy (any range) for the
-      tick's amount instead of healing; it is not a heal, so it skips
+      At full health a tick hits the nearest living enemy for the
+      tick's amount instead of healing (within `rangePx`, 200 px placeholder; none in range, nothing happens); it is not a heal, so it skips
       `healFromSpell` and never triggers Radiance. The cast's initial heal is
       unchanged. Below full health it heals as normal.
     - **Legendary on the card** (Split Arrows #931, Explosive #939): `spellPreview`
