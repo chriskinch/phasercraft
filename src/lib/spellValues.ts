@@ -17,6 +17,7 @@ import {
     chainOfLightJumps,
     focusAfterimage,
     multishotTargetCap,
+    ricochetDamage,
     schoolDamageMultiplier,
     stompRadius,
     stompTargetCap,
@@ -518,6 +519,7 @@ export function spellPreview(
         spell === "Eruption" ||
         spell === "Undertow" ||
         spell === "SecondDawn";
+    const ricochet = spell === "Multishot" ? augmentParams(augments, "ricochet") : null;
     const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
     const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
@@ -836,6 +838,17 @@ export function spellPreview(
             notes.push(
                 `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
             );
+            // Ricochet: each arrow bounces to another enemy (as in combat).
+            if (ricochet) {
+                addDamage(
+                    "Bounce",
+                    ricochetDamage(amount(SPELL_VALUES.Multishot.damage), ricochet),
+                    "per arrow"
+                );
+                notes.push(
+                    `Each arrow bounces ${ricochet.bounces === 1 ? "once" : `${ricochet.bounces} times`} to the nearest other enemy within ${ricochet.bounceRange} px at ${ricochet.bounceDamagePct}% damage.`
+                );
+            }
             break;
         case "Smite": {
             // Chain of Light: each jump is a strike at the chain's scale, as in

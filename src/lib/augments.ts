@@ -40,7 +40,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     shatterguard: { absorbReductionPct: 40, blastPct: 100 },
     layeredWard: { charges: 2 },
     splitArrows: { extraTargets: 2 },
-    ricochet: { bounces: 1, bounceDamagePct: 50 },
+    ricochet: { bounces: 1, bounceDamagePct: 50, bounceRange: 150 },
     cyclone: { spins: 3, durationSec: 1.5 },
     lacerate: { maxStacks: 5 },
     hallowedTrail: { radiusReductionPct: 25 },
@@ -202,6 +202,14 @@ export const summonStatsMultiplier = (bonuses: Partial<SchoolBonuses>): number =
 // Shared by combat (`Multishot.enemiesInRange`) and the preview.
 export const multishotTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "splitArrows")?.extraTargets ?? 0);
+
+// Ricochet (legendary): the damage of an arrow's bounce, as a share of the
+// hit that bounced (before the school damage bonus, which each hit takes in
+// `Enemy.hit`). Shared by combat (`Multishot`) and the preview.
+export const ricochetDamage = (
+    hit: number,
+    { bounceDamagePct }: Pick<AugmentParams<"ricochet">, "bounceDamagePct">
+): number => (hit * bounceDamagePct) / 100;
 
 // The chain of the active Chain of Light augment: up to `jumps` further
 // distinct enemies, each the nearest unhit one within `range` px of the last

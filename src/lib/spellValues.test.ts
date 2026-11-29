@@ -824,6 +824,30 @@ describe("Multishot preview with Split Arrows", () => {
         );
         expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
     });
+
+    it("shows the bounce row at the bounce share only while Ricochet is active", () => {
+        const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+            spellPreview(
+                "Multishot",
+                1,
+                {} as PlayerStats,
+                undefined,
+                "energy",
+                undefined,
+                {},
+                augments
+            );
+        const row = (p: ReturnType<typeof preview>, label: string) =>
+            p.rows.find((r) => r.label === label)?.value;
+        const base = preview([]);
+        const bouncing = preview(["ricochet"]);
+        expect(row(base, "Bounce")).toBeUndefined();
+        expect(row(preview(["splitArrows"]), "Bounce")).toBeUndefined();
+        expect(row(bouncing, "Bounce")).toBeCloseTo(
+            row(base, "Damage")! * (AUGMENT_PARAMS.ricochet.bounceDamagePct / 100)
+        );
+        expect(bouncing.notes.join(" ")).toContain("bounces once");
+    });
 });
 
 describe("Smite preview with Chain of Light", () => {
