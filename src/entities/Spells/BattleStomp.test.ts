@@ -1,9 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import BattleStomp from "./BattleStomp";
 import { playSfx } from "@services/sfx";
 import { hittable } from "@entities/Enemy/hittable.testutil";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
+
+const augments = vi.hoisted(() => ({ active: [] as string[] }));
+vi.mock("@helpers/playerAugments", () => ({ playerAugments: () => augments.active }));
 
 vi.mock("@store", () => ({
     default: { getState: () => ({ game: { stats: { attack_power: 0 } } }) },
@@ -164,5 +167,43 @@ describe("BattleStomp shockwave VFX", () => {
 
         expect(emitters[0]!.destroy).toHaveBeenCalled();
         timers.forEach((t) => expect(t.remove).toHaveBeenCalled());
+    });
+});
+
+describe("BattleStomp Fault Line", () => {
+    const active = async (ids: string[]) => {
+        augments.active = ids;
+    };
+    afterEach(() => {
+        augments.active = [];
+    });
+
+    it("widens the radius by 40% and raises the pack cap by 3", async () => {
+        await active(["faultLine"]);
+        const edge = makeEnemy(130); // outside 100, inside 140
+        const pack = Array.from({ length: 8 }, (_, i) => makeEnemy(10 + i));
+        const { spell } = setup([edge, ...pack.slice(0, 4)]);
+        spell.effect();
+        expect(edge.health.adjustValue).toHaveBeenCalled();
+
+        const big = setup(pack);
+        big.spell.effect(); // 8 targets, cap 5 + 3: full damage
+        expect(pack[0]!.health.adjustValue).toHaveBeenCalledWith(-25, "physical", false);
+    });
+
+    it("changes nothing when inactive", async () => {
+        await active([]);
+        const edge = makeEnemy(130);
+        const { spell } = setup([edge]);
+        spell.effect();
+        expect(edge.health.adjustValue).not.toHaveBeenCalled();
+        expect(spell.stompCap()).toBe(5);
+    });
+
+    it("stacks with Aftershock", async () => {
+        await active(["aftershock", "faultLine"]);
+        const { spell } = setup([]);
+        expect(spell.stompRadius()).toBeCloseTo(140);
+        expect(spell.stompCap()).toBe(8);
     });
 });

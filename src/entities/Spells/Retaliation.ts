@@ -7,6 +7,7 @@ import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { IncomingDamage } from "@entities/Player/Player";
 import { spellSource } from "@entities/Enemy/events";
+import { applyPassiveBurn } from "./spellHitAugments";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 
 // Fraction of melee damage taken that is reflected at the attacker, and removed from the hit (L1).
@@ -77,6 +78,9 @@ class Retaliation extends Boon {
         if (power <= 0) return;
         incoming.damage -= power;
         attacker.hit({ power, type: "physical", source: spellSource(this.spellType) });
+        // Burning Retort: the reflected hit also burns (never downgrades a burn).
+        const burn = this.augmentParams("burningRetort");
+        if (burn && attacker.alive) applyPassiveBurn(attacker, burn);
     }
 
     private stopListening(): void {
