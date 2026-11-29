@@ -192,7 +192,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       heals: add to `ON_SPELL_HEAL` in `src/entities/Spells/spellHealAugments.ts`
       (every spell heal on the player goes through `healFromSpell`, which runs the
       hook with the overheal that `Health.adjustValue` returns; keyed by the
-      healing spell's exact school, e.g. Radiance). A
+      healing spell's exact school, e.g. Radiance). Augments that grant the
+      player a shield share one seam, `Player.topUpShield(maxHpPct, amount?)`:
+      it raises the shield by `amount` (default: all the way) up to a share of
+      max HP and never lowers a bigger one (Stonehide's cast refreshes to 5%;
+      Radiance's overheal fills up to 10%). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
       Extra hits of one cast (Cyclone, #933: Whirlwind's follow-up spins on a

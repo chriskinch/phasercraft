@@ -153,3 +153,63 @@ describe("Player.hit cast interrupt with a shield", () => {
         expect(interrupted()).toBe(true);
     });
 });
+
+// Player.topUpShield (cast augments, e.g. Stonehide #916): raise the shield up
+// to a share of max health; a bigger shield is never lowered.
+describe("Player.topUpShield", () => {
+    function withMaxHp(shieldValue: number, maxHp = 800) {
+        const made = makePlayer(shieldValue);
+        Object.assign(made.player.health, { stats: { max: maxHp } });
+        return made;
+    }
+
+    it("no shield: grants 5% of max HP, and shows the shield bar", () => {
+        const { player, shield } = withMaxHp(0);
+        player.topUpShield(5);
+        expect(shield.getValue()).toBe(40);
+        expect(player.hasShield()).toBe(true);
+        expect(shield.bars.current.setVisible).toHaveBeenLastCalledWith(true);
+    });
+
+    it("a smaller shield is topped up to the cap, not added on top", () => {
+        const { player, shield } = withMaxHp(25);
+        player.topUpShield(5);
+        expect(shield.getValue()).toBe(40);
+        // Recasting at the cap changes nothing.
+        player.topUpShield(5);
+        expect(shield.getValue()).toBe(40);
+    });
+
+    it("a bigger shield is kept as is", () => {
+        const { player, shield } = withMaxHp(300);
+        const change = vi.fn();
+        shield.on("change", change);
+        player.topUpShield(5);
+        expect(shield.getValue()).toBe(300);
+        expect(change).not.toHaveBeenCalled();
+    });
+
+    it("an amount adds at most that much, still capped", () => {
+        const { player, shield } = withMaxHp(10);
+        player.topUpShield(10, 15);
+        expect(shield.getValue()).toBe(25);
+        player.topUpShield(10, 500);
+        expect(shield.getValue()).toBe(80);
+        player.topUpShield(10, 0);
+        expect(shield.getValue()).toBe(80);
+    });
+
+    it("the cap rounds down to whole points", () => {
+        const { player, shield } = withMaxHp(0, 813);
+        player.topUpShield(5);
+        expect(shield.getValue()).toBe(40);
+    });
+
+    it("the granted shield absorbs hits as usual", () => {
+        const { player, shield, health } = withMaxHp(0);
+        player.topUpShield(5);
+        player.takeDamage(50);
+        expect(shield.getValue()).toBe(0);
+        expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(-10, undefined);
+    });
+});

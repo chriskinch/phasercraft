@@ -75,6 +75,7 @@ describe("AUGMENT_PARAMS", () => {
         });
         expect(AUGMENT_PARAMS.gravePact).toEqual({ minionDurationPct: 25, killExtendSec: 0.25 });
         expect(AUGMENT_PARAMS.resonance).toEqual({ schoolCostReductionPct: 15 });
+        expect(AUGMENT_PARAMS.stonehide).toEqual({ shieldMaxHpPct: 5 });
         expect(AUGMENT_PARAMS.rootbound).toEqual({
             schoolRootDurationPct: 30,
             schoolSummonStatsPct: 20,
