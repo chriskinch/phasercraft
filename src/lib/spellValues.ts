@@ -1013,6 +1013,11 @@ export function spellPreview(
                 SPELL_VALUES.Frostbolt.modifiers.speed(1) * slowStrengthMultiplier(effect) * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const frozenSolid = augmentParams(augments, "frozenSolid");
+                if (frozenSolid) add("Freeze on slowed", frozenSolid.freezeSec, "s", true);
+            }
             break;
         case "Enfeeble":
             add(
