@@ -262,6 +262,27 @@ describe("Retaliation", () => {
             expect(inside.hit).toHaveBeenCalledTimes(1);
         });
 
+        it("hits every in-range enemy even when a lethal hit removes one from the group", () => {
+            const spell = make();
+            withVengeance(spell);
+            spell.counter({ damage: 40, attackType: "melee", attacker: enemy() });
+            const children: ReturnType<typeof near>[] = [];
+            const first = near(50);
+            first.hit.mockImplementation(() => {
+                children.splice(children.indexOf(first), 1);
+            });
+            const second = near(80);
+            children.push(first, second);
+            attach(spell, children);
+            // attach() captured the live array via getChildren: keep it live.
+            (
+                spell.scene as unknown as { enemies: { getChildren: () => unknown[] } }
+            ).enemies.getChildren = () => children;
+            spell.clearEffect();
+            expect(first.hit).toHaveBeenCalledTimes(1);
+            expect(second.hit).toHaveBeenCalledTimes(1);
+        });
+
         it("no nova when nothing stored, player dead, or augment removed", () => {
             const spell = make();
             withVengeance(spell);

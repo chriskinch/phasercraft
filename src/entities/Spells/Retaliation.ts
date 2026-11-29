@@ -110,12 +110,16 @@ class Retaliation extends Boon {
         this.stored = 0;
         const vengeance = this.augmentParams("vengeance");
         if (!vengeance || total <= 0 || !this.player.alive) return;
-        const enemies = (this.scene as GameSceneLike).enemies.getChildren() as Enemy[];
-        for (const enemy of enemies) {
-            if (!enemy?.alive) continue;
+        // Snapshot targets first: a lethal hit removes the enemy from the live group.
+        const targets = (
+            [...(this.scene as GameSceneLike).enemies.getChildren()] as Enemy[]
+        ).filter((enemy) => {
+            if (!enemy?.alive) return false;
             enemy.vector = targetVector(this.player, enemy);
             const range = enemy.vector?.range;
-            if (!range || range >= vengeance.novaRadius) continue;
+            return !!range && range < vengeance.novaRadius;
+        });
+        for (const enemy of targets) {
             enemy.hit({ power: total, type: "physical", source: spellSource(this.spellType) });
         }
         this.playNovaVfx(vengeance.novaRadius);
