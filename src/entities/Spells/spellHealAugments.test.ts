@@ -136,6 +136,22 @@ describe("healFromSpell", () => {
         expect(pool.value).toBe(30);
     });
 
+    it("returns the overheal: positive past max, 0 when none", () => {
+        equip([]);
+        const over = makeTarget(30).player;
+        expect(healFromSpell({ spellType: "Heal", player: over as Player }, over, 120)).toBe(30);
+        const exact = makeTarget(0).player;
+        expect(healFromSpell({ spellType: "Heal", player: exact as Player }, exact, 120)).toBe(0);
+    });
+
+    it("returns the overheal for a non-player target too, without augments", () => {
+        equip(["Radiance"]);
+        const { target, player } = makeTarget(30);
+        const other = makeTarget(0).player as Player;
+        expect(healFromSpell({ spellType: "Heal", player: other }, player, 120)).toBe(30);
+        expect(target.shield.setValue).not.toHaveBeenCalled();
+    });
+
     it("runs no augments when the healed target is not the spell's player", () => {
         equip(["Radiance"]);
         const { target, player } = makeTarget(30);

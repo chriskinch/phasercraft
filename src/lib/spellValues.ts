@@ -16,6 +16,7 @@ import {
     augmentParams,
     chainOfLightJumps,
     enrageBerserk,
+    judgementHeal,
     swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
@@ -536,6 +537,7 @@ export function spellPreview(
         spell === "SecondDawn";
     const ricochet = spell === "Multishot" ? augmentParams(augments, "ricochet") : null;
     const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
+    const barbedNet = spell === "SnareTrap" ? augmentParams(augments, "barbedNet") : null;
     const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
         addDamage(
@@ -576,6 +578,12 @@ export function spellPreview(
                 `Places ${caltrops.traps} traps per cast; each trap's damage and bleed is +${caltrops.damagePct}%.`
             );
         }
+    }
+    if (barbedNet) {
+        add("Root spread", barbedNet.spreadRadius, "px");
+        notes.push(
+            `The root spreads to enemies within ${barbedNet.spreadRadius} px of the trapped enemy, for the same duration.`
+        );
     }
     // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
     const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
@@ -887,6 +895,16 @@ export function spellPreview(
         case "Smite": {
             // Chain of Light: each jump is a strike at the chain's scale, as in
             // combat (`Smite.effect`).
+            // Judgement multiplies the Healing row first, so jumps inherit it.
+            const judgement = judgementHeal(augments);
+            if (judgement) {
+                const at = rows.findIndex((r) => r.label === "Healing");
+                if (at >= 0)
+                    rows[at] = { ...rows[at]!, value: rows[at]!.value * judgement.multiplier };
+                notes.push(
+                    `Judgement: healing is doubled and overheal becomes a shield of up to ${judgement.shieldMaxHpPct}% max health.`
+                );
+            }
             const chain = chainOfLightJumps(augments);
             if (!chain) break;
             const row = (label: string) => rows.find((r) => r.label === label)?.value ?? 0;

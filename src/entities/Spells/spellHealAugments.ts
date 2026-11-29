@@ -57,7 +57,7 @@ export function applySpellHealAugments(
  * The spell-heal seam: heals `target` by `amount` (combat text `type`) for
  * `spell`, then runs the spell-heal augments when `target` is the spell's
  * player. Same heal as `target.health.adjustValue(amount, type, crit)`; returns
- * the overheal (0 when none) for spell-specific rules such as Overflow.
+ * the overheal (0 when none) for spell-specific rules such as Judgement.
  */
 export function healFromSpell(
     spell: Pick<Spell, "spellType" | "player">,

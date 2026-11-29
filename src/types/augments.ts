@@ -107,7 +107,7 @@ export interface LegendaryAugmentParams {
     swiftPrayer: { healingReductionPct: number };
     overflow: { radiusPx: number; damagePct: number };
     chainOfLight: { jumps: number; jumpPct: number; jumpRange: number };
-    judgement: { healMultiplier: number };
+    judgement: { healMultiplier: number; shieldMaxHpPct: number };
     glacialSpike: { throughPx: number };
     frozenSolid: { freezeSec: number };
     bedrock: { extraCharges: number; damageReductionPctPerCharge: number };

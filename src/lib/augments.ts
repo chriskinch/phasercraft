@@ -59,7 +59,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     swiftPrayer: { healingReductionPct: 20 },
     overflow: { radiusPx: 150, damagePct: 100 },
     chainOfLight: { jumps: 2, jumpPct: 70, jumpRange: 150 },
-    judgement: { healMultiplier: 2 },
+    judgement: { healMultiplier: 2, shieldMaxHpPct: 15 },
     // How far the bolt flies on past its target, piercing all in its path.
     glacialSpike: { throughPx: 200 },
     frozenSolid: { freezeSec: 1 },
@@ -221,6 +221,18 @@ export const chainOfLightJumps = (
     const params = augmentParams(augments, "chainOfLight");
     return params
         ? { jumps: params.jumps, scale: params.jumpPct / 100, range: params.jumpRange }
+        : null;
+};
+
+// Judgement: Radiant Strike's heal multiplier and the cap (% of max health)
+// its overheal shield can reach. Null when inactive. Shared by combat
+// (`Smite.strike`) and the preview.
+export const judgementHeal = (
+    augments: readonly AugmentId[]
+): { multiplier: number; shieldMaxHpPct: number } | null => {
+    const params = augmentParams(augments, "judgement");
+    return params
+        ? { multiplier: params.healMultiplier, shieldMaxHpPct: params.shieldMaxHpPct }
         : null;
 };
 
