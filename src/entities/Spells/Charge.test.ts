@@ -318,7 +318,9 @@ describe("Charge", () => {
         });
 
         it("cleanup releases the kill listener", () => {
-            const { spell } = setup();
+            const { spell, player } = setup();
+            Object.assign(player.resource, { off: vi.fn() });
+            Object.assign(spell, { button: { cleanup: vi.fn() } });
             const off = vi.fn();
             (spell.scene.events as unknown as { off: unknown }).off = off;
             spell.cleanup();
