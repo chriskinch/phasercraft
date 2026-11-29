@@ -247,7 +247,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       hits each live enemy whose body its path touches, once, and flies on
       through its target for `throughPx`. The aimed target takes the impact
       (and VFX); every other one runs the same `effect(target)`, so per-hit
-      rules (Brittle's roll, Deep Chill's slow) apply to each.
+      rules (Brittle's roll, Deep Chill's slow) apply to each. An optional
+      `maxExtra` caps the other targets hit (Truestrike, #919: Piercing Bolt's
+      arrow takes the nearest `extraPierce` = 2 more, then ends).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).
