@@ -35,7 +35,7 @@ function setup(
                 return timer;
             },
         },
-        events: { once: vi.fn(), off: vi.fn() },
+        events: { on: vi.fn(), once: vi.fn(), off: vi.fn() },
     };
     const player = {
         resource,

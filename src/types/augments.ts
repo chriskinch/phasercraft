@@ -74,7 +74,7 @@ export interface EpicAugmentParams {
 
 // Legendary: named-ability augments, 2 per base-school spell.
 export interface LegendaryAugmentParams {
-    truestrike: { extraPierce: number };
+    truestrike: { extraPierce: number; throughPx: number };
     huntersPatience: { windUpReductionPct: number; fullHealthDamagePct: number };
     aftershock: { delaySec: number; damagePct: number };
     faultLine: { radiusPct: number; extraTargets: number };
@@ -94,7 +94,9 @@ export interface LegendaryAugmentParams {
     sanctifiedGround: { radiusPct: number };
     bloodlust: { extendSec: number; maxExtendSec: number };
     berserk: { healthThresholdPct: number; bonusMultiplier: number };
-    explosive: { splashPct: number };
+    // Fireball explodes on impact: `splashPct` of the hit to every other
+    // enemy within `splashRadius` px of the target (#939).
+    explosive: { splashPct: number; splashRadius: number };
     twinFlame: { damagePct: number };
     overcharge: { bonusPct: number; healthDrainPctPerSec: number };
     sharedPower: NoAugmentParams;

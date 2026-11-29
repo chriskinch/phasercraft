@@ -21,6 +21,10 @@ export interface PierceTarget extends ProjectileTarget {
 export interface ProjectilePierce {
     targets(): readonly PierceTarget[];
     throughPx: number;
+    // Most targets besides the homing one it may hit; the projectile ends
+    // once that many are hit and the homing target has landed. Unlimited
+    // when omitted.
+    maxExtra?: number;
     // Each target other than the homing one the path touches.
     onPierce(target: PierceTarget): void;
 }
@@ -52,6 +56,7 @@ class Projectile extends GameObjects.Sprite {
     // target, the straight-line heading and the distance still to fly.
     private pierced = new Set<ProjectileTarget>();
     private through: { angle: number; remaining: number } | null = null;
+    private extraHits = 0;
 
     constructor({ scene, x, y, key, frame, speed, target, onImpact, pierce }: ProjectileOptions) {
         super(scene, x, y, key, frame);
@@ -101,7 +106,7 @@ class Projectile extends GameObjects.Sprite {
                 if (live) this.hit(target);
                 // Flies on through, even when the target died mid-flight.
                 this.through = { angle, remaining: this.pierce.throughPx };
-                if (this.through.remaining <= 0) this.destroy();
+                if (this.through.remaining <= 0 || this.spent()) this.destroy();
                 return;
             }
             if (live) this.onImpact(target);
@@ -122,7 +127,13 @@ class Projectile extends GameObjects.Sprite {
             this.y + Math.sin(through.angle) * step,
             through.angle
         );
-        if (through.remaining <= 0) this.destroy();
+        if (through.remaining <= 0 || this.spent()) this.destroy();
+    }
+
+    // Pierce cap reached and the homing target hit: nothing left to do.
+    private spent(): boolean {
+        const max = this.pierce?.maxExtra;
+        return max !== undefined && this.extraHits >= max && this.pierced.has(this.homingTarget);
     }
 
     // Moves to (x, y); a piercing projectile hits each live target whose body
@@ -135,7 +146,18 @@ class Projectile extends GameObjects.Sprite {
         setDepthIfChanged(this, this.y);
         if (!this.pierce) return;
         const segment = { start: from, end: { x, y } };
-        for (const target of this.pierce.targets()) {
+        const max = this.pierce.maxExtra;
+        let candidates = this.pierce.targets();
+        // A capped pierce spends its hits on the nearest bodies first.
+        if (max !== undefined)
+            candidates = [...candidates].sort(
+                (a, b) =>
+                    PhaserMath.Distance.Between(from.x, from.y, a.x, a.y) -
+                    PhaserMath.Distance.Between(from.x, from.y, b.x, b.y)
+            );
+        for (const target of candidates) {
+            if (max !== undefined && target !== this.homingTarget && this.extraHits >= max)
+                continue;
             if (
                 target.alive !== false &&
                 target.body &&
@@ -151,7 +173,10 @@ class Projectile extends GameObjects.Sprite {
         if (this.pierced.has(target)) return;
         this.pierced.add(target);
         if (target === this.homingTarget) this.onImpact(target);
-        else this.pierce?.onPierce(target);
+        else {
+            this.extraHits++;
+            this.pierce?.onPierce(target);
+        }
     }
 }
 

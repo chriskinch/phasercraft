@@ -14,14 +14,17 @@ import type Spell from "./Spell";
 // the player goes through `healFromSpell`, which applies the heal and then runs
 // the hook with the overheal (healing past max health).
 
-/** What a heal augment touches on the healed player (the Player seam). */
+/** What a spell heal touches on its target. */
 export type SpellHealTarget = Pick<Player, "health" | "shield">;
+
+/** What a heal augment touches on the healed player (the Player seam). */
+export type SpellHealPlayer = Pick<Player, "topUpShield">;
 
 interface SpellHeal {
     /** The healing spell's registry key. */
     spellType?: SpellType;
     /** The healed player. */
-    target: SpellHealTarget;
+    target: SpellHealPlayer;
     /** Healing past max health (after every heal modifier); 0 when none. */
     overheal: number;
 }
@@ -32,12 +35,7 @@ const ON_SPELL_HEAL: Partial<Record<EpicAugmentId, SpellHealAugment>> = {
     // Radiance: the overheal becomes a shield, topping the shield up to at most
     // `shieldMaxHpPct` of max health. A bigger shield already up is left as is.
     radiance: ({ target, overheal }) => {
-        const cap = Math.floor(
-            (target.health.stats.max * AUGMENT_PARAMS.radiance.shieldMaxHpPct) / 100
-        );
-        const shield = target.shield.getValue();
-        if (shield >= cap) return;
-        target.shield.setValue(Math.min(cap, shield + overheal));
+        target.topUpShield(AUGMENT_PARAMS.radiance.shieldMaxHpPct, overheal);
     },
 };
 
@@ -71,5 +69,5 @@ export function healFromSpell(
     // doesn't know which resource this field holds.
     const overheal = (target.health as Health).adjustValue(amount, type, crit);
     if (target !== spell.player) return;
-    applySpellHealAugments({ spellType: spell.spellType, target, overheal });
+    applySpellHealAugments({ spellType: spell.spellType, target: spell.player, overheal });
 }

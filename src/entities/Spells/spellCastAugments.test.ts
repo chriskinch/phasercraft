@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 const fakeSlot = (spellType?: SpellType) => ({ spellType, reduceCooldown: vi.fn() });
-const fakeCaster = () => ({ grantDamageReduction: vi.fn() });
+const fakeCaster = () => ({ grantDamageReduction: vi.fn(), topUpShield: vi.fn() });
 
 // Casts `cast` with `others` slotted beside it; returns the slots and caster.
 function cast(spellType: SpellType, ...others: (SpellType | undefined)[]) {
@@ -137,6 +137,41 @@ describe("applySpellCastAugments (Devotion)", () => {
         equip(["Devotion"], "Cleric");
         const { rest } = cast("Heal", "Faith", "Smite");
         for (const other of rest) expect(other.reduceCooldown).not.toHaveBeenCalled();
+    });
+});
+
+// Stonehide (#916): casting an earth spell tops the shield up to 5% of max
+// health (the top-up itself: Player.shield.test.ts).
+describe("applySpellCastAugments (Stonehide)", () => {
+    it.each<SpellType>(["EarthShield", "SnareTrap", "SummonBeast"])(
+        "an earth cast (%s) tops the shield up to 5% max HP",
+        (spell) => {
+            equip(["Stonehide"], "Ranger");
+            expect(cast(spell).caster.topUpShield).toHaveBeenCalledExactlyOnceWith(5);
+        }
+    );
+
+    it.each<SpellType>(["Focus", "Fireball", "Entangle", "Eruption", "Petrify", "GraniteSigil"])(
+        "a non-earth cast (%s: other school or earth combo) grants no shield",
+        (spell) => {
+            equip(["Stonehide"], "Mage");
+            expect(cast(spell).caster.topUpShield).not.toHaveBeenCalled();
+        }
+    );
+
+    it("grants nothing without Stonehide, or when it is inactive (school lost)", () => {
+        equip(["Rootbound"], "Ranger");
+        expect(cast("SnareTrap").caster.topUpShield).not.toHaveBeenCalled();
+        // Cleric has no earth school: the equipped epic is inactive.
+        equip(["Stonehide"], "Cleric");
+        expect(cast("SnareTrap").caster.topUpShield).not.toHaveBeenCalled();
+    });
+
+    it("grants nothing else: no DR, no cooldown cuts", () => {
+        equip(["Stonehide"], "Ranger");
+        const { rest, caster } = cast("SnareTrap", "SummonBeast");
+        expect(caster.grantDamageReduction).not.toHaveBeenCalled();
+        expect(rest[0]!.reduceCooldown).not.toHaveBeenCalled();
     });
 });
 
@@ -317,5 +352,16 @@ describe("Player.spellCastAugments", () => {
             "devotion",
             expect.objectContaining({ pctPerStack: 3 })
         );
+    });
+
+    it("tops up the player's own shield on an earth cast", () => {
+        equip(["Stonehide"], "Ranger");
+        const trap = fakeSlot("SnareTrap");
+        const player = { spells: [trap], topUpShield: vi.fn() };
+        Player.prototype.spellCastAugments.call(
+            player as unknown as Player,
+            trap as unknown as Spell
+        );
+        expect(player.topUpShield).toHaveBeenCalledExactlyOnceWith(5);
     });
 });
