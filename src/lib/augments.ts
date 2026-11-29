@@ -24,7 +24,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     brittle: { schoolSlowedCritChance: 15 },
     rootbound: { schoolRootDurationPct: 30, schoolSummonStatsPct: 20 },
     stonehide: { shieldMaxHpPct: 5 },
-    hunger: { healthCostReductionPct: 25, damageHealPct: 10 },
+    hunger: { schoolHealthCostReductionPct: 25, schoolLifestealPct: 10 },
     gravePact: { minionDurationPct: 25, killExtendSec: 0.25 },
     // Legendary
     truestrike: { extraPierce: 2 },
@@ -129,6 +129,12 @@ export interface SchoolBonuses {
     // Crit chance (points) added to the spell's hits on a slowed target, on
     // top of the player's crit chance (additively).
     slowedCritChance: number;
+    // Whole percent off the health the spell costs (`reducedHealthCost`). Only
+    // this school bonus cuts health costs; `cost_reduction` never does.
+    healthCostReductionPct: number;
+    // Whole percent of the damage the spell's hits deal healed back, added to
+    // the passives' lifesteal (additively).
+    lifestealPct: number;
     // Whole percent added to the duration of the roots the spell applies (on
     // top of the effect-duration bonus, additively: the S2 seam).
     rootDurationPct: number;
@@ -144,6 +150,8 @@ export const NO_SCHOOL_BONUSES: Readonly<SchoolBonuses> = Object.freeze({
     slowDurationPct: 0,
     boonDurationPct: 0,
     slowedCritChance: 0,
+    healthCostReductionPct: 0,
+    lifestealPct: 0,
     rootDurationPct: 0,
     summonStatsPct: 0,
 });
@@ -161,6 +169,8 @@ export const schoolBonuses = (
         bonuses.slowDurationPct += params[id].schoolSlowDurationPct ?? 0;
         bonuses.boonDurationPct += params[id].schoolBoonDurationPct ?? 0;
         bonuses.slowedCritChance += params[id].schoolSlowedCritChance ?? 0;
+        bonuses.healthCostReductionPct += params[id].schoolHealthCostReductionPct ?? 0;
+        bonuses.lifestealPct += params[id].schoolLifestealPct ?? 0;
         bonuses.rootDurationPct += params[id].schoolRootDurationPct ?? 0;
         bonuses.summonStatsPct += params[id].schoolSummonStatsPct ?? 0;
     }
