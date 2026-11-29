@@ -105,7 +105,7 @@ export interface LegendaryAugmentParams {
     steadfast: { shieldPct: number };
     zeal: { rangePx: number };
     swiftPrayer: { healingReductionPct: number };
-    overflow: NoAugmentParams;
+    overflow: { radiusPx: number; damagePct: number };
     chainOfLight: { jumps: number; jumpPct: number; jumpRange: number };
     judgement: { healMultiplier: number };
     glacialSpike: { throughPx: number };

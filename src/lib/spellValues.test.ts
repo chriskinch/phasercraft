@@ -929,6 +929,14 @@ describe("Heal preview with Swift Prayer", () => {
         expect(preview(["swiftPrayer"]).notes.join(" ")).toContain("No wind-up");
     });
 
+    it("notes the Overflow pulse only while the augment is active", () => {
+        const { radiusPx, damagePct } = AUGMENT_PARAMS.overflow;
+        const note = `Overhealing pulses ${damagePct}% of the overheal as damage to enemies within ${radiusPx} px.`;
+        expect(preview([]).notes).not.toContain(note);
+        expect(preview(["overflow"]).notes).toContain(note);
+        expect(preview(["swiftPrayer"]).notes).not.toContain(note);
+    });
+
     it("stacks with Overflow", () => {
         expect(healing(preview(["swiftPrayer", "overflow"]))).toBe(
             healing(preview(["swiftPrayer"]))

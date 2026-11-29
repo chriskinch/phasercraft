@@ -56,7 +56,8 @@ export function applySpellHealAugments(
 /**
  * The spell-heal seam: heals `target` by `amount` (combat text `type`) for
  * `spell`, then runs the spell-heal augments when `target` is the spell's
- * player. Same heal as `target.health.adjustValue(amount, type, crit)`.
+ * player. Same heal as `target.health.adjustValue(amount, type, crit)`; returns
+ * the overheal (0 when none) for spell-specific rules such as Overflow.
  */
 export function healFromSpell(
     spell: Pick<Spell, "spellType" | "player">,
@@ -64,10 +65,11 @@ export function healFromSpell(
     amount: number,
     crit?: boolean,
     type = "heal"
-): void {
+): number {
     // AssignResource("Health") always builds a Health; the union type just
     // doesn't know which resource this field holds.
     const overheal = (target.health as Health).adjustValue(amount, type, crit);
-    if (target !== spell.player) return;
-    applySpellHealAugments({ spellType: spell.spellType, target: spell.player, overheal });
+    if (target === spell.player)
+        applySpellHealAugments({ spellType: spell.spellType, target: spell.player, overheal });
+    return overheal;
 }
