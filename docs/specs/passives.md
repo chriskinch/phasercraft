@@ -204,6 +204,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       cooldown or `"spell:cast"`, so cast hooks (Leyline) fire once per cast,
       while per-hit effects (spell-hit hooks, a hit-stacking pair such as
       Lacerate) apply on every spin.
+    - **Zeal** (#946): Faith's DoT ticks check the player's health when they fire.
+      At full health a tick hits the nearest living enemy for the
+      tick's amount instead of healing (within `rangePx`, 200 px placeholder; none in range, nothing happens); it is not a heal, so it skips
+      `healFromSpell` and never triggers Radiance. The cast's initial heal is
+      unchanged. Below full health it heals as normal.
     - **Legendary on the card** (Split Arrows #931, Explosive #939): `spellPreview`
       takes the active augments (last argument, from `useSpellPreview`) and adds the
       legendary's rows in its ability's `case`, through a helper shared with

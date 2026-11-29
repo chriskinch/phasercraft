@@ -824,6 +824,13 @@ export function spellPreview(
         case "Faith":
             add("Tick interval", SPELL_VALUES.Faith.interval, "s");
             notes.push("Also heals immediately on cast.");
+            {
+                const zeal = augmentParams(augments, "zeal");
+                if (zeal)
+                    notes.push(
+                        `Ticks at full health damage the nearest enemy within ${zeal.rangePx} px instead of healing.`
+                    );
+            }
             break;
         case "SiphonSoul":
             add(

@@ -55,7 +55,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     burningRetort: { burnDurationSec: 2, burnTickDamage: 20 },
     vengeance: {},
     steadfast: { shieldPct: 30 },
-    zeal: {},
+    zeal: { rangePx: 200 },
     swiftPrayer: { healingReductionPct: 20 },
     overflow: {},
     chainOfLight: { jumps: 2, jumpPct: 70, jumpRange: 150 },

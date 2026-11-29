@@ -5,6 +5,10 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Player from "@entities/Player/Player";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { spellSource } from "@entities/Enemy/events";
+import type Enemy from "@entities/Enemy/Enemy";
+import type Health from "@entities/Resources/Health";
+import type { GameSceneLike } from "@/types/scene";
 
 class Faith extends Spell {
     private hotCasts?: Map<Phaser.Time.TimerEvent, () => void>;
@@ -72,9 +76,44 @@ class Faith extends Spell {
         healFromSpell(this, target, value.amount, false, this.type);
     }
 
+    // Zeal: a tick that finds the player at full health hits the nearest living
+    // enemy within `rangePx` for the tick's amount instead. It is not a heal, so it skips
+    // `healFromSpell` and never feeds Radiance; ticks below full heal as usual.
     overTimeEffect(target: Player): void {
         const value = this.setValue(SPELL_VALUES.Faith.healing);
+        const zeal = this.augmentParams("zeal");
+        if (zeal && this.atFullHealth(target)) {
+            const enemy = this.nearestEnemy(target, zeal.rangePx);
+            if (enemy) {
+                enemy.hit({
+                    power: value.amount,
+                    type: "magic",
+                    crit: value.crit,
+                    source: spellSource(this.spellType),
+                });
+            }
+            return;
+        }
         healFromSpell(this, target, value.amount, value.crit, this.type);
+    }
+
+    private atFullHealth(target: Player): boolean {
+        const { value, max } = (target.health as Health).stats;
+        return value >= max;
+    }
+
+    private nearestEnemy(from: Player, range: number): Enemy | undefined {
+        let best: Enemy | undefined;
+        let bestDistance = range;
+        for (const enemy of (this.scene as GameSceneLike).enemies.getChildren() as Enemy[]) {
+            if (!enemy.alive || !enemy.active) continue;
+            const distance = Math.hypot(enemy.x - from.x, enemy.y - from.y);
+            if (distance <= bestDistance) {
+                best = enemy;
+                bestDistance = distance;
+            }
+        }
+        return best;
     }
 
     clearEffect(): void {
