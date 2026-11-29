@@ -59,7 +59,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     overflow: {},
     chainOfLight: { jumps: 2, damagePct: 70 },
     judgement: { healMultiplier: 2 },
-    glacialSpike: {},
+    // How far the bolt flies on past its target, piercing all in its path.
+    glacialSpike: { throughPx: 200 },
     frozenSolid: { freezeSec: 1 },
     bedrock: { extraCharges: 4, damageReductionPctPerCharge: 1 },
     quakeShell: { stunSec: 1 },
@@ -176,6 +177,12 @@ export const schoolDamageMultiplier = (bonuses: Partial<SchoolBonuses>): number 
 // +20% → ×1.2. Shared by the summon hook (`applySummonAugments`) and the preview.
 export const summonStatsMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.summonStatsPct ?? 0) / 100;
+// The most targets a capped multi-target spell hits: its base cap plus the
+// extra targets of the active Split Arrows augment (Multishot only reads it).
+// Shared by combat (`Multishot.enemiesInRange`) and the preview.
+export const multishotTargetCap = (augments: readonly AugmentId[], base: number): number =>
+    base + (augmentParams(augments, "splitArrows")?.extraTargets ?? 0);
+
 /** What the crit seam reads off a spell's target (the Enemy seam). */
 export interface CritTarget {
     isSlowed?(): boolean;

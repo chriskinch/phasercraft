@@ -191,6 +191,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       one shared timer per source, added to the S4 DR in `Player.hit`). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+      Extra hits of one cast (Cyclone, #933: Whirlwind's follow-up spins on a
+      `scene.time` event, removed in `cleanup()`) are hits, not casts: no cost,
+      cooldown or `"spell:cast"`, so cast hooks (Leyline) fire once per cast,
+      while per-hit effects (spell-hit hooks, a hit-stacking pair such as
+      Lacerate) apply on every spin.
     - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a
       shared value (damage, slow strength / duration) declares a generic
       `SchoolBonusParams` field (`schoolSlowStrengthPct`, …), summed per exact
@@ -218,6 +223,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       sums it (`damageTakenMultiplier`) and `Enemy.hit` multiplies every
       player-owned hit by it. `spellPreview` takes the active augments for the
       card row.
+    - **Projectile pierce** (Glacial Spike, #951): a projectile spell overrides
+      `projectilePierce()` (none by default), read at launch; `Projectile` then
+      hits each live enemy whose body its path touches, once, and flies on
+      through its target for `throughPx`. The aimed target takes the impact
+      (and VFX); every other one runs the same `effect(target)`, so per-hit
+      rules (Brittle's roll, Deep Chill's slow) apply to each.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).
