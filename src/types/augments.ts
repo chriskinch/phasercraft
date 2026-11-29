@@ -103,7 +103,7 @@ export interface LegendaryAugmentParams {
     burningRetort: { burnDurationSec: number; burnTickDamage: number };
     vengeance: NoAugmentParams;
     steadfast: { shieldPct: number };
-    zeal: NoAugmentParams;
+    zeal: { rangePx: number };
     swiftPrayer: { healingReductionPct: number };
     overflow: NoAugmentParams;
     chainOfLight: { jumps: number; jumpPct: number; jumpRange: number };
