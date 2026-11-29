@@ -1,4 +1,4 @@
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { BATTLESTOMP_RADIUS, SPELL_VALUES } from "@/lib/spellValues";
 import { Geom } from "phaser";
 import Spell from "./Spell";
 import { playSfx } from "@services/sfx";
@@ -9,6 +9,8 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { GameSceneLike } from "@/types/scene";
 import { spellSource } from "@entities/Enemy/events";
+import { stompRadius, stompTargetCap } from "@/lib/augments";
+import { playerAugments } from "@helpers/playerAugments";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 const STOMP_PIXEL = "battlestomp-pixel";
@@ -33,7 +35,7 @@ class BattleStomp extends Spell {
             name: "battlestomp",
             ...spellDefDefaults("BattleStomp"),
             type: "physical",
-            range: 100,
+            range: BATTLESTOMP_RADIUS,
             cap: SPELL_VALUES.BattleStomp.cap,
             duration: SPELL_VALUES.BattleStomp.duration,
         };
@@ -42,7 +44,7 @@ class BattleStomp extends Spell {
 
         this.hasAnimation = true;
         this.type = "physical";
-        this.range = 100;
+        this.range = BATTLESTOMP_RADIUS;
         this.cap = SPELL_VALUES.BattleStomp.cap;
         this.duration = SPELL_VALUES.BattleStomp.duration;
         this.applyLevel();
@@ -56,12 +58,22 @@ class BattleStomp extends Spell {
         );
     }
 
+    // Fault Line (read live): the stomp's radius and pack cap on this cast.
+    stompRadius(): number {
+        return stompRadius(playerAugments(), this.range);
+    }
+
+    stompCap(): number {
+        return stompTargetCap(playerAugments(), this.cap);
+    }
+
     effect(): void {
+        const range = this.stompRadius();
         const enemiesInRange = (
             (this.scene as GameSceneLike).enemies.getChildren() as Enemy[]
         ).filter((enemy: Enemy) => {
             enemy.vector = targetVector(this.player, enemy);
-            return !!enemy.vector?.range && enemy.vector.range < this.range;
+            return !!enemy.vector?.range && enemy.vector.range < range;
         });
 
         // Same pack cap as Whirlwind (duplicated; see the TODO there).
@@ -85,7 +97,8 @@ class BattleStomp extends Spell {
     }
 
     powerCap(enemies: Enemy[]): number {
-        return this.cap / Math.max(this.cap, enemies.length);
+        const cap = this.stompCap();
+        return cap / Math.max(cap, enemies.length);
     }
 
     // No spritesheet: the shockwave is built from particles in startAnimation().
@@ -112,7 +125,7 @@ class BattleStomp extends Spell {
     }
 
     burst(x: number, y: number, ratio: number): void {
-        const radius = this.range * ratio;
+        const radius = this.stompRadius() * ratio;
         const emitter = this.scene.add.particles(x, y, STOMP_PIXEL, {
             emitting: false,
             lifespan: STOMP_LIFESPAN,
