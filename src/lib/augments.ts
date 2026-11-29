@@ -59,7 +59,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     swiftPrayer: { healingReductionPct: 20 },
     overflow: {},
     chainOfLight: { jumps: 2, jumpPct: 70, jumpRange: 150 },
-    judgement: { healMultiplier: 2 },
+    judgement: { healMultiplier: 2, shieldMaxHpPct: 15 },
     // How far the bolt flies on past its target, piercing all in its path.
     glacialSpike: { throughPx: 200 },
     frozenSolid: { freezeSec: 1 },
@@ -243,6 +243,18 @@ export const chainOfLightJumps = (
         : null;
 };
 
+// Judgement: Radiant Strike's heal multiplier and the cap (% of max health)
+// its overheal shield can reach. Null when inactive. Shared by combat
+// (`Smite.strike`) and the preview.
+export const judgementHeal = (
+    augments: readonly AugmentId[]
+): { multiplier: number; shieldMaxHpPct: number } | null => {
+    const params = augmentParams(augments, "judgement");
+    return params
+        ? { multiplier: params.healMultiplier, shieldMaxHpPct: params.shieldMaxHpPct }
+        : null;
+};
+
 // The multiplier on Heal's healing from the active Swift Prayer augment (its
 // trade-off: -20% -> x0.8); 1 without it. Shared by combat (`Heal.effect`) and
 // the preview.
@@ -270,6 +282,21 @@ export const enrageKillExtension = (
     const params = augmentParams(augments, "bloodlust");
     if (!params) return 0;
     return Math.max(0, Math.min(params.extendSec, params.maxExtendSec - extendedSec));
+};
+
+// Berserk: how Enrage's stat bonuses read at `healthPct` (0-100) of max HP.
+// `multiplier` doubles the crit and attack bonuses below the threshold (×1 at
+// or above it); `regen` is false for as long as the augment is equipped (the
+// drawback holds at any HP). null without the augment. Shared by combat
+// (`Enrage` live values) and the preview note.
+export const enrageBerserk = (
+    augments: readonly AugmentId[],
+    healthPct: number
+): { multiplier: number; regen: false } | null => {
+    const params = augmentParams(augments, "berserk");
+    if (!params) return null;
+    const low = healthPct < params.healthThresholdPct;
+    return { multiplier: low ? params.bonusMultiplier : 1, regen: false };
 };
 
 // Afterimage: the share (0-1) of Focus's bonus kept once it ends and for how

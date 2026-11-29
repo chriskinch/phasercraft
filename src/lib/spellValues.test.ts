@@ -945,6 +945,23 @@ describe("Power Infusion preview with Shared Power", () => {
     });
 });
 
+describe("Enrage preview with Berserk", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enrage", 1, {} as PlayerStats, undefined, "rage", undefined, {}, augments);
+    const { healthThresholdPct, bonusMultiplier } = AUGMENT_PARAMS.berserk;
+
+    it("notes the doubling and drops the regen rows only while active", () => {
+        const note = `Below ${healthThresholdPct}% HP its bonuses are ×${bonusMultiplier}, but it no longer gives HP regen.`;
+        const plain = preview([]);
+        const berserk = preview(["berserk"]);
+        expect(plain.notes).not.toContain(note);
+        expect(berserk.notes).toContain(note);
+        expect(JSON.stringify(plain)).toContain("Health regen");
+        expect(JSON.stringify(berserk)).not.toContain("Health regen");
+        expect(JSON.stringify(berserk)).toContain("Attack power");
+    });
+});
+
 describe("Focus preview with Afterimage", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
@@ -956,6 +973,30 @@ describe("Focus preview with Afterimage", () => {
         expect(notes([])).not.toContain(note);
         expect(notes(["afterimage"])).toContain(note);
         expect(notes(["tunnelVision"])).not.toContain(note);
+    });
+});
+
+describe("Smite preview with Judgement", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Smite", 1, {} as PlayerStats, undefined, "mana", undefined, {}, augments);
+    const value = (p: ReturnType<typeof preview>, label: string) =>
+        p.rows.find((r) => r.label === label)?.value;
+
+    it("doubles the Healing row only while the augment is active", () => {
+        const base = value(preview([]), "Healing")!;
+        const judged = preview(["judgement"]);
+        expect(value(judged, "Healing")).toBeCloseTo(
+            base * AUGMENT_PARAMS.judgement.healMultiplier
+        );
+        expect(judged.notes.join(" ")).toContain("overheal becomes a shield");
+        expect(value(preview(["chainOfLight"]), "Healing")).toBeCloseTo(base);
+    });
+
+    it("jump healing inherits the doubled heal", () => {
+        const base = value(preview(["chainOfLight"]), "Jump healing")!;
+        expect(value(preview(["chainOfLight", "judgement"]), "Jump healing")).toBeCloseTo(
+            base * AUGMENT_PARAMS.judgement.healMultiplier
+        );
     });
 });
 
