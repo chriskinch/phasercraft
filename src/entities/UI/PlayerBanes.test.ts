@@ -584,7 +584,11 @@ describe("Player.takeDamage", () => {
     function makePlayer(shield: number) {
         const player = Object.create(Player.prototype) as Player;
         const health = { adjustValue: vi.fn() };
-        const shieldPool = { adjustValue: vi.fn(), hasShield: () => shield > 0 };
+        const shieldPool = {
+            adjustValue: vi.fn(),
+            getValue: () => shield,
+            hasShield: () => shield > 0,
+        };
         Object.assign(player, { health, shield: shieldPool });
         return { player, health, shieldPool };
     }
@@ -605,6 +609,15 @@ describe("Player.takeDamage", () => {
 
         expect(shieldPool.adjustValue).toHaveBeenCalledWith(-10);
         expect(health.adjustValue).not.toHaveBeenCalled();
+    });
+
+    it("spills what the shield cannot hold onto health, with combat text", () => {
+        const { player, health, shieldPool } = makePlayer(4);
+
+        player.takeDamage(10, "burn");
+
+        expect(shieldPool.adjustValue).toHaveBeenCalledWith(-4);
+        expect(health.adjustValue).toHaveBeenCalledWith(-6, "burn");
     });
 
     it("an enemy hit goes through the same path, without combat text", () => {

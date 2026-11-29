@@ -83,6 +83,7 @@ describe("AUGMENT_PARAMS", () => {
             schoolDamagePct: 10,
         });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60 });
+        expect(AUGMENT_PARAMS.glacialSpike).toEqual({ throughPx: 200 });
         expect(AUGMENT_PARAMS.legion).toEqual({
             minionsPerCorpse: 2,
             minionCap: 8,
