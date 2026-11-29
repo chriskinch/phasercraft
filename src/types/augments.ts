@@ -99,7 +99,8 @@ export interface LegendaryAugmentParams {
     explosive: { splashPct: number; splashRadius: number };
     twinFlame: { damagePct: number };
     overcharge: { bonusPct: number; healthDrainPctPerSec: number };
-    sharedPower: NoAugmentParams;
+    // minionBonusPct: share (%) of Power Infusion's bonuses its minions and pet get.
+    sharedPower: { minionBonusPct: number };
     burningRetort: { burnDurationSec: number; burnTickDamage: number };
     vengeance: NoAugmentParams;
     steadfast: { shieldPct: number };

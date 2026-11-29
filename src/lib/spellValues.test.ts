@@ -923,6 +923,28 @@ describe("Enrage preview with Bloodlust", () => {
     });
 });
 
+describe("Power Infusion preview with Shared Power", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview(
+            "PowerInfusion",
+            1,
+            {} as PlayerStats,
+            undefined,
+            "mana",
+            undefined,
+            {},
+            augments
+        ).notes;
+    const note =
+        "Your minions and pet get the same bonuses for the same duration (summoned before the cast).";
+
+    it("notes the shared bonuses only while the augment is active", () => {
+        expect(notes([])).not.toContain(note);
+        expect(notes(["sharedPower"])).toContain(note);
+        expect(notes(["overcharge"])).not.toContain(note);
+    });
+});
+
 describe("Focus preview with Afterimage", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
