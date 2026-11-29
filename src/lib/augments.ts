@@ -47,7 +47,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     sanctifiedGround: { radiusPct: 30 },
     bloodlust: { extendSec: 1, maxExtendSec: 5 },
     berserk: { healthThresholdPct: 40, bonusMultiplier: 2 },
-    explosive: { splashPct: 60 },
+    explosive: { splashPct: 60, splashRadius: 70 },
     twinFlame: { damagePct: 60 },
     overcharge: { bonusPct: 50, healthDrainPctPerSec: 3 },
     sharedPower: {},

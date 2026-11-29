@@ -200,6 +200,10 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       cooldown or `"spell:cast"`, so cast hooks (Leyline) fire once per cast,
       while per-hit effects (spell-hit hooks, a hit-stacking pair such as
       Lacerate) apply on every spin.
+    - **Legendary on the card** (Split Arrows #931, Explosive #939): `spellPreview`
+      takes the active augments (last argument, from `useSpellPreview`) and adds the
+      legendary's rows in its ability's `case`, through a helper shared with
+      combat (e.g. `explosiveSplash` in `spellValues.ts`).
     - **School bonus on a value** (set by Deep Chill, #913): an epic that scales a
       shared value (damage, slow strength / duration) declares a generic
       `SchoolBonusParams` field (`schoolSlowStrengthPct`, …), summed per exact
