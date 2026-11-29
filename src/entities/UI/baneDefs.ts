@@ -1,3 +1,4 @@
+import type { PassiveType } from "@/types/game";
 import type { EffectValue } from "./StatusEffects";
 
 // One data-defined status-effect shape (#624). Player banes use it today;
@@ -138,6 +139,13 @@ export interface ActiveBoon {
     durationMs: number;
     /** Scene-clock time (scene.time.now, pause-aware) at which it expires. */
     expiresAt: number;
+}
+
+/** Read-only Redux mirror of one live stacking buff (Devotion), for the HUD. */
+export interface ActiveStack {
+    /** The passive's id, e.g. "Devotion". */
+    passive: PassiveType;
+    stacks: number;
 }
 
 /** Control states a holder can carry (#639): shown like banes in the HUD. */

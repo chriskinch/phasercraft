@@ -783,3 +783,17 @@ describe("Multishot preview with Split Arrows", () => {
         expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
     });
 });
+
+describe("Focus preview with Tunnel Vision", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
+            .notes;
+    const { extendSec, maxExtendSec } = AUGMENT_PARAMS.tunnelVision;
+
+    it("notes the crit extension only while the augment is active", () => {
+        const note = `Crits extend it by ${extendSec} s (max +${maxExtendSec} s).`;
+        expect(notes([])).not.toContain(note);
+        expect(notes(["tunnelVision"])).toContain(note);
+        expect(notes(["afterimage"])).not.toContain(note);
+    });
+});

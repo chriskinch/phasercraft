@@ -193,6 +193,15 @@ export const summonStatsMultiplier = (bonuses: Partial<SchoolBonuses>): number =
 export const multishotTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "splitArrows")?.extraTargets ?? 0);
 
+// Seconds a crit adds to the running Focus: Tunnel Vision's step, held to its
+// total cap given the `extendedSec` already added to this cast. 0 without the
+// augment. Shared by combat (`Focus.onCrit`) and the preview note.
+export const focusCritExtension = (augments: readonly AugmentId[], extendedSec: number): number => {
+    const params = augmentParams(augments, "tunnelVision");
+    if (!params) return 0;
+    return Math.max(0, Math.min(params.extendSec, params.maxExtendSec - extendedSec));
+};
+
 /** What the crit seam reads off a spell's target (the Enemy seam). */
 export interface CritTarget {
     isSlowed?(): boolean;

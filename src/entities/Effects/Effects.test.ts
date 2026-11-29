@@ -5,6 +5,7 @@ import { EFFECT_PULSE_MS, MAINTAINED_DURATION_MS } from "./effectDefs";
 
 interface FakeTimer {
     delay: number;
+    getRemaining?: () => number;
     loop?: boolean;
     callback: () => void;
     remove: ReturnType<typeof vi.fn>;
@@ -136,6 +137,33 @@ describe("Effects", () => {
 
         expect(live()).toHaveLength(0);
         expect(effects.has("enrage")).toBe(false);
+    });
+});
+
+describe("Effects: extend", () => {
+    it("adds to the time left on a non-restarting expiry and notifies", () => {
+        const { effects, onChange, timers, live } = setup();
+        const source = {};
+        effects.apply({ id: "boon", source, durationMs: 6000, stats: { speed: 10 } });
+        timers[0]!.getRemaining = () => 2500;
+        onChange.mockClear();
+
+        effects.extend({ id: "boon", source }, 500);
+
+        expect(timers[0]!.remove).toHaveBeenCalled();
+        expect(live()).toHaveLength(1);
+        expect(live()[0]!.delay).toBe(3000);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(effects.has("boon", source)).toBe(true);
+    });
+
+    it("does nothing for no match or a non-positive amount", () => {
+        const { effects, onChange } = setup();
+        effects.extend({ id: "boon" }, 500);
+        effects.apply({ id: "boon", source: {}, durationMs: 6000, stats: { speed: 10 } });
+        onChange.mockClear();
+        effects.extend({ id: "boon" }, 0);
+        expect(onChange).not.toHaveBeenCalled();
     });
 });
 
