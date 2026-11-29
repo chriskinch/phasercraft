@@ -274,6 +274,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       overheal Radiance did not shield (cap 15%), so one overheal never yields
       more shield than itself. Combat and the card
       read `judgementHeal` (the Healing row is doubled).
+    - **Steadfast** (#945): each Faith tick that heals also tops the shield up by
+      `shieldPct` (30%) of the amount it rolled (crit and modifiers included,
+      shielded even when it overheals), up to `shieldMaxHpPct` (10%) of max health
+      via `Player.topUpShield`. What Radiance already shielded from that tick's
+      overheal counts toward it, so one heal never shields twice. The cast's
+      initial heal and Zeal's full-health damage ticks (not heals) add no shield.
     - **Wind-up and heal trade-off** (Swift Prayer, #947): a spell may expose an
       optional `windUpTime()` that `CastingController` reads instead of its static
       `castTime` (Heal returns 0 while the augment is active). Heal's healing is
