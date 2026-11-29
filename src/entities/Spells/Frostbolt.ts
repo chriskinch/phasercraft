@@ -102,6 +102,14 @@ class Frostbolt extends Spell {
             source: spellSource(this.spellType),
         });
 
+        // Frozen Solid, read live: a hit on an already-slowed enemy freezes it
+        // and consumes the slow instead of refreshing it.
+        const frozenSolid = this.augmentParams("frozenSolid");
+        if (frozenSolid && target.effects.hasCC("slow")) {
+            this.freeze(target, frozenSolid.freezeSec);
+            return;
+        }
+
         const slow = this.slow();
         target.effects.apply({
             id: "frostbolt",
@@ -124,6 +132,27 @@ class Frostbolt extends Spell {
         timers.add(timer);
         this.slowTintTimers.set(target, timers);
         this.timer = timer;
+    }
+
+    // Consumes every slow on `target` through the consume path, so each slow's
+    // onConsumed clears its tint timer (a freeze can't be chained) and freezes
+    // it through the shared frozen effect; boss resistance applies to its
+    // duration like any cc-tagged effect.
+    private freeze(target: Enemy, freezeSec: number): void {
+        target.effects.consume({ where: (def) => def.cc === "slow" });
+        target.effects.apply({ id: "frozen", source: this, durationMs: freezeSec * 1000 });
+        target.monster.setTint(FROSTBOLT_TINT);
+        const timers = this.slowTintTimers.get(target) ?? new Set<Phaser.Time.TimerEvent>();
+        const timer = this.scene.time.addEvent({
+            delay: applyCC(target, freezeSec) * 1000 + 1, // After the freeze expires
+            callback: () => {
+                timers.delete(timer);
+                if (!timers.size) this.slowTintTimers.delete(target);
+                if (target.alive && !target.effects.has("frozen", this)) this.clearEffect(target);
+            },
+        });
+        timers.add(timer);
+        this.slowTintTimers.set(target, timers);
     }
 
     onSlowConsumed(target: Enemy): void {

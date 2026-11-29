@@ -1,12 +1,15 @@
 import type { GameObjects, Scene, Tweens } from "phaser";
-import { explosiveSplash, SPELL_VALUES } from "@/lib/spellValues";
+import { explosiveSplash, SPELL_VALUES, twinFlameDamage } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
-import type { SpellOptions, TargetType } from "@/types/game";
+import type { SlotState, SpellOptions, TargetType } from "@/types/game";
 import type { AugmentParams } from "@/types/augments";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
 import { spellSource } from "@entities/Enemy/events";
+import Projectile from "@entities/Weapons/Projectile";
+import type { ProjectileTarget } from "@entities/Weapons/Projectile";
+import { playSfx } from "@services/sfx";
 
 // Explosive's burst (#939): one shared texture, drawn once per game and shown
 // as an Image per explosion (no per-hit Graphics: Phase 14 perf rule).
@@ -52,13 +55,58 @@ class Fireball extends Spell {
         this.type = "magic";
     }
 
+    // Twin Flame (#940): a second fireball flies at the nearest other living
+    // enemy within cast range of the player, read live at each cast. No other
+    // enemy in range: no second fireball. It lands as its own impact (own crit
+    // roll, and it explodes too when Explosive is equipped).
+    launchProjectile(target: ProjectileTarget, state?: SlotState): void {
+        super.launchProjectile(target, state);
+        const twin = this.augmentParams("twinFlame");
+        if (!twin || !this.projectile) return;
+        const second = this.twinTarget(target);
+        if (!second) return;
+        new Projectile({
+            scene: this.scene,
+            x: this.player.x,
+            y: this.player.y - 10,
+            key: this.projectile.key,
+            frame: this.projectile.frame,
+            speed: this.projectile.speed,
+            target: second,
+            onImpact: (impacted) => {
+                playSfx("explosion");
+                this.strike(impacted as Enemy, twinFlameDamage(1, twin));
+            },
+        });
+    }
+
+    private twinTarget(primary: ProjectileTarget): Enemy | undefined {
+        const range = this.castRange ?? Infinity;
+        let best: Enemy | undefined;
+        let bestDistance = Infinity;
+        for (const enemy of (this.scene as GameSceneLike).enemies.getChildren() as Enemy[]) {
+            if (enemy === (primary as unknown) || !enemy.alive || !enemy.active) continue;
+            const d = Math.hypot(enemy.x - this.player.x, enemy.y - this.player.y);
+            if (d <= range && d < bestDistance) {
+                best = enemy;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
     effect(target: TargetType): void {
         if (!target || !("health" in target)) return;
-        // targetKind "enemy": the target is always an Enemy.
-        const enemy = target as Enemy;
+        this.strike(target as Enemy, 1);
+    }
+
+    // One fireball landing: `scale` is 1 for the aimed fireball, Twin Flame's
+    // share for the second.
+    private strike(enemy: Enemy, scale: number): void {
         // Where it landed, read before the hit.
         const { x, y } = enemy;
-        const value = this.setValue(SPELL_VALUES.Fireball.damage);
+        const rolled = this.setValue(SPELL_VALUES.Fireball.damage);
+        const value = { crit: rolled.crit, amount: rolled.amount * scale };
         enemy.hit({
             power: value.amount,
             type: this.type,

@@ -10,6 +10,7 @@ import {
     AUGMENT_PARAMS,
     NO_SCHOOL_BONUSES,
     augmentParams,
+    enrageBerserk,
     enrageKillExtension,
     focusCritExtension,
     hasAugment,
@@ -87,6 +88,7 @@ describe("AUGMENT_PARAMS", () => {
         });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60, splashRadius: 70 });
         expect(AUGMENT_PARAMS.glacialSpike).toEqual({ throughPx: 200 });
+        expect(AUGMENT_PARAMS.frozenSolid).toEqual({ freezeSec: 1 });
         expect(AUGMENT_PARAMS.legion).toEqual({
             minionsPerCorpse: 2,
             minionCap: 8,
@@ -371,6 +373,19 @@ describe("focusCritExtension", () => {
         expect(focusCritExtension(["tunnelVision"], maxExtendSec - 0.2)).toBeCloseTo(0.2);
         expect(focusCritExtension(["tunnelVision"], maxExtendSec)).toBe(0);
         expect(focusCritExtension(["afterimage"], 0)).toBe(0);
+    });
+});
+
+describe("enrageBerserk", () => {
+    const { healthThresholdPct, bonusMultiplier } = AUGMENT_PARAMS.berserk;
+    it("doubles below the threshold, ×1 at/above, always no regen; null without it", () => {
+        expect(enrageBerserk(["berserk"], healthThresholdPct - 1)).toEqual({
+            multiplier: bonusMultiplier,
+            regen: false,
+        });
+        expect(enrageBerserk(["berserk"], healthThresholdPct)?.multiplier).toBe(1);
+        expect(enrageBerserk(["berserk"], 100)?.regen).toBe(false);
+        expect(enrageBerserk(["bloodlust"], 10)).toBeNull();
     });
 });
 
