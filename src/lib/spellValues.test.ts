@@ -252,6 +252,12 @@ describe("spell previews", () => {
         expect(spellPreview("Whirlwind", 1, stats).notes).toContain(
             "Per-target damage falls above 5 targets."
         );
+        // Lacerate's bleed is on the card only while the augment is active.
+        expect(
+            spellPreview("Whirlwind", 1, stats, stats, "mana", undefined, undefined, ["lacerate"])
+                .notes
+        ).toContain("Each hit applies a bleed stack (up to 5).");
+        expect(spellPreview("Whirlwind", 1, stats).notes.join(" ")).not.toContain("bleed");
         expect(spellPreview("EarthShield", 1, stats).rows.some((r) => r.label === "Shield")).toBe(
             false
         );
