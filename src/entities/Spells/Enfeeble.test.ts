@@ -1,9 +1,14 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import Enfeeble, { ENFEEBLE_TINT } from "./Enfeeble";
 import Banes from "@entities/UI/Banes";
 import Enemy from "@entities/Enemy/Enemy";
 import { attachEffects } from "@entities/Effects/testEffects";
-import type { SpellOptions } from "@/types/game";
+import type { SpellOptions, PassiveType, SpellType } from "@/types/game";
+import { ABILITY_SLOTS } from "@/types/game";
+import { augmentParams } from "@/lib/augments";
+import { playerAugments } from "@helpers/playerAugments";
+import store from "@store";
+import { loadGame } from "@store/gameReducer";
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam.
 vi.mock("./Spell", () => ({
@@ -12,6 +17,9 @@ vi.mock("./Spell", () => ({
             Object.assign(this, config);
         }
         cleanup(): void {}
+        augmentParams(id: Parameters<typeof augmentParams>[1]) {
+            return augmentParams(playerAugments(), id);
+        }
     },
 }));
 
@@ -133,5 +141,75 @@ describe("Enfeeble", () => {
             expect(enemy.base_stats.damage).toBe(100);
         }
         expect(enemy.monster.clearTint).toHaveBeenCalledTimes(3);
+    });
+
+    describe("Withering (legendary)", () => {
+        const equip = (passives: PassiveType[], loadout: SpellType[]) =>
+            store.dispatch(
+                loadGame({
+                    level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
+                    character: "Occultist",
+                    currentArea: "forest",
+                    learnedSpells: Object.fromEntries(loadout.map((id) => [id, 1])),
+                    abilityLoadout: [
+                        ...loadout,
+                        ...Array<null>(ABILITY_SLOTS - loadout.length).fill(null),
+                    ],
+                    learnedPassives: passives,
+                    passiveLoadout: [
+                        ...passives,
+                        ...Array<null>(ABILITY_SLOTS - passives.length).fill(null),
+                    ],
+                })
+            );
+        const hit = (enemy: Enemy) => {
+            const health = { getValue: () => 1000, adjustValue: vi.fn() };
+            Object.assign(enemy, { health, scene_events: { emit: vi.fn() } });
+            enemy.hit({ power: 100, type: "magic", source: { kind: "spell", id: "Frostbolt" } });
+            return -(health.adjustValue.mock.calls[0]![0] as number);
+        };
+        afterEach(() => equip([], []));
+
+        it("Enfeebled enemies take x1.15 damage; others are unchanged", () => {
+            equip(["Withering"], ["Enfeeble"]);
+            const { spell, enemy, scene } = setup();
+            const other = makeEnemy(scene);
+            spell.effect(enemy);
+            const power = (e: Enemy) => {
+                const health = { getValue: () => 1000, adjustValue: vi.fn() };
+                Object.assign(e, { health, scene_events: { emit: vi.fn() } });
+                e.hit({ power: 100, type: "magic", source: { kind: "spell", id: "Frostbolt" } });
+                return -(health.adjustValue.mock.calls[0]![0] as number);
+            };
+            expect(power(enemy)).toBeCloseTo(115);
+            expect(power(other)).toBe(100);
+        });
+
+        it("reverts when the Enfeeble expires", () => {
+            equip(["Withering"], ["Enfeeble"]);
+            const { spell, enemy, timers, fire } = setup();
+            spell.effect(enemy);
+            fire(timers[0]!);
+            expect(enemy.effects.damageTakenMultiplier()).toBe(1);
+        });
+
+        it("does nothing without the passive, or when Enfeeble is not equipped", () => {
+            equip([], ["Enfeeble"]);
+            const a = setup();
+            a.spell.effect(a.enemy);
+            expect(a.enemy.effects.damageTakenMultiplier()).toBe(1);
+            equip(["Withering"], ["Frostbolt"]);
+            const b = setup();
+            b.spell.effect(b.enemy);
+            expect(b.enemy.effects.damageTakenMultiplier()).toBe(1);
+            expect(hit(b.enemy)).toBe(100);
+        });
+
+        it("stacks with Contagion (both can be equipped; Withering still applies)", () => {
+            equip(["Withering", "Contagion"], ["Enfeeble"]);
+            const { spell, enemy } = setup();
+            spell.effect(enemy);
+            expect(enemy.effects.damageTakenMultiplier()).toBeCloseTo(1.15);
+        });
     });
 });

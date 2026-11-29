@@ -56,6 +56,8 @@ class Enfeeble extends Spell {
             source: this,
             durationMs: this.duration * 1000,
             stats: this.value,
+            // Withering (legendary): read live, so it applies from the next cast.
+            damageTakenPct: this.augmentParams("withering")?.damageTakenPct,
             onConsumed: () => this.onConsumed(target),
         });
         target.monster.setTint(ENFEEBLE_TINT);

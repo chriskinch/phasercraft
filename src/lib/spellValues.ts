@@ -897,6 +897,12 @@ export function spellPreview(
                 scale(SPELL_VALUES.Enfeeble.modifiers.damage(1), "damage") * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const withering = augmentParams(augments, "withering");
+                if (withering)
+                    add("Damage taken", withering.damageTakenPct, "% for duration", true);
+            }
             break;
         case "GraniteSigil":
             add(
