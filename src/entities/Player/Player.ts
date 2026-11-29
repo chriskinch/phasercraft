@@ -670,6 +670,16 @@ class Player extends GameObjects.Container implements SpellCaster {
         this.damageReductionStacks?.grant(source, stack);
     }
 
+    // Raise the shield by `amount` (default: all the way), up to `maxHpPct` of
+    // max health. A bigger shield is kept. The one shield seam for augments:
+    // Stonehide's cast (all the way to 5%), Radiance's overheal (up to 10%).
+    topUpShield(maxHpPct: number, amount = Infinity): void {
+        const cap = Math.floor((this.health.stats.max * maxHpPct) / 100);
+        const shield = this.shield.getValue();
+        if (shield >= cap || !(amount > 0)) return;
+        this.shield.setValue(Math.min(cap, shield + amount));
+    }
+
     // The HUD mirror (game.playerStacks): only Devotion shows an icon today.
     private mirrorStacks(source: string, stacks: number): void {
         if (source !== "devotion") return;

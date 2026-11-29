@@ -127,16 +127,22 @@ describe("Projectile pierce", () => {
         body: body(x, y),
     });
 
-    function piercing(target: PierceTarget, targets: PierceTarget[], throughPx = 100) {
+    function piercing(
+        target: PierceTarget,
+        targets: PierceTarget[],
+        throughPx = 100,
+        maxExtra?: number
+    ) {
         const projectile = makeProjectile(target, 100) as ProjectileUnderTest & {
             pierce: ProjectilePierce;
             pierced: Set<ProjectileTarget>;
             through: null;
         };
         const onPierce = vi.fn();
-        projectile.pierce = { targets: () => targets, throughPx, onPierce };
+        projectile.pierce = { targets: () => targets, throughPx, maxExtra, onPierce };
         projectile.pierced = new Set();
         projectile.through = null;
+        (projectile as unknown as { extraHits: number }).extraHits = 0;
         return { projectile, onPierce };
     }
 
@@ -156,6 +162,35 @@ describe("Projectile pierce", () => {
         expect(onPierce.mock.calls.map(([t]) => t)).toEqual([near, beyond]);
         expect(projectile.onImpact).toHaveBeenCalledOnce();
         expect(projectile.onImpact).toHaveBeenCalledWith(aimed);
+    });
+
+    it("with maxExtra, hits the aimed target plus only that many nearest others, then ends", () => {
+        const a = enemy(40, 0);
+        const b = enemy(70, 0);
+        const aimed = enemy(100, 0);
+        const c = enemy(130, 0);
+        const d = enemy(160, 0);
+        const { projectile, onPierce } = piercing(aimed, [d, c, aimed, b, a], 300, 2);
+
+        fly(projectile, 100);
+
+        expect(onPierce.mock.calls.map(([t]) => t)).toEqual([a, b]);
+        expect(projectile.onImpact).toHaveBeenCalledOnce();
+        expect(projectile.destroy).toHaveBeenCalledOnce();
+        expect(projectile.x).toBeCloseTo(100);
+    });
+
+    it("with maxExtra, spends extras past the aimed target and then ends", () => {
+        const aimed = enemy(100, 0);
+        const c = enemy(130, 0);
+        const d = enemy(160, 0);
+        const e = enemy(190, 0);
+        const { projectile, onPierce } = piercing(aimed, [aimed, c, d, e], 300, 2);
+
+        fly(projectile, 100);
+
+        expect(onPierce.mock.calls.map(([t]) => t)).toEqual([c, d]);
+        expect(projectile.destroy).toHaveBeenCalledOnce();
     });
 
     it("flies on through its target for throughPx, then despawns", () => {

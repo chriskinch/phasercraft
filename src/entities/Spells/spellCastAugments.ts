@@ -20,6 +20,11 @@ export type SpellCastSlot = Pick<Spell, "spellType" | "reduceCooldown">;
 export interface SpellCaster {
     /** Adds a stack of a short damage-reduction buff, keyed by `source`. */
     grantDamageReduction(source: string, stack: DamageReductionStack): void;
+    /**
+     * Raises the shield by `amount` (default: as far as it goes), up to
+     * `maxHpPct` of max health. Never lowers a bigger shield.
+     */
+    topUpShield(maxHpPct: number, amount?: number): void;
 }
 
 interface SpellCast {
@@ -61,6 +66,11 @@ const ON_SPELL_CAST: Partial<Record<EpicAugmentId, SpellCastAugment>> = {
             durationMs: durationSec * 1000,
             maxStacks,
         });
+    },
+    // Stonehide: each cast tops the shield up to a share of max health. A
+    // bigger shield already up is left as is (it refreshes, never piles up).
+    stonehide: ({ caster }) => {
+        caster.topUpShield(AUGMENT_PARAMS.stonehide.shieldMaxHpPct);
     },
 };
 

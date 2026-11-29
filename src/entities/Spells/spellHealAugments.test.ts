@@ -10,7 +10,7 @@ import { Events } from "phaser";
 import Heal from "./Heal";
 import Smite from "./Smite";
 import { applySpellHealAugments, healFromSpell } from "./spellHealAugments";
-import type { SpellHealTarget } from "./spellHealAugments";
+import type { SpellHealPlayer, SpellHealTarget } from "./spellHealAugments";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 // A player at 1000 max HP whose next heal overflows by `overheal`, with a
-// shield of `shield`.
+// shield of `shield`. The shield top-up is the real Player seam.
 function makeTarget(overheal: number, shield = 0) {
     const pool = { value: shield };
     const target = {
@@ -55,8 +55,13 @@ function makeTarget(overheal: number, shield = 0) {
                 pool.value = value;
             }),
         },
+        topUpShield: Player.prototype.topUpShield,
     };
-    return { target, pool, player: target as unknown as SpellHealTarget };
+    return {
+        target,
+        pool,
+        player: target as unknown as SpellHealTarget & SpellHealPlayer,
+    };
 }
 
 const heal = (spellType: SpellType | undefined, overheal: number, shield = 0) => {

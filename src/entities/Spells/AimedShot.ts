@@ -4,6 +4,8 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import { spellSource } from "@entities/Enemy/events";
+import type { PierceTarget } from "@entities/Weapons/Projectile";
+import type { GameSceneLike } from "@/types/scene";
 
 // Ranger single-target nuke: long interruptible wind-up, then a homing
 // arrow that deals heavy physical damage on impact. Numbers are proposals.
@@ -26,6 +28,23 @@ class AimedShot extends Spell {
         // No "aimed-shot-effect" spritesheet: playing the empty impact
         // animation on hit crashes, so the arrow itself is the only VFX.
         this.hasAnimation = false;
+    }
+
+    // Truestrike: the arrow pierces up to `extraPierce` more enemies, read
+    // live at each cast. Each one takes the full hit with its own crit roll.
+    protected projectilePierce():
+        | { targets(): readonly PierceTarget[]; throughPx: number; maxExtra?: number }
+        | undefined {
+        const params = this.augmentParams("truestrike");
+        if (!params) return undefined;
+        return {
+            targets: () =>
+                ((this.scene as GameSceneLike).enemies.getChildren() as Enemy[]).filter(
+                    (enemy) => enemy.alive && enemy.active
+                ),
+            throughPx: params.throughPx,
+            maxExtra: params.extraPierce,
+        };
     }
 
     effect(target: TargetType): void {
