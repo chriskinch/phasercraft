@@ -396,6 +396,13 @@ export const explosiveSplash = (
     { splashPct }: Pick<AugmentParams<"explosive">, "splashPct">
 ): number => (hit * splashPct) / 100;
 
+// Twin Flame (#940): the second fireball's hit, as a share of a normal one
+// (`damagePct` %). Shared by combat (Fireball) and the preview.
+export const twinFlameDamage = (
+    hit: number,
+    { damagePct }: Pick<AugmentParams<"twinFlame">, "damagePct">
+): number => (hit * damagePct) / 100;
+
 // Caltrops (#955): Snare Trap's traps per cast and the multiplier on each
 // trap's damage and bleed (+damagePct %). Shared by combat and the preview.
 export const snareTrapCount = (
@@ -670,6 +677,17 @@ export function spellPreview(
             );
             break;
         case "Fireball": {
+            const twin = augmentParams(augments, "twinFlame");
+            if (twin) {
+                addDamage(
+                    "Second fireball",
+                    twinFlameDamage(amount(SPELL_VALUES.Fireball.damage), twin),
+                    "at another enemy"
+                );
+                notes.push(
+                    `Twin Flame: a second fireball at the nearest other enemy in range for ${twin.damagePct}% of the hit.`
+                );
+            }
             const explosive = augmentParams(augments, "explosive");
             if (explosive) {
                 addDamage(

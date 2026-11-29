@@ -12,6 +12,7 @@ import {
     formatPreviewRow,
     nextPreviewRows,
     scaledSpellValue,
+    twinFlameDamage,
     spellPreview,
     type SpellPreview,
 } from "./spellValues";
@@ -780,6 +781,14 @@ describe("spell previews with Explosive", () => {
         // Inactive: Fireball not in the loadout.
         expect(preview(caster(["Explosive"], false))).toEqual(plain);
         expect(row(plain, "Splash")).toBeUndefined();
+    });
+
+    it("Twin Flame adds the second fireball at 60% (card == combat helper)", () => {
+        const card = preview(caster(["TwinFlame"]));
+        expect(row(card, "Second fireball")).toBeCloseTo(60);
+        expect(twinFlameDamage(100, AUGMENT_PARAMS.twinFlame)).toBeCloseTo(60);
+        expect(row(card, "Splash")).toBeUndefined();
+        expect(preview(caster(["TwinFlame"], false))).toEqual(spellPreview("Fireball", 1, stats));
     });
 
     it("leaves other spells' cards alone", () => {
