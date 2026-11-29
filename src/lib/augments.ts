@@ -50,7 +50,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     explosive: { splashPct: 60, splashRadius: 70 },
     twinFlame: { damagePct: 60 },
     overcharge: { bonusPct: 50, healthDrainPctPerSec: 3 },
-    sharedPower: {},
+    sharedPower: { minionBonusPct: 100 },
     // Same burn as Kindling (the default enemy burn tick).
     burningRetort: { burnDurationSec: 2, burnTickDamage: 20 },
     vengeance: { storePct: 50, novaRadius: 140 },
@@ -102,6 +102,25 @@ export const stompRadius = (augments: readonly AugmentId[], base: number): numbe
 };
 export const stompTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
+
+// Shared Power: Power Infusion's stat bonuses scaled to the share (%) its
+// minions and pet get, or null without the augment. A function bonus (a share
+// of the stat) stays one, so it resolves against the minion's own stat. Shared
+// by combat (`PowerInfusion.effect`) and the ability card note.
+export const sharedPowerModifiers = <T extends Record<string, number | ((base: number) => number)>>(
+    augments: readonly AugmentId[],
+    modifiers: T
+): Record<string, number | ((base: number) => number)> | null => {
+    const params = augmentParams(augments, "sharedPower");
+    if (!params) return null;
+    const share = params.minionBonusPct / 100;
+    return Object.fromEntries(
+        Object.entries(modifiers).map(([key, value]) => [
+            key,
+            typeof value === "function" ? (base: number) => value(base) * share : value * share,
+        ])
+    );
+};
 
 // The params of `id` when it is active, else null (an inactive passive's
 // augment is off).

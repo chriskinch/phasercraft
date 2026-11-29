@@ -1180,6 +1180,15 @@ export function spellPreview(
                     `Kills extend it by ${bloodlust.extendSec} s (max +${bloodlust.maxExtendSec} s).`
                 );
             }
+            const shared =
+                spell === "PowerInfusion" ? augmentParams(augments, "sharedPower") : null;
+            if (shared) {
+                notes.push(
+                    shared.minionBonusPct === 100
+                        ? "Your minions and pet get the same bonuses for the same duration (summoned before the cast)."
+                        : `Your minions and pet get ${shared.minionBonusPct}% of these bonuses for the same duration (summoned before the cast).`
+                );
+            }
             const tunnel = spell === "Focus" ? augmentParams(augments, "tunnelVision") : null;
             if (tunnel) {
                 notes.push(
