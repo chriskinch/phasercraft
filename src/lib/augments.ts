@@ -53,11 +53,11 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     sharedPower: { minionBonusPct: 100 },
     // Same burn as Kindling (the default enemy burn tick).
     burningRetort: { burnDurationSec: 2, burnTickDamage: 20 },
-    vengeance: {},
+    vengeance: { storePct: 50, novaRadius: 140 },
     steadfast: { shieldPct: 30 },
     zeal: { rangePx: 200 },
     swiftPrayer: { healingReductionPct: 20 },
-    overflow: {},
+    overflow: { radiusPx: 150, damagePct: 100 },
     chainOfLight: { jumps: 2, jumpPct: 70, jumpRange: 150 },
     judgement: { healMultiplier: 2, shieldMaxHpPct: 15 },
     // How far the bolt flies on past its target, piercing all in its path.
@@ -298,6 +298,24 @@ export const enrageBerserk = (
     const low = healthPct < params.healthThresholdPct;
     return { multiplier: low ? params.bonusMultiplier : 1, regen: false };
 };
+
+// Overcharge: Power Infusion's stat bonuses are multiplied by `multiplier`
+// (×1 without the augment) and it costs `drainPctPerSec` % of max HP each
+// second while active (0 without). Shared by combat (`PowerInfusion`) and the
+// preview card/note.
+export const overcharge = (
+    augments: readonly AugmentId[]
+): { multiplier: number; drainPctPerSec: number } => {
+    const params = augmentParams(augments, "overcharge");
+    return params
+        ? { multiplier: 1 + params.bonusPct / 100, drainPctPerSec: params.healthDrainPctPerSec }
+        : { multiplier: 1, drainPctPerSec: 0 };
+};
+
+// HP one Overcharge tick takes: `pctPerSec` of max HP rounded up, never
+// lethal (leaves at least 1 HP, so 0 at 1 HP).
+export const overchargeDrainAmount = (current: number, max: number, pctPerSec: number): number =>
+    Math.max(0, Math.min(Math.ceil((max * pctPerSec) / 100), current - 1));
 
 // Afterimage: the share (0-1) of Focus's bonus kept once it ends and for how
 // long (s), or null without the augment. Shared by combat (`Focus.clearEffect`)

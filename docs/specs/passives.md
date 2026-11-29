@@ -65,6 +65,11 @@ stat).
   enemy, and the newest application replaces damage and duration. A passive-added
   burn (Kindling, Sanctified Ground, Burning Retort) is therefore skipped on an
   already-burning target, so it can't overwrite a stronger burn.
+- **Vengeance (mechanics).** Retaliation still reflects immediately; each reflected hit
+  also stores 50% of its damage. When the boon expires, the total is dealt as one
+  physical hit to every enemy within 140 px of the player, then the store clears.
+  Recasting keeps accumulating. No nova if the player is dead, the augment was
+  swapped out meanwhile, or the spell is destroyed (cleanup).
 - **Duration bonuses keep whole ticks (mechanics).** For ticking effects (DoTs, HoTs,
   per-second boons), a duration bonus rounds the new duration **up** to the next
   whole tick interval. Any bonus > 0 adds at least one tick and never ends mid-tick
@@ -273,6 +278,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       optional `windUpTime()` that `CastingController` reads instead of its static
       `castTime` (Heal returns 0 while the augment is active). Heal's healing is
       scaled by `swiftPrayerHealingMultiplier` (×0.8) in combat and the card.
+    - **Overflow** (#948): `healFromSpell` returns the overheal; Heal pulses
+      `damagePct` % of it (magic damage, no crit roll) to enemies within `radiusPx`
+      of the player. Only Heal's own overheal pulses; the card adds a note.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

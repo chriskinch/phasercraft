@@ -102,11 +102,11 @@ export interface LegendaryAugmentParams {
     // minionBonusPct: share (%) of Power Infusion's bonuses its minions and pet get.
     sharedPower: { minionBonusPct: number };
     burningRetort: { burnDurationSec: number; burnTickDamage: number };
-    vengeance: NoAugmentParams;
+    vengeance: { storePct: number; novaRadius: number };
     steadfast: { shieldPct: number };
     zeal: { rangePx: number };
     swiftPrayer: { healingReductionPct: number };
-    overflow: NoAugmentParams;
+    overflow: { radiusPx: number; damagePct: number };
     chainOfLight: { jumps: number; jumpPct: number; jumpRange: number };
     judgement: { healMultiplier: number; shieldMaxHpPct: number };
     glacialSpike: { throughPx: number };

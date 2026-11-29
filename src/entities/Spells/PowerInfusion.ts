@@ -9,9 +9,9 @@ import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 import { playerAugments } from "@helpers/playerAugments";
-import { sharedPowerModifiers } from "@/lib/augments";
 import type { GameSceneLike } from "@/types/scene";
 import type Minion from "@entities/Minion/Minion";
+import { overcharge, overchargeDrainAmount, sharedPowerModifiers } from "@/lib/augments";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -29,6 +29,7 @@ class PowerInfusion extends Boon {
     public value: PowerInfusionValue;
     public timer!: Phaser.Time.TimerEvent;
     public restorationTimer?: Phaser.Time.TimerEvent;
+    private drainTimer?: Phaser.Time.TimerEvent;
     // L1 values; applyLevel() derives duration/value from them.
     private baseDuration!: number;
     private baseValue!: PowerInfusionValue;
@@ -62,13 +63,59 @@ class PowerInfusion extends Boon {
             this.level,
             SPELL_VALUES.PowerInfusion.durationTick
         );
-        this.value = scaleEffect(this.spellType, this.baseValue, this.level);
+        this.value = this.overchargeValue(scaleEffect(this.spellType, this.baseValue, this.level));
+    }
+
+    // Overcharge (live): each bonus is a getter that reads the augment on every
+    // stat recompute, so a swap applies on the next cast; plain value without it.
+    private overchargeValue(scaled: PowerInfusionValue): PowerInfusionValue {
+        const live = {} as PowerInfusionValue;
+        for (const key of Object.keys(scaled)) {
+            Object.defineProperty(live, key, {
+                enumerable: true,
+                get: (): EffectValue => {
+                    const raw = scaled[key] ?? 0;
+                    const { multiplier } = overcharge(playerAugments());
+                    return typeof raw === "function"
+                        ? (base: number) => raw(base) * multiplier
+                        : raw * multiplier;
+                },
+            });
+        }
+        return live;
+    }
+
+    // Overcharge drain: once per second on scene.time, straight to health
+    // (shields don't soak it), never lethal. Reads the augment each tick.
+    private startDrain(): void {
+        this.stopDrain();
+        if (overcharge(playerAugments()).drainPctPerSec <= 0) return;
+        this.drainTimer = this.scene.time.addEvent({
+            delay: 1000,
+            repeat: Math.max(0, Math.round(this.duration)) - 1,
+            callback: () => {
+                const { drainPctPerSec } = overcharge(playerAugments());
+                const { health } = this.player;
+                const cost = overchargeDrainAmount(
+                    health.getValue(),
+                    health.stats.max,
+                    drainPctPerSec
+                );
+                if (cost > 0) health.adjustValue(-cost, "physical", false);
+            },
+        });
+    }
+
+    private stopDrain(): void {
+        this.drainTimer?.remove();
+        this.drainTimer = undefined;
     }
 
     refreshDuration(): void {
         restartEffectTimer(this.timer);
         restartEffectTimer(this.restorationTimer);
         for (const minion of this.shared ?? []) minion.refreshBoon(this);
+        this.startDrain();
     }
 
     effect(): void {
@@ -87,6 +134,7 @@ class PowerInfusion extends Boon {
         });
         this.player.boons.addEffect(this);
         this.shareWithMinions();
+        this.startDrain();
         this.player.hero.setTint(0xffff66);
 
         const timer_config = {
@@ -120,6 +168,7 @@ class PowerInfusion extends Boon {
         this.releaseShared();
         this.restorationTimer?.remove();
         this.restorationTimer = undefined;
+        this.stopDrain();
         if (!this.player.boons.contains(this)) this.player.hero.clearTint();
     }
 
@@ -127,6 +176,7 @@ class PowerInfusion extends Boon {
         this.timer?.remove();
         this.restorationTimer?.remove();
         this.releaseShared();
+        this.stopDrain();
         super.cleanup();
     }
 

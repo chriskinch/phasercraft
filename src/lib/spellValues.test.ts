@@ -962,6 +962,30 @@ describe("Enrage preview with Berserk", () => {
     });
 });
 
+describe("PowerInfusion preview with Overcharge", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview(
+            "PowerInfusion",
+            1,
+            {} as PlayerStats,
+            undefined,
+            "mana",
+            undefined,
+            {},
+            augments
+        );
+    const crit = (p: ReturnType<typeof preview>) =>
+        p.rows.find((r) => r.label === "Crit chance")?.value;
+
+    it("shows +50% bonuses and the drain note only while active", () => {
+        const plain = preview([]);
+        const charged = preview(["overcharge"]);
+        expect(Number(crit(charged))).toBeCloseTo(Number(crit(plain)) * 1.5);
+        expect(plain.notes.join(" ")).not.toContain("drains");
+        expect(charged.notes.join(" ")).toContain("drains 3% of max HP per second");
+    });
+});
+
 describe("Focus preview with Afterimage", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
@@ -1015,9 +1039,36 @@ describe("Heal preview with Swift Prayer", () => {
         expect(preview(["swiftPrayer"]).notes.join(" ")).toContain("No wind-up");
     });
 
+    it("notes the Overflow pulse only while the augment is active", () => {
+        const { radiusPx, damagePct } = AUGMENT_PARAMS.overflow;
+        const note = `Overhealing pulses ${damagePct}% of the overheal as damage to enemies within ${radiusPx} px.`;
+        expect(preview([]).notes).not.toContain(note);
+        expect(preview(["overflow"]).notes).toContain(note);
+        expect(preview(["swiftPrayer"]).notes).not.toContain(note);
+    });
+
     it("stacks with Overflow", () => {
         expect(healing(preview(["swiftPrayer", "overflow"]))).toBe(
             healing(preview(["swiftPrayer"]))
         );
+    });
+});
+
+describe("Retaliation card: Vengeance", () => {
+    it("shows the nova note only with the augment", () => {
+        const plain = spellPreview("Retaliation", 1, stats).notes.join(" ");
+        const withAug = spellPreview(
+            "Retaliation",
+            1,
+            stats,
+            stats,
+            "mana",
+            NO_SCHOOL_BONUSES,
+            {},
+            ["vengeance"]
+        ).notes.join(" ");
+        expect(plain).not.toContain("Vengeance");
+        expect(withAug).toContain("Vengeance: 50%");
+        expect(withAug).toContain("140 px nova");
     });
 });

@@ -16,6 +16,7 @@ import {
     augmentParams,
     chainOfLightJumps,
     enrageBerserk,
+    overcharge,
     judgementHeal,
     swiftPrayerHealingMultiplier,
     focusAfterimage,
@@ -587,6 +588,11 @@ export function spellPreview(
     }
     // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
     const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
+    const overflow = spell === "Heal" ? augmentParams(augments, "overflow") : null;
+    if (overflow)
+        notes.push(
+            `Overhealing pulses ${overflow.damagePct}% of the overheal as damage to enemies within ${overflow.radiusPx} px.`
+        );
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
@@ -1059,6 +1065,14 @@ export function spellPreview(
                 scale(SPELL_VALUES.Retaliation.reflect, "reflect") * 100,
                 "% of attacker hit"
             );
+            {
+                const vengeance = augmentParams(augments, "vengeance");
+                if (vengeance) {
+                    notes.push(
+                        `Vengeance: ${vengeance.storePct}% of reflected damage is stored and released as a ${vengeance.novaRadius} px nova when the effect ends.`
+                    );
+                }
+            }
             break;
         case "Frostbolt":
             add(
@@ -1104,6 +1118,8 @@ export function spellPreview(
             // Berserk (named ability): the same helper combat reads; the card
             // shows the at-or-above-threshold numbers and notes the doubling.
             const berserk = spell === "Enrage" ? enrageBerserk(augments, 100) : null;
+            // Overcharge (named ability): stat bonuses ×1.5; same helper as combat.
+            const charge = spell === "PowerInfusion" ? overcharge(augments) : null;
             for (const [key, modifier] of Object.entries(modifiers)) {
                 if (berserk && key.startsWith("health_regen")) continue;
                 const base = baseStats[key];
@@ -1136,7 +1152,12 @@ export function spellPreview(
                               : key === "speed"
                                 ? "px/s"
                                 : "";
-                add(label, delta, unit, true);
+                add(label, charge ? delta * charge.multiplier : delta, unit, true);
+            }
+            if (charge && charge.drainPctPerSec > 0) {
+                notes.push(
+                    `Bonuses are +${Math.round((charge.multiplier - 1) * 100)}%, but it drains ${charge.drainPctPerSec}% of max HP per second while active. Never kills you and ignores shields.`
+                );
             }
             const berserkParams = spell === "Enrage" ? augmentParams(augments, "berserk") : null;
             if (berserkParams) {

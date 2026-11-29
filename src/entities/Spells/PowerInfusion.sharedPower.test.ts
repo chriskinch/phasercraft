@@ -25,6 +25,11 @@ interface PowerInfusionUnderTest {
         boons: { addEffect: ReturnType<typeof vi.fn>; contains: () => boolean };
         hero: { setTint: ReturnType<typeof vi.fn>; clearTint: ReturnType<typeof vi.fn> };
         resource: { name: string; adjustValue: ReturnType<typeof vi.fn> };
+        health: {
+            adjustValue: ReturnType<typeof vi.fn>;
+            getValue: () => number;
+            stats: { max: number };
+        };
     };
     effect(): void;
     clearEffect(): void;
@@ -35,15 +40,19 @@ interface PowerInfusionUnderTest {
 function make(minions: ReturnType<typeof fakeMinion>[]) {
     const spell = Object.create(PowerInfusion.prototype) as PowerInfusionUnderTest;
     spell.duration = 12;
-    spell.value = SPELL_VALUES.PowerInfusion.modifiers;
+    // The real live (Overcharge-aware) value map the spell builds in applyLevel.
+    spell.value = (spell as unknown as { overchargeValue(v: unknown): unknown }).overchargeValue(
+        SPELL_VALUES.PowerInfusion.modifiers
+    );
     spell.scene = {
-        time: { addEvent: vi.fn(() => ({ remove: vi.fn(), reset: vi.fn() })) },
+        time: { addEvent: vi.fn(() => ({ remove: vi.fn(), reset: vi.fn(), callback: vi.fn() })) },
         allies: { query: () => minions },
     };
     spell.player = {
         boons: { addEffect: vi.fn(), contains: () => false },
         hero: { setTint: vi.fn(), clearTint: vi.fn() },
         resource: { name: "mana", adjustValue: vi.fn() },
+        health: { getValue: () => 1000, stats: { max: 1000 }, adjustValue: vi.fn() },
     };
     return spell;
 }
@@ -75,15 +84,57 @@ describe("PowerInfusion Shared Power", () => {
         }
     });
 
-    it("stacks with Overcharge: the player's boosted value is what minions share", () => {
+    it("stacks with Overcharge: minions get the +50% boosted values and no HP drain", () => {
+        augments.active = ["sharedPower", "overcharge"];
+        const { bonusPct } = AUGMENT_PARAMS.overcharge;
+        const minion = fakeMinion();
+        const spell = make([minion]);
+        spell.effect();
+        const stats = minion.applyBoon.mock.calls[0]![2];
+        const boost = 1 + bonusPct / 100;
+        expect(stats.attack_power(100)).toBeCloseTo(20 * boost);
+        expect(stats.speed(100)).toBeCloseTo(10 * boost);
+        expect(stats.critical_chance).toBeCloseTo(10 * boost);
+
+        // The drain is the player's alone: its timer ticks only the player's health.
+        const tick = spell.scene.time.addEvent.mock.calls
+            .map(([config]) => config as { delay: number; callback: () => void })
+            .filter((config) => config.delay === 1000)
+            .at(-1)!; // the drain, scheduled after the resource restoration
+        tick.callback();
+        expect(spell.player.health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(minion.applyBoon).toHaveBeenCalledTimes(1);
+        expect(minion.removeBoon).not.toHaveBeenCalled();
+    });
+
+    it("releases the drain timer and the share on clearEffect, recast and cleanup", () => {
         augments.active = ["sharedPower", "overcharge"];
         const minion = fakeMinion();
         const spell = make([minion]);
-        spell.value = { speed: (bs: number) => bs * 0.15, critical_chance: 15 };
+        // Every 1 s timer: per cast the resource restoration, then the drain.
+        const drains = () =>
+            spell.scene.time.addEvent.mock.results
+                .filter((_, i) => spell.scene.time.addEvent.mock.calls[i]![0].delay === 1000)
+                .filter((_, i) => i % 2 === 1);
         spell.effect();
-        const stats = minion.applyBoon.mock.calls[0]![2];
-        expect(stats.speed(100)).toBeCloseTo(15);
-        expect(stats.critical_chance).toBe(15);
+        const first = drains()[0]!.value as { remove: ReturnType<typeof vi.fn> };
+        spell.clearEffect();
+        expect(first.remove).toHaveBeenCalledTimes(1);
+        expect(minion.removeBoon).toHaveBeenCalledTimes(1);
+
+        spell.effect();
+        spell.effect(); // recast: the old drain and share go before the new ones
+        const second = drains()[1]!.value as { remove: ReturnType<typeof vi.fn> };
+        expect(second.remove).toHaveBeenCalledTimes(1);
+        expect(minion.removeBoon).toHaveBeenCalledTimes(2);
+
+        const third = drains()[2]!.value as { remove: ReturnType<typeof vi.fn> };
+        const proto = Object.getPrototypeOf(PowerInfusion.prototype) as { cleanup(): void };
+        vi.spyOn(proto, "cleanup").mockImplementation(() => {});
+        spell.cleanup();
+        spell.cleanup();
+        expect(third.remove).toHaveBeenCalledTimes(1);
+        expect(minion.removeBoon).toHaveBeenCalledTimes(3);
     });
 
     it("skips minions summoned after the cast", () => {
