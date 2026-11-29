@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import EarthShield from "./EarthShield";
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { SPELL_VALUES, earthShieldCapacity, spellPreview } from "@/lib/spellValues";
+import { AUGMENT_PARAMS } from "@/lib/augments";
+import type { AugmentId } from "@/types/augments";
 import { hittable } from "@entities/Enemy/hittable.testutil";
 
 // Constructor-free fake on the real prototype; only the seams the methods
@@ -13,13 +15,16 @@ interface Fake {
     rate: number;
     radius: number;
     lifespan: number;
-    lifespanTimer: { remove: ReturnType<typeof vi.fn> } | null;
+    lifespanTimer: { remove: ReturnType<typeof vi.fn>; getRemaining?: () => number } | null;
     motion: { remove: ReturnType<typeof vi.fn>; restart: ReturnType<typeof vi.fn> } | null;
     throttleDelay: { remove: ReturnType<typeof vi.fn> };
     anims: { currentAnim: { resume: ReturnType<typeof vi.fn> } | null };
     body: { setEnable: ReturnType<typeof vi.fn> };
     scene: { time: { addEvent: ReturnType<typeof vi.fn> } };
     setValue: ReturnType<typeof vi.fn>;
+    augmentParams: ReturnType<typeof vi.fn>;
+    player: { grantDamageReduction: ReturnType<typeof vi.fn> };
+    effect(): void;
     setScale: ReturnType<typeof vi.fn>;
     setVisible: ReturnType<typeof vi.fn>;
     setPosition: ReturnType<typeof vi.fn>;
@@ -43,13 +48,15 @@ function makeShield(overrides: Partial<Fake> = {}): Fake {
         rate: 250,
         radius: 40,
         lifespan: 20,
-        lifespanTimer: { remove: vi.fn() },
+        lifespanTimer: { remove: vi.fn(), getRemaining: () => 20000 },
         motion: { remove: vi.fn(), restart: vi.fn() },
         throttleDelay: { remove: vi.fn() },
         anims: { currentAnim: { resume: vi.fn() } },
         body: { setEnable: vi.fn() },
         scene: { time: { addEvent: vi.fn(() => ({ id: "timer" })) } },
         setValue: vi.fn(() => ({ amount: 12, crit: true })),
+        augmentParams: vi.fn(() => null),
+        player: { grantDamageReduction: vi.fn() },
         setScale: vi.fn(),
         setVisible: vi.fn(),
         setPosition: vi.fn(),
@@ -96,6 +103,86 @@ describe("EarthShield.touch", () => {
         expect(shield.setVisible).toHaveBeenCalledWith(false);
         expect(shield.body.setEnable).toHaveBeenCalledWith(false);
         expect(shield.charges).toBe(shield.capacity);
+    });
+});
+
+describe("EarthShield Bedrock", () => {
+    const bedrock = AUGMENT_PARAMS.bedrock;
+    const withBedrock = (on: boolean) =>
+        vi.fn((id: string) => (on && id === "bedrock" ? bedrock : null));
+
+    it("adds the extra charges on cast and nothing when inactive", () => {
+        const scene = {
+            time: { addEvent: vi.fn(() => ({})) },
+            physics: { world: { enable: vi.fn() }, add: { collider: vi.fn() } },
+        };
+        const body = { setCircle: vi.fn(), setOffset: vi.fn() };
+        const on = makeShield({ augmentParams: withBedrock(true), scene, body } as never);
+        on.effect();
+        expect(on.capacity).toBe(SPELL_VALUES.EarthShield.capacity + 4);
+        expect(on.charges).toBe(on.capacity);
+
+        const off = makeShield({ augmentParams: withBedrock(false), scene, body } as never);
+        off.effect();
+        expect(off.capacity).toBe(SPELL_VALUES.EarthShield.capacity);
+    });
+
+    it("each charge used grants +1% DR for the shield's remaining life", () => {
+        const shield = makeShield({
+            augmentParams: withBedrock(true),
+            capacity: 12,
+            charges: 12,
+            lifespanTimer: { remove: vi.fn(), getRemaining: () => 15000 },
+        });
+        shield.touch(makeEnemy());
+        expect(shield.player.grantDamageReduction).toHaveBeenCalledWith("bedrock", {
+            pctPerStack: 1,
+            durationMs: 15000,
+            maxStacks: 12,
+        });
+    });
+
+    it("grants nothing when Bedrock is inactive", () => {
+        const shield = makeShield();
+        shield.touch(makeEnemy());
+        expect(shield.player.grantDamageReduction).not.toHaveBeenCalled();
+    });
+
+    it("keeps the DR when the last charge ends the shield", () => {
+        const shield = makeShield({ augmentParams: withBedrock(true), charges: 1 });
+        shield.touch(makeEnemy());
+        expect(shield.player.grantDamageReduction).toHaveBeenCalledTimes(1);
+        expect(shield.setVisible).toHaveBeenCalledWith(false);
+    });
+
+    it("stacks with another legendary: Bedrock reads only its own params", () => {
+        const shield = makeShield({
+            augmentParams: vi.fn((id: string) =>
+                id === "bedrock" ? bedrock : id === "quakeShell" ? {} : null
+            ),
+        });
+        shield.touch(makeEnemy());
+        expect(shield.player.grantDamageReduction).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("EarthShield preview", () => {
+    const stats = { attack_power: 0, magic_power: 100 };
+    const preview = (aug: AugmentId[]) =>
+        spellPreview("EarthShield", 1, stats, stats, "mana", undefined, {}, aug);
+
+    it("shows +4 charges and the DR row only with Bedrock", () => {
+        const charges = (aug: AugmentId[]) =>
+            preview(aug).rows.find((r) => r.label === "Charges")!.value;
+        expect(charges([])).toBe(SPELL_VALUES.EarthShield.capacity);
+        expect(charges(["bedrock"])).toBe(SPELL_VALUES.EarthShield.capacity + 4);
+        expect(preview([]).rows.some((r) => r.label === "Damage reduction")).toBe(false);
+        expect(preview(["bedrock"]).rows.find((r) => r.label === "Damage reduction")!.value).toBe(
+            1
+        );
+        expect(earthShieldCapacity(AUGMENT_PARAMS.bedrock)).toBe(
+            SPELL_VALUES.EarthShield.capacity + 4
+        );
     });
 });
 
