@@ -61,10 +61,15 @@ class Heal extends Spell {
         if (!overflow || !(overheal > 0)) return;
         const power = (overheal * overflow.damagePct) / 100;
         const scene = this.scene as GameSceneLike;
-        for (const enemy of scene.enemies.getChildren() as Enemy[]) {
-            if (!enemy?.health) continue;
-            const range = targetVector(this.player, enemy).range;
-            if (range >= overflow.radiusPx) continue;
+        // Snapshot first: a lethal hit removes the enemy from the live group.
+        const inRange = (scene.enemies.getChildren() as Enemy[]).filter(
+            (enemy) =>
+                !!enemy?.health &&
+                enemy.active &&
+                targetVector(this.player, enemy).range < overflow.radiusPx
+        );
+        for (const enemy of inRange) {
+            if (!enemy.active) continue;
             enemy.hit({
                 power,
                 type: "magic",

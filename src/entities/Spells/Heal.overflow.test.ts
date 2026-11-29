@@ -41,7 +41,7 @@ vi.mock("./Spell", () => ({
     },
 }));
 
-const enemy = (dist: number) => ({ dist, health: {}, hit: vi.fn() });
+const enemy = (dist: number) => ({ dist, health: {}, active: true, hit: vi.fn() });
 
 function cast(enemies: ReturnType<typeof enemy>[]) {
     const ring = {
@@ -95,6 +95,22 @@ describe("Overflow", () => {
         );
         expect(far.hit).not.toHaveBeenCalled();
         expect(scene.tweens.add).toHaveBeenCalledOnce();
+    });
+
+    it("hits every in-range enemy even when a lethal hit removes one from the live group", () => {
+        active = ["overflow"];
+        overheal = 40;
+        const list: ReturnType<typeof enemy>[] = [];
+        const first = enemy(10);
+        const second = enemy(20);
+        first.hit.mockImplementation(() => {
+            list.splice(list.indexOf(first), 1);
+            first.active = false;
+        });
+        list.push(first, second);
+        cast(list);
+        expect(first.hit).toHaveBeenCalledOnce();
+        expect(second.hit).toHaveBeenCalledOnce();
     });
 
     it("stacks with Swift Prayer: instant cast, still pulses", () => {
