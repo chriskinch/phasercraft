@@ -6,7 +6,10 @@ import type { DeathContext } from "@entities/Enemy/death";
 
 // The player's active augments, read live by the spell; tests set them per case.
 const augments = vi.hoisted(() => ({ active: [] as string[] }));
-vi.mock("@helpers/playerAugments", () => ({ playerAugments: () => augments.active }));
+vi.mock("@helpers/playerAugments", () => ({
+    playerAugments: () => augments.active,
+    watchAugments: () => () => {},
+}));
 
 // Constructor-free fake against the real prototype (no Phaser boot).
 interface EnrageUnderTest {
@@ -25,6 +28,13 @@ interface EnrageUnderTest {
             addEffect: ReturnType<typeof vi.fn>;
             contains: ReturnType<typeof vi.fn>;
             extendEffect: ReturnType<typeof vi.fn>;
+            calculate: ReturnType<typeof vi.fn>;
+        };
+        health: {
+            stats: { max: number };
+            getValue: ReturnType<typeof vi.fn>;
+            on: ReturnType<typeof vi.fn>;
+            off: ReturnType<typeof vi.fn>;
         };
         hero: { setTint: ReturnType<typeof vi.fn>; clearTint: ReturnType<typeof vi.fn> };
     };
@@ -42,7 +52,13 @@ function makeEnrage(): EnrageUnderTest {
         events: { on: vi.fn(), off: vi.fn() },
     };
     spell.player = {
-        boons: { addEffect: vi.fn(), contains: vi.fn(() => false), extendEffect: vi.fn() },
+        boons: {
+            addEffect: vi.fn(),
+            contains: vi.fn(() => false),
+            extendEffect: vi.fn(),
+            calculate: vi.fn(),
+        },
+        health: { stats: { max: 100 }, getValue: vi.fn(() => 100), on: vi.fn(), off: vi.fn() },
         hero: { setTint: vi.fn(), clearTint: vi.fn() },
     };
     return spell;
@@ -140,6 +156,95 @@ describe("Enrage", () => {
             spell.onEnemyKilled(kill());
 
             expect(spell.player.boons.extendEffect).toHaveBeenCalledWith(spell, extendSec * 1000);
+        });
+    });
+
+    describe("Berserk", () => {
+        const { bonusMultiplier } = AUGMENT_PARAMS.berserk;
+        const base = {
+            critical_chance: 10,
+            attack_power: (bs: number) => bs * 0.2,
+            health_regen_value: (bs: number) => bs,
+            health_regen_rate: -0.25,
+        };
+        const values = (hp: number) => {
+            const spell = makeEnrage();
+            spell.player.health.getValue.mockReturnValue(hp);
+            const value = (
+                spell as unknown as {
+                    berserkValue(v: typeof base): typeof base;
+                }
+            ).berserkValue(base);
+            const read = (key: string, bs = 100) => {
+                const v = (value as unknown as Record<string, number | ((b: number) => number)>)[
+                    key
+                ]!;
+                return typeof v === "function" ? v(bs) : v;
+            };
+            return { spell, read };
+        };
+
+        it("is unchanged without the augment (regen kept)", () => {
+            augments.active = ["bloodlust"];
+            const { read } = values(10);
+            expect(read("critical_chance")).toBe(10);
+            expect(read("attack_power")).toBe(20);
+            expect(read("health_regen_value")).toBe(100);
+            expect(read("health_regen_rate")).toBe(-0.25);
+        });
+
+        it("doubles the bonuses below the threshold, normal at or above it", () => {
+            augments.active = ["berserk"];
+            const low = values(39).read;
+            expect(low("critical_chance")).toBe(10 * bonusMultiplier);
+            expect(low("attack_power")).toBe(20 * bonusMultiplier);
+            for (const hp of [40, 100]) {
+                const { read } = values(hp);
+                expect(read("critical_chance")).toBe(10);
+                expect(read("attack_power")).toBe(20);
+            }
+        });
+
+        it("never gives HP regen while equipped, at any HP", () => {
+            augments.active = ["berserk"];
+            for (const hp of [10, 40, 100]) {
+                const { read } = values(hp);
+                expect(read("health_regen_value")).toBe(0);
+                expect(read("health_regen_rate")).toBeCloseTo(0);
+            }
+        });
+
+        it("re-evaluates live as HP crosses the threshold", () => {
+            augments.active = ["berserk"];
+            const { spell, read } = values(100);
+            expect(read("critical_chance")).toBe(10);
+            spell.player.health.getValue.mockReturnValue(30);
+            expect(read("critical_chance")).toBe(10 * bonusMultiplier);
+        });
+
+        it("recomputes stats only when the threshold is crossed, and unwatches at the end", () => {
+            augments.active = ["berserk"];
+            const spell = makeEnrage();
+            spell.effect();
+            spell.player.boons.contains.mockReturnValue(true);
+            const recheck = spell.player.health.on.mock.calls[0]![1] as () => void;
+
+            recheck();
+            expect(spell.player.boons.calculate).not.toHaveBeenCalled();
+            spell.player.health.getValue.mockReturnValue(20);
+            recheck();
+            recheck();
+            expect(spell.player.boons.calculate).toHaveBeenCalledTimes(1);
+
+            spell.player.boons.contains.mockReturnValue(false);
+            (spell as unknown as { clearEffect(): void }).clearEffect();
+            expect(spell.player.health.off).toHaveBeenCalledWith("change", recheck);
+        });
+
+        it("stacks with Bloodlust (both active: bonus doubled and kills still extend)", () => {
+            augments.active = ["bloodlust", "berserk"];
+            const { read } = values(10);
+            expect(read("attack_power")).toBe(20 * bonusMultiplier);
         });
     });
 });

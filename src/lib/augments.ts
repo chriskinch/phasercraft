@@ -265,6 +265,21 @@ export const enrageKillExtension = (
     return Math.max(0, Math.min(params.extendSec, params.maxExtendSec - extendedSec));
 };
 
+// Berserk: how Enrage's stat bonuses read at `healthPct` (0-100) of max HP.
+// `multiplier` doubles the crit and attack bonuses below the threshold (×1 at
+// or above it); `regen` is false for as long as the augment is equipped (the
+// drawback holds at any HP). null without the augment. Shared by combat
+// (`Enrage` live values) and the preview note.
+export const enrageBerserk = (
+    augments: readonly AugmentId[],
+    healthPct: number
+): { multiplier: number; regen: false } | null => {
+    const params = augmentParams(augments, "berserk");
+    if (!params) return null;
+    const low = healthPct < params.healthThresholdPct;
+    return { multiplier: low ? params.bonusMultiplier : 1, regen: false };
+};
+
 // Afterimage: the share (0-1) of Focus's bonus kept once it ends and for how
 // long (s), or null without the augment. Shared by combat (`Focus.clearEffect`)
 // and the preview note.

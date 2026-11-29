@@ -12,6 +12,7 @@ import {
     formatPreviewRow,
     nextPreviewRows,
     scaledSpellValue,
+    twinFlameDamage,
     spellPreview,
     type SpellPreview,
 } from "./spellValues";
@@ -782,6 +783,14 @@ describe("spell previews with Explosive", () => {
         expect(row(plain, "Splash")).toBeUndefined();
     });
 
+    it("Twin Flame adds the second fireball at 60% (card == combat helper)", () => {
+        const card = preview(caster(["TwinFlame"]));
+        expect(row(card, "Second fireball")).toBeCloseTo(60);
+        expect(twinFlameDamage(100, AUGMENT_PARAMS.twinFlame)).toBeCloseTo(60);
+        expect(row(card, "Splash")).toBeUndefined();
+        expect(preview(caster(["TwinFlame"], false))).toEqual(spellPreview("Fireball", 1, stats));
+    });
+
     it("leaves other spells' cards alone", () => {
         const augments = resolvePassives(caster(["Explosive"])).augments;
         expect(spellPreview("Frostbolt", 1, stats, stats, "mana", undefined, {}, augments)).toEqual(
@@ -911,6 +920,23 @@ describe("Enrage preview with Bloodlust", () => {
         expect(notes([])).not.toContain(note);
         expect(notes(["bloodlust"])).toContain(note);
         expect(notes(["berserk"])).not.toContain(note);
+    });
+});
+
+describe("Enrage preview with Berserk", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enrage", 1, {} as PlayerStats, undefined, "rage", undefined, {}, augments);
+    const { healthThresholdPct, bonusMultiplier } = AUGMENT_PARAMS.berserk;
+
+    it("notes the doubling and drops the regen rows only while active", () => {
+        const note = `Below ${healthThresholdPct}% HP its bonuses are ×${bonusMultiplier}, but it no longer gives HP regen.`;
+        const plain = preview([]);
+        const berserk = preview(["berserk"]);
+        expect(plain.notes).not.toContain(note);
+        expect(berserk.notes).toContain(note);
+        expect(JSON.stringify(plain)).toContain("Health regen");
+        expect(JSON.stringify(berserk)).not.toContain("Health regen");
+        expect(JSON.stringify(berserk)).toContain("Attack power");
     });
 });
 
