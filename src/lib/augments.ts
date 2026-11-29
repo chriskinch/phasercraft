@@ -280,6 +280,24 @@ export const enrageBerserk = (
     return { multiplier: low ? params.bonusMultiplier : 1, regen: false };
 };
 
+// Overcharge: Power Infusion's stat bonuses are multiplied by `multiplier`
+// (×1 without the augment) and it costs `drainPctPerSec` % of max HP each
+// second while active (0 without). Shared by combat (`PowerInfusion`) and the
+// preview card/note.
+export const overcharge = (
+    augments: readonly AugmentId[]
+): { multiplier: number; drainPctPerSec: number } => {
+    const params = augmentParams(augments, "overcharge");
+    return params
+        ? { multiplier: 1 + params.bonusPct / 100, drainPctPerSec: params.healthDrainPctPerSec }
+        : { multiplier: 1, drainPctPerSec: 0 };
+};
+
+// HP one Overcharge tick takes: `pctPerSec` of max HP rounded up, never
+// lethal (leaves at least 1 HP, so 0 at 1 HP).
+export const overchargeDrainAmount = (current: number, max: number, pctPerSec: number): number =>
+    Math.max(0, Math.min(Math.ceil((max * pctPerSec) / 100), current - 1));
+
 // Afterimage: the share (0-1) of Focus's bonus kept once it ends and for how
 // long (s), or null without the augment. Shared by combat (`Focus.clearEffect`)
 // and the preview note.
