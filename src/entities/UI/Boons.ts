@@ -76,6 +76,11 @@ class Boons {
         return this.effects.has("boon", boon);
     }
 
+    /** Adds `ms` to `boon`'s remaining time (the HUD mirror follows). */
+    extendEffect(boon: StatusEffect, ms: number): void {
+        this.effects.extend({ id: "boon", source: boon }, ms);
+    }
+
     /** Ends `boon` now (its expiry released). Idempotent. */
     removeEffect(boon: StatusEffect): void {
         this.effects.remove({ id: "boon", source: boon });

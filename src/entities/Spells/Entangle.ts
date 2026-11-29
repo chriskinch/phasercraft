@@ -8,6 +8,7 @@ import { rootEnemy } from "@entities/Enemy/roots";
 import { applyCC } from "@entities/Enemy/applyCC";
 import type { GameSceneLike } from "@/types/scene";
 import Spell from "./Spell";
+import { healFromSpell } from "./spellHealAugments";
 import { spellSource } from "@entities/Enemy/events";
 import { playerEffectBonuses, playerEffectDuration } from "@helpers/playerEffectBonuses";
 
@@ -119,7 +120,7 @@ class Entangle extends Spell {
                 delay: hotInterval * 1000,
                 repeat: hotTicks - 1,
                 callback: () => {
-                    this.player.health.adjustValue(perTick, "heal", false);
+                    healFromSpell(this, this.player, perTick, false);
                     if (--remaining === 0) this.clearHot();
                 },
             });

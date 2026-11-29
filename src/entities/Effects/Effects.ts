@@ -232,6 +232,19 @@ class Effects {
         if (entries.length) this.onChange();
     }
 
+    /**
+     * Adds `ms` to the remaining time of matching (non-ticking) effects, on
+     * top of what is left (not a restart). Mirrors are notified.
+     */
+    extend(filter: EffectFilter, ms: number): void {
+        if (!(ms > 0)) return;
+        const entries = this.matching(filter).filter((entry) => !entry.stacks && entry.timer);
+        for (const entry of entries) {
+            this.setExpiry(entry, Math.max(0, entry.timer!.getRemaining()) + ms);
+        }
+        if (entries.length) this.onChange();
+    }
+
     /** Removes every match (all if no filter); returns how many. */
     remove(filter: EffectFilter = {}): number {
         return this.drop(this.matching(filter));
