@@ -29,6 +29,8 @@ class BattleStomp extends Spell {
     public value: Record<string, EffectValue> = {};
     public emitters: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
     public vfxTimers: Phaser.Time.TimerEvent[] = [];
+    // Aftershock's pending second stomps, one timer per cast; removed in cleanup().
+    private aftershockTimers: Phaser.Time.TimerEvent[] = [];
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -68,6 +70,25 @@ class BattleStomp extends Spell {
     }
 
     effect(): void {
+        this.stomp(1);
+        // Aftershock (legendary augment, read live at cast): a second stomp
+        // `delaySec` later at `damagePct` % damage that stuns again (boss CC
+        // resistance applies through the effect). Same radius/cap as the first
+        // (so Fault Line widens both). It is a hit, not a cast: no cost,
+        // cooldown or "spell:cast".
+        const aftershock = this.augmentParams("aftershock");
+        if (!aftershock) return;
+        const timer = this.scene.time.delayedCall(aftershock.delaySec * 1000, () => {
+            this.aftershockTimers = this.aftershockTimers.filter((t) => t !== timer);
+            if (!this.player.alive) return;
+            this.stomp(aftershock.damagePct / 100);
+            if (this.hasAnimation) this.startAnimation();
+        });
+        this.aftershockTimers.push(timer);
+    }
+
+    // One stomp: hits and stuns every enemy in range now (one crit roll).
+    private stomp(damageScale: number): void {
         const range = this.stompRadius();
         const enemiesInRange = (
             (this.scene as GameSceneLike).enemies.getChildren() as Enemy[]
@@ -83,7 +104,7 @@ class BattleStomp extends Spell {
         enemiesInRange.forEach((enemy: Enemy) => {
             if (!enemy?.health) return;
             enemy.hit({
-                power: value.amount * mod,
+                power: value.amount * mod * damageScale,
                 type: this.type,
                 crit: value.crit,
                 source: spellSource(this.spellType),
@@ -156,6 +177,7 @@ class BattleStomp extends Spell {
     }
 
     cleanup(): void {
+        for (const timer of this.aftershockTimers.splice(0)) timer.remove();
         this.clearVfx();
         super.cleanup();
     }

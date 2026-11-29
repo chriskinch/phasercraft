@@ -713,6 +713,15 @@ describe("BattleStomp preview with Fault Line", () => {
         expect(off.notes.join()).toContain("above 5 targets");
         expect(on.notes.join()).toContain("above 8 targets");
     });
+
+    it("notes Aftershock's second stomp only when active", () => {
+        const off = spellPreview("BattleStomp", 1, stats);
+        const on = spellPreview("BattleStomp", 1, stats, stats, "rage", undefined, {}, [
+            "aftershock",
+        ]);
+        expect(off.notes.join()).not.toContain("second stomp");
+        expect(on.notes.join()).toContain("A second stomp 1 s later deals 50% damage");
+    });
 });
 
 // Explosive (#939): with Fireball slotted, the card shows the splash each
