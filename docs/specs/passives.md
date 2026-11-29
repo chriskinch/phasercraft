@@ -261,6 +261,10 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       its damage **and** its self-heal) at `jumpPct`, so a heal rule on the
       strike (Judgement) applies per jump. Combat and the ability card read
       `chainOfLightJumps` (Jumps / Jump damage / Jump healing rows).
+    - **Wind-up and heal trade-off** (Swift Prayer, #947): a spell may expose an
+      optional `windUpTime()` that `CastingController` reads instead of its static
+      `castTime` (Heal returns 0 while the augment is active). Heal's healing is
+      scaled by `swiftPrayerHealingMultiplier` (×0.8) in combat and the card.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

@@ -913,3 +913,25 @@ describe("Focus preview with Afterimage", () => {
         expect(notes(["tunnelVision"])).not.toContain(note);
     });
 });
+
+describe("Heal preview with Swift Prayer", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Heal", 1, {} as PlayerStats, undefined, "mana", undefined, {}, augments);
+    const healing = (p: ReturnType<typeof preview>) =>
+        p.rows.find((r) => r.label === "Healing")?.value;
+
+    it("shows the reduced healing only while the augment is active", () => {
+        const factor = 1 - AUGMENT_PARAMS.swiftPrayer.healingReductionPct / 100;
+        const base = preview([]);
+        expect(healing(preview(["swiftPrayer"]))).toBeCloseTo(healing(base)! * factor);
+        expect(healing(preview(["overflow"]))).toBe(healing(base));
+        expect(base.notes.join(" ")).not.toContain("No wind-up");
+        expect(preview(["swiftPrayer"]).notes.join(" ")).toContain("No wind-up");
+    });
+
+    it("stacks with Overflow", () => {
+        expect(healing(preview(["swiftPrayer", "overflow"]))).toBe(
+            healing(preview(["swiftPrayer"]))
+        );
+    });
+});
