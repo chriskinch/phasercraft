@@ -10,6 +10,7 @@ import {
     AUGMENT_PARAMS,
     NO_SCHOOL_BONUSES,
     augmentParams,
+    crimsonEngineMultiplier,
     enrageBerserk,
     enrageKillExtension,
     focusCritExtension,
@@ -396,5 +397,14 @@ describe("enrageKillExtension", () => {
         expect(enrageKillExtension(["bloodlust"], maxExtendSec - 0.4)).toBeCloseTo(0.4);
         expect(enrageKillExtension(["bloodlust"], maxExtendSec)).toBe(0);
         expect(enrageKillExtension(["berserk"], 0)).toBe(0);
+    });
+});
+
+describe("crimsonEngineMultiplier", () => {
+    it("is x1.2 with the augment while the furnace burns, else x1", () => {
+        expect(crimsonEngineMultiplier(["crimsonEngine"], true)).toBeCloseTo(1.2);
+        expect(crimsonEngineMultiplier(["crimsonEngine"], false)).toBe(1);
+        expect(crimsonEngineMultiplier(["reclaim"], true)).toBe(1);
+        expect(crimsonEngineMultiplier(["crimsonEngine", "reclaim"], true)).toBeCloseTo(1.2);
     });
 });

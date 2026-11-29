@@ -3,7 +3,12 @@ import store from "@store";
 import mapStateToData from "@helpers/mapStateToData";
 import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
 import type { PassiveResolverInput } from "@/lib/passives";
-import { NO_SCHOOL_BONUSES, schoolBonuses, schoolDamageMultiplier } from "@/lib/augments";
+import {
+    NO_SCHOOL_BONUSES,
+    crimsonEngineMultiplier,
+    schoolBonuses,
+    schoolDamageMultiplier,
+} from "@/lib/augments";
 import type { SchoolBonuses } from "@/lib/augments";
 import type { AnySchool } from "@/config/classes";
 import { SPELL_DEFS } from "@/types/game";
@@ -29,13 +34,23 @@ export const playerSchoolBonuses = (school: AnySchool): Readonly<SchoolBonuses> 
     return schoolBonuses(selectAugments(game), school);
 };
 
+// Whether the player's Blood Furnace is burning (set by the spell on start/end).
+let bloodFurnaceActive = false;
+export const setBloodFurnaceActive = (active: boolean): void => {
+    bloodFurnaceActive = active;
+};
+
 // The school damage multiplier on a player hit from `source` (Inner Blaze):
 // a spell hit takes its spell's exact school's damage bonus; anything else
 // (weapon, DoT tick, minion, thorns) is ×1. Read live, on every spell hit.
 export const playerSourceDamageMultiplier = (source: DamageSource): number => {
     if (source.kind !== "spell" || !source.id) return 1;
     const def = SPELL_DEFS[source.id as SpellType] as (typeof SPELL_DEFS)[SpellType] | undefined;
-    return def ? schoolDamageMultiplier(playerSchoolBonuses(def.school)) : 1;
+    if (!def) return 1;
+    // Crimson Engine: any player spell hit (not weapon, DoT, minion, thorns)
+    // while Blood Furnace burns; read live, stacks multiplicatively with the school bonus.
+    const crimson = crimsonEngineMultiplier(playerAugments(), bloodFurnaceActive);
+    return schoolDamageMultiplier(playerSchoolBonuses(def.school)) * crimson;
 };
 
 // The school lifesteal (whole percent) on a player hit from `source` (Hunger):
