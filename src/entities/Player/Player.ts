@@ -18,7 +18,7 @@ import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
-import { addXP, setBaseStats, setLevel, setStats } from "@store/gameReducer";
+import { addXP, setBaseStats, setLevel, setPlayerStacks, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
 import mapStateToData from "@helpers/mapStateToData";
 import CombatText from "../UI/CombatText";
@@ -279,7 +279,9 @@ class Player extends GameObjects.Container implements SpellCaster {
         this.watchAscension();
 
         this.scene_events = scene.events;
-        this.damageReductionStacks = new DamageReductionStacks(scene.time);
+        this.damageReductionStacks = new DamageReductionStacks(scene.time, (source, stacks) =>
+            this.mirrorStacks(source, stacks)
+        );
 
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
@@ -665,6 +667,14 @@ class Player extends GameObjects.Container implements SpellCaster {
     // A stack of a short damage-reduction buff (cast augments, e.g. Devotion).
     grantDamageReduction(source: string, stack: DamageReductionStack): void {
         this.damageReductionStacks?.grant(source, stack);
+    }
+
+    // The HUD mirror (game.playerStacks): only Devotion shows an icon today.
+    private mirrorStacks(source: string, stacks: number): void {
+        if (source !== "devotion") return;
+        const live = store.getState().game.playerStacks;
+        if (!stacks && !live.length) return;
+        store.dispatch(setPlayerStacks(stacks ? [{ passive: "Devotion", stacks }] : []));
     }
 
     hasShield(): boolean {
@@ -1116,6 +1126,7 @@ class Player extends GameObjects.Container implements SpellCaster {
         this.boons.cleanup();
         this.banes.cleanup();
         this.damageReductionStacks?.cleanup();
+        if (store.getState().game.playerStacks.length) store.dispatch(setPlayerStacks([]));
     }
 }
 
