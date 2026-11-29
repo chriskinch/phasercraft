@@ -713,13 +713,16 @@ class Enemy extends GameObjects.Container {
         // harder, on top of the crit multiplier the hit already carries. School
         // damage (epic augments, e.g. Inner Blaze): a player spell hit takes its
         // exact school's damage bonus; weapon, DoT, minion and thorns hits don't.
+        // Vulnerability (e.g. Enfeeble + Withering): every player-owned hit on an
+        // enemy holding a damage-taken effect lands harder.
         const power = !playerOwned
             ? dealt
             : dealt *
               (crit
                   ? critDamageMultiplier(resolveCombatExtras(store.getState().game).critDamage)
                   : 1) *
-              playerSourceDamageMultiplier(credited);
+              playerSourceDamageMultiplier(credited) *
+              (this.effects?.damageTakenMultiplier() ?? 1);
         const before = this.health.getValue();
         this.health.adjustValue(-power, type, crit);
         const after = this.health.getValue();
