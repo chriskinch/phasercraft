@@ -22,6 +22,7 @@ vi.mock("./Spell", async (importActual) => {
     Object.assign(SpellStub.prototype, {
         castSpell: proto.castSpell,
         launchProjectile: proto.launchProjectile,
+        projectilePierce: proto.projectilePierce,
         // Helpers the cast path calls (per-state effect/cooldown, #739).
         stateEffect: proto.stateEffect,
         startCooldown: proto.startCooldown,

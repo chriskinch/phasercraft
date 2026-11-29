@@ -281,6 +281,57 @@ describe("Spell.launchProjectile", () => {
         expect(playSfx).toHaveBeenCalledWith("explosion");
         expect(spell.effect).toHaveBeenCalledWith(target);
     });
+
+    // A piercing cast (projectilePierce, e.g. Glacial Spike): every target
+    // passed through takes the effect; the impact animation stays on the aim.
+    it("passes the spell's pierce to the projectile; pierced targets take the effect", () => {
+        const targets = () => [];
+        const spell = Object.create(Spell.prototype) as {
+            projectile: { key: string; frame: number; speed: number };
+            player: { x: number; y: number };
+            scene: object;
+            hasAnimation: boolean;
+            effect: ReturnType<typeof vi.fn>;
+            startAnimation: ReturnType<typeof vi.fn>;
+            projectilePierce(): unknown;
+            launchProjectile(target: object): void;
+        };
+        spell.projectile = { key: "frostbolt-effect", frame: 0, speed: 400 };
+        spell.player = { x: 0, y: 0 };
+        spell.scene = {};
+        spell.hasAnimation = true;
+        spell.effect = vi.fn();
+        spell.startAnimation = vi.fn();
+        spell.projectilePierce = () => ({ targets, throughPx: 120 });
+        const pierced = { x: 20, y: 0 };
+
+        vi.mocked(Projectile).mockClear();
+        spell.launchProjectile({ x: 10, y: 0 });
+        const { pierce } = vi.mocked(Projectile).mock.calls[0]![0];
+        expect(pierce).toMatchObject({ targets, throughPx: 120 });
+        pierce!.onPierce(pierced as never);
+
+        expect(spell.effect).toHaveBeenCalledWith(pierced);
+        expect(playSfx).toHaveBeenCalledWith("explosion");
+        expect(spell.startAnimation).not.toHaveBeenCalled();
+    });
+
+    it("launches a non-piercing projectile by default", () => {
+        const spell = Object.create(Spell.prototype) as {
+            projectile: { key: string; frame: number; speed: number };
+            player: { x: number; y: number };
+            scene: object;
+            launchProjectile(target: object): void;
+        };
+        spell.projectile = { key: "fireball-effect", frame: 0, speed: 400 };
+        spell.player = { x: 0, y: 0 };
+        spell.scene = {};
+
+        vi.mocked(Projectile).mockClear();
+        spell.launchProjectile({ x: 10, y: 0 });
+
+        expect(vi.mocked(Projectile).mock.calls[0]![0].pierce).toBeUndefined();
+    });
 });
 
 // #387: a spell's learned level scales its power through setValue() only;
