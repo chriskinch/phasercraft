@@ -111,7 +111,7 @@ export interface LegendaryAugmentParams {
     glacialSpike: { throughPx: number };
     frozenSolid: { freezeSec: number };
     bedrock: { extraCharges: number; damageReductionPctPerCharge: number };
-    quakeShell: { stunSec: number };
+    quakeShell: { stunSec: number; radius: number };
     caltrops: { traps: number; damagePct: number };
     barbedNet: { spreadRadius: number };
     packLeader: { beasts: number; statsPct: number };
