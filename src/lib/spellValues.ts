@@ -15,6 +15,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     chainOfLightJumps,
+    enrageBerserk,
     focusAfterimage,
     multishotTargetCap,
     schoolDamageMultiplier,
@@ -983,7 +984,11 @@ export function spellPreview(
         case "SanguinePact":
         case "PowerInfusion": {
             const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
+            // Berserk (named ability): the same helper combat reads; the card
+            // shows the at-or-above-threshold numbers and notes the doubling.
+            const berserk = spell === "Enrage" ? enrageBerserk(augments, 100) : null;
             for (const [key, modifier] of Object.entries(modifiers)) {
+                if (berserk && key.startsWith("health_regen")) continue;
                 const base = baseStats[key];
                 const delta =
                     typeof modifier === "function"
@@ -1015,6 +1020,12 @@ export function spellPreview(
                                 ? "px/s"
                                 : "";
                 add(label, delta, unit, true);
+            }
+            const berserkParams = spell === "Enrage" ? augmentParams(augments, "berserk") : null;
+            if (berserkParams) {
+                notes.push(
+                    `Below ${berserkParams.healthThresholdPct}% HP its bonuses are ×${berserkParams.bonusMultiplier}, but it no longer gives HP regen.`
+                );
             }
             const bloodlust = spell === "Enrage" ? augmentParams(augments, "bloodlust") : null;
             if (bloodlust) {
