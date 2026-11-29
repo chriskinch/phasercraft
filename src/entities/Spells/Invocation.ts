@@ -3,6 +3,7 @@ import { resourceRestorationTick } from "@/lib/resourceRestoration";
 import { costResource } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Boon from "./Boon";
+import type Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
@@ -44,6 +45,16 @@ class Invocation extends Boon {
         this.baseDuration = this.duration;
         this.baseValue = this.value;
         this.applyLevel();
+        this.scene.events.on("spell:cast", this.onSpellCast, this);
+    }
+
+    // Echo: every other spell cast takes a little off Invocation's cooldown.
+    // Read live so a passive swapped mid-run applies on the next cast; the
+    // augment is absent unless Invocation is in the loadout and Echo slotted.
+    onSpellCast(cast: Spell): void {
+        if (cast === this) return;
+        const echo = this.augmentParams("echo");
+        if (echo) this.reduceCooldown(echo.cooldownCutSec);
     }
 
     applyLevel(): void {
@@ -120,6 +131,7 @@ class Invocation extends Boon {
     }
 
     cleanup(): void {
+        this.scene?.events.off("spell:cast", this.onSpellCast, this);
         this.timer?.remove();
         this.restorationTimer?.remove();
         super.cleanup();
