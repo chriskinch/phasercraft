@@ -212,6 +212,13 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       the roll: a spell that rolls per hit passes its target to
       `setValue(value, target)`, which adds `schoolCritBonus` to
       `Player.isCritical(bonus)`.
+      Health cost and spell lifesteal (Hunger, #917): `schoolHealthCostReductionPct`
+      cuts a spell's health cost through `reducedHealthCost` (e.g. Blood Furnace's
+      drain), in combat and `spellPreview`: the one health-cost cut (the generic
+      `cost_reduction` stays mana / rage / energy only, per Decisions).
+      `schoolLifestealPct` adds to the S4 lifesteal in `Player.lifesteal` for
+      the school's spell hits (`playerSourceLifesteal`; DoT ticks and minion
+      hits excluded).
       Root duration and summon stats (Rootbound, #915): `schoolRootDurationPct`,
       added to the effect-duration bonus (one extension) by `playerRootDuration`
       for roots tagged `durationCC: "root"` (boss resistance still shortens them);

@@ -38,6 +38,15 @@ export const playerSourceDamageMultiplier = (source: DamageSource): number => {
     return def ? schoolDamageMultiplier(playerSchoolBonuses(def.school)) : 1;
 };
 
+// The school lifesteal (whole percent) on a player hit from `source` (Hunger):
+// a spell hit takes its spell's exact school's lifesteal bonus; anything else
+// (weapon, DoT tick, minion, thorns) takes none. Read live, on every hit.
+export const playerSourceLifesteal = (source: DamageSource): number => {
+    if (source.kind !== "spell" || !source.id) return 0;
+    const def = SPELL_DEFS[source.id as SpellType] as (typeof SPELL_DEFS)[SpellType] | undefined;
+    return def ? playerSchoolBonuses(def.school).lifestealPct : 0;
+};
+
 /**
  * Calls `fn` with the active augments whenever they change: a passive learned
  * or swapped, or a loadout / ascension change that (in)activates one. Same
