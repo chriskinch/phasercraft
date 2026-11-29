@@ -38,6 +38,16 @@ export const schoolCostMods = (
 export const reducedCost = (cost: number, reduction = 0): number =>
     Math.max(0, Math.floor((cost * (100 - reduction)) / 100));
 
+// A health cost (HP) less its school's health-cost reduction (`schoolBonuses`,
+// exact school; Hunger), never negative. The one cut a health cost takes:
+// `cost_reduction` stays mana / rage / energy only. Not rounded: health costs
+// are already fractional once level-scaled. Shared by the runtime (e.g. Blood
+// Furnace's drain) and the cards (spellPreview).
+export const reducedHealthCost = (
+    cost: number,
+    bonuses: { healthCostReductionPct?: number } = {}
+): number => Math.max(0, (cost * (100 - (bonuses.healthCostReductionPct ?? 0))) / 100);
+
 // A cooldown (s) less `reduction`%, never negative. Not rounded.
 export const reducedCooldown = (cooldown: number, reduction = 0): number =>
     Math.max(0, (cooldown * (100 - reduction)) / 100);
