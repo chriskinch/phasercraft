@@ -16,8 +16,10 @@ import {
     augmentParams,
     chainOfLightJumps,
     enrageBerserk,
+    swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
+    ricochetDamage,
     schoolDamageMultiplier,
     stompRadius,
     stompTargetCap,
@@ -115,7 +117,7 @@ export const boonDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>)
 export const SPELL_VALUES = {
     // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
     Absolution: { healing: healing(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
-    AimedShot: { damage: physical(100) },
+    AimedShot: { damage: physical(100), castTime: 1.25 },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5, durationKind: "effect" },
     BloodFurnace: {
         duration: 5,
@@ -404,6 +406,17 @@ export const snareTrapMultiplier = (
     caltrops: Pick<AugmentParams<"caltrops">, "damagePct"> | null
 ): number => (caltrops ? 1 + caltrops.damagePct / 100 : 1);
 
+// Hunter's Patience (#920): Piercing Bolt's wind-up (s) shortened by
+// `windUpReductionPct`, and its damage raised by `fullHealthDamagePct` against
+// a full-health target. Shared by combat and the preview.
+export const aimedShotWindUp = (
+    patience: Pick<AugmentParams<"huntersPatience">, "windUpReductionPct"> | null
+): number =>
+    SPELL_VALUES.AimedShot.castTime * (patience ? 1 - patience.windUpReductionPct / 100 : 1);
+export const aimedShotFullHealthMultiplier = (
+    patience: Pick<AugmentParams<"huntersPatience">, "fullHealthDamagePct"> | null
+): number => (patience ? 1 + patience.fullHealthDamagePct / 100 : 1);
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -508,6 +521,7 @@ export function spellPreview(
         spell === "Eruption" ||
         spell === "Undertow" ||
         spell === "SecondDawn";
+    const ricochet = spell === "Multishot" ? augmentParams(augments, "ricochet") : null;
     const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
     const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
@@ -550,7 +564,10 @@ export function spellPreview(
             );
         }
     }
-    if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
+    // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
+    const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
+    if (def.healing)
+        add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
     if (def.duration !== undefined) {
         // Frostbolt, Faith, Charge, BattleStomp and SiphonSoul do not apply
@@ -783,11 +800,28 @@ export function spellPreview(
                 `Duration is how long the poison lingers after an enemy leaves the cloud. Enemies inside take ${Math.round(SPELL_VALUES.Miasma.dotBonus * 100)}% more from every damage-over-time effect. No direct hit.`
             );
             break;
+        case "AimedShot": {
+            const patience = augmentParams(augments, "huntersPatience");
+            if (patience) {
+                add("Wind-up", aimedShotWindUp(patience), "s");
+                addDamage(
+                    "Damage vs full HP",
+                    amount(SPELL_VALUES.AimedShot.damage) * aimedShotFullHealthMultiplier(patience),
+                    "against enemies at full health"
+                );
+            }
+            break;
+        }
         case "Verdict":
             notes.push("Deals 30% more damage against weakened targets.");
             break;
         case "Whirlwind":
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
+            {
+                const lacerate = augmentParams(augments, "lacerate");
+                if (lacerate)
+                    notes.push(`Each hit applies a bleed stack (up to ${lacerate.maxStacks}).`);
+            }
             break;
         case "BattleStomp":
             // Fault Line: wider stomp, higher pack cap (as in combat).
@@ -796,11 +830,30 @@ export function spellPreview(
             notes.push(
                 `Per-target damage falls above ${stompTargetCap(augments, SPELL_VALUES.BattleStomp.cap)} targets.`
             );
+            // Aftershock: the second stomp (as in `BattleStomp.effect`).
+            {
+                const aftershock = augmentParams(augments, "aftershock");
+                if (aftershock)
+                    notes.push(
+                        `A second stomp ${aftershock.delaySec} s later deals ${aftershock.damagePct}% damage and stuns again.`
+                    );
+            }
             break;
         case "Multishot":
             notes.push(
                 `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
             );
+            // Ricochet: each arrow bounces to another enemy (as in combat).
+            if (ricochet) {
+                addDamage(
+                    "Bounce",
+                    ricochetDamage(amount(SPELL_VALUES.Multishot.damage), ricochet),
+                    "per arrow"
+                );
+                notes.push(
+                    `Each arrow bounces ${ricochet.bounces === 1 ? "once" : `${ricochet.bounces} times`} to the nearest other enemy within ${ricochet.bounceRange} px at ${ricochet.bounceDamagePct}% damage.`
+                );
+            }
             break;
         case "Smite": {
             // Chain of Light: each jump is a strike at the chain's scale, as in
@@ -816,6 +869,13 @@ export function spellPreview(
             );
             break;
         }
+        case "Heal":
+            if (augmentParams(augments, "swiftPrayer")) {
+                notes.push(
+                    `No wind-up; healing is ${Math.round((1 - healingMultiplier) * 100)}% lower.`
+                );
+            }
+            break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             break;

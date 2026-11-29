@@ -6,7 +6,8 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
-import { multishotTargetCap } from "@/lib/augments";
+import { multishotTargetCap, ricochetDamage } from "@/lib/augments";
+import type { AugmentParams } from "@/types/augments";
 import { playerAugments } from "@helpers/playerAugments";
 import { spellSource } from "@entities/Enemy/events";
 
@@ -39,7 +40,55 @@ class Multishot extends Spell {
                 crit: value.crit,
                 source: spellSource(this.spellType),
             });
+            // Read live: learned or swapped mid-run, it applies on the next arrow.
+            const ricochet = this.augmentParams("ricochet");
+            if (ricochet) this.ricochet(target, value, ricochet, [target], ricochet.bounces);
         }
+    }
+
+    // Ricochet: after landing, the arrow flies on to the nearest other living
+    // enemy within `bounceRange` that this arrow has not hit, for a share of
+    // the hit with the same crit roll. `hit` lists the enemies it has struck.
+    private ricochet(
+        from: Enemy,
+        value: { amount: number; crit: boolean },
+        params: AugmentParams<"ricochet">,
+        hit: Enemy[],
+        bouncesLeft: number
+    ): void {
+        if (bouncesLeft <= 0) return;
+        const next = ((this.scene as GameSceneLike).enemies.getChildren() as Enemy[])
+            .filter(
+                (other) =>
+                    !hit.includes(other) &&
+                    other.alive &&
+                    other.active &&
+                    Math.hypot(other.x - from.x, other.y - from.y) <= params.bounceRange
+            )
+            .sort(
+                (a, b) =>
+                    Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y)
+            )[0];
+        if (!next) return;
+        new Projectile({
+            scene: this.scene,
+            x: from.x,
+            y: from.y,
+            key: "multishot-effect",
+            frame: 0,
+            speed: 500,
+            target: next,
+            onImpact: (impacted) => {
+                const struck = impacted as Enemy;
+                struck.hit({
+                    power: ricochetDamage(value.amount, params),
+                    type: this.type,
+                    crit: value.crit,
+                    source: spellSource(this.spellType),
+                });
+                this.ricochet(struck, value, params, [...hit, struck], bouncesLeft - 1);
+            },
+        });
     }
 
     // Like Aimed Shot's castRange: with no enemy inside `range` the cast

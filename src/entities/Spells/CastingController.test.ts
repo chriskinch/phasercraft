@@ -534,6 +534,17 @@ describe("CastingController wind-up casts", () => {
         expect(spell.castSpell).not.toHaveBeenCalled();
     });
 
+    it("prefers the spell's live windUpTime over its static castTime", () => {
+        const controller = makeController();
+        const spell = makeSpell("self", { castTime: 1, windUpTime: () => 0 });
+
+        controller.request(spell);
+
+        expect(controller.scene.time.delayedCall).not.toHaveBeenCalled();
+        expect(spell.castSpell).toHaveBeenCalledTimes(1);
+        expect(controller.getState()).toBe("idle");
+    });
+
     it("fires the spell when the wind-up completes", () => {
         const controller = makeController();
         const spell = makeSpell("self", { castTime: 1 });

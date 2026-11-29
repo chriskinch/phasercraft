@@ -252,6 +252,12 @@ describe("spell previews", () => {
         expect(spellPreview("Whirlwind", 1, stats).notes).toContain(
             "Per-target damage falls above 5 targets."
         );
+        // Lacerate's bleed is on the card only while the augment is active.
+        expect(
+            spellPreview("Whirlwind", 1, stats, stats, "mana", undefined, undefined, ["lacerate"])
+                .notes
+        ).toContain("Each hit applies a bleed stack (up to 5).");
+        expect(spellPreview("Whirlwind", 1, stats).notes.join(" ")).not.toContain("bleed");
         expect(spellPreview("EarthShield", 1, stats).rows.some((r) => r.label === "Shield")).toBe(
             false
         );
@@ -707,6 +713,15 @@ describe("BattleStomp preview with Fault Line", () => {
         expect(off.notes.join()).toContain("above 5 targets");
         expect(on.notes.join()).toContain("above 8 targets");
     });
+
+    it("notes Aftershock's second stomp only when active", () => {
+        const off = spellPreview("BattleStomp", 1, stats);
+        const on = spellPreview("BattleStomp", 1, stats, stats, "rage", undefined, {}, [
+            "aftershock",
+        ]);
+        expect(off.notes.join()).not.toContain("second stomp");
+        expect(on.notes.join()).toContain("A second stomp 1 s later deals 50% damage");
+    });
 });
 
 // Explosive (#939): with Fireball slotted, the card shows the splash each
@@ -809,6 +824,30 @@ describe("Multishot preview with Split Arrows", () => {
         );
         expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
     });
+
+    it("shows the bounce row at the bounce share only while Ricochet is active", () => {
+        const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+            spellPreview(
+                "Multishot",
+                1,
+                {} as PlayerStats,
+                undefined,
+                "energy",
+                undefined,
+                {},
+                augments
+            );
+        const row = (p: ReturnType<typeof preview>, label: string) =>
+            p.rows.find((r) => r.label === label)?.value;
+        const base = preview([]);
+        const bouncing = preview(["ricochet"]);
+        expect(row(base, "Bounce")).toBeUndefined();
+        expect(row(preview(["splitArrows"]), "Bounce")).toBeUndefined();
+        expect(row(bouncing, "Bounce")).toBeCloseTo(
+            row(base, "Damage")! * (AUGMENT_PARAMS.ricochet.bounceDamagePct / 100)
+        );
+        expect(bouncing.notes.join(" ")).toContain("bounces once");
+    });
 });
 
 describe("Smite preview with Chain of Light", () => {
@@ -889,5 +928,27 @@ describe("Focus preview with Afterimage", () => {
         expect(notes([])).not.toContain(note);
         expect(notes(["afterimage"])).toContain(note);
         expect(notes(["tunnelVision"])).not.toContain(note);
+    });
+});
+
+describe("Heal preview with Swift Prayer", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Heal", 1, {} as PlayerStats, undefined, "mana", undefined, {}, augments);
+    const healing = (p: ReturnType<typeof preview>) =>
+        p.rows.find((r) => r.label === "Healing")?.value;
+
+    it("shows the reduced healing only while the augment is active", () => {
+        const factor = 1 - AUGMENT_PARAMS.swiftPrayer.healingReductionPct / 100;
+        const base = preview([]);
+        expect(healing(preview(["swiftPrayer"]))).toBeCloseTo(healing(base)! * factor);
+        expect(healing(preview(["overflow"]))).toBe(healing(base));
+        expect(base.notes.join(" ")).not.toContain("No wind-up");
+        expect(preview(["swiftPrayer"]).notes.join(" ")).toContain("No wind-up");
+    });
+
+    it("stacks with Overflow", () => {
+        expect(healing(preview(["swiftPrayer", "overflow"]))).toBe(
+            healing(preview(["swiftPrayer"]))
+        );
     });
 });
