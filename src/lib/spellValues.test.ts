@@ -824,3 +824,17 @@ describe("Focus preview with Tunnel Vision", () => {
         expect(notes(["afterimage"])).not.toContain(note);
     });
 });
+
+describe("Focus preview with Afterimage", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
+            .notes;
+    const { bonusSharePct, durationSec } = AUGMENT_PARAMS.afterimage;
+
+    it("notes the lingering bonus only while the augment is active", () => {
+        const note = `When it ends, ${bonusSharePct}% of its bonus stays for ${durationSec} s.`;
+        expect(notes([])).not.toContain(note);
+        expect(notes(["afterimage"])).toContain(note);
+        expect(notes(["tunnelVision"])).not.toContain(note);
+    });
+});

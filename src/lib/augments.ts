@@ -212,6 +212,16 @@ export const focusCritExtension = (augments: readonly AugmentId[], extendedSec: 
     return Math.max(0, Math.min(params.extendSec, params.maxExtendSec - extendedSec));
 };
 
+// Afterimage: the share (0-1) of Focus's bonus kept once it ends and for how
+// long (s), or null without the augment. Shared by combat (`Focus.clearEffect`)
+// and the preview note.
+export const focusAfterimage = (
+    augments: readonly AugmentId[]
+): { share: number; durationSec: number } | null => {
+    const params = augmentParams(augments, "afterimage");
+    return params ? { share: params.bonusSharePct / 100, durationSec: params.durationSec } : null;
+};
+
 /** What the crit seam reads off a spell's target (the Enemy seam). */
 export interface CritTarget {
     isSlowed?(): boolean;
