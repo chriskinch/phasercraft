@@ -46,6 +46,8 @@ export interface EffectDefinition {
      * (e.g. `(s) => s * 0.5`). Resolved on read, never written into stats.
      */
     stats?: Record<string, EffectValue>;
+    /** Extra damage the holder takes while active, whole percent (summed). */
+    damageTakenPct?: number;
     /** A damage pulse every `intervalMs` while active (per stack). */
     tick?: DotTick;
     /** Defaults to `refresh`. */
@@ -179,6 +181,8 @@ export interface EffectRequest {
     /** Overrides the definition's tick (damage, interval, combat-text type). */
     tick?: DotTick;
     stats?: Record<string, EffectValue>;
+    /** Extra damage the holder takes while active, whole percent. */
+    damageTakenPct?: number;
     /** Runs if this application is consumed (consume()), not on expiry or plain removal. */
     onConsumed?: () => void;
     /** Runs when refresh() restarts this application's duration. */
