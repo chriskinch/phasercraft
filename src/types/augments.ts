@@ -118,7 +118,7 @@ export interface LegendaryAugmentParams {
     primalBond: { healPct: number };
     crimsonEngine: { spellDamagePct: number };
     reclaim: { healBackPct: number; durationSec: number };
-    contagion: { jumpTargets: number };
+    contagion: { jumpTargets: number; rangePx: number };
     withering: { damageTakenPct: number };
     legion: { minionsPerCorpse: number; minionCap: number; durationReductionPct: number };
     graveBurst: NoAugmentParams;

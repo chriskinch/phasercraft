@@ -1096,6 +1096,14 @@ export function spellPreview(
                 const withering = augmentParams(augments, "withering");
                 if (withering)
                     add("Damage taken", withering.damageTakenPct, "% for duration", true);
+                const contagion = augmentParams(augments, "contagion");
+                if (contagion) {
+                    add("Jumps on death", contagion.jumpTargets, "enemies");
+                    add("Jump range", contagion.rangePx, "px");
+                    notes.push(
+                        `Contagion: when an Enfeebled enemy dies, Enfeeble jumps to the ${contagion.jumpTargets} nearest enemies within ${contagion.rangePx} px at full duration, never onto one already Enfeebled.`
+                    );
+                }
             }
             break;
         case "GraniteSigil":
