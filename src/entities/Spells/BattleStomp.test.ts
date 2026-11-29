@@ -115,6 +115,7 @@ describe("BattleStomp shockwave VFX", () => {
             range: 100,
             emitters: [],
             vfxTimers: [],
+            aftershockTimers: [],
             player: { x: 0, y: 0 },
             scene: {
                 textures: { exists: () => true },

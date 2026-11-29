@@ -795,6 +795,14 @@ export function spellPreview(
             notes.push(
                 `Per-target damage falls above ${stompTargetCap(augments, SPELL_VALUES.BattleStomp.cap)} targets.`
             );
+            // Aftershock: the second stomp (as in `BattleStomp.effect`).
+            {
+                const aftershock = augmentParams(augments, "aftershock");
+                if (aftershock)
+                    notes.push(
+                        `A second stomp ${aftershock.delaySec} s later deals ${aftershock.damagePct}% damage and stuns again.`
+                    );
+            }
             break;
         case "Multishot":
             notes.push(
