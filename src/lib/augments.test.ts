@@ -87,6 +87,7 @@ describe("AUGMENT_PARAMS", () => {
         });
         expect(AUGMENT_PARAMS.explosive).toEqual({ splashPct: 60, splashRadius: 70 });
         expect(AUGMENT_PARAMS.glacialSpike).toEqual({ throughPx: 200 });
+        expect(AUGMENT_PARAMS.frozenSolid).toEqual({ freezeSec: 1 });
         expect(AUGMENT_PARAMS.legion).toEqual({
             minionsPerCorpse: 2,
             minionCap: 8,

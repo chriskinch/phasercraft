@@ -804,6 +804,20 @@ describe("Withering on the Enfeeble card", () => {
     });
 });
 
+describe("Frozen Solid on the Frostbolt card", () => {
+    const rows = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Frostbolt", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, {}, augments).rows;
+    it("shows the freeze row only with Frozen Solid active", () => {
+        expect(rows([]).map((r) => r.label)).not.toContain("Freeze on slowed");
+        expect(rows(["frozenSolid"])).toContainEqual(
+            expect.objectContaining({
+                label: "Freeze on slowed",
+                value: AUGMENT_PARAMS.frozenSolid.freezeSec,
+            })
+        );
+    });
+});
+
 describe("Multishot preview with Split Arrows", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview(
@@ -823,6 +837,30 @@ describe("Multishot preview with Split Arrows", () => {
             `Hits up to ${3 + AUGMENT_PARAMS.splitArrows.extraTargets} targets.`
         );
         expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
+    });
+
+    it("shows the bounce row at the bounce share only while Ricochet is active", () => {
+        const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+            spellPreview(
+                "Multishot",
+                1,
+                {} as PlayerStats,
+                undefined,
+                "energy",
+                undefined,
+                {},
+                augments
+            );
+        const row = (p: ReturnType<typeof preview>, label: string) =>
+            p.rows.find((r) => r.label === label)?.value;
+        const base = preview([]);
+        const bouncing = preview(["ricochet"]);
+        expect(row(base, "Bounce")).toBeUndefined();
+        expect(row(preview(["splitArrows"]), "Bounce")).toBeUndefined();
+        expect(row(bouncing, "Bounce")).toBeCloseTo(
+            row(base, "Damage")! * (AUGMENT_PARAMS.ricochet.bounceDamagePct / 100)
+        );
+        expect(bouncing.notes.join(" ")).toContain("bounces once");
     });
 });
 
@@ -910,6 +948,28 @@ describe("Smite preview with Judgement", () => {
         const base = value(preview(["chainOfLight"]), "Jump healing")!;
         expect(value(preview(["chainOfLight", "judgement"]), "Jump healing")).toBeCloseTo(
             base * AUGMENT_PARAMS.judgement.healMultiplier
+        );
+    });
+});
+
+describe("Heal preview with Swift Prayer", () => {
+    const preview = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Heal", 1, {} as PlayerStats, undefined, "mana", undefined, {}, augments);
+    const healing = (p: ReturnType<typeof preview>) =>
+        p.rows.find((r) => r.label === "Healing")?.value;
+
+    it("shows the reduced healing only while the augment is active", () => {
+        const factor = 1 - AUGMENT_PARAMS.swiftPrayer.healingReductionPct / 100;
+        const base = preview([]);
+        expect(healing(preview(["swiftPrayer"]))).toBeCloseTo(healing(base)! * factor);
+        expect(healing(preview(["overflow"]))).toBe(healing(base));
+        expect(base.notes.join(" ")).not.toContain("No wind-up");
+        expect(preview(["swiftPrayer"]).notes.join(" ")).toContain("No wind-up");
+    });
+
+    it("stacks with Overflow", () => {
+        expect(healing(preview(["swiftPrayer", "overflow"]))).toBe(
+            healing(preview(["swiftPrayer"]))
         );
     });
 });

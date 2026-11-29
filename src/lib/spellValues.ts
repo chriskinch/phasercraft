@@ -16,8 +16,10 @@ import {
     augmentParams,
     chainOfLightJumps,
     judgementHeal,
+    swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
+    ricochetDamage,
     schoolDamageMultiplier,
     stompRadius,
     stompTargetCap,
@@ -519,6 +521,7 @@ export function spellPreview(
         spell === "Eruption" ||
         spell === "Undertow" ||
         spell === "SecondDawn";
+    const ricochet = spell === "Multishot" ? augmentParams(augments, "ricochet") : null;
     const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
     const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
@@ -561,7 +564,10 @@ export function spellPreview(
             );
         }
     }
-    if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
+    // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
+    const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
+    if (def.healing)
+        add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
     if (def.duration !== undefined) {
         // Frostbolt, Faith, Charge, BattleStomp and SiphonSoul do not apply
@@ -837,6 +843,17 @@ export function spellPreview(
             notes.push(
                 `Hits up to ${multishotTargetCap(augments, SPELL_VALUES.Multishot.cap)} targets.`
             );
+            // Ricochet: each arrow bounces to another enemy (as in combat).
+            if (ricochet) {
+                addDamage(
+                    "Bounce",
+                    ricochetDamage(amount(SPELL_VALUES.Multishot.damage), ricochet),
+                    "per arrow"
+                );
+                notes.push(
+                    `Each arrow bounces ${ricochet.bounces === 1 ? "once" : `${ricochet.bounces} times`} to the nearest other enemy within ${ricochet.bounceRange} px at ${ricochet.bounceDamagePct}% damage.`
+                );
+            }
             break;
         case "Smite": {
             // Chain of Light: each jump is a strike at the chain's scale, as in
@@ -862,6 +879,13 @@ export function spellPreview(
             );
             break;
         }
+        case "Heal":
+            if (augmentParams(augments, "swiftPrayer")) {
+                notes.push(
+                    `No wind-up; healing is ${Math.round((1 - healingMultiplier) * 100)}% lower.`
+                );
+            }
+            break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             break;
@@ -1000,6 +1024,11 @@ export function spellPreview(
                 SPELL_VALUES.Frostbolt.modifiers.speed(1) * slowStrengthMultiplier(effect) * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const frozenSolid = augmentParams(augments, "frozenSolid");
+                if (frozenSolid) add("Freeze on slowed", frozenSolid.freezeSec, "s", true);
+            }
             break;
         case "Enfeeble":
             add(

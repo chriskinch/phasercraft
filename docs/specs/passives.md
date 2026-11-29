@@ -263,9 +263,16 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `chainOfLightJumps` (Jumps / Jump damage / Jump healing rows).
     - **Smite heal rule** (Judgement, #950): `Smite.strike` multiplies its heal by
       `healMultiplier` and tops the shield up with the overheal (`healFromSpell`
-      returns it) to `shieldMaxHpPct` of max health via `Player.topUpShield`; a
-      chained jump is its own strike, so each jump counts. Combat and the card
+      returns it) to `shieldMaxHpPct` (15%) of max health via `Player.topUpShield`;
+      a chained jump is its own strike, so each jump counts. One conversion with
+      Radiance: Radiance shields first (cap 10%), Judgement tops up only the
+      overheal Radiance did not shield (cap 15%), so one overheal never yields
+      more shield than itself. Combat and the card
       read `judgementHeal` (the Healing row is doubled).
+    - **Wind-up and heal trade-off** (Swift Prayer, #947): a spell may expose an
+      optional `windUpTime()` that `CastingController` reads instead of its static
+      `castTime` (Heal returns 0 while the augment is active). Heal's healing is
+      scaled by `swiftPrayerHealingMultiplier` (×0.8) in combat and the card.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

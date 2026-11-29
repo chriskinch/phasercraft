@@ -7,6 +7,7 @@ import type { PlayerName } from "@entities/Player/AssignClass";
 import { resolvePassives, type PassiveResolverInput } from "@/lib/passives";
 import { AUGMENT_PARAMS } from "@/lib/augments";
 import type { AugmentId } from "@/types/augments";
+import Player from "@entities/Player/Player";
 import { hittable } from "@entities/Enemy/hittable.testutil";
 
 // Judgement (#950): with the legendary active, Radiant Strike's heal is
@@ -22,7 +23,12 @@ const setValue = vi.fn((value: object) => ({
 }));
 const smiteValues = vi.hoisted(() => ({ damage: {}, healing: {} }));
 
-vi.mock("@/lib/spellValues", () => ({ SPELL_VALUES: { Smite: smiteValues } }));
+vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
+vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
+vi.mock("@/lib/spellValues", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/lib/spellValues")>();
+    return { ...actual, SPELL_VALUES: { ...actual.SPELL_VALUES, Smite: smiteValues } };
+});
 
 vi.mock("./Spell", () => ({
     default: class {
@@ -75,10 +81,34 @@ function cast(enemies: Enemy[], target: Enemy, overheal = 0) {
     const topUpShield = vi.fn();
     const spell = new Smite({
         scene,
-        player: { health: { adjustValue: heal }, topUpShield },
+        player: { health: { adjustValue: heal }, topUpShield, shieldValue: () => 0 },
     } as unknown as SpellOptions);
     spell.effect(target);
     return { heal, topUpShield };
+}
+
+// A player at 1000 max HP with the real shield seams (topUpShield, shieldValue):
+// every heal overflows by `overheal`.
+function realShieldCast(overheal: number, shield = 0) {
+    const pool = { value: shield };
+    const player = {
+        health: { stats: { max: 1000 }, adjustValue: vi.fn(() => overheal) },
+        shield: {
+            getValue: () => pool.value,
+            setValue: (v: number) => (pool.value = v),
+            hasShield: () => pool.value > 0,
+        },
+        topUpShield: Player.prototype.topUpShield,
+        shieldValue: Player.prototype.shieldValue,
+        hasShield: Player.prototype.hasShield,
+    };
+    const target = enemyAt(0);
+    const spell = new Smite({
+        scene: { enemies: { getChildren: () => [target] } },
+        player,
+    } as unknown as SpellOptions);
+    spell.effect(target);
+    return pool;
 }
 
 describe("Smite with Judgement", () => {
@@ -129,5 +159,28 @@ describe("Smite with Judgement", () => {
             HEAL * MULT * scale,
         ]);
         expect(topUpShield).toHaveBeenCalledTimes(3);
+    });
+
+    it("Radiance + Judgement share one conversion: shield gained never exceeds the overheal", () => {
+        equip(["Radiance", "Judgement"]);
+        expect(augments).toEqual(expect.arrayContaining(["radiance", "judgement"]));
+        // Overheal 50: Radiance shields all 50, so Judgement adds nothing (not 100).
+        expect(realShieldCast(50).value).toBe(50);
+        // Overheal 200: Radiance fills its 10% cap (100), Judgement converts the
+        // other 100 but stops at its own 15% cap (150).
+        expect(realShieldCast(200).value).toBe(150);
+    });
+
+    it("Radiance alone stays at 10% max HP; Judgement alone caps at 15%", () => {
+        equip(["Radiance"]);
+        expect(realShieldCast(500).value).toBe(100);
+        equip(["Judgement"]);
+        expect(realShieldCast(500).value).toBe(150);
+    });
+
+    it("a bigger existing shield is kept and nothing is double-counted", () => {
+        equip(["Radiance", "Judgement"]);
+        expect(realShieldCast(30, 140).value).toBe(150);
+        expect(realShieldCast(5, 120).value).toBe(125);
     });
 });

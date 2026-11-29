@@ -1,4 +1,6 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
+import { swiftPrayerHealingMultiplier } from "@/lib/augments";
+import { playerAugments } from "@helpers/playerAugments";
 import Spell from "./Spell";
 import { healFromSpell } from "./spellHealAugments";
 import type { SpellHealTarget } from "./spellHealAugments";
@@ -22,10 +24,17 @@ class Heal extends Spell {
         this.type = "heal";
     }
 
+    // Swift Prayer: no wind-up (read live, so a swap applies on the next cast).
+    windUpTime(): number {
+        return this.hasAugment("swiftPrayer") ? 0 : (this.castTime ?? 0);
+    }
+
     effect(target: TargetType): void {
         if (!target || !("health" in target)) return;
         const value = this.setValue(SPELL_VALUES.Heal.healing);
-        healFromSpell(this, target as SpellHealTarget, value.amount, value.crit, this.type);
+        // Swift Prayer's trade-off: the instant heal heals less.
+        const amount = value.amount * swiftPrayerHealingMultiplier(playerAugments());
+        healFromSpell(this, target as SpellHealTarget, amount, value.crit, this.type);
     }
 
     animationUpdate(): void {

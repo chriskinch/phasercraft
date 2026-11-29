@@ -31,6 +31,8 @@ interface FakeUnit {
     };
     health: { adjustValue: ReturnType<typeof vi.fn> };
     vector?: { range: number };
+    alive: boolean;
+    active: boolean;
 }
 
 function makeUnit(x: number, y = 0): FakeUnit {
@@ -41,7 +43,7 @@ function makeUnit(x: number, y = 0): FakeUnit {
             subtract: (p: { x: number; y: number }) => ({ x: x - p.x, y: y - p.y }),
         }),
     };
-    return { x, y, body: { position }, ...hittable() };
+    return { x, y, alive: true, active: true, body: { position }, ...hittable() };
 }
 
 interface MultishotUnderTest {
@@ -182,6 +184,112 @@ describe("Multishot Split Arrows (legendary)", () => {
         landAllArrows();
         units.slice(0, 5).forEach((e) => expect(e.health.adjustValue).toHaveBeenCalledTimes(1));
         expect(units[5]!.health.adjustValue).not.toHaveBeenCalled();
+    });
+});
+
+describe("Multishot Ricochet (legendary)", () => {
+    // Land the arrows fired so far, then any bounce arrows they spawn.
+    const landAll = (): void => {
+        let done = 0;
+        while (done < vi.mocked(Projectile).mock.calls.length) {
+            const [config] = vi.mocked(Projectile).mock.calls[done++]!;
+            config.onImpact(config.target as never);
+        }
+    };
+
+    beforeEach(() => {
+        vi.mocked(Projectile).mockClear();
+        augments.active = [];
+    });
+
+    it("bounces each arrow exactly once to another enemy at 50%", () => {
+        augments.active = ["ricochet"];
+        const a = makeUnit(50);
+        const spare = makeUnit(120);
+        const spell = makeSpell([a, spare]);
+        spell.range = 100;
+
+        spell.castSpell(undefined);
+        landAll();
+
+        // One arrow at `a`, one bounce arrow: no further bounce from `spare`.
+        expect(Projectile).toHaveBeenCalledTimes(2);
+        expect(a.health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(a.health.adjustValue).toHaveBeenCalledWith(-30, "physical", false);
+        expect(spare.health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(spare.health.adjustValue).toHaveBeenCalledWith(-15, "physical", false);
+    });
+
+    it("bounces to the nearest other enemy, never back to one it hit, and not out of range", () => {
+        augments.active = ["ricochet"];
+        const a = makeUnit(50);
+        const near = makeUnit(100);
+        const far = makeUnit(140);
+        const outOfBounce = makeUnit(260);
+        const spell = makeSpell([a, outOfBounce, far, near]);
+        spell.cap = 1;
+
+        spell.castSpell(undefined);
+        landAll();
+
+        expect(near.health.adjustValue).toHaveBeenCalledTimes(1);
+        expect(far.health.adjustValue).not.toHaveBeenCalled();
+        expect(outOfBounce.health.adjustValue).not.toHaveBeenCalled();
+        expect(a.health.adjustValue).toHaveBeenCalledTimes(1);
+    });
+
+    it("skips dead enemies and does nothing when no other enemy is near", () => {
+        augments.active = ["ricochet"];
+        const lone = makeUnit(50);
+        const dead = Object.assign(makeUnit(80), { alive: false });
+        const spell = makeSpell([lone, dead]);
+        spell.cap = 1;
+
+        spell.castSpell(undefined);
+        landAll();
+
+        expect(Projectile).toHaveBeenCalledTimes(1);
+        expect(dead.health.adjustValue).not.toHaveBeenCalled();
+    });
+
+    it("bounce shares the arrow's crit", () => {
+        augments.active = ["ricochet"];
+        const a = makeUnit(50);
+        const b = makeUnit(100);
+        const spell = makeSpell([a, b]);
+        spell.cap = 1;
+        spell.player.isCritical.mockReturnValue(true);
+
+        spell.castSpell(undefined);
+        landAll();
+
+        expect(a.health.adjustValue).toHaveBeenCalledWith(-45, "physical", true);
+        expect(b.health.adjustValue).toHaveBeenCalledWith(-22.5, "physical", true);
+    });
+
+    it("changes nothing when inactive", () => {
+        const a = makeUnit(50);
+        const b = makeUnit(100);
+        const spell = makeSpell([a, b]);
+        spell.cap = 1;
+
+        spell.castSpell(undefined);
+        landAll();
+
+        expect(Projectile).toHaveBeenCalledTimes(1);
+        expect(b.health.adjustValue).not.toHaveBeenCalled();
+    });
+
+    it("stacks with Split Arrows: every arrow bounces once", () => {
+        augments.active = ["splitArrows", "ricochet"];
+        const units = [50, 70, 90, 110, 130, 150].map((x) => makeUnit(x));
+        makeSpell(units).castSpell(undefined);
+        landAll();
+
+        // 5 arrows (nearest 5), each with exactly one bounce arrow.
+        expect(Projectile).toHaveBeenCalledTimes(10);
+        const hits = units.reduce((n, u) => n + u.health.adjustValue.mock.calls.length, 0);
+        expect(hits).toBe(10);
     });
 });
 

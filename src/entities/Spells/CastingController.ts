@@ -20,8 +20,8 @@ export interface CastableSpell {
     // Targets nearer than this can't be cast at (gap-closers like Charge).
     minCastRange?: number;
     castTime?: number;
-    // Wind-up (s) read at each cast, for a spell an augment can shorten
-    // (Hunter's Patience); wins over the static `castTime`.
+    // Wind-up (s) read at each cast, for a spell an augment can shorten or
+    // remove (Hunter's Patience, Swift Prayer); wins over the static `castTime`.
     windUpTime?(): number;
     channelDuration?: number;
     // Defaults retain legacy channels: non-ranged damage interrupts them.
