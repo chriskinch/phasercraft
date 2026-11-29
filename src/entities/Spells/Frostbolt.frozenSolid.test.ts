@@ -58,7 +58,7 @@ const equip = (passives: PassiveType[], abilities: SpellType[] = ["Frostbolt"]) 
 
 type Effects = {
     apply: ReturnType<typeof vi.fn>;
-    remove: ReturnType<typeof vi.fn>;
+    consume: ReturnType<typeof vi.fn>;
     has: ReturnType<typeof vi.fn>;
     hasCC: ReturnType<typeof vi.fn>;
 };
@@ -75,7 +75,7 @@ const enemyAt = (x: number, slowed = false, ccMult = 1): TestEnemy =>
         ...hittable(),
         effects: {
             apply: vi.fn(),
-            remove: vi.fn(),
+            consume: vi.fn(),
             has: vi.fn(() => false),
             hasCC: vi.fn((cc: string) => slowed && cc === "slow"),
         },
@@ -133,7 +133,7 @@ describe("Frostbolt x Frozen Solid", () => {
         cast([target], target);
 
         expect(target.hit).toHaveBeenCalledOnce();
-        expect(target.effects.remove).toHaveBeenCalledWith({ where: expect.any(Function) });
+        expect(target.effects.consume).toHaveBeenCalledWith({ where: expect.any(Function) });
         expect(applied(target, "frozen")?.durationMs).toBe(
             AUGMENT_PARAMS.frozenSolid.freezeSec * 1000
         );
@@ -147,18 +147,47 @@ describe("Frostbolt x Frozen Solid", () => {
 
         expect(applied(target, "frostbolt")).toBeDefined();
         expect(applied(target, "frozen")).toBeUndefined();
-        expect(target.effects.remove).not.toHaveBeenCalled();
+        expect(target.effects.consume).not.toHaveBeenCalled();
     });
 
     it("consumes only slow effects", () => {
         equip(["FrozenSolid"]);
         const target = enemyAt(100, true);
         cast([target], target);
-        const { where } = target.effects.remove.mock.calls[0]![0] as {
+        const { where } = target.effects.consume.mock.calls[0]![0] as {
             where: (def: { cc?: string }) => boolean;
         };
         expect(where({ cc: "slow" })).toBe(true);
         expect(where({ cc: "root" })).toBe(false);
+    });
+
+    it("drops the old slow's tint timer so it cannot clear the freeze tint", () => {
+        equip(["FrozenSolid"]);
+        const timers: { remove: ReturnType<typeof vi.fn> }[] = [];
+        const scene = {
+            time: {
+                addEvent: vi.fn(() => {
+                    const timer = { remove: vi.fn() };
+                    timers.push(timer);
+                    return timer;
+                }),
+            },
+        };
+        const spell = new Frostbolt({ scene } as unknown as SpellOptions);
+        const target = enemyAt(100);
+        spell.effect(target); // slow lands with its tint timer
+        // The slow is now present; consuming it runs its onConsumed callback.
+        (target.effects.hasCC as ReturnType<typeof vi.fn>).mockReturnValue(true);
+        target.effects.consume.mockImplementation(() => {
+            const slow = applied(target, "frostbolt") as unknown as { onConsumed(): void };
+            slow.onConsumed();
+        });
+        target.monster.clearTint = vi.fn();
+        spell.effect(target); // freezes
+
+        expect(timers[0]!.remove).toHaveBeenCalled();
+        expect(target.monster.clearTint).not.toHaveBeenCalled();
+        expect(target.monster.setTint).toHaveBeenCalledTimes(2);
     });
 
     it("leaves boss resistance to the cc effect and the tint timer", () => {

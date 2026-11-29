@@ -134,11 +134,12 @@ class Frostbolt extends Spell {
         this.timer = timer;
     }
 
-    // Consumes every slow on `target` (a freeze can't be chained) and freezes
+    // Consumes every slow on `target` through the consume path, so each slow's
+    // onConsumed clears its tint timer (a freeze can't be chained) and freezes
     // it through the shared frozen effect; boss resistance applies to its
     // duration like any cc-tagged effect.
     private freeze(target: Enemy, freezeSec: number): void {
-        target.effects.remove({ where: (def) => def.cc === "slow" });
+        target.effects.consume({ where: (def) => def.cc === "slow" });
         target.effects.apply({ id: "frozen", source: this, durationMs: freezeSec * 1000 });
         target.monster.setTint(FROSTBOLT_TINT);
         const timers = this.slowTintTimers.get(target) ?? new Set<Phaser.Time.TimerEvent>();
