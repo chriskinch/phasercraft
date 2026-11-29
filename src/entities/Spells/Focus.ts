@@ -4,9 +4,9 @@ import Boon from "./Boon";
 import { spellDefDefaults } from "@/types/game";
 import { scaleEffect } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
-import type { EffectValue } from "@entities/UI/StatusEffects";
+import type { EffectValue, StatusEffect } from "@entities/UI/StatusEffects";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
-import { focusCritExtension } from "@/lib/augments";
+import { focusAfterimage, focusCritExtension } from "@/lib/augments";
 import { playerAugments } from "@helpers/playerAugments";
 import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
 import type { PlayerDamageEvent } from "@entities/Enemy/events";
@@ -31,6 +31,9 @@ class Focus extends Boon {
     // Seconds Tunnel Vision has added to the current cast (capped); a recast or
     // refresh restarts at the full duration, so it resets.
     private extendedSec = 0;
+    // Afterimage: the lingering share of the bonus after Focus ends (its own
+    // boon, so the Effects engine expires it and the stats follow).
+    private afterimage?: StatusEffect;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -86,6 +89,7 @@ class Focus extends Boon {
 
     effect(): void {
         this.extendedSec = 0;
+        this.endAfterimage();
         this.player.boons.addEffect(this);
         this.player.hero.setTint(0x66ff99);
 
@@ -99,12 +103,43 @@ class Focus extends Boon {
 
     clearEffect(): void {
         this.timer = undefined;
-        if (!this.player.boons.contains(this)) this.player.hero.clearTint();
+        if (this.player.boons.contains(this)) return;
+        this.player.hero.clearTint();
+        this.startAfterimage();
+    }
+
+    // Afterimage: when Focus ends, keep a share of its bonus for a while. Read
+    // live, so a swap applies on the next end. A recast replaces it.
+    private startAfterimage(): void {
+        const kept = focusAfterimage(playerAugments());
+        if (!kept) return;
+        this.endAfterimage();
+        const value = Object.fromEntries(
+            Object.entries(this.value).map(([key, v]) => [
+                key,
+                typeof v === "function" ? (base: number) => v(base) * kept.share : v * kept.share,
+            ])
+        );
+        const afterimage = {
+            name: "afterimage",
+            duration: kept.durationSec,
+            value,
+            icon_name: this.icon_name,
+        } as unknown as StatusEffect;
+        this.afterimage = afterimage;
+        this.player.boons.addEffect(afterimage);
+    }
+
+    private endAfterimage(): void {
+        if (!this.afterimage) return;
+        this.player.boons.removeEffect(this.afterimage);
+        this.afterimage = undefined;
     }
 
     cleanup(): void {
         this.timer?.remove();
         this.timer = undefined;
+        this.endAfterimage();
         this.scene?.events.off(PLAYER_DAMAGE_DEALT, this.onDamageDealt, this);
         super.cleanup();
     }
