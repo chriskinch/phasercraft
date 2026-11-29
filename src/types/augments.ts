@@ -103,7 +103,7 @@ export interface LegendaryAugmentParams {
     sharedPower: { minionBonusPct: number };
     burningRetort: { burnDurationSec: number; burnTickDamage: number };
     vengeance: { storePct: number; novaRadius: number };
-    steadfast: { shieldPct: number };
+    steadfast: { shieldPct: number; shieldMaxHpPct: number };
     zeal: { rangePx: number };
     swiftPrayer: { healingReductionPct: number };
     overflow: { radiusPx: number; damagePct: number };

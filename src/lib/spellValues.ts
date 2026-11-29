@@ -958,6 +958,11 @@ export function spellPreview(
                     notes.push(
                         `Ticks at full health damage the nearest enemy within ${zeal.rangePx} px instead of healing.`
                     );
+                const steadfast = augmentParams(augments, "steadfast");
+                if (steadfast)
+                    notes.push(
+                        `Each healing tick also shields for ${steadfast.shieldPct}% of its heal, up to ${steadfast.shieldMaxHpPct}% max health.`
+                    );
             }
             break;
         case "SiphonSoul":
