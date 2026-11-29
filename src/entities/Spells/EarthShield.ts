@@ -172,8 +172,7 @@ class EarthShield extends Spell {
     }
 
     private showQuake(radius: number): void {
-        const centre = this.targetCentre();
-        if (!centre) return;
+        const centre = this.targetCentre() ?? { x: this.player.x, y: this.player.y };
         const ring = this.scene.add.graphics({ x: centre.x, y: centre.y }).setDepth(QUAKE_DEPTH);
         ring.fillStyle(QUAKE_COLOUR, 0.45);
         ring.fillEllipse(0, 0, radius * 2, radius * 2 * QUAKE_SQUASH);
