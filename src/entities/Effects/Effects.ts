@@ -111,6 +111,7 @@ class Effects {
             ...base,
             durationMs: request.durationMs ?? base.durationMs,
             stats: request.stats ?? base.stats,
+            damageTakenPct: request.damageTakenPct ?? base.damageTakenPct,
             tick: request.tick ?? base.tick,
         };
         const durationMs = (def.durationMs ?? 0) * (def.cc ? this.ccDurationMult(request) : 1);
@@ -289,6 +290,15 @@ class Effects {
             }
         }
         return total;
+    }
+
+    /** Damage-taken multiplier of every active effect (×1 with none), summed in percent. */
+    damageTakenMultiplier(): number {
+        let pct = 0;
+        for (const slots of this.active.values()) {
+            for (const { def } of slots.values()) pct += def.damageTakenPct ?? 0;
+        }
+        return 1 + pct / 100;
     }
 
     /** Idempotent: releases every timer; later applications are ignored. */

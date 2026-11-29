@@ -12,8 +12,8 @@ import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
-    NO_SCHOOL_BONUSES,
     augmentParams,
+    NO_SCHOOL_BONUSES,
     multishotTargetCap,
     schoolDamageMultiplier,
     summonStatsMultiplier,
@@ -908,6 +908,12 @@ export function spellPreview(
                 scale(SPELL_VALUES.Enfeeble.modifiers.damage(1), "damage") * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const withering = augmentParams(augments, "withering");
+                if (withering)
+                    add("Damage taken", withering.damageTakenPct, "% for duration", true);
+            }
             break;
         case "GraniteSigil":
             add(

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ABILITY_SLOTS, SPELL_DEFS, SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
 import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
-import { AUGMENT_PARAMS, schoolBonuses } from "./augments";
+import { AUGMENT_PARAMS, NO_SCHOOL_BONUSES, schoolBonuses } from "./augments";
 import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./passives";
 import {
     SPELL_VALUES,
@@ -758,6 +758,20 @@ describe("spell previews with Explosive", () => {
         const augments = resolvePassives(caster(["Explosive"])).augments;
         expect(spellPreview("Frostbolt", 1, stats, stats, "mana", undefined, {}, augments)).toEqual(
             spellPreview("Frostbolt", 1, stats)
+        );
+    });
+});
+
+describe("Withering on the Enfeeble card", () => {
+    const rows = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enfeeble", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, {}, augments).rows;
+    it("shows the damage taken row only with Withering active", () => {
+        expect(rows([]).map((r) => r.label)).not.toContain("Damage taken");
+        expect(rows(["withering"])).toContainEqual(
+            expect.objectContaining({
+                label: "Damage taken",
+                value: AUGMENT_PARAMS.withering.damageTakenPct,
+            })
         );
     });
 });
