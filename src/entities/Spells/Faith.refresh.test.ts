@@ -37,6 +37,7 @@ function setup() {
             events: { off: vi.fn() },
         },
         setValue: () => ({ amount: 20, crit: false }),
+        hasAugment: () => false,
     });
     return { spell, target, timers, callbacks };
 }

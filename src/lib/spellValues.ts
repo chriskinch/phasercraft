@@ -824,6 +824,8 @@ export function spellPreview(
         case "Faith":
             add("Tick interval", SPELL_VALUES.Faith.interval, "s");
             notes.push("Also heals immediately on cast.");
+            if (augmentParams(augments, "zeal"))
+                notes.push("Ticks at full health damage the nearest enemy instead of healing.");
             break;
         case "SiphonSoul":
             add(
