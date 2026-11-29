@@ -16,6 +16,7 @@ import {
     augmentParams,
     chainOfLightJumps,
     enrageBerserk,
+    overcharge,
     judgementHeal,
     swiftPrayerHealingMultiplier,
     focusAfterimage,
@@ -937,6 +938,15 @@ export function spellPreview(
                         "% per charge used, until the shield ends"
                     );
                 }
+                const quakeShell = augmentParams(augments, "quakeShell");
+                if (quakeShell) {
+                    add(
+                        "Finale stun",
+                        quakeShell.stunSec,
+                        "s, enemies within the last-charge burst"
+                    );
+                    add("Finale radius", quakeShell.radius, "px");
+                }
             }
             break;
         case "Faith":
@@ -1117,6 +1127,8 @@ export function spellPreview(
             // Berserk (named ability): the same helper combat reads; the card
             // shows the at-or-above-threshold numbers and notes the doubling.
             const berserk = spell === "Enrage" ? enrageBerserk(augments, 100) : null;
+            // Overcharge (named ability): stat bonuses ×1.5; same helper as combat.
+            const charge = spell === "PowerInfusion" ? overcharge(augments) : null;
             for (const [key, modifier] of Object.entries(modifiers)) {
                 if (berserk && key.startsWith("health_regen")) continue;
                 const base = baseStats[key];
@@ -1149,7 +1161,12 @@ export function spellPreview(
                               : key === "speed"
                                 ? "px/s"
                                 : "";
-                add(label, delta, unit, true);
+                add(label, charge ? delta * charge.multiplier : delta, unit, true);
+            }
+            if (charge && charge.drainPctPerSec > 0) {
+                notes.push(
+                    `Bonuses are +${Math.round((charge.multiplier - 1) * 100)}%, but it drains ${charge.drainPctPerSec}% of max HP per second while active. Never kills you and ignores shields.`
+                );
             }
             const berserkParams = spell === "Enrage" ? augmentParams(augments, "berserk") : null;
             if (berserkParams) {

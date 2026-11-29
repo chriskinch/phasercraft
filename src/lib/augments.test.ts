@@ -12,6 +12,8 @@ import {
     augmentParams,
     crimsonEngineMultiplier,
     enrageBerserk,
+    overcharge,
+    overchargeDrainAmount,
     enrageKillExtension,
     focusCritExtension,
     hasAugment,
@@ -406,5 +408,18 @@ describe("crimsonEngineMultiplier", () => {
         expect(crimsonEngineMultiplier(["crimsonEngine"], false)).toBe(1);
         expect(crimsonEngineMultiplier(["reclaim"], true)).toBe(1);
         expect(crimsonEngineMultiplier(["crimsonEngine", "reclaim"], true)).toBeCloseTo(1.2);
+    });
+});
+
+describe("overcharge", () => {
+    it("×1.5 bonuses and the HP drain with the augment; neutral without", () => {
+        expect(overcharge(["overcharge"])).toEqual({ multiplier: 1.5, drainPctPerSec: 3 });
+        expect(overcharge(["sharedPower"])).toEqual({ multiplier: 1, drainPctPerSec: 0 });
+    });
+    it("drain is a rounded-up share of max HP and never lethal", () => {
+        expect(overchargeDrainAmount(100, 100, 3)).toBe(3);
+        expect(overchargeDrainAmount(100, 101, 3)).toBe(4);
+        expect(overchargeDrainAmount(2, 100, 3)).toBe(1);
+        expect(overchargeDrainAmount(1, 100, 3)).toBe(0);
     });
 });
