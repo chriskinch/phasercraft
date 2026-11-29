@@ -16,6 +16,7 @@ import {
     augmentParams,
     chainOfLightJumps,
     enrageBerserk,
+    overcharge,
     swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
@@ -1070,6 +1071,8 @@ export function spellPreview(
             // Berserk (named ability): the same helper combat reads; the card
             // shows the at-or-above-threshold numbers and notes the doubling.
             const berserk = spell === "Enrage" ? enrageBerserk(augments, 100) : null;
+            // Overcharge (named ability): stat bonuses ×1.5; same helper as combat.
+            const charge = spell === "PowerInfusion" ? overcharge(augments) : null;
             for (const [key, modifier] of Object.entries(modifiers)) {
                 if (berserk && key.startsWith("health_regen")) continue;
                 const base = baseStats[key];
@@ -1102,7 +1105,12 @@ export function spellPreview(
                               : key === "speed"
                                 ? "px/s"
                                 : "";
-                add(label, delta, unit, true);
+                add(label, charge ? delta * charge.multiplier : delta, unit, true);
+            }
+            if (charge && charge.drainPctPerSec > 0) {
+                notes.push(
+                    `Bonuses are +${Math.round((charge.multiplier - 1) * 100)}%, but it drains ${charge.drainPctPerSec}% of max HP per second while active. Never kills you and ignores shields.`
+                );
             }
             const berserkParams = spell === "Enrage" ? augmentParams(augments, "berserk") : null;
             if (berserkParams) {
