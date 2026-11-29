@@ -5,6 +5,7 @@ import NavigationMap from "@helpers/pathfinding";
 import MovementPath from "@entities/MovementPath";
 import type { Rect } from "@helpers/walkability";
 import type { GameSceneLike } from "@/types/scene";
+import type { DeathContext } from "@entities/Enemy/death";
 
 vi.mock("@store", () => ({
     default: { getState: () => ({ game: { stats: { attack_power: 0 } } }) },
@@ -60,7 +61,8 @@ function setup(enemyX = 200, obstacles?: Rect[]) {
             navigation: obstacles
                 ? new NavigationMap({ x: -100, y: -100, width: 1000, height: 1000 }, obstacles)
                 : undefined,
-            events: { emit: vi.fn() },
+            events: { emit: vi.fn(), off: vi.fn() },
+            time: { now: 0 },
             tweens: {
                 addCounter: vi.fn((cfg: TweenConfig) => {
                     config = cfg;
@@ -70,7 +72,17 @@ function setup(enemyX = 200, obstacles?: Rect[]) {
         },
     });
     vi.spyOn(spell, "setValue").mockReturnValue({ amount: 30, crit: false });
+    // Equipped augments, read live like the real hook.
+    const equipped = new Set<string>();
+    vi.spyOn(spell, "hasAugment").mockImplementation((id) => equipped.has(id));
+    vi.spyOn(spell, "augmentParams").mockImplementation(((id: string) =>
+        equipped.has(id) ? { killWindowSec: 2 } : null) as never);
+    const resetCooldown = vi.spyOn(spell, "resetCooldown").mockImplementation(() => {});
     return {
+        equipped,
+        resetCooldown,
+        clock: (ms: number) =>
+            ((spell.scene as unknown as { time: { now: number } }).time.now = ms),
         spell,
         enemy,
         player,
@@ -248,5 +260,69 @@ describe("Charge", () => {
         far.spell.castSpell(far.enemy as never);
         expect(base).toHaveBeenCalledTimes(1);
         base.mockRestore();
+    });
+
+    describe("Momentum", () => {
+        const kill = (killer: "player" | "minion" | "enemy" = "player") =>
+            ({ killer }) as DeathContext;
+
+        it("a kill within 2 s of a charge resets its cooldown", () => {
+            const { spell, enemy, equipped, resetCooldown, clock } = setup();
+            equipped.add("momentum");
+            clock(1000);
+            spell.effect(enemy as never);
+            clock(3000);
+            spell.onEnemyKilled(kill());
+            expect(resetCooldown).toHaveBeenCalledOnce();
+        });
+
+        it("a kill after 2 s does not", () => {
+            const { spell, enemy, equipped, resetCooldown, clock } = setup();
+            equipped.add("momentum");
+            spell.effect(enemy as never);
+            clock(2001);
+            spell.onEnemyKilled(kill());
+            expect(resetCooldown).not.toHaveBeenCalled();
+        });
+
+        it("ignores minion kills", () => {
+            const { spell, enemy, equipped, resetCooldown } = setup();
+            equipped.add("momentum");
+            spell.effect(enemy as never);
+            spell.onEnemyKilled(kill("minion"));
+            expect(resetCooldown).not.toHaveBeenCalled();
+        });
+
+        it("does nothing when Momentum is not equipped", () => {
+            const { spell, enemy, resetCooldown } = setup();
+            spell.effect(enemy as never);
+            spell.onEnemyKilled(kill());
+            expect(resetCooldown).not.toHaveBeenCalled();
+        });
+
+        it("does nothing if Momentum is swapped out after the charge", () => {
+            const { spell, enemy, equipped, resetCooldown } = setup();
+            equipped.add("momentum");
+            spell.effect(enemy as never);
+            equipped.delete("momentum");
+            spell.onEnemyKilled(kill());
+            expect(resetCooldown).not.toHaveBeenCalled();
+        });
+
+        it("stacks with Unstoppable", () => {
+            const { spell, enemy, equipped, resetCooldown } = setup();
+            equipped.add("momentum").add("unstoppable");
+            spell.effect(enemy as never);
+            spell.onEnemyKilled(kill());
+            expect(resetCooldown).toHaveBeenCalledOnce();
+        });
+
+        it("cleanup releases the kill listener", () => {
+            const { spell } = setup();
+            const off = vi.fn();
+            (spell.scene.events as unknown as { off: unknown }).off = off;
+            spell.cleanup();
+            expect(off).toHaveBeenCalledWith("enemy:killed", spell.onEnemyKilled, spell);
+        });
     });
 });
