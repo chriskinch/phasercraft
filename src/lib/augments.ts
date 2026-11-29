@@ -57,7 +57,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     steadfast: { shieldPct: 30 },
     zeal: { rangePx: 200 },
     swiftPrayer: { healingReductionPct: 20 },
-    overflow: {},
+    overflow: { radiusPx: 150, damagePct: 100 },
     chainOfLight: { jumps: 2, jumpPct: 70, jumpRange: 150 },
     judgement: { healMultiplier: 2, shieldMaxHpPct: 15 },
     // How far the bolt flies on past its target, piercing all in its path.

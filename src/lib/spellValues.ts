@@ -587,6 +587,11 @@ export function spellPreview(
     }
     // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
     const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
+    const overflow = spell === "Heal" ? augmentParams(augments, "overflow") : null;
+    if (overflow)
+        notes.push(
+            `Overhealing pulses ${overflow.damagePct}% of the overheal as damage to enemies within ${overflow.radiusPx} px.`
+        );
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
