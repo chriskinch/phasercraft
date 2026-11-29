@@ -51,7 +51,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     twinFlame: { damagePct: 60 },
     overcharge: { bonusPct: 50, healthDrainPctPerSec: 3 },
     sharedPower: {},
-    burningRetort: {},
+    // Same burn as Kindling (the default enemy burn tick).
+    burningRetort: { burnDurationSec: 2, burnTickDamage: 20 },
     vengeance: {},
     steadfast: { shieldPct: 30 },
     zeal: {},

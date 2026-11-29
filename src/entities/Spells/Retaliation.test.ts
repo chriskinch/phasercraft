@@ -17,6 +17,7 @@ interface RetaliationUnderTest {
     effect(): void;
     clearEffect(): void;
     cleanup(): void;
+    augmentParams: ReturnType<typeof vi.fn>;
     counter(incoming: { damage: number; attackType?: string; attacker?: unknown }): void;
 }
 
@@ -25,6 +26,8 @@ function make(): RetaliationUnderTest {
     spell.spellType = "Retaliation";
     spell.duration = 5;
     spell.reflect = 0.5;
+    // No augments by default (inactive / not equipped).
+    spell.augmentParams = vi.fn(() => null);
     spell.scene = {
         time: { addEvent: vi.fn(() => ({ remove: vi.fn() })) },
         events: { on: vi.fn(), off: vi.fn() },
@@ -36,7 +39,15 @@ function make(): RetaliationUnderTest {
     return spell;
 }
 
-const enemy = () => ({ alive: true, hit: vi.fn() });
+const enemy = (burning = false) => ({
+    alive: true,
+    hit: vi.fn(),
+    banes: { hasDot: vi.fn(() => burning), applyDot: vi.fn() },
+});
+const BURN = { burnDurationSec: 2, burnTickDamage: 20 };
+const withRetort = (spell: RetaliationUnderTest) => {
+    spell.augmentParams = vi.fn((id: string) => (id === "burningRetort" ? BURN : null));
+};
 
 describe("Retaliation", () => {
     it("adds a boon, tints, listens for damage and schedules expiry", () => {
@@ -117,5 +128,59 @@ describe("Retaliation", () => {
         expect(timer.remove).toHaveBeenCalledTimes(1);
         expect(spell.scene.events.off).toHaveBeenCalledTimes(1);
         superCleanup.mockRestore();
+    });
+
+    describe("Burning Retort", () => {
+        const burnCall = { kind: "burn", source: "player", damage: 20, durationMs: 2000 };
+
+        it("burns the attacker when it is reflected at", () => {
+            const spell = make();
+            withRetort(spell);
+            const e = enemy();
+            spell.counter({ damage: 40, attackType: "melee", attacker: e });
+            expect(e.hit).toHaveBeenCalledTimes(1);
+            expect(e.banes.applyDot).toHaveBeenCalledWith(burnCall);
+        });
+
+        it("leaves an already-burning attacker unchanged", () => {
+            const spell = make();
+            withRetort(spell);
+            const e = enemy(true);
+            spell.counter({ damage: 40, attackType: "melee", attacker: e });
+            expect(e.hit).toHaveBeenCalledTimes(1);
+            expect(e.banes.applyDot).not.toHaveBeenCalled();
+        });
+
+        it("does nothing when inactive", () => {
+            const spell = make();
+            const e = enemy();
+            spell.counter({ damage: 40, attackType: "melee", attacker: e });
+            expect(e.hit).toHaveBeenCalledTimes(1);
+            expect(e.banes.applyDot).not.toHaveBeenCalled();
+        });
+
+        it("does not burn when nothing is reflected or the attacker dies", () => {
+            const spell = make();
+            withRetort(spell);
+            const e = enemy();
+            spell.counter({ damage: 0, attackType: "melee", attacker: e });
+            e.hit.mockImplementation(() => {
+                e.alive = false;
+            });
+            spell.counter({ damage: 40, attackType: "melee", attacker: e });
+            expect(e.banes.applyDot).not.toHaveBeenCalled();
+        });
+
+        it("stacks with Vengeance: burn still applies and reflect is unchanged", () => {
+            const spell = make();
+            spell.augmentParams = vi.fn((id: string) =>
+                id === "burningRetort" ? BURN : id === "vengeance" ? {} : null
+            );
+            const e = enemy();
+            const incoming = { damage: 40, attackType: "melee", attacker: e };
+            spell.counter(incoming);
+            expect(incoming.damage).toBe(20);
+            expect(e.banes.applyDot).toHaveBeenCalledWith(burnCall);
+        });
     });
 });
