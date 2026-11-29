@@ -95,3 +95,52 @@ describe("Invocation.interruptChannel", () => {
         clearEffect.mockRestore();
     });
 });
+
+// Echo: other casts take 1 s off Invocation's cooldown, via augmentParams.
+describe("Invocation Echo", () => {
+    function echoSpell(equipped: string[]) {
+        const spell = Object.create(Invocation.prototype) as Invocation;
+        const reduceCooldown = vi.spyOn(spell, "reduceCooldown").mockImplementation(() => {});
+        vi.spyOn(spell, "augmentParams").mockImplementation(((id: string) =>
+            equipped.includes(id) && id === "echo" ? { cooldownCutSec: 1 } : null) as never);
+        return { spell, reduceCooldown };
+    }
+    const other = {} as never;
+
+    it("cuts 1 s from Invocation's cooldown per other spell cast", () => {
+        const { spell, reduceCooldown } = echoSpell(["echo"]);
+        spell.onSpellCast(other);
+        spell.onSpellCast(other);
+        expect(reduceCooldown).toHaveBeenCalledTimes(2);
+        expect(reduceCooldown).toHaveBeenCalledWith(1);
+    });
+
+    it("does nothing without Echo (inactive or Invocation not slotted)", () => {
+        const { spell, reduceCooldown } = echoSpell([]);
+        spell.onSpellCast(other);
+        expect(reduceCooldown).not.toHaveBeenCalled();
+    });
+
+    it("ignores Invocation's own cast", () => {
+        const { spell, reduceCooldown } = echoSpell(["echo"]);
+        spell.onSpellCast(spell);
+        expect(reduceCooldown).not.toHaveBeenCalled();
+    });
+
+    it("stacks with Surge: both equipped, the cut still applies", () => {
+        const { spell, reduceCooldown } = echoSpell(["surge", "echo"]);
+        spell.onSpellCast(other);
+        expect(reduceCooldown).toHaveBeenCalledWith(1);
+    });
+
+    it("releases its listener on cleanup", () => {
+        const { spell } = echoSpell(["echo"]);
+        const off = vi.fn();
+        Object.assign(spell, { scene: { events: { off } }, timer: undefined });
+        vi.spyOn(Object.getPrototypeOf(Invocation.prototype), "cleanup").mockImplementation(
+            () => {}
+        );
+        spell.cleanup();
+        expect(off).toHaveBeenCalledWith("spell:cast", spell.onSpellCast, spell);
+    });
+});
