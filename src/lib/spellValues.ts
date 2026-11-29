@@ -13,6 +13,7 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     NO_SCHOOL_BONUSES,
+    augmentParams,
     multishotTargetCap,
     schoolDamageMultiplier,
     summonStatsMultiplier,
