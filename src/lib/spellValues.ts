@@ -748,7 +748,7 @@ export function spellPreview(
             add("Jump damage", row("Damage") * chain.scale, "per jump");
             add("Jump healing", row("Healing") * chain.scale, "HP per jump");
             notes.push(
-                `Jumps to the nearest unhit enemy within ${chain.range} px, up to ${chain.jumps} times, at ${Math.round(chain.scale * 100)}% damage and healing.`
+                `Each jump strikes the nearest unhit enemy within ${chain.range} px at ${Math.round(chain.scale * 100)}% damage and healing.`
             );
             break;
         }
