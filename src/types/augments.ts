@@ -101,7 +101,7 @@ export interface LegendaryAugmentParams {
     overcharge: { bonusPct: number; healthDrainPctPerSec: number };
     sharedPower: NoAugmentParams;
     burningRetort: { burnDurationSec: number; burnTickDamage: number };
-    vengeance: NoAugmentParams;
+    vengeance: { storePct: number; novaRadius: number };
     steadfast: { shieldPct: number };
     zeal: { rangePx: number };
     swiftPrayer: { healingReductionPct: number };

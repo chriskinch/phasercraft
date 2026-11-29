@@ -999,3 +999,22 @@ describe("Heal preview with Swift Prayer", () => {
         );
     });
 });
+
+describe("Retaliation card: Vengeance", () => {
+    it("shows the nova note only with the augment", () => {
+        const plain = spellPreview("Retaliation", 1, stats).notes.join(" ");
+        const withAug = spellPreview(
+            "Retaliation",
+            1,
+            stats,
+            stats,
+            "mana",
+            NO_SCHOOL_BONUSES,
+            {},
+            ["vengeance"]
+        ).notes.join(" ");
+        expect(plain).not.toContain("Vengeance");
+        expect(withAug).toContain("Vengeance: 50%");
+        expect(withAug).toContain("140 px nova");
+    });
+});

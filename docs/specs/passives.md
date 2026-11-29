@@ -65,6 +65,11 @@ stat).
   enemy, and the newest application replaces damage and duration. A passive-added
   burn (Kindling, Sanctified Ground, Burning Retort) is therefore skipped on an
   already-burning target, so it can't overwrite a stronger burn.
+- **Vengeance (mechanics).** Retaliation still reflects immediately; each reflected hit
+  also stores 50% of its damage. When the boon expires, the total is dealt as one
+  physical hit to every enemy within 140 px of the player, then the store clears.
+  Recasting keeps accumulating. No nova if the player is dead, the augment was
+  swapped out meanwhile, or the spell is destroyed (cleanup).
 - **Duration bonuses keep whole ticks (mechanics).** For ticking effects (DoTs, HoTs,
   per-second boons), a duration bonus rounds the new duration **up** to the next
   whole tick interval. Any bonus > 0 adds at least one tick and never ends mid-tick

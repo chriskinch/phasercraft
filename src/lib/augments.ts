@@ -53,7 +53,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     sharedPower: {},
     // Same burn as Kindling (the default enemy burn tick).
     burningRetort: { burnDurationSec: 2, burnTickDamage: 20 },
-    vengeance: {},
+    vengeance: { storePct: 50, novaRadius: 140 },
     steadfast: { shieldPct: 30 },
     zeal: { rangePx: 200 },
     swiftPrayer: { healingReductionPct: 20 },

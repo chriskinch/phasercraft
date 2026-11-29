@@ -9,6 +9,13 @@ import type { IncomingDamage } from "@entities/Player/Player";
 import { spellSource } from "@entities/Enemy/events";
 import { applyPassiveBurn } from "./spellHitAugments";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
+import targetVector from "@helpers/targetVector";
+import type Enemy from "@entities/Enemy/Enemy";
+import type { GameSceneLike } from "@/types/scene";
+
+const NOVA_COLOUR = 0xff8c1a;
+const NOVA_MS = 450;
+const NOVA_FEET_OFFSET = 12;
 
 // Fraction of melee damage taken that is reflected at the attacker, and removed from the hit (L1).
 const BASE_REFLECT = SPELL_VALUES.Retaliation.reflect;
@@ -23,6 +30,9 @@ class Retaliation extends Boon {
     // Whether the "player:damaged" listener is registered.
     private listening = false;
     private baseDuration!: number;
+    // Vengeance: damage stored from reflected hits, released as a nova when the boon ends.
+    private stored = 0;
+    private novaRings: Phaser.GameObjects.Arc[] = [];
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -81,6 +91,9 @@ class Retaliation extends Boon {
         // Burning Retort: the reflected hit also burns (never downgrades a burn).
         const burn = this.augmentParams("burningRetort");
         if (burn && attacker.alive) applyPassiveBurn(attacker, burn);
+        // Vengeance: store a share of the reflected damage (reflection still happens now).
+        const vengeance = this.augmentParams("vengeance");
+        if (vengeance) this.stored += power * (vengeance.storePct / 100);
     }
 
     private stopListening(): void {
@@ -89,8 +102,51 @@ class Retaliation extends Boon {
         this.listening = false;
     }
 
+    // Vengeance: release the stored damage around the player. Read live: if the
+    // augment was swapped out meanwhile the store is simply dropped. No nova if the
+    // player is dead.
+    private releaseNova(): void {
+        const total = this.stored;
+        this.stored = 0;
+        const vengeance = this.augmentParams("vengeance");
+        if (!vengeance || total <= 0 || !this.player.alive) return;
+        // Snapshot targets first: a lethal hit removes the enemy from the live group.
+        const targets = (
+            [...(this.scene as GameSceneLike).enemies.getChildren()] as Enemy[]
+        ).filter((enemy) => {
+            if (!enemy?.alive) return false;
+            enemy.vector = targetVector(this.player, enemy);
+            const range = enemy.vector?.range;
+            return !!range && range < vengeance.novaRadius;
+        });
+        for (const enemy of targets) {
+            enemy.hit({ power: total, type: "physical", source: spellSource(this.spellType) });
+        }
+        this.playNovaVfx(vengeance.novaRadius);
+    }
+
+    private playNovaVfx(radius: number): void {
+        const ring = this.scene.add
+            .circle(this.player.x, this.player.y + NOVA_FEET_OFFSET, radius)
+            .setStrokeStyle(3, NOVA_COLOUR)
+            .setFillStyle(NOVA_COLOUR, 0.25)
+            .setScale(0.1);
+        this.novaRings.push(ring);
+        this.scene.tweens.add({
+            targets: ring,
+            scale: 1,
+            alpha: 0,
+            duration: NOVA_MS,
+            onComplete: () => {
+                this.novaRings = this.novaRings.filter((r) => r !== ring);
+                ring.destroy();
+            },
+        });
+    }
+
     clearEffect(): void {
         this.timer = undefined;
+        this.releaseNova();
         this.stopListening();
         if (!this.player.boons.contains(this)) this.player.hero.clearTint();
     }
@@ -99,6 +155,11 @@ class Retaliation extends Boon {
         this.timer?.remove();
         this.timer = undefined;
         this.stopListening();
+        this.stored = 0;
+        for (const ring of this.novaRings.splice(0)) {
+            this.scene.tweens?.killTweensOf(ring);
+            ring.destroy();
+        }
         super.cleanup();
     }
 

@@ -1059,6 +1059,14 @@ export function spellPreview(
                 scale(SPELL_VALUES.Retaliation.reflect, "reflect") * 100,
                 "% of attacker hit"
             );
+            {
+                const vengeance = augmentParams(augments, "vengeance");
+                if (vengeance) {
+                    notes.push(
+                        `Vengeance: ${vengeance.storePct}% of reflected damage is stored and released as a ${vengeance.novaRadius} px nova when the effect ends.`
+                    );
+                }
+            }
             break;
         case "Frostbolt":
             add(
