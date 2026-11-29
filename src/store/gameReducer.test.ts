@@ -9,6 +9,7 @@ import {
     setSaveSlot,
     setCurrentArea,
     setPlayerPosition,
+    setPlayerStacks,
     sellLoot,
     buyLoot,
     switchUi,
@@ -2127,6 +2128,18 @@ describe("ascension", () => {
             expect(after.specials).toEqual(before.specials);
             expect(after.abilityLoadout).toEqual(before.abilityLoadout);
         });
+    });
+});
+
+describe("playerStacks", () => {
+    const initial = () => gameReducer(undefined, { type: "@@INIT" });
+
+    it("starts empty and mirrors the stack list, clearing at 0", () => {
+        expect(initial().playerStacks).toEqual([]);
+        let state = gameReducer(initial(), setPlayerStacks([{ passive: "Devotion", stacks: 2 }]));
+        expect(state.playerStacks).toEqual([{ passive: "Devotion", stacks: 2 }]);
+        state = gameReducer(state, setPlayerStacks([]));
+        expect(state.playerStacks).toEqual([]);
     });
 });
 

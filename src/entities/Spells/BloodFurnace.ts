@@ -1,10 +1,11 @@
-import { costResource } from "@/lib/spellCost";
+import { costResource, reducedHealthCost } from "@/lib/spellCost";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
-import { spellDefDefaults } from "@/types/game";
+import { SPELL_DEFS, spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { playerSchoolBonuses } from "@helpers/playerAugments";
 
 // Ten ticks over 5s: 180 HP → 75 Rage / 180 Mana / 40 Energy at L1.
 export const BLOOD_FURNACE_TICK = SPELL_VALUES.BloodFurnace.interval;
@@ -51,7 +52,13 @@ class BloodFurnace extends Spell {
             this.level,
             SPELL_VALUES.BloodFurnace.durationTick
         );
-        this.hpPerTick = this.base.hpPerTick * levelFactor(this.spellType, "hpPerTick", this.level);
+        // The drain is a health cost: its school's health-cost cut (Hunger)
+        // applies; the mana restored is unchanged. Re-derived live (Spell's
+        // watchSchoolBonuses → setLevel).
+        this.hpPerTick = reducedHealthCost(
+            this.base.hpPerTick * levelFactor(this.spellType, "hpPerTick", this.level),
+            playerSchoolBonuses(SPELL_DEFS.BloodFurnace.school)
+        );
         this.manaPerTick =
             this.base.manaPerTick * levelFactor(this.spellType, "manaPerTick", this.level);
     }

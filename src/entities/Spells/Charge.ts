@@ -8,6 +8,7 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import type { GameSceneLike } from "@/types/scene";
 import type { Rect } from "@helpers/walkability";
 import { spellSource } from "@entities/Enemy/events";
+import { ENEMY_KILLED, type DeathContext } from "@entities/Enemy/death";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
 // Dash speed in px/s (player walk speed is ~100).
@@ -27,6 +28,9 @@ class Charge extends Spell {
     // Read by the CastingController: targets closer than this prime instead.
     public minCastRange = CHARGE_MIN_RANGE;
     public dashTween?: Phaser.Tweens.Tween;
+    // Momentum: scene time (ms) until which a player kill resets the cooldown;
+    // 0 when no charge armed it.
+    private momentumUntil = 0;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -43,6 +47,7 @@ class Charge extends Spell {
         this.duration = SPELL_VALUES.Charge.duration;
         this.minCastRange = CHARGE_MIN_RANGE;
         this.applyLevel();
+        this.scene.events.on(ENEMY_KILLED, this.onEnemyKilled, this);
     }
 
     applyLevel(): void {
@@ -84,6 +89,7 @@ class Charge extends Spell {
     effect(target: TargetType | undefined): void {
         const enemy = target as Enemy;
         this.stopDash();
+        this.armMomentum();
 
         const startX = this.player.x;
         const startY = this.player.y;
@@ -135,6 +141,20 @@ class Charge extends Spell {
         });
     }
 
+    // Momentum: a charge opens a kill window, read live from the augment so a
+    // swap applies on the next cast. Timed on scene.time.
+    private armMomentum(): void {
+        const momentum = this.augmentParams("momentum");
+        this.momentumUntil = momentum ? this.scene.time.now + momentum.killWindowSec * 1000 : 0;
+    }
+
+    onEnemyKilled(context: DeathContext): void {
+        if (context.killer !== "player" || !this.momentumUntil) return;
+        if (!this.hasAugment("momentum") || this.scene.time.now > this.momentumUntil) return;
+        this.momentumUntil = 0;
+        this.resetCooldown();
+    }
+
     impact(enemy: Enemy): void {
         this.stopDash();
         if (!enemy.alive) return;
@@ -164,6 +184,7 @@ class Charge extends Spell {
 
     cleanup(): void {
         if (!this.scene) return;
+        this.scene.events.off(ENEMY_KILLED, this.onEnemyKilled, this);
         this.stopDash();
         super.cleanup();
     }

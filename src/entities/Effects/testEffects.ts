@@ -60,6 +60,7 @@ export function stubEffects(
         some: () => false,
         list: () => (state.debuffs ?? []).map((def) => ({ def, source: undefined })),
         deltas: () => ({}),
+        damageTakenMultiplier: () => 1,
         remove: vi.fn(() => 0),
         consume: vi.fn(() => []),
         cleanup: vi.fn(),

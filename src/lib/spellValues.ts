@@ -1,4 +1,10 @@
-import { costResource, schoolCostMods, spellCooldownFor, spellCostFor } from "./spellCost";
+import {
+    costResource,
+    reducedHealthCost,
+    schoolCostMods,
+    spellCooldownFor,
+    spellCostFor,
+} from "./spellCost";
 import type { SpellCostMods } from "./spellCost";
 import { extendDuration, levelFactor, scaleEffect, scaledDuration } from "./levelScaling";
 import { SPELL_DEFS } from "@/types/game";
@@ -7,6 +13,7 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     NO_SCHOOL_BONUSES,
+    augmentParams,
     multishotTargetCap,
     schoolDamageMultiplier,
     stompRadius,
@@ -770,9 +777,10 @@ export function spellPreview(
             notes.push("Channel can end early; healing arrives as particles return.");
             break;
         case "BloodFurnace":
+            // Less the school's health-cost cut (Hunger), as in combat.
             add(
                 "Health spent",
-                scale(SPELL_VALUES.BloodFurnace.hpPerTick, "hpPerTick"),
+                reducedHealthCost(scale(SPELL_VALUES.BloodFurnace.hpPerTick, "hpPerTick"), bonuses),
                 "HP per tick"
             );
             add(
@@ -886,6 +894,12 @@ export function spellPreview(
                 scale(SPELL_VALUES.Enfeeble.modifiers.damage(1), "damage") * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const withering = augmentParams(augments, "withering");
+                if (withering)
+                    add("Damage taken", withering.damageTakenPct, "% for duration", true);
+            }
             break;
         case "GraniteSigil":
             add(
@@ -935,6 +949,12 @@ export function spellPreview(
                                 ? "px/s"
                                 : "";
                 add(label, delta, unit, true);
+            }
+            const tunnel = spell === "Focus" ? augmentParams(augments, "tunnelVision") : null;
+            if (tunnel) {
+                notes.push(
+                    `Crits extend it by ${tunnel.extendSec} s (max +${tunnel.maxExtendSec} s).`
+                );
             }
             break;
         }

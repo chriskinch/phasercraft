@@ -111,6 +111,7 @@ class Effects {
             ...base,
             durationMs: request.durationMs ?? base.durationMs,
             stats: request.stats ?? base.stats,
+            damageTakenPct: request.damageTakenPct ?? base.damageTakenPct,
             tick: request.tick ?? base.tick,
         };
         const durationMs = (def.durationMs ?? 0) * (def.cc ? this.ccDurationMult(request) : 1);
@@ -232,6 +233,19 @@ class Effects {
         if (entries.length) this.onChange();
     }
 
+    /**
+     * Adds `ms` to the remaining time of matching (non-ticking) effects, on
+     * top of what is left (not a restart). Mirrors are notified.
+     */
+    extend(filter: EffectFilter, ms: number): void {
+        if (!(ms > 0)) return;
+        const entries = this.matching(filter).filter((entry) => !entry.stacks && entry.timer);
+        for (const entry of entries) {
+            this.setExpiry(entry, Math.max(0, entry.timer!.getRemaining()) + ms);
+        }
+        if (entries.length) this.onChange();
+    }
+
     /** Removes every match (all if no filter); returns how many. */
     remove(filter: EffectFilter = {}): number {
         return this.drop(this.matching(filter));
@@ -276,6 +290,15 @@ class Effects {
             }
         }
         return total;
+    }
+
+    /** Damage-taken multiplier of every active effect (×1 with none), summed in percent. */
+    damageTakenMultiplier(): number {
+        let pct = 0;
+        for (const slots of this.active.values()) {
+            for (const { def } of slots.values()) pct += def.damageTakenPct ?? 0;
+        }
+        return 1 + pct / 100;
     }
 
     /** Idempotent: releases every timer; later applications are ignored. */

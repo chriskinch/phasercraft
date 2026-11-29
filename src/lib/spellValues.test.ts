@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ABILITY_SLOTS, SPELL_DEFS, SPELL_TYPES, SPELL_LEVELS } from "@/types/game";
 import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
-import { AUGMENT_PARAMS, schoolBonuses } from "./augments";
+import { AUGMENT_PARAMS, NO_SCHOOL_BONUSES, schoolBonuses } from "./augments";
 import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./passives";
 import {
     SPELL_VALUES,
@@ -708,6 +708,20 @@ describe("BattleStomp preview with Fault Line", () => {
     });
 });
 
+describe("Withering on the Enfeeble card", () => {
+    const rows = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enfeeble", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, {}, augments).rows;
+    it("shows the damage taken row only with Withering active", () => {
+        expect(rows([]).map((r) => r.label)).not.toContain("Damage taken");
+        expect(rows(["withering"])).toContainEqual(
+            expect.objectContaining({
+                label: "Damage taken",
+                value: AUGMENT_PARAMS.withering.damageTakenPct,
+            })
+        );
+    });
+});
+
 describe("Multishot preview with Split Arrows", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview(
@@ -727,5 +741,19 @@ describe("Multishot preview with Split Arrows", () => {
             `Hits up to ${3 + AUGMENT_PARAMS.splitArrows.extraTargets} targets.`
         );
         expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
+    });
+});
+
+describe("Focus preview with Tunnel Vision", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Focus", 1, {} as PlayerStats, undefined, "energy", undefined, {}, augments)
+            .notes;
+    const { extendSec, maxExtendSec } = AUGMENT_PARAMS.tunnelVision;
+
+    it("notes the crit extension only while the augment is active", () => {
+        const note = `Crits extend it by ${extendSec} s (max +${maxExtendSec} s).`;
+        expect(notes([])).not.toContain(note);
+        expect(notes(["tunnelVision"])).toContain(note);
+        expect(notes(["afterimage"])).not.toContain(note);
     });
 });

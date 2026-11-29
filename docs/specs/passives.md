@@ -188,7 +188,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       and started its own cooldown; keyed by the cast spell's exact school; it
       sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others, and
       the caster, e.g. Devotion's `grantDamageReduction`: a stack of short DR,
-      one shared timer per source, added to the S4 DR in `Player.hit`). A
+      one shared timer per source, added to the S4 DR in `Player.hit`). Spell
+      heals: add to `ON_SPELL_HEAL` in `src/entities/Spells/spellHealAugments.ts`
+      (every spell heal on the player goes through `healFromSpell`, which runs the
+      hook with the overheal that `Health.adjustValue` returns; keyed by the
+      healing spell's exact school, e.g. Radiance). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
       Extra hits of one cast (Cyclone, #933: Whirlwind's follow-up spins on a
@@ -212,12 +216,24 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       the roll: a spell that rolls per hit passes its target to
       `setValue(value, target)`, which adds `schoolCritBonus` to
       `Player.isCritical(bonus)`.
+      Health cost and spell lifesteal (Hunger, #917): `schoolHealthCostReductionPct`
+      cuts a spell's health cost through `reducedHealthCost` (e.g. Blood Furnace's
+      drain), in combat and `spellPreview`: the one health-cost cut (the generic
+      `cost_reduction` stays mana / rage / energy only, per Decisions).
+      `schoolLifestealPct` adds to the S4 lifesteal in `Player.lifesteal` for
+      the school's spell hits (`playerSourceLifesteal`; DoT ticks and minion
+      hits excluded).
       Root duration and summon stats (Rootbound, #915): `schoolRootDurationPct`,
       added to the effect-duration bonus (one extension) by `playerRootDuration`
       for roots tagged `durationCC: "root"` (boss resistance still shortens them);
       `schoolSummonStatsPct`, scaling a summon's attack power and max health in
       `applySummonAugments` (by the summoning spell's exact school, snapshotted
       at summon) and the summon rows of `spellPreview`.
+    - **Damage taken** (Withering, #962): a legendary spell passes
+      `damageTakenPct` on the effect it applies (`EffectRequest`); `Effects`
+      sums it (`damageTakenMultiplier`) and `Enemy.hit` multiplies every
+      player-owned hit by it. `spellPreview` takes the active augments for the
+      card row.
     - **Projectile pierce** (Glacial Spike, #951): a projectile spell overrides
       `projectilePierce()` (none by default), read at launch; `Projectile` then
       hits each live enemy whose body its path touches, once, and flies on

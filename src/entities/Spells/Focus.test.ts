@@ -1,19 +1,39 @@
 import { describe, it, expect, vi } from "vitest";
 import Focus from "./Focus";
+import { AUGMENT_PARAMS } from "@/lib/augments";
+import { PLAYER_DAMAGE_DEALT } from "@entities/Enemy/events";
+import type { PlayerDamageEvent } from "@entities/Enemy/events";
+
+// The player's active augments, read live by the spell; tests set them per case.
+const augments = vi.hoisted(() => ({ active: [] as string[] }));
+vi.mock("@helpers/playerAugments", () => ({ playerAugments: () => augments.active }));
 
 // Constructor-free fake against the real prototype (no Phaser boot), matching
 // the other Spell lifecycle tests.
 interface FocusUnderTest {
     duration: number;
     value: Focus["value"];
-    timer?: { remove: ReturnType<typeof vi.fn> };
-    scene: { time: { addEvent: ReturnType<typeof vi.fn> } };
+    timer?: {
+        remove: ReturnType<typeof vi.fn>;
+        reset: ReturnType<typeof vi.fn>;
+        getRemaining: ReturnType<typeof vi.fn>;
+    };
+    scene: {
+        time: { addEvent: ReturnType<typeof vi.fn>; delayedCall: ReturnType<typeof vi.fn> };
+        events: { on: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+    };
     player: {
-        boons: { addEffect: ReturnType<typeof vi.fn>; contains: ReturnType<typeof vi.fn> };
+        boons: {
+            addEffect: ReturnType<typeof vi.fn>;
+            contains: ReturnType<typeof vi.fn>;
+            extendEffect: ReturnType<typeof vi.fn>;
+        };
         hero: { setTint: ReturnType<typeof vi.fn>; clearTint: ReturnType<typeof vi.fn> };
     };
     effect(): void;
     clearEffect(): void;
+    refreshDuration(): void;
+    onDamageDealt(event: PlayerDamageEvent): void;
 }
 
 function makeFocus(): FocusUnderTest {
@@ -23,9 +43,13 @@ function makeFocus(): FocusUnderTest {
         critical_chance: 15,
         attack_speed: (bs: number) => bs * -0.25,
     };
-    spell.scene = { time: { addEvent: vi.fn(() => ({ remove: vi.fn() })) } };
+    const timer = () => ({ remove: vi.fn(), reset: vi.fn(), getRemaining: vi.fn(() => 4000) });
+    spell.scene = {
+        time: { addEvent: vi.fn(timer), delayedCall: vi.fn(timer) },
+        events: { on: vi.fn(), off: vi.fn() },
+    };
     spell.player = {
-        boons: { addEffect: vi.fn(), contains: vi.fn(() => false) },
+        boons: { addEffect: vi.fn(), contains: vi.fn(() => false), extendEffect: vi.fn() },
         hero: { setTint: vi.fn(), clearTint: vi.fn() },
     };
     return spell;
@@ -84,5 +108,102 @@ describe("Focus", () => {
         expect(timer.remove).toHaveBeenCalledTimes(1);
         expect(spell.timer).toBeUndefined();
         superCleanup.mockRestore();
+    });
+
+    it("cleanup releases the damage listener", () => {
+        const spell = makeFocus();
+        const proto = Object.getPrototypeOf(Focus.prototype) as { cleanup(): void };
+        const superCleanup = vi.spyOn(proto, "cleanup").mockImplementation(() => {});
+
+        (spell as unknown as Focus).cleanup();
+
+        expect(spell.scene.events.off).toHaveBeenCalledWith(
+            PLAYER_DAMAGE_DEALT,
+            (spell as unknown as Focus).onDamageDealt,
+            spell
+        );
+        superCleanup.mockRestore();
+    });
+
+    describe("Tunnel Vision", () => {
+        const { extendSec, maxExtendSec } = AUGMENT_PARAMS.tunnelVision;
+        const crit = (source: PlayerDamageEvent["source"] = { kind: "weapon" }) =>
+            ({ crit: true, source }) as PlayerDamageEvent;
+        const active = () => {
+            const spell = makeFocus();
+            spell.effect();
+            spell.player.boons.contains.mockReturnValue(true);
+            return spell;
+        };
+
+        it("each crit while active adds extendSec to the boon and its timer", () => {
+            augments.active = ["tunnelVision"];
+            const spell = active();
+            const first = spell.timer!;
+
+            spell.onDamageDealt(crit());
+            spell.onDamageDealt(crit({ kind: "spell", id: "Fireball" }));
+
+            expect(spell.player.boons.extendEffect).toHaveBeenCalledTimes(2);
+            expect(spell.player.boons.extendEffect).toHaveBeenCalledWith(spell, extendSec * 1000);
+            expect(first.remove).toHaveBeenCalledWith(false);
+            expect(spell.scene.time.delayedCall.mock.calls[0]![0]).toBe(4000 + extendSec * 1000);
+        });
+
+        it("caps the total extension at maxExtendSec, then resets on recast", () => {
+            augments.active = ["tunnelVision"];
+            const spell = active();
+            const hits = Math.ceil(maxExtendSec / extendSec) + 4;
+
+            for (let i = 0; i < hits; i++) spell.onDamageDealt(crit());
+
+            const total = spell.player.boons.extendEffect.mock.calls.reduce(
+                (sum, [, ms]) => sum + (ms as number),
+                0
+            );
+            expect(total).toBeCloseTo(maxExtendSec * 1000);
+            expect(spell.player.boons.extendEffect).toHaveBeenCalledTimes(maxExtendSec / extendSec);
+
+            spell.effect();
+            spell.onDamageDealt(crit());
+            expect(spell.player.boons.extendEffect).toHaveBeenCalledTimes(
+                maxExtendSec / extendSec + 1
+            );
+        });
+
+        it("a refresh restarts the cap", () => {
+            augments.active = ["tunnelVision"];
+            const spell = active();
+            for (let i = 0; i < maxExtendSec / extendSec; i++) spell.onDamageDealt(crit());
+            spell.player.boons.extendEffect.mockClear();
+
+            spell.refreshDuration();
+            spell.onDamageDealt(crit());
+
+            expect(spell.player.boons.extendEffect).toHaveBeenCalledTimes(1);
+        });
+
+        it("does nothing without the augment, for non-crits, minion crits or an ended Focus", () => {
+            const spell = active();
+            augments.active = [];
+            spell.onDamageDealt(crit());
+            augments.active = ["tunnelVision"];
+            spell.onDamageDealt({ crit: false, source: { kind: "weapon" } } as PlayerDamageEvent);
+            spell.onDamageDealt(crit({ kind: "minion" }));
+            spell.player.boons.contains.mockReturnValue(false);
+            spell.onDamageDealt(crit());
+
+            expect(spell.player.boons.extendEffect).not.toHaveBeenCalled();
+            expect(spell.scene.time.delayedCall).not.toHaveBeenCalled();
+        });
+
+        it("stacks with Afterimage: its presence does not change the extension", () => {
+            augments.active = ["tunnelVision", "afterimage"];
+            const spell = active();
+
+            spell.onDamageDealt(crit());
+
+            expect(spell.player.boons.extendEffect).toHaveBeenCalledWith(spell, extendSec * 1000);
+        });
     });
 });
