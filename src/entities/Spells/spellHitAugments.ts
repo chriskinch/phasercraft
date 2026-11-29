@@ -19,19 +19,25 @@ export interface SpellHitTarget {
 
 type SpellHitAugment = (target: SpellHitTarget) => void;
 
+/**
+ * A passive-added burn (Kindling, Burning Retort). Never replaces a burn
+ * (Rules → Burn never downgrades): on an already-burning target it does nothing.
+ */
+export function applyPassiveBurn(
+    target: SpellHitTarget,
+    { burnDurationSec, burnTickDamage }: { burnDurationSec: number; burnTickDamage: number }
+): void {
+    if (target.banes.hasDot("burn")) return;
+    target.banes.applyDot({
+        kind: "burn",
+        source: "player",
+        damage: burnTickDamage,
+        durationMs: burnDurationSec * 1000,
+    });
+}
+
 const ON_SPELL_HIT: Partial<Record<EpicAugmentId, SpellHitAugment>> = {
-    // Kindling: a short burn. Never replaces a burn (Rules → Burn never
-    // downgrades): on an already-burning target it does nothing.
-    kindling: (target) => {
-        if (target.banes.hasDot("burn")) return;
-        const { burnDurationSec, burnTickDamage } = AUGMENT_PARAMS.kindling;
-        target.banes.applyDot({
-            kind: "burn",
-            source: "player",
-            damage: burnTickDamage,
-            durationMs: burnDurationSec * 1000,
-        });
-    },
+    kindling: (target) => applyPassiveBurn(target, AUGMENT_PARAMS.kindling),
 };
 
 /**

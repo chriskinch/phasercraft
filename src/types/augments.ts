@@ -100,7 +100,7 @@ export interface LegendaryAugmentParams {
     twinFlame: { damagePct: number };
     overcharge: { bonusPct: number; healthDrainPctPerSec: number };
     sharedPower: NoAugmentParams;
-    burningRetort: NoAugmentParams;
+    burningRetort: { burnDurationSec: number; burnTickDamage: number };
     vengeance: NoAugmentParams;
     steadfast: { shieldPct: number };
     zeal: NoAugmentParams;
