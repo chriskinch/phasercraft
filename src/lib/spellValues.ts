@@ -114,7 +114,7 @@ export const boonDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>)
 export const SPELL_VALUES = {
     // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
     Absolution: { healing: healing(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
-    AimedShot: { damage: physical(100) },
+    AimedShot: { damage: physical(100), castTime: 1.25 },
     BattleStomp: { damage: physical(19), cap: 5, duration: 1.5, durationKind: "effect" },
     BloodFurnace: {
         duration: 5,
@@ -402,6 +402,17 @@ export const snareTrapCount = (
 export const snareTrapMultiplier = (
     caltrops: Pick<AugmentParams<"caltrops">, "damagePct"> | null
 ): number => (caltrops ? 1 + caltrops.damagePct / 100 : 1);
+
+// Hunter's Patience (#920): Piercing Bolt's wind-up (s) shortened by
+// `windUpReductionPct`, and its damage raised by `fullHealthDamagePct` against
+// a full-health target. Shared by combat and the preview.
+export const aimedShotWindUp = (
+    patience: Pick<AugmentParams<"huntersPatience">, "windUpReductionPct"> | null
+): number =>
+    SPELL_VALUES.AimedShot.castTime * (patience ? 1 - patience.windUpReductionPct / 100 : 1);
+export const aimedShotFullHealthMultiplier = (
+    patience: Pick<AugmentParams<"huntersPatience">, "fullHealthDamagePct"> | null
+): number => (patience ? 1 + patience.fullHealthDamagePct / 100 : 1);
 
 export interface SpellPreviewRow {
     label: string;
@@ -782,6 +793,18 @@ export function spellPreview(
                 `Duration is how long the poison lingers after an enemy leaves the cloud. Enemies inside take ${Math.round(SPELL_VALUES.Miasma.dotBonus * 100)}% more from every damage-over-time effect. No direct hit.`
             );
             break;
+        case "AimedShot": {
+            const patience = augmentParams(augments, "huntersPatience");
+            if (patience) {
+                add("Wind-up", aimedShotWindUp(patience), "s");
+                addDamage(
+                    "Damage vs full HP",
+                    amount(SPELL_VALUES.AimedShot.damage) * aimedShotFullHealthMultiplier(patience),
+                    "against enemies at full health"
+                );
+            }
+            break;
+        }
         case "Verdict":
             notes.push("Deals 30% more damage against weakened targets.");
             break;
