@@ -789,6 +789,20 @@ describe("Withering on the Enfeeble card", () => {
     });
 });
 
+describe("Frozen Solid on the Frostbolt card", () => {
+    const rows = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Frostbolt", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, {}, augments).rows;
+    it("shows the freeze row only with Frozen Solid active", () => {
+        expect(rows([]).map((r) => r.label)).not.toContain("Freeze on slowed");
+        expect(rows(["frozenSolid"])).toContainEqual(
+            expect.objectContaining({
+                label: "Freeze on slowed",
+                value: AUGMENT_PARAMS.frozenSolid.freezeSec,
+            })
+        );
+    });
+});
+
 describe("Multishot preview with Split Arrows", () => {
     const notes = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview(

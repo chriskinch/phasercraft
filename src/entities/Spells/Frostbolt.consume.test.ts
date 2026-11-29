@@ -13,6 +13,9 @@ vi.mock("./Spell", () => ({
         setValue() {
             return { amount: 20, crit: false };
         }
+        augmentParams() {
+            return null;
+        }
         cleanup() {}
     },
 }));
