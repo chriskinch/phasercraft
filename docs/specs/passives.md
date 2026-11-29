@@ -229,6 +229,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       `schoolSummonStatsPct`, scaling a summon's attack power and max health in
       `applySummonAugments` (by the summoning spell's exact school, snapshotted
       at summon) and the summon rows of `spellPreview`.
+    - **Damage taken** (Withering, #962): a legendary spell passes
+      `damageTakenPct` on the effect it applies (`EffectRequest`); `Effects`
+      sums it (`damageTakenMultiplier`) and `Enemy.hit` multiplies every
+      player-owned hit by it. `spellPreview` takes the active augments for the
+      card row.
     - **Projectile pierce** (Glacial Spike, #951): a projectile spell overrides
       `projectilePierce()` (none by default), read at launch; `Projectile` then
       hits each live enemy whose body its path touches, once, and flies on
