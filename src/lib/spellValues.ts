@@ -414,6 +414,12 @@ export const aimedShotFullHealthMultiplier = (
     patience: Pick<AugmentParams<"huntersPatience">, "fullHealthDamagePct"> | null
 ): number => (patience ? 1 + patience.fullHealthDamagePct / 100 : 1);
 
+// Bedrock (#953): Earth Shield's charge count, +`extraCharges`. Shared by
+// combat and the preview.
+export const earthShieldCapacity = (
+    bedrock: Pick<AugmentParams<"bedrock">, "extraCharges"> | null
+): number => SPELL_VALUES.EarthShield.capacity + (bedrock?.extraCharges ?? 0);
+
 export interface SpellPreviewRow {
     label: string;
     value: number;
@@ -855,7 +861,17 @@ export function spellPreview(
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             break;
         case "EarthShield":
-            add("Charges", SPELL_VALUES.EarthShield.capacity, "contacts");
+            {
+                const bedrock = augmentParams(augments, "bedrock");
+                add("Charges", earthShieldCapacity(bedrock), "contacts");
+                if (bedrock) {
+                    add(
+                        "Damage reduction",
+                        bedrock.damageReductionPctPerCharge,
+                        "% per charge used, until the shield ends"
+                    );
+                }
+            }
             break;
         case "Faith":
             add("Tick interval", SPELL_VALUES.Faith.interval, "s");
