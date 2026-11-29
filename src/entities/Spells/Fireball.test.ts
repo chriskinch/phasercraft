@@ -14,16 +14,28 @@ let active: AugmentId[] = [];
 // The amount the next setValue() returns (L1 at 100 MP: 45 + 45 + 10).
 let amount = 100;
 
+const projectiles: { target: unknown; onImpact(target: unknown): void }[] = [];
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn() }));
+vi.mock("@entities/Weapons/Projectile", () => ({
+    default: class {
+        constructor(options: { target: unknown; onImpact(target: unknown): void }) {
+            projectiles.push(options);
+        }
+    },
+}));
 vi.mock("./Spell", () => ({
     default: class {
         level = 1;
         spellType = "Fireball";
         scene!: unknown;
-        player!: { isCritical(): boolean };
+        player!: { isCritical(): boolean; x: number; y: number };
+        launched: unknown[] = [];
         baseCleanups = 0;
         constructor(config: Record<string, unknown>) {
             Object.assign(this, config);
+        }
+        launchProjectile(target: unknown) {
+            this.launched.push(target);
         }
         setValue() {
             const crit = this.player.isCritical();
@@ -39,6 +51,7 @@ vi.mock("./Spell", () => ({
 }));
 
 beforeEach(() => {
+    projectiles.length = 0;
     active = [];
     amount = 100;
 });
@@ -87,8 +100,14 @@ function setup(crit = false) {
         },
         enemies: { getChildren: () => enemies },
     };
-    const player = { isCritical: () => crit };
-    const spell = new Fireball({ scene, player, spellType: "Fireball" } as unknown as SpellOptions);
+    const player = { isCritical: () => crit, x: 0, y: 0 };
+    const spell = new Fireball({
+        scene,
+        player,
+        spellType: "Fireball",
+        castRange: 250,
+        projectile: { key: "fireball-effect", frame: 0, speed: 400 },
+    } as unknown as SpellOptions);
     const addEnemy = (x: number, y = 0, extra: Partial<Record<string, unknown>> = {}) => {
         const enemy = {
             x,
@@ -236,6 +255,75 @@ describe("Explosive with Twin Flame", () => {
         expect(hitsOf(first)).toHaveLength(1);
         expect(hitsOf(second)).toHaveLength(1);
         expect(images).toHaveLength(2);
+    });
+});
+
+// Twin Flame (#940): a second fireball at the nearest other living enemy in
+// cast range, for 60%.
+describe("Twin Flame", () => {
+    const cast = (spell: Fireball, target: Enemy) =>
+        spell.launchProjectile(target as unknown as Parameters<Fireball["launchProjectile"]>[0]);
+
+    it("launches a second fireball at the nearest other enemy in range", () => {
+        active = ["twinFlame"];
+        const { spell, addEnemy } = setup();
+        const target = addEnemy(100);
+        addEnemy(200);
+        const nearest = addEnemy(50);
+        addEnemy(400);
+        cast(spell, target);
+        expect(projectiles).toHaveLength(1);
+        expect(projectiles[0]!.target).toBe(nearest);
+    });
+
+    it("lands for 60% of a normal hit, with its own crit roll", () => {
+        active = ["twinFlame"];
+        const { spell, addEnemy } = setup(true);
+        const target = addEnemy(100);
+        const other = addEnemy(50);
+        cast(spell, target);
+        projectiles[0]!.onImpact(other);
+        expect(hitsOf(other)).toEqual([{ ...fire, power: 90, crit: true }]);
+        expect(hitsOf(target)).toHaveLength(0);
+    });
+
+    it("fires nothing when no other living enemy is in cast range", () => {
+        active = ["twinFlame"];
+        const { spell, addEnemy } = setup();
+        const target = addEnemy(100);
+        addEnemy(300);
+        addEnemy(20, 0, { alive: false });
+        cast(spell, target);
+        expect(projectiles).toHaveLength(0);
+    });
+
+    it("changes nothing when not equipped", () => {
+        const { spell, addEnemy } = setup();
+        const target = addEnemy(100);
+        addEnemy(50);
+        cast(spell, target);
+        expect(projectiles).toHaveLength(0);
+    });
+
+    it("the aimed fireball still lands for the full hit", () => {
+        active = ["twinFlame"];
+        const { spell, addEnemy } = setup();
+        const target = addEnemy(100);
+        spell.effect(target);
+        expect(hitsOf(target)).toEqual([{ ...fire, power: 100, crit: false }]);
+    });
+
+    it("the second fireball also explodes with Explosive: two exploding fireballs", () => {
+        active = ["twinFlame", "explosive"];
+        const { spell, images, addEnemy } = setup();
+        const target = addEnemy(100);
+        const other = addEnemy(-100);
+        const nearOther = addEnemy(-120);
+        cast(spell, target);
+        projectiles[0]!.onImpact(other);
+        expect(hitsOf(other)).toEqual([{ ...fire, power: 60, crit: false }]);
+        expect(hitsOf(nearOther)).toEqual([{ ...fire, power: 36, crit: false }]);
+        expect(images).toHaveLength(1);
     });
 });
 

@@ -66,7 +66,7 @@ const enemyAt = (x: number, y = 0): TestEnemy =>
         active: true,
         body: { x: x - 8, y: y - 8, width: 16, height: 16 },
         ...hittable(),
-        effects: { apply: vi.fn(), has: vi.fn(() => false) },
+        effects: { apply: vi.fn(), has: vi.fn(() => false), hasCC: vi.fn(() => false) },
         monster: { setTint: vi.fn(), clearTint: vi.fn() },
     }) as unknown as TestEnemy;
 

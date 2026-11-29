@@ -15,6 +15,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     chainOfLightJumps,
+    enrageBerserk,
     swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
@@ -396,6 +397,13 @@ export const explosiveSplash = (
     { splashPct }: Pick<AugmentParams<"explosive">, "splashPct">
 ): number => (hit * splashPct) / 100;
 
+// Twin Flame (#940): the second fireball's hit, as a share of a normal one
+// (`damagePct` %). Shared by combat (Fireball) and the preview.
+export const twinFlameDamage = (
+    hit: number,
+    { damagePct }: Pick<AugmentParams<"twinFlame">, "damagePct">
+): number => (hit * damagePct) / 100;
+
 // Caltrops (#955): Snare Trap's traps per cast and the multiplier on each
 // trap's damage and bleed (+damagePct %). Shared by combat and the preview.
 export const snareTrapCount = (
@@ -415,6 +423,12 @@ export const aimedShotWindUp = (
 export const aimedShotFullHealthMultiplier = (
     patience: Pick<AugmentParams<"huntersPatience">, "fullHealthDamagePct"> | null
 ): number => (patience ? 1 + patience.fullHealthDamagePct / 100 : 1);
+
+// Bedrock (#953): Earth Shield's charge count, +`extraCharges`. Shared by
+// combat and the preview.
+export const earthShieldCapacity = (
+    bedrock: Pick<AugmentParams<"bedrock">, "extraCharges"> | null
+): number => SPELL_VALUES.EarthShield.capacity + (bedrock?.extraCharges ?? 0);
 
 export interface SpellPreviewRow {
     label: string;
@@ -675,6 +689,17 @@ export function spellPreview(
             );
             break;
         case "Fireball": {
+            const twin = augmentParams(augments, "twinFlame");
+            if (twin) {
+                addDamage(
+                    "Second fireball",
+                    twinFlameDamage(amount(SPELL_VALUES.Fireball.damage), twin),
+                    "at another enemy"
+                );
+                notes.push(
+                    `Twin Flame: a second fireball at the nearest other enemy in range for ${twin.damagePct}% of the hit.`
+                );
+            }
             const explosive = augmentParams(augments, "explosive");
             if (explosive) {
                 addDamage(
@@ -884,7 +909,17 @@ export function spellPreview(
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             break;
         case "EarthShield":
-            add("Charges", SPELL_VALUES.EarthShield.capacity, "contacts");
+            {
+                const bedrock = augmentParams(augments, "bedrock");
+                add("Charges", earthShieldCapacity(bedrock), "contacts");
+                if (bedrock) {
+                    add(
+                        "Damage reduction",
+                        bedrock.damageReductionPctPerCharge,
+                        "% per charge used, until the shield ends"
+                    );
+                }
+            }
             break;
         case "Faith":
             add("Tick interval", SPELL_VALUES.Faith.interval, "s");
@@ -1018,6 +1053,11 @@ export function spellPreview(
                 SPELL_VALUES.Frostbolt.modifiers.speed(1) * slowStrengthMultiplier(effect) * 100,
                 "% for duration"
             );
+            // Legendary (named ability): same param combat reads.
+            {
+                const frozenSolid = augmentParams(augments, "frozenSolid");
+                if (frozenSolid) add("Freeze on slowed", frozenSolid.freezeSec, "s", true);
+            }
             break;
         case "Enfeeble":
             add(
@@ -1048,7 +1088,11 @@ export function spellPreview(
         case "SanguinePact":
         case "PowerInfusion": {
             const modifiers = scaleEffect(spell, SPELL_VALUES[spell].modifiers, level);
+            // Berserk (named ability): the same helper combat reads; the card
+            // shows the at-or-above-threshold numbers and notes the doubling.
+            const berserk = spell === "Enrage" ? enrageBerserk(augments, 100) : null;
             for (const [key, modifier] of Object.entries(modifiers)) {
+                if (berserk && key.startsWith("health_regen")) continue;
                 const base = baseStats[key];
                 const delta =
                     typeof modifier === "function"
@@ -1080,6 +1124,12 @@ export function spellPreview(
                                 ? "px/s"
                                 : "";
                 add(label, delta, unit, true);
+            }
+            const berserkParams = spell === "Enrage" ? augmentParams(augments, "berserk") : null;
+            if (berserkParams) {
+                notes.push(
+                    `Below ${berserkParams.healthThresholdPct}% HP its bonuses are ×${berserkParams.bonusMultiplier}, but it no longer gives HP regen.`
+                );
             }
             const bloodlust = spell === "Enrage" ? augmentParams(augments, "bloodlust") : null;
             if (bloodlust) {
