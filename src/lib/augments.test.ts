@@ -10,6 +10,7 @@ import {
     AUGMENT_PARAMS,
     NO_SCHOOL_BONUSES,
     augmentParams,
+    enrageKillExtension,
     focusCritExtension,
     hasAugment,
     isEpicAugment,
@@ -370,5 +371,15 @@ describe("focusCritExtension", () => {
         expect(focusCritExtension(["tunnelVision"], maxExtendSec - 0.2)).toBeCloseTo(0.2);
         expect(focusCritExtension(["tunnelVision"], maxExtendSec)).toBe(0);
         expect(focusCritExtension(["afterimage"], 0)).toBe(0);
+    });
+});
+
+describe("enrageKillExtension", () => {
+    const { extendSec, maxExtendSec } = AUGMENT_PARAMS.bloodlust;
+    it("steps by extendSec up to the cap, and is 0 without the augment", () => {
+        expect(enrageKillExtension(["bloodlust"], 0)).toBe(extendSec);
+        expect(enrageKillExtension(["bloodlust"], maxExtendSec - 0.4)).toBeCloseTo(0.4);
+        expect(enrageKillExtension(["bloodlust"], maxExtendSec)).toBe(0);
+        expect(enrageKillExtension(["berserk"], 0)).toBe(0);
     });
 });

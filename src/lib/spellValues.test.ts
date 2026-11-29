@@ -811,3 +811,17 @@ describe("Focus preview with Tunnel Vision", () => {
         expect(notes(["afterimage"])).not.toContain(note);
     });
 });
+
+describe("Enrage preview with Bloodlust", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enrage", 1, {} as PlayerStats, undefined, "rage", undefined, {}, augments)
+            .notes;
+    const { extendSec, maxExtendSec } = AUGMENT_PARAMS.bloodlust;
+
+    it("notes the kill extension only while the augment is active", () => {
+        const note = `Kills extend it by ${extendSec} s (max +${maxExtendSec} s).`;
+        expect(notes([])).not.toContain(note);
+        expect(notes(["bloodlust"])).toContain(note);
+        expect(notes(["berserk"])).not.toContain(note);
+    });
+});

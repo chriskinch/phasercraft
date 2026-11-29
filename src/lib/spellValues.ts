@@ -12,6 +12,7 @@ import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
+    augmentParams,
     NO_SCHOOL_BONUSES,
     multishotTargetCap,
     schoolDamageMultiplier,
@@ -962,6 +963,12 @@ export function spellPreview(
                                 ? "px/s"
                                 : "";
                 add(label, delta, unit, true);
+            }
+            const bloodlust = spell === "Enrage" ? augmentParams(augments, "bloodlust") : null;
+            if (bloodlust) {
+                notes.push(
+                    `Kills extend it by ${bloodlust.extendSec} s (max +${bloodlust.maxExtendSec} s).`
+                );
             }
             const tunnel = spell === "Focus" ? augmentParams(augments, "tunnelVision") : null;
             if (tunnel) {

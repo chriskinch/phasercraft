@@ -202,6 +202,18 @@ export const focusCritExtension = (augments: readonly AugmentId[], extendedSec: 
     return Math.max(0, Math.min(params.extendSec, params.maxExtendSec - extendedSec));
 };
 
+// Seconds a kill adds to the running Enrage: Bloodlust's step, held to its
+// total cap given the `extendedSec` already added to this cast. 0 without the
+// augment. Shared by combat (`Enrage.onEnemyKilled`) and the preview note.
+export const enrageKillExtension = (
+    augments: readonly AugmentId[],
+    extendedSec: number
+): number => {
+    const params = augmentParams(augments, "bloodlust");
+    if (!params) return 0;
+    return Math.max(0, Math.min(params.extendSec, params.maxExtendSec - extendedSec));
+};
+
 /** What the crit seam reads off a spell's target (the Enemy seam). */
 export interface CritTarget {
     isSlowed?(): boolean;
