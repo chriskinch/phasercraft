@@ -18,7 +18,7 @@ import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
-import { addXP, setBaseStats, setLevel, setStats } from "@store/gameReducer";
+import { addXP, setBaseStats, setLevel, setPlayerStacks, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
 import mapStateToData from "@helpers/mapStateToData";
 import CombatText from "../UI/CombatText";
@@ -50,7 +50,7 @@ import type { SpellCaster } from "@entities/Spells/spellCastAugments";
 import DamageReductionStacks from "./DamageReductionStacks";
 import type { DamageReductionStack } from "./DamageReductionStacks";
 import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
-import { playerAugments } from "@helpers/playerAugments";
+import { playerAugments, playerSourceLifesteal } from "@helpers/playerAugments";
 import {
     isPlayerOwned,
     lifestealHeal,
@@ -279,7 +279,9 @@ class Player extends GameObjects.Container implements SpellCaster {
         this.watchAscension();
 
         this.scene_events = scene.events;
-        this.damageReductionStacks = new DamageReductionStacks(scene.time);
+        this.damageReductionStacks = new DamageReductionStacks(scene.time, (source, stacks) =>
+            this.mirrorStacks(source, stacks)
+        );
 
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
@@ -641,12 +643,13 @@ class Player extends GameObjects.Container implements SpellCaster {
     }
 
     // Lifesteal (passives): heal a share of every player-owned hit's damage
-    // (health actually removed), alongside any lifesteal boon.
+    // (health actually removed), alongside any lifesteal boon. A spell hit adds
+    // its exact school's lifesteal bonus (Hunger), additively: one heal.
     lifesteal(event: PlayerDamageEvent): void {
         if (!this.alive || !isPlayerOwned(event.source)) return;
         if (this.health.getValue() <= 0) return;
         const { lifesteal } = resolveCombatExtras(store.getState().game);
-        const heal = lifestealHeal(event.amount, lifesteal);
+        const heal = lifestealHeal(event.amount, lifesteal + playerSourceLifesteal(event.source));
         if (heal > 0) this.health.adjustValue(heal, "heal", false);
     }
 
@@ -668,12 +671,21 @@ class Player extends GameObjects.Container implements SpellCaster {
     }
 
     // Raise the shield by `amount` (default: all the way), up to `maxHpPct` of
-    // max health (cast augments, e.g. Stonehide). A bigger shield is kept.
+    // max health. A bigger shield is kept. The one shield seam for augments:
+    // Stonehide's cast (all the way to 5%), Radiance's overheal (up to 10%).
     topUpShield(maxHpPct: number, amount = Infinity): void {
         const cap = Math.floor((this.health.stats.max * maxHpPct) / 100);
         const shield = this.shield.getValue();
         if (shield >= cap || !(amount > 0)) return;
         this.shield.setValue(Math.min(cap, shield + amount));
+    }
+
+    // The HUD mirror (game.playerStacks): only Devotion shows an icon today.
+    private mirrorStacks(source: string, stacks: number): void {
+        if (source !== "devotion") return;
+        const live = store.getState().game.playerStacks;
+        if (!stacks && !live.length) return;
+        store.dispatch(setPlayerStacks(stacks ? [{ passive: "Devotion", stacks }] : []));
     }
 
     hasShield(): boolean {
@@ -1125,6 +1137,7 @@ class Player extends GameObjects.Container implements SpellCaster {
         this.boons.cleanup();
         this.banes.cleanup();
         this.damageReductionStacks?.cleanup();
+        if (store.getState().game.playerStacks.length) store.dispatch(setPlayerStacks([]));
     }
 }
 

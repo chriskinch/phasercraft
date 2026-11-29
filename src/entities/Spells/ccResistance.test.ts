@@ -106,7 +106,7 @@ function fixture(Entity: typeof Enemy) {
         stats: { magic_power: 60 },
         centre: () => ({ x: 0, y: 0 }),
     };
-    const scene = { time: gameClock.time, events: { emit: vi.fn() } };
+    const scene = { time: gameClock.time, events: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } };
     const config = (spellType: string) => ({ player, scene, spellType }) as unknown as SpellOptions;
     return { enemy, banes, effects, gameClock, config, player, scene };
 }

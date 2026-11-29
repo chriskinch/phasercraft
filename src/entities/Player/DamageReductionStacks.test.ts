@@ -94,4 +94,32 @@ describe("DamageReductionStacks", () => {
         expect(pending()).toBe(0);
         expect(stacks.total()).toBe(0);
     });
+
+    it("reports the live count on every grant and 0 on expiry", () => {
+        const { clock, advance } = advancingClock();
+        const onChange = vi.fn();
+        const stacks = new DamageReductionStacks(clock, onChange);
+        stacks.grant("devotion", DEVOTION);
+        stacks.grant("devotion", DEVOTION);
+        expect(onChange.mock.calls).toEqual([
+            ["devotion", 1],
+            ["devotion", 2],
+        ]);
+        advance(3000);
+        expect(onChange).toHaveBeenLastCalledWith("devotion", 0);
+        expect(onChange).toHaveBeenCalledTimes(3);
+    });
+
+    it("does not report an ignored grant or a restarted (replaced) timer", () => {
+        const { clock, advance } = advancingClock();
+        const onChange = vi.fn();
+        const stacks = new DamageReductionStacks(clock, onChange);
+        stacks.grant("devotion", { ...DEVOTION, durationMs: 0 });
+        expect(onChange).not.toHaveBeenCalled();
+        stacks.grant("devotion", DEVOTION);
+        advance(2000);
+        stacks.grant("devotion", DEVOTION);
+        advance(2000);
+        expect(onChange).toHaveBeenCalledTimes(2);
+    });
 });

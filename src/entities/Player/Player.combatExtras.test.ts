@@ -10,6 +10,7 @@ import { SPELL_VALUES } from "@/lib/spellValues";
 import store from "@store";
 import { loadGame } from "@store/gameReducer";
 import type { PassiveType, SpellType } from "@/types/game";
+import type { PlayerName } from "@entities/Player/AssignClass";
 import type { Time } from "phaser";
 import type Spell from "@entities/Spells/Spell";
 import DamageReductionStacks from "./DamageReductionStacks";
@@ -28,10 +29,14 @@ const slots = <T>(...ids: (T | null)[]): (T | null)[] => [
 ];
 
 function equip(...passives: PassiveType[]) {
+    equipAs("Warrior", ...passives);
+}
+
+function equipAs(character: PlayerName, ...passives: PassiveType[]) {
     store.dispatch(
         loadGame({
             level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 }, // all passive slots open
-            character: "Warrior",
+            character,
             currentArea: "forest",
             learnedSpells: {},
             abilityLoadout: slots<SpellType>(),
@@ -191,6 +196,66 @@ describe("lifesteal (Vampiric Edge)", () => {
             [3, "heal", false],
             [100 * SPELL_VALUES.SanguinePact.lifesteal, "heal", false],
         ]);
+    });
+
+    // Hunger (#917): 3% lifesteal, and dark spell hits heal 10% more, additively.
+    describe("with Hunger", () => {
+        const hit = (source: { kind: DamageSourceKind; id?: string }, amount = 100) => ({
+            ...dealt(source.kind, amount),
+            source,
+        });
+
+        it("a dark spell hit heals 3% + 10% of the damage dealt, as one heal", () => {
+            equipAs("Occultist", "Hunger");
+            const { events, health } = makePlayer();
+            events.emit(PLAYER_DAMAGE_DEALT, hit(spellSource("SiphonSoul")));
+            expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(13, "heal", false);
+        });
+
+        it.each<[string, { kind: DamageSourceKind; id?: string }]>([
+            ["weapon", WEAPON_SOURCE],
+            ["a frost spell", spellSource("Frostbolt")],
+            ["a combo-school (blood) spell", spellSource("SanguinePact")],
+            ["a DoT tick", { kind: "dot", id: "bleed" }],
+            ["a spell with no id", { kind: "spell" }],
+        ])("%s only takes the 3% lifesteal", (_, source) => {
+            equipAs("Occultist", "Hunger");
+            const { events, health } = makePlayer();
+            events.emit(PLAYER_DAMAGE_DEALT, hit(source));
+            expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(3, "heal", false);
+        });
+
+        it("heals nothing from minion hits", () => {
+            equipAs("Occultist", "Hunger");
+            const { events, health } = makePlayer();
+            events.emit(PLAYER_DAMAGE_DEALT, hit({ kind: "minion" }));
+            expect(health.adjustValue).not.toHaveBeenCalled();
+        });
+
+        it("stacks additively with Vampiric Edge", () => {
+            equipAs("Occultist", "Hunger", "VampiricEdge");
+            const { events, health } = makePlayer();
+            events.emit(PLAYER_DAMAGE_DEALT, hit(spellSource("SiphonSoul"), 50));
+            expect(health.adjustValue).toHaveBeenCalledExactlyOnceWith(8, "heal", false);
+        });
+
+        it("is off without the dark school (a Warrior)", () => {
+            equipAs("Warrior", "Hunger");
+            const { events, health } = makePlayer();
+            events.emit(PLAYER_DAMAGE_DEALT, hit(spellSource("SiphonSoul")));
+            expect(health.adjustValue).not.toHaveBeenCalled();
+        });
+
+        it("heals from a real dark spell hit's health removed", () => {
+            equipAs("Occultist", "Hunger");
+            const { events, health } = makePlayer();
+            const target = makeEnemy(40);
+            wire(target.events, events);
+            target.enemy.hit({ power: 100, type: "magic", source: spellSource("SiphonSoul") });
+            // 100 power into 40 HP: 40 removed → 13% = 5.2 healed.
+            expect(health.adjustValue).toHaveBeenCalledOnce();
+            expect(health.adjustValue.mock.calls[0]![0]).toBeCloseTo(5.2);
+        });
     });
 
     it("cleanup releases the listener with the handler it registered", () => {

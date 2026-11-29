@@ -1,5 +1,6 @@
 import SecondDawnVfx from "./SecondDawnVfx";
 import Boon from "./Boon";
+import { healFromSpell } from "./spellHealAugments";
 import store from "@store";
 import type { GameSceneLike } from "@/types/scene";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -77,7 +78,7 @@ class SecondDawn extends Boon {
             playerEffectBonuses()
         );
         visual.trigger(health.stats.max > 0 ? healing / health.stats.max : 0);
-        health.adjustValue(healing, "heal", false);
+        healFromSpell(this, this.player, healing, false);
         this.damageNearby();
     }
 
