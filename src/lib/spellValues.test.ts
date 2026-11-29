@@ -252,6 +252,12 @@ describe("spell previews", () => {
         expect(spellPreview("Whirlwind", 1, stats).notes).toContain(
             "Per-target damage falls above 5 targets."
         );
+        // Lacerate's bleed is on the card only while the augment is active.
+        expect(
+            spellPreview("Whirlwind", 1, stats, stats, "mana", undefined, undefined, ["lacerate"])
+                .notes
+        ).toContain("Each hit applies a bleed stack (up to 5).");
+        expect(spellPreview("Whirlwind", 1, stats).notes.join(" ")).not.toContain("bleed");
         expect(spellPreview("EarthShield", 1, stats).rows.some((r) => r.label === "Shield")).toBe(
             false
         );
@@ -706,6 +712,15 @@ describe("BattleStomp preview with Fault Line", () => {
         expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(140);
         expect(off.notes.join()).toContain("above 5 targets");
         expect(on.notes.join()).toContain("above 8 targets");
+    });
+
+    it("notes Aftershock's second stomp only when active", () => {
+        const off = spellPreview("BattleStomp", 1, stats);
+        const on = spellPreview("BattleStomp", 1, stats, stats, "rage", undefined, {}, [
+            "aftershock",
+        ]);
+        expect(off.notes.join()).not.toContain("second stomp");
+        expect(on.notes.join()).toContain("A second stomp 1 s later deals 50% damage");
     });
 });
 

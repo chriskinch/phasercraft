@@ -1,4 +1,4 @@
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { SPELL_VALUES, aimedShotFullHealthMultiplier, aimedShotWindUp } from "@/lib/spellValues";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
@@ -19,7 +19,7 @@ class AimedShot extends Spell {
             type: "physical",
             // Wind-up: interruptible by moving, taking a hit, or casting
             // something else; the resource is only charged on completion.
-            castTime: 1.25,
+            castTime: SPELL_VALUES.AimedShot.castTime,
             projectile: { key: "multishot-effect", frame: 0, speed: 600 },
         };
 
@@ -47,12 +47,23 @@ class AimedShot extends Spell {
         };
     }
 
+    // Hunter's Patience: the wind-up shortens, read live at each cast.
+    windUpTime(): number {
+        return aimedShotWindUp(this.augmentParams("huntersPatience"));
+    }
+
     effect(target: TargetType): void {
         if (!target || !("health" in target)) return;
         const value = this.setValue(SPELL_VALUES.AimedShot.damage);
+        // Hunter's Patience: +damage against an enemy still at full health.
+        const { health } = target as Enemy;
+        const fresh = health.getValue() >= health.stats.max;
+        const bonus = fresh
+            ? aimedShotFullHealthMultiplier(this.augmentParams("huntersPatience"))
+            : 1;
         // targetKind "enemy": the target is always an Enemy.
         (target as Enemy).hit({
-            power: value.amount,
+            power: value.amount * bonus,
             type: this.type,
             crit: value.crit,
             source: spellSource(this.spellType),

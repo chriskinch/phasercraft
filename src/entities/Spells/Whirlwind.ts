@@ -71,6 +71,9 @@ class Whirlwind extends Spell {
         // TODO: Abstract this capping functionality out as many spells might use.
         const mod = this.powerCap(enemiesInRange);
         const value = this.setValue(SPELL_VALUES.Whirlwind.damage);
+        // Lacerate (legendary, read live): every hit adds a stack of the shared
+        // enemy bleed (`group` stacking); with Cyclone, each spin is a hit.
+        const lacerate = this.augmentParams("lacerate");
 
         enemiesInRange.forEach((target: Enemy) => {
             if (target && target.health) {
@@ -80,8 +83,19 @@ class Whirlwind extends Spell {
                     crit: value.crit,
                     source: spellSource(this.spellType),
                 });
+                if (lacerate) this.lacerate(target, lacerate.maxStacks);
             }
         });
+    }
+
+    // One bleed stack on a hit target, up to the augment's cap (the enemy bleed
+    // def's own cap bounds it too). Banes ignores a target the hit just killed.
+    private lacerate(target: Enemy, maxStacks: number): void {
+        const stacks = target.banes
+            .dots()
+            .find((dot) => dot.kind === "bleed" && dot.source === "player")?.stacks;
+        if ((stacks ?? 0) >= maxStacks) return;
+        target.banes.applyDot({ kind: "bleed", source: "player" });
     }
 
     powerCap(enemies: Enemy[]): number {
