@@ -166,6 +166,89 @@ describe("EarthShield Bedrock", () => {
     });
 });
 
+describe("EarthShield Quake Shell", () => {
+    const quake = AUGMENT_PARAMS.quakeShell;
+    const bedrock = AUGMENT_PARAMS.bedrock;
+    const pos = (x: number) => ({
+        x,
+        y: 0,
+        clone: () => ({ subtract: (o: { x: number; y: number }) => ({ x: x - o.x, y: -o.y }) }),
+    });
+    const near = (x = 50) => ({
+        ...hittable(),
+        vector: undefined,
+        effects: { apply: vi.fn() },
+        body: { position: pos(x) },
+    });
+    const setup = (ids: string[], enemies: unknown[], charges = 1) => {
+        const add = vi.fn();
+        const tween = { remove: vi.fn() };
+        const ring = {
+            setDepth: vi.fn().mockReturnThis(),
+            fillStyle: vi.fn(),
+            fillEllipse: vi.fn(),
+            lineStyle: vi.fn(),
+            strokeEllipse: vi.fn(),
+            destroy: vi.fn(),
+        };
+        add.mockReturnValue(ring);
+        const shield = makeShield({
+            charges,
+            augmentParams: vi.fn((id: string) =>
+                ids.includes(id) ? (id === "bedrock" ? bedrock : quake) : null
+            ),
+            scene: {
+                time: { addEvent: vi.fn(() => ({})) },
+                enemies: { getChildren: () => enemies },
+                add: { graphics: add },
+                tweens: { add: vi.fn(() => tween) },
+            },
+            player: { body: { position: pos(0) }, grantDamageReduction: vi.fn() },
+            quakeVfx: [],
+            quakeTweens: [],
+        } as never);
+        return { shield, ring, tween };
+    };
+
+    it("stuns nearby enemies for 1 s only when the last charge is consumed", () => {
+        const inside = near(50);
+        const outside = near(400);
+        const { shield } = setup(["quakeShell"], [inside, outside], 2);
+        shield.touch(makeEnemy()); // 2 -> 1: no eruption
+        expect(inside.effects.apply).not.toHaveBeenCalled();
+        shield.ready = true;
+        shield.touch(makeEnemy()); // 1 -> 0: erupts
+        expect(inside.effects.apply).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "stun", durationMs: 1000 })
+        );
+        expect(outside.effects.apply).not.toHaveBeenCalled();
+    });
+
+    it("does nothing when inactive", () => {
+        const inside = near(50);
+        const { shield } = setup([], [inside]);
+        shield.touch(makeEnemy());
+        expect(inside.effects.apply).not.toHaveBeenCalled();
+    });
+
+    it("goes through the effect system so boss resistance applies, and stacks with Bedrock", () => {
+        const inside = near(50);
+        const { shield } = setup(["quakeShell", "bedrock"], [inside]);
+        shield.touch(makeEnemy());
+        expect(inside.effects.apply).toHaveBeenCalledTimes(1);
+        expect(shield.player.grantDamageReduction).toHaveBeenCalledTimes(1);
+    });
+
+    it("releases the eruption VFX in cleanup()", () => {
+        const { shield, ring, tween } = setup(["quakeShell"], [near(50)]);
+        shield.touch(makeEnemy());
+        (shield as unknown as { clearQuake(): void }).clearQuake();
+        (shield as unknown as { clearQuake(): void }).clearQuake(); // idempotent
+        expect(ring.destroy).toHaveBeenCalledTimes(1);
+        expect(tween.remove).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("EarthShield preview", () => {
     const stats = { attack_power: 0, magic_power: 100 };
     const preview = (aug: AugmentId[]) =>

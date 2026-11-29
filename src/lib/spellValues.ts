@@ -932,6 +932,15 @@ export function spellPreview(
                         "% per charge used, until the shield ends"
                     );
                 }
+                const quakeShell = augmentParams(augments, "quakeShell");
+                if (quakeShell) {
+                    add(
+                        "Finale stun",
+                        quakeShell.stunSec,
+                        "s, enemies within the last-charge burst"
+                    );
+                    add("Finale radius", quakeShell.radius, "px");
+                }
             }
             break;
         case "Faith":

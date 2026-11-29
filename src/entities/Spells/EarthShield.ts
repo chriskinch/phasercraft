@@ -6,6 +6,13 @@ import type Enemy from "@entities/Enemy/Enemy";
 import type { Types, Physics } from "phaser";
 import type { GameSceneLike } from "@/types/scene";
 import { spellSource } from "@entities/Enemy/events";
+import targetVector from "@helpers/targetVector";
+
+const QUAKE_COLOUR = 0xc8782a;
+const QUAKE_CORE_COLOUR = 0xffd27a;
+const QUAKE_DEPTH = 990;
+const QUAKE_SQUASH = 0.5;
+const QUAKE_MS = 450;
 
 const BEDROCK_DR_SOURCE = "bedrock";
 
@@ -21,6 +28,9 @@ class EarthShield extends Spell {
     public motion: Phaser.Tweens.Tween | null = null;
     public throttleDelay!: Phaser.Time.TimerEvent;
     public body!: Phaser.Physics.Arcade.Body;
+    // Quake Shell's eruption ring and its tween; released in cleanup().
+    private quakeVfx: Phaser.GameObjects.Graphics[] = [];
+    private quakeTweens: Phaser.Tweens.Tween[] = [];
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -120,10 +130,17 @@ class EarthShield extends Spell {
         if (this.charges <= 0) this.end();
     }
 
-    // One seam for a charge being used (a finale such as Quake Shell's reads
-    // `charges` here). Bedrock: +DR per charge used until the shield's lifespan
-    // would end (spending the last charge ends the shield, not the DR).
+    // One seam for a charge being used (the finale reads `charges` here). Bedrock: +DR per charge used until the shield's lifespan
+    // would end (spending the last charge ends the shield, not the DR). Quake Shell erupts on
+    // the charge that empties the shield.
     spendCharge(): void {
+        this.spendBedrock();
+        // Quake Shell: only the charge that empties the shield erupts (an
+        // expiring shield with charges left does not).
+        if (this.charges <= 0) this.erupt();
+    }
+
+    private spendBedrock(): void {
         const bedrock = this.augmentParams("bedrock");
         if (!bedrock) return;
         const remainingMs = this.lifespanTimer?.getRemaining() ?? this.lifespan * 1000;
@@ -132,6 +149,60 @@ class EarthShield extends Spell {
             durationMs: remainingMs,
             maxStacks: this.capacity,
         });
+    }
+
+    // Quake Shell (read live): stuns every enemy within `radius` of the player for
+    // `stunSec` through the shared stun effect, so boss cc_duration_mult applies.
+    // The enemy list is snapshotted before any effect is applied.
+    private erupt(): void {
+        const quake = this.augmentParams("quakeShell");
+        if (!quake) return;
+        const enemies = [...((this.scene as GameSceneLike).enemies.getChildren() as Enemy[])];
+        for (const enemy of enemies) {
+            if (!enemy?.health) continue;
+            enemy.vector = targetVector(this.player, enemy);
+            if (!enemy.vector?.range || enemy.vector.range >= quake.radius) continue;
+            enemy.effects.apply({
+                id: "stun",
+                source: this,
+                durationMs: quake.stunSec * 1000,
+            });
+        }
+        this.showQuake(quake.radius);
+    }
+
+    private showQuake(radius: number): void {
+        const centre = this.targetCentre();
+        if (!centre) return;
+        const ring = this.scene.add.graphics({ x: centre.x, y: centre.y }).setDepth(QUAKE_DEPTH);
+        ring.fillStyle(QUAKE_COLOUR, 0.45);
+        ring.fillEllipse(0, 0, radius * 2, radius * 2 * QUAKE_SQUASH);
+        ring.lineStyle(3, QUAKE_CORE_COLOUR, 1);
+        ring.strokeEllipse(0, 0, radius * 2, radius * 2 * QUAKE_SQUASH);
+        this.quakeVfx.push(ring);
+        const tween = this.scene.tweens.add({
+            targets: ring,
+            alpha: 0,
+            scale: 1.15,
+            duration: QUAKE_MS,
+            onComplete: () => {
+                ring.destroy();
+                this.quakeVfx = this.quakeVfx.filter((g) => g !== ring);
+                this.quakeTweens = this.quakeTweens.filter((t) => t !== tween);
+            },
+        });
+        this.quakeTweens.push(tween);
+    }
+
+    // Idempotent: runs on SHUTDOWN and on destroy.
+    cleanup(): void {
+        this.clearQuake();
+        super.cleanup();
+    }
+
+    clearQuake(): void {
+        this.quakeTweens.splice(0).forEach((tween) => tween.remove());
+        this.quakeVfx.splice(0).forEach((g) => g.destroy());
     }
 
     animationStart(): void {

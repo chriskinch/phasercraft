@@ -64,7 +64,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     glacialSpike: { throughPx: 200 },
     frozenSolid: { freezeSec: 1 },
     bedrock: { extraCharges: 4, damageReductionPctPerCharge: 1 },
-    quakeShell: { stunSec: 1 },
+    quakeShell: { stunSec: 1, radius: 100 },
     caltrops: { traps: 2, damagePct: 100 },
     barbedNet: { spreadRadius: 60 },
     packLeader: { beasts: 2, statsPct: 60 },
