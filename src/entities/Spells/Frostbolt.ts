@@ -9,6 +9,8 @@ import { applyCC } from "@entities/Enemy/applyCC";
 import { spellSource } from "@entities/Enemy/events";
 import { playerEffectBonuses, playerEffectDuration } from "@helpers/playerEffectBonuses";
 import { playerSchoolBonuses } from "@helpers/playerAugments";
+import type { PierceTarget } from "@entities/Weapons/Projectile";
+import type { GameSceneLike } from "@/types/scene";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that an effect's stats take.
@@ -74,6 +76,22 @@ class Frostbolt extends Spell {
         };
     }
 
+    // Glacial Spike: the bolt pierces, read live at each cast. Every enemy in
+    // its path takes the full effect (damage with its own crit roll, the slow).
+    protected projectilePierce():
+        | { targets(): readonly PierceTarget[]; throughPx: number }
+        | undefined {
+        const params = this.augmentParams("glacialSpike");
+        if (!params) return undefined;
+        return {
+            targets: () =>
+                ((this.scene as GameSceneLike).enemies.getChildren() as Enemy[]).filter(
+                    (enemy) => enemy.alive && enemy.active
+                ),
+            throughPx: params.throughPx,
+        };
+    }
+
     effect(target: Enemy): void {
         // Rolled against the target before this hit's slow lands (Brittle).
         const value = this.setValue(SPELL_VALUES.Frostbolt.damage, target);
@@ -100,7 +118,7 @@ class Frostbolt extends Spell {
             callback: () => {
                 timers.delete(timer);
                 if (!timers.size) this.slowTintTimers.delete(target);
-                this.clearEffect();
+                this.clearEffect(target);
             },
         });
         timers.add(timer);
@@ -131,15 +149,11 @@ class Frostbolt extends Spell {
         super.cleanup();
     }
 
-    clearEffect(): void {
-        if (
-            this.target &&
-            typeof this.target === "object" &&
-            "effects" in this.target &&
-            "monster" in this.target
-        ) {
-            if (!(this.target as Enemy).effects.has("frostbolt"))
-                (this.target as Enemy).monster.clearTint();
+    // Clears the slow tint of `target` (the one whose slow expired; a pierced
+    // bolt slows several) once no frostbolt slow is left on it.
+    clearEffect(target: unknown = this.target): void {
+        if (target && typeof target === "object" && "effects" in target && "monster" in target) {
+            if (!(target as Enemy).effects.has("frostbolt")) (target as Enemy).monster.clearTint();
         }
     }
 

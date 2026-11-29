@@ -707,3 +707,25 @@ describe("BattleStomp preview with Fault Line", () => {
         expect(on.notes.join()).toContain("above 8 targets");
     });
 });
+
+describe("Multishot preview with Split Arrows", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview(
+            "Multishot",
+            1,
+            {} as PlayerStats,
+            undefined,
+            "energy",
+            undefined,
+            {},
+            augments
+        ).notes;
+
+    it("shows base + extra targets only while the augment is active", () => {
+        expect(notes([])).toContain("Hits up to 3 targets.");
+        expect(notes(["splitArrows"])).toContain(
+            `Hits up to ${3 + AUGMENT_PARAMS.splitArrows.extraTargets} targets.`
+        );
+        expect(notes(["ricochet"])).toContain("Hits up to 3 targets.");
+    });
+});

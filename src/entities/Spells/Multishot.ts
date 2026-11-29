@@ -6,6 +6,8 @@ import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions, TargetType } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { GameSceneLike } from "@/types/scene";
+import { multishotTargetCap } from "@/lib/augments";
+import { playerAugments } from "@helpers/playerAugments";
 import { spellSource } from "@entities/Enemy/events";
 
 class Multishot extends Spell {
@@ -47,6 +49,12 @@ class Multishot extends Spell {
         super.castSpell(target);
     }
 
+    // The base cap plus Split Arrows' extra targets, read live from the
+    // active passives so a swap applies on the next cast (shared with the card).
+    targetCap(): number {
+        return multishotTargetCap(playerAugments(), this.cap);
+    }
+
     // Up to `cap` live enemies within `range`, nearest first.
     enemiesInRange(): Enemy[] {
         // getChildren(): `children.entries` stopped being an array in Phaser 4
@@ -59,7 +67,7 @@ class Multishot extends Spell {
             .sort(function (a: Enemy, b: Enemy) {
                 return (a.vector?.range ?? 0) - (b.vector?.range ?? 0);
             })
-            .slice(0, this.cap);
+            .slice(0, this.targetCap());
     }
 
     startAnimation(): void {
