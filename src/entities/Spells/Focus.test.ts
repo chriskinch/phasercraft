@@ -27,9 +27,11 @@ interface FocusUnderTest {
             addEffect: ReturnType<typeof vi.fn>;
             contains: ReturnType<typeof vi.fn>;
             extendEffect: ReturnType<typeof vi.fn>;
+            removeEffect: ReturnType<typeof vi.fn>;
         };
         hero: { setTint: ReturnType<typeof vi.fn>; clearTint: ReturnType<typeof vi.fn> };
     };
+    icon_name: string;
     effect(): void;
     clearEffect(): void;
     refreshDuration(): void;
@@ -39,6 +41,7 @@ interface FocusUnderTest {
 function makeFocus(): FocusUnderTest {
     const spell = Object.create(Focus.prototype) as FocusUnderTest;
     spell.duration = 6;
+    spell.icon_name = "focus";
     spell.value = {
         critical_chance: 15,
         attack_speed: (bs: number) => bs * -0.25,
@@ -49,7 +52,12 @@ function makeFocus(): FocusUnderTest {
         events: { on: vi.fn(), off: vi.fn() },
     };
     spell.player = {
-        boons: { addEffect: vi.fn(), contains: vi.fn(() => false), extendEffect: vi.fn() },
+        boons: {
+            addEffect: vi.fn(),
+            contains: vi.fn(() => false),
+            extendEffect: vi.fn(),
+            removeEffect: vi.fn(),
+        },
         hero: { setTint: vi.fn(), clearTint: vi.fn() },
     };
     return spell;
@@ -204,6 +212,82 @@ describe("Focus", () => {
             spell.onDamageDealt(crit());
 
             expect(spell.player.boons.extendEffect).toHaveBeenCalledWith(spell, extendSec * 1000);
+        });
+    });
+
+    describe("Afterimage", () => {
+        const { bonusSharePct, durationSec } = AUGMENT_PARAMS.afterimage;
+        const share = bonusSharePct / 100;
+        const ended = () => {
+            const spell = makeFocus();
+            spell.effect();
+            spell.player.boons.addEffect.mockClear();
+            spell.clearEffect();
+            return spell;
+        };
+        const lingering = (spell: FocusUnderTest) =>
+            spell.player.boons.addEffect.mock.calls[0]?.[0] as
+                | { duration: number; value: Focus["value"] }
+                | undefined;
+
+        it("keeps its share of the bonus for its duration when Focus ends", () => {
+            augments.active = ["afterimage"];
+            const spell = ended();
+
+            const kept = lingering(spell)!;
+            expect(kept.duration).toBe(durationSec);
+            expect(kept.value.critical_chance).toBeCloseTo(15 * share);
+            expect(kept.value.attack_speed(0.9)).toBeCloseTo(-0.225 * share);
+        });
+
+        it("does nothing without the augment", () => {
+            augments.active = [];
+            expect(lingering(ended())).toBeUndefined();
+        });
+
+        it("does not linger while Focus is re-applied", () => {
+            augments.active = ["afterimage"];
+            const spell = makeFocus();
+            spell.player.boons.contains.mockReturnValue(true);
+
+            spell.clearEffect();
+
+            expect(spell.player.boons.addEffect).not.toHaveBeenCalled();
+        });
+
+        it("a recast and cleanup end the lingering bonus", () => {
+            augments.active = ["afterimage"];
+            const spell = ended();
+            const kept = lingering(spell);
+
+            spell.effect();
+            expect(spell.player.boons.removeEffect).toHaveBeenCalledWith(kept);
+
+            spell.clearEffect();
+            const proto = Object.getPrototypeOf(Focus.prototype) as { cleanup(): void };
+            const superCleanup = vi.spyOn(proto, "cleanup").mockImplementation(() => {});
+            spell.player.boons.removeEffect.mockClear();
+            (spell as unknown as Focus).cleanup();
+            expect(spell.player.boons.removeEffect).toHaveBeenCalledTimes(1);
+            superCleanup.mockRestore();
+        });
+
+        it("stacks with Tunnel Vision: it starts when the extended Focus ends", () => {
+            augments.active = ["tunnelVision", "afterimage"];
+            const spell = makeFocus();
+            spell.effect();
+            spell.player.boons.contains.mockReturnValue(true);
+            spell.onDamageDealt({
+                crit: true,
+                source: { kind: "weapon" },
+            } as unknown as PlayerDamageEvent);
+            expect(spell.player.boons.extendEffect).toHaveBeenCalled();
+            spell.player.boons.addEffect.mockClear();
+
+            spell.player.boons.contains.mockReturnValue(false);
+            spell.clearEffect();
+
+            expect(lingering(spell)?.duration).toBe(durationSec);
         });
     });
 });

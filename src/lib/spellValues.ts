@@ -13,6 +13,8 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     NO_SCHOOL_BONUSES,
+    augmentParams,
+    focusAfterimage,
     multishotTargetCap,
     schoolDamageMultiplier,
     summonStatsMultiplier,
@@ -967,6 +969,12 @@ export function spellPreview(
             if (tunnel) {
                 notes.push(
                     `Crits extend it by ${tunnel.extendSec} s (max +${tunnel.maxExtendSec} s).`
+                );
+            }
+            const afterimage = spell === "Focus" ? focusAfterimage(augments) : null;
+            if (afterimage) {
+                notes.push(
+                    `When it ends, ${afterimage.share * 100}% of its bonus stays for ${afterimage.durationSec} s.`
                 );
             }
             break;
