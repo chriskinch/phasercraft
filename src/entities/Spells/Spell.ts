@@ -551,6 +551,11 @@ class Spell extends GameObjects.Sprite {
         if (live.ended) this.endCooldown(this.slotState);
     }
 
+    /** Ends this slot's running cooldowns now (Momentum): `reduceCooldown` of all that is left. */
+    resetCooldown(): void {
+        this.reduceCooldown(Number.POSITIVE_INFINITY);
+    }
+
     // `timer` (counting for `state`) with `seconds` taken off what is left: a
     // fresh counter from the new point, or none (`ended`) once nothing is left.
     private cutCooldown(

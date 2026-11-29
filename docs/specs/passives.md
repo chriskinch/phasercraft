@@ -188,7 +188,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       and started its own cooldown; keyed by the cast spell's exact school; it
       sees every slotted spell, e.g. Leyline's `reduceCooldown` on the others, and
       the caster, e.g. Devotion's `grantDamageReduction`: a stack of short DR,
-      one shared timer per source, added to the S4 DR in `Player.hit`). A
+      one shared timer per source, added to the S4 DR in `Player.hit`). Spell
+      heals: add to `ON_SPELL_HEAL` in `src/entities/Spells/spellHealAugments.ts`
+      (every spell heal on the player goes through `healFromSpell`, which runs the
+      hook with the overheal that `Health.adjustValue` returns; keyed by the
+      healing spell's exact school, e.g. Radiance). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
       Extra hits of one cast (Cyclone, #933: Whirlwind's follow-up spins on a

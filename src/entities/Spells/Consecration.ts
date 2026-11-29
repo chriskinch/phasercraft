@@ -1,5 +1,6 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
+import { healFromSpell } from "./spellHealAugments";
 import AreaEffect from "../Weapons/AreaEffect";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -59,7 +60,7 @@ class Consecration extends Spell {
 
     playerEffect(): void {
         const value = this.setValue(SPELL_VALUES.Consecration.healing);
-        this.player.health.adjustValue(value.amount, "heal");
+        healFromSpell(this, this.player, value.amount);
     }
 
     // Override and remove the default spell animation functions.

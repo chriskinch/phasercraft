@@ -1,5 +1,6 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
 import Spell from "./Spell";
+import { healFromSpell } from "./spellHealAugments";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
 import type Player from "@entities/Player/Player";
@@ -68,12 +69,12 @@ class Faith extends Spell {
         start();
         release = target.boons.registerHot(start);
         const value = this.setValue(SPELL_VALUES.Faith.healing);
-        target.health.adjustValue(value.amount, this.type, false);
+        healFromSpell(this, target, value.amount, false, this.type);
     }
 
     overTimeEffect(target: Player): void {
         const value = this.setValue(SPELL_VALUES.Faith.healing);
-        target.health.adjustValue(value.amount, this.type, value.crit);
+        healFromSpell(this, target, value.amount, value.crit, this.type);
     }
 
     clearEffect(): void {

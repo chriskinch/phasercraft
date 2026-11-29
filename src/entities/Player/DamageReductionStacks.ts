@@ -25,7 +25,14 @@ interface Entry {
 class DamageReductionStacks {
     private readonly active = new Map<string, Entry>();
 
-    constructor(private readonly clock: Clock) {}
+    /**
+     * `onChange(source, stacks)` fires after a grant and after an expiry
+     * (stacks 0), so a mirror (the HUD stack icon) tracks the live count.
+     */
+    constructor(
+        private readonly clock: Clock,
+        private readonly onChange?: (source: string, stacks: number) => void
+    ) {}
 
     grant(source: string, { pctPerStack, durationMs, maxStacks }: DamageReductionStack): void {
         if (!(durationMs > 0) || !(maxStacks > 0)) return;
@@ -34,11 +41,14 @@ class DamageReductionStacks {
         const expiry = this.clock.addEvent({
             delay: durationMs,
             callback: () => {
-                if (this.active.get(source)?.expiry === expiry) this.active.delete(source);
+                if (this.active.get(source)?.expiry !== expiry) return;
+                this.active.delete(source);
+                this.onChange?.(source, 0);
             },
         });
         const stacks = Math.min(maxStacks, (previous?.stacks ?? 0) + 1);
         this.active.set(source, { stacks, pctPerStack, expiry });
+        this.onChange?.(source, stacks);
     }
 
     /** The live stack count of `source` (0 when none). */

@@ -13,6 +13,7 @@ import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
     NO_SCHOOL_BONUSES,
+    augmentParams,
     multishotTargetCap,
     schoolDamageMultiplier,
     summonStatsMultiplier,
@@ -930,6 +931,12 @@ export function spellPreview(
                                 ? "px/s"
                                 : "";
                 add(label, delta, unit, true);
+            }
+            const tunnel = spell === "Focus" ? augmentParams(augments, "tunnelVision") : null;
+            if (tunnel) {
+                notes.push(
+                    `Crits extend it by ${tunnel.extendSec} s (max +${tunnel.maxExtendSec} s).`
+                );
             }
             break;
         }

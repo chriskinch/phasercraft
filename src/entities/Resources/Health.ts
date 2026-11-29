@@ -86,12 +86,16 @@ class Health extends Resource {
         });
     }
 
-    adjustValue(adj: number, type?: string, crit?: boolean): void {
+    // Returns the overheal: how much of a heal (after the healing-received
+    // modifiers) went past max health; 0 for damage. Read by the spell-heal
+    // augment hook (healFromSpell, e.g. Radiance).
+    adjustValue(adj: number, type?: string, crit?: boolean): number {
         // In-flight effects can resolve after death has destroyed this resource.
-        if (!this.scene) return;
+        if (!this.scene) return 0;
         if (adj > 0 && this.container?.name === "player") {
             adj *= (this.container as Player).boons?.healingReceivedMultiplier ?? 1;
         }
+        const overheal = adj > 0 ? Math.max(0, this.stats.value + adj - this.stats.max) : 0;
         let absorbed = false;
         if (adj < 0 && this.absorb) {
             const through = this.absorb(-adj);
@@ -111,7 +115,7 @@ class Health extends Resource {
         this.setValue(interceptor ? 1 : this.stats.value + adj);
         if (interceptor && this.scene) interceptor();
         // The synchronous change event can trigger death and clear this.scene.
-        if (!this.scene) return;
+        if (!this.scene) return overheal;
         // A hit the shield took whole shows no damage number.
         if (type && !(absorbed && adj === 0)) {
             this.container.add(
@@ -124,6 +128,7 @@ class Health extends Resource {
                 })
             );
         }
+        return overheal;
     }
 }
 
