@@ -5,7 +5,7 @@ import { setAbilityState } from "@store/runtimeReducer";
 import SpellButton from "@entities/UI/SpellButton";
 import Projectile from "@entities/Weapons/Projectile";
 import { playSfx } from "@services/sfx";
-import type { ProjectileTarget } from "@entities/Weapons/Projectile";
+import type { PierceTarget, ProjectileTarget } from "@entities/Weapons/Projectile";
 import { scaledSpellValue } from "@/lib/spellValues";
 import type { SpellValueOptions } from "@/lib/spellValues";
 import { playerEffectBonuses, watchEffectBonuses } from "@helpers/playerEffectBonuses";
@@ -625,6 +625,7 @@ class Spell extends GameObjects.Sprite {
 
     launchProjectile(target: ProjectileTarget, state: SlotState = this.slotState): void {
         if (!this.projectile) return;
+        const pierce = this.projectilePierce();
         new Projectile({
             scene: this.scene,
             x: this.player.x,
@@ -639,7 +640,24 @@ class Spell extends GameObjects.Sprite {
                 this.stateEffect(state, impacted as TargetType);
                 this.animation = this.hasAnimation ? this.startAnimation() : null;
             },
+            pierce: pierce && {
+                ...pierce,
+                // Every other target the bolt passes through takes the same
+                // effect; the impact VFX stays on the aimed target.
+                onPierce: (pierced) => {
+                    playSfx("explosion");
+                    this.stateEffect(state, pierced as TargetType);
+                },
+            },
         });
+    }
+
+    // How a projectile cast passes through targets, read at launch; none by
+    // default. A spell whose augment pierces (e.g. a legendary) overrides it.
+    protected projectilePierce():
+        | { targets(): readonly PierceTarget[]; throughPx: number }
+        | undefined {
+        return undefined;
     }
 
     // Button press / hotkey entry point.

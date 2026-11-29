@@ -131,8 +131,9 @@ class CastingController {
         this.scene.events.on("pointerdown:enemy", this.onEnemyTap, this);
         this.scene.events.on("pointerdown:player", this.onPlayerTap, this);
         this.scene.events.on("keypress:esc", this.cancelAll, this);
-        // Actual damage (shield absorbs don't emit player:hit) breaks casts;
-        // the hit carries its combat type so channels can ignore ranged ones.
+        // Damage that reaches health breaks casts (a hit the shield absorbs in
+        // full emits no player:hit); the hit carries its combat type so
+        // channels can ignore ranged ones.
         this.scene.events.on("player:hit", this.onHit, this);
         // Explicit control notifications are separate from damage and stat changes.
         this.scene.events.on("player:stun", this.cancelAll, this);
