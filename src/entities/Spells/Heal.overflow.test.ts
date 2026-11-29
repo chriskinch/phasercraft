@@ -97,6 +97,15 @@ describe("Overflow", () => {
         expect(scene.tweens.add).toHaveBeenCalledOnce();
     });
 
+    it("stacks with Swift Prayer: instant cast, still pulses", () => {
+        active = ["swiftPrayer", "overflow"];
+        overheal = 40;
+        const near = enemy(10);
+        const { heal } = cast([near]);
+        expect(heal.windUpTime()).toBe(0);
+        expect(near.hit).toHaveBeenCalledOnce();
+    });
+
     it("cleanup destroys a live pulse ring", () => {
         active = ["overflow"];
         overheal = 40;
