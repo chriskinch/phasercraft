@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import Projectile from "./Projectile";
-import type { ProjectileTarget } from "./Projectile";
+import type { PierceTarget, ProjectilePierce, ProjectileTarget } from "./Projectile";
 
 // The homing step (tick) is pure movement logic, exercised against the real
 // prototype with a constructor-free fake per the project's test convention.
@@ -113,5 +113,97 @@ describe("Projectile depth", () => {
         expect(depths).toHaveLength(2);
         expect(depths[0]).toBeCloseTo(10);
         expect(depths[1]).toBeCloseTo(20);
+    });
+});
+
+// Pierce (Glacial Spike): the bolt homes as usual, hits every target whose
+// body its path touches (each once), then flies on through its target.
+describe("Projectile pierce", () => {
+    const body = (x: number, y: number) => ({ x: x - 8, y: y - 8, width: 16, height: 16 });
+    const enemy = (x: number, y: number, alive = true): PierceTarget => ({
+        x,
+        y,
+        alive,
+        body: body(x, y),
+    });
+
+    function piercing(target: PierceTarget, targets: PierceTarget[], throughPx = 100) {
+        const projectile = makeProjectile(target, 100) as ProjectileUnderTest & {
+            pierce: ProjectilePierce;
+            pierced: Set<ProjectileTarget>;
+            through: null;
+        };
+        const onPierce = vi.fn();
+        projectile.pierce = { targets: () => targets, throughPx, onPierce };
+        projectile.pierced = new Set();
+        projectile.through = null;
+        return { projectile, onPierce };
+    }
+
+    const fly = (projectile: ProjectileUnderTest, frames: number) => {
+        for (let i = 0; i < frames && !projectile.destroy.mock.calls.length; i++)
+            projectile.tick(100); // 10px a frame
+    };
+
+    it("hits every target in its path once, the aimed one by impact", () => {
+        const near = enemy(40, 0);
+        const aimed = enemy(100, 0);
+        const beyond = enemy(160, 0);
+        const { projectile, onPierce } = piercing(aimed, [near, aimed, beyond]);
+
+        fly(projectile, 100);
+
+        expect(onPierce.mock.calls.map(([t]) => t)).toEqual([near, beyond]);
+        expect(projectile.onImpact).toHaveBeenCalledOnce();
+        expect(projectile.onImpact).toHaveBeenCalledWith(aimed);
+    });
+
+    it("flies on through its target for throughPx, then despawns", () => {
+        const aimed = enemy(100, 0);
+        const { projectile } = piercing(aimed, [aimed], 50);
+
+        fly(projectile, 100);
+
+        expect(projectile.x).toBeCloseTo(150);
+        expect(projectile.y).toBeCloseTo(0);
+        expect(projectile.destroy).toHaveBeenCalledOnce();
+    });
+
+    it("misses targets off its path, past its range, or dead", () => {
+        const aimed = enemy(100, 0);
+        const off = enemy(50, 40);
+        const far = enemy(300, 0);
+        const dead = enemy(60, 0, false);
+        const { projectile, onPierce } = piercing(aimed, [aimed, off, far, dead], 100);
+
+        fly(projectile, 100);
+
+        expect(onPierce).not.toHaveBeenCalled();
+        expect(projectile.onImpact).toHaveBeenCalledOnce();
+    });
+
+    it("still pierces on through when its target died mid-flight", () => {
+        const aimed = enemy(100, 0);
+        const beyond = enemy(160, 0);
+        const { projectile, onPierce } = piercing(aimed, [beyond]);
+
+        aimed.alive = false;
+        fly(projectile, 100);
+
+        expect(projectile.onImpact).not.toHaveBeenCalled();
+        expect(onPierce).toHaveBeenCalledWith(beyond);
+    });
+
+    it("without pierce, stops at its target and passes others by", () => {
+        const near = enemy(40, 0);
+        const aimed = enemy(100, 0);
+        const projectile = makeProjectile(aimed, 100);
+
+        fly(projectile, 100);
+
+        expect(projectile.onImpact).toHaveBeenCalledOnce();
+        expect(projectile.onImpact).toHaveBeenCalledWith(aimed);
+        expect(projectile.onImpact).not.toHaveBeenCalledWith(near);
+        expect(projectile.x).toBeCloseTo(90);
     });
 });

@@ -18,7 +18,12 @@ export type NoAugmentParams = Record<never, never>;
 // spells apply (`playerBoonDuration`, boons tagged `durationBoon`), in combat
 // and `spellPreview`; `schoolSlowedCritChance` adds crit chance (points) to
 // the school's spell hits on a slowed target, at the crit roll (`Spell.setValue`
-// with its target); `schoolRootDurationPct` extends the roots the school's
+// with its target); `schoolHealthCostReductionPct` cuts the health the school's
+// spells cost (`reducedHealthCost`, e.g. Blood Furnace's drain), in combat and
+// `spellPreview` (the generic `cost_reduction` never touches health costs);
+// `schoolLifestealPct` heals the player for a share of the damage the school's
+// spell hits deal, added to the S4 lifesteal (`Player.lifesteal`);
+// `schoolRootDurationPct` extends the roots the school's
 // spells apply (`playerRootDuration`, roots tagged `durationCC: "root"`), in
 // combat and `spellPreview`; `schoolSummonStatsPct` scales the attack power
 // and max health of the minions the school's spells summon (the minion
@@ -32,6 +37,8 @@ export interface SchoolBonusParams {
     schoolCostReductionPct?: number;
     schoolBoonDurationPct?: number;
     schoolSlowedCritChance?: number;
+    schoolHealthCostReductionPct?: number;
+    schoolLifestealPct?: number;
     schoolRootDurationPct?: number;
     schoolSummonStatsPct?: number;
 }
@@ -57,7 +64,11 @@ export interface EpicAugmentParams {
     // All school-wide: earth root duration and earth summon stats (#915).
     rootbound: { schoolRootDurationPct: number; schoolSummonStatsPct: number } & SchoolBonusParams;
     stonehide: { shieldMaxHpPct: number } & SchoolBonusParams;
-    hunger: { healthCostReductionPct: number; damageHealPct: number } & SchoolBonusParams;
+    // All school-wide: dark health costs and dark spell-hit lifesteal (#917).
+    hunger: {
+        schoolHealthCostReductionPct: number;
+        schoolLifestealPct: number;
+    } & SchoolBonusParams;
     gravePact: { minionDurationPct: number; killExtendSec: number } & SchoolBonusParams;
 }
 
@@ -97,7 +108,7 @@ export interface LegendaryAugmentParams {
     overflow: NoAugmentParams;
     chainOfLight: { jumps: number; damagePct: number };
     judgement: { healMultiplier: number };
-    glacialSpike: NoAugmentParams;
+    glacialSpike: { throughPx: number };
     frozenSolid: { freezeSec: number };
     bedrock: { extraCharges: number; damageReductionPctPerCharge: number };
     quakeShell: { stunSec: number };

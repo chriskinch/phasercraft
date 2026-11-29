@@ -191,6 +191,11 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       one shared timer per source, added to the S4 DR in `Player.hit`). A
       legendary (one named ability) reads its augment inside that spell via
       `this.augmentParams(id)`, or `this.watchAugments()` for cached state.
+      Extra hits of one cast (Cyclone, #933: Whirlwind's follow-up spins on a
+      `scene.time` event, removed in `cleanup()`) are hits, not casts: no cost,
+      cooldown or `"spell:cast"`, so cast hooks (Leyline) fire once per cast,
+      while per-hit effects (spell-hit hooks, a hit-stacking pair such as
+      Lacerate) apply on every spin.
     - **Legendary on the card** (Split Arrows #931, Explosive #939): `spellPreview`
       takes the active augments (last argument, from `useSpellPreview`) and adds the
       legendary's rows in its ability's `case`, through a helper shared with
@@ -211,12 +216,25 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       the roll: a spell that rolls per hit passes its target to
       `setValue(value, target)`, which adds `schoolCritBonus` to
       `Player.isCritical(bonus)`.
+      Health cost and spell lifesteal (Hunger, #917): `schoolHealthCostReductionPct`
+      cuts a spell's health cost through `reducedHealthCost` (e.g. Blood Furnace's
+      drain), in combat and `spellPreview`: the one health-cost cut (the generic
+      `cost_reduction` stays mana / rage / energy only, per Decisions).
+      `schoolLifestealPct` adds to the S4 lifesteal in `Player.lifesteal` for
+      the school's spell hits (`playerSourceLifesteal`; DoT ticks and minion
+      hits excluded).
       Root duration and summon stats (Rootbound, #915): `schoolRootDurationPct`,
       added to the effect-duration bonus (one extension) by `playerRootDuration`
       for roots tagged `durationCC: "root"` (boss resistance still shortens them);
       `schoolSummonStatsPct`, scaling a summon's attack power and max health in
       `applySummonAugments` (by the summoning spell's exact school, snapshotted
       at summon) and the summon rows of `spellPreview`.
+    - **Projectile pierce** (Glacial Spike, #951): a projectile spell overrides
+      `projectilePierce()` (none by default), read at launch; `Projectile` then
+      hits each live enemy whose body its path touches, once, and flies on
+      through its target for `throughPx`. The aimed target takes the impact
+      (and VFX); every other one runs the same `effect(target)`, so per-hit
+      rules (Brittle's roll, Deep Chill's slow) apply to each.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

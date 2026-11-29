@@ -4,6 +4,7 @@ import {
     costResource,
     reducedCooldown,
     reducedCost,
+    reducedHealthCost,
     schoolCostMods,
     spellCooldownFor,
     spellCostFor,
@@ -38,6 +39,25 @@ describe("reducedCost", () => {
         expect(reducedCost(50, 100)).toBe(0);
         expect(reducedCost(50, 250)).toBe(0);
         expect(reducedCost(0, 5)).toBe(0);
+    });
+});
+
+// Hunger (#917): the one health-cost cut, by its school's bonus.
+describe("reducedHealthCost", () => {
+    it("takes the school's health-cost reduction off, unrounded", () => {
+        expect(reducedHealthCost(18)).toBe(18);
+        expect(reducedHealthCost(18, { healthCostReductionPct: 0 })).toBe(18);
+        expect(reducedHealthCost(18, { healthCostReductionPct: 25 })).toBe(13.5);
+        expect(reducedHealthCost(21.6, { healthCostReductionPct: 25 })).toBeCloseTo(16.2);
+    });
+
+    it("never goes negative", () => {
+        expect(reducedHealthCost(18, { healthCostReductionPct: 100 })).toBe(0);
+        expect(reducedHealthCost(18, { healthCostReductionPct: 250 })).toBe(0);
+    });
+
+    it("ignores the mana / rage / energy cost reduction", () => {
+        expect(reducedHealthCost(18, { costReductionPct: 50 } as never)).toBe(18);
     });
 });
 
