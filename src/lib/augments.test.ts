@@ -10,6 +10,7 @@ import {
     AUGMENT_PARAMS,
     NO_SCHOOL_BONUSES,
     augmentParams,
+    focusCritExtension,
     hasAugment,
     isEpicAugment,
     schoolAugments,
@@ -356,5 +357,15 @@ describe("schoolCritBonus", () => {
         expect(schoolCritBonus(bonuses, undefined)).toBe(0);
         expect(schoolCritBonus(bonuses, {})).toBe(0);
         expect(schoolCritBonus(NO_SCHOOL_BONUSES, { isSlowed: () => true })).toBe(0);
+    });
+});
+
+describe("focusCritExtension", () => {
+    const { extendSec, maxExtendSec } = AUGMENT_PARAMS.tunnelVision;
+    it("steps by extendSec up to the cap, and is 0 without the augment", () => {
+        expect(focusCritExtension(["tunnelVision"], 0)).toBe(extendSec);
+        expect(focusCritExtension(["tunnelVision"], maxExtendSec - 0.2)).toBeCloseTo(0.2);
+        expect(focusCritExtension(["tunnelVision"], maxExtendSec)).toBe(0);
+        expect(focusCritExtension(["afterimage"], 0)).toBe(0);
     });
 });
