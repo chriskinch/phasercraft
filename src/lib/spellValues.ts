@@ -853,6 +853,11 @@ export function spellPreview(
         case "Verdict":
             notes.push("Deals 30% more damage against weakened targets.");
             break;
+        case "Charge":
+            // Unstoppable: the dash runs through the pack (as in `Charge.effect`).
+            if (augmentParams(augments, "unstoppable"))
+                notes.push("Passes through enemies, hitting and stunning each one on the path.");
+            break;
         case "Whirlwind":
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
             {

@@ -53,6 +53,7 @@ function setup(enemyX = 200, obstacles?: Rect[]) {
     const spell = Object.create(Charge.prototype) as Charge;
     Object.assign(spell, {
         type: "physical",
+        pierced: new Set(),
         spellType: "Charge",
         duration: 1,
         player,
@@ -260,6 +261,135 @@ describe("Charge", () => {
         far.spell.castSpell(far.enemy as never);
         expect(base).toHaveBeenCalledTimes(1);
         base.mockRestore();
+    });
+
+    describe("Unstoppable", () => {
+        const mkEnemy = (x: number, y = 0) => ({
+            alive: true,
+            x,
+            y,
+            hit: vi.fn(),
+            effects: { apply: vi.fn() },
+        });
+        const withPack = (xs: number[], target = 300) => {
+            const ctx = setup(target);
+            ctx.equipped.add("unstoppable");
+            vi.spyOn(ctx.spell, "augmentParams").mockImplementation(((id: string) =>
+                id === "unstoppable" && ctx.equipped.has(id)
+                    ? { hitRadiusPx: 28, overshootPx: 80 }
+                    : null) as never);
+            const pack = xs.map((x) => mkEnemy(x));
+            Object.assign(ctx.spell.scene, {
+                enemies: { getChildren: () => [...pack, ctx.enemy] },
+            });
+            return { ...ctx, pack };
+        };
+
+        it("continues past the first enemy and each enemy on the path is hit and stunned once", () => {
+            const { spell, enemy, pack, step, complete, player } = withPack([100, 200]);
+            spell.effect(enemy as never);
+            step(0.25);
+            step(0.5);
+            step(0.75);
+            step(1);
+            complete();
+            expect(player.x).toBeCloseTo(380, 3);
+            for (const e of [...pack, enemy]) {
+                expect(e.hit).toHaveBeenCalledOnce();
+                expect(e.effects.apply).toHaveBeenCalledOnce();
+                expect(e.effects.apply).toHaveBeenCalledWith({
+                    id: "charge",
+                    source: spell,
+                    durationMs: spell.duration * 1000,
+                });
+            }
+            expect(player.dashing).toBe(false);
+        });
+
+        it("a long step still hits enemies it would tunnel through", () => {
+            const { spell, enemy, pack, step } = withPack([100, 200]);
+            spell.effect(enemy as never);
+            step(1);
+            expect(pack[0]!.hit).toHaveBeenCalledOnce();
+            expect(pack[1]!.hit).toHaveBeenCalledOnce();
+        });
+
+        it("skips enemies off the path and does not stop when the target dies", () => {
+            const { spell, enemy, step } = withPack([100]);
+            const off = mkEnemy(150, 90);
+            Object.assign(spell.scene, {
+                enemies: { getChildren: () => [off, enemy] },
+            });
+            spell.effect(enemy as never);
+            enemy.alive = false;
+            step(1);
+            expect(off.hit).not.toHaveBeenCalled();
+            expect(enemy.hit).not.toHaveBeenCalled();
+        });
+
+        it("survives a hit that removes enemies from the group (snapshot)", () => {
+            const { spell, enemy, pack, step } = withPack([100, 200]);
+            const list = [...pack, enemy];
+            Object.assign(spell.scene, { enemies: { getChildren: () => list } });
+            pack[0]!.hit.mockImplementation(() => list.splice(0, 1));
+            spell.effect(enemy as never);
+            step(1);
+            expect(pack[1]!.hit).toHaveBeenCalledOnce();
+            expect(enemy.hit).toHaveBeenCalledOnce();
+        });
+
+        it("applies stun through effects.apply so boss resistance still scales it", () => {
+            const { spell, enemy, pack, step } = withPack([100]);
+            spell.effect(enemy as never);
+            step(1);
+            // The duration passed is the base; Effects.apply owns the boss multiplier.
+            expect(pack[0]!.effects.apply).toHaveBeenCalledWith(
+                expect.objectContaining({ id: "charge", durationMs: spell.duration * 1000 })
+            );
+        });
+
+        it("stops at terrain without a second hit", () => {
+            const ctx = setup(300, [{ x: 150, y: -20, width: 1, height: 40 }]);
+            ctx.equipped.add("unstoppable");
+            vi.spyOn(ctx.spell, "augmentParams").mockReturnValue({
+                hitRadiusPx: 28,
+                overshootPx: 80,
+            } as never);
+            const far = mkEnemy(250);
+            Object.assign(ctx.spell.scene, { enemies: { getChildren: () => [far, ctx.enemy] } });
+            ctx.spell.effect(ctx.enemy as never);
+            ctx.step(1);
+            expect(ctx.player.x).toBeLessThan(150);
+            expect(far.hit).not.toHaveBeenCalled();
+            expect(ctx.player.dashing).toBe(false);
+        });
+
+        it("no change when inactive: stops short and hits only the target", () => {
+            const { spell, enemy, step, complete, player, pack } = withPack([100]);
+            (spell.hasAugment as unknown as { mockReturnValue(v: boolean): void }).mockReturnValue(
+                false
+            );
+            vi.spyOn(spell, "augmentParams").mockReturnValue(null as never);
+            spell.effect(enemy as never);
+            step(1);
+            expect(player.x).toBe(270);
+            complete();
+            expect(enemy.hit).toHaveBeenCalledOnce();
+            expect(pack[0]!.hit).not.toHaveBeenCalled();
+        });
+
+        it("stacks with Momentum", () => {
+            const { spell, enemy, equipped, resetCooldown, step } = withPack([100]);
+            equipped.add("momentum");
+            vi.spyOn(spell, "augmentParams").mockImplementation(((id: string) =>
+                id === "unstoppable"
+                    ? { hitRadiusPx: 28, overshootPx: 80 }
+                    : { killWindowSec: 2 }) as never);
+            spell.effect(enemy as never);
+            step(1);
+            spell.onEnemyKilled({ killer: "player" } as DeathContext);
+            expect(resetCooldown).toHaveBeenCalledOnce();
+        });
     });
 
     describe("Momentum", () => {
