@@ -20,6 +20,9 @@ export interface CastableSpell {
     // Targets nearer than this can't be cast at (gap-closers like Charge).
     minCastRange?: number;
     castTime?: number;
+    // The wind-up (s) for this cast, when an active passive changes it (an
+    // augment can shorten or remove it); falls back to the static `castTime`.
+    windUpTime?(): number;
     channelDuration?: number;
     // Defaults retain legacy channels: non-ranged damage interrupts them.
     channelInterruptOnHit?: boolean;
@@ -521,7 +524,7 @@ class CastingController {
     }
 
     private startCast(spell: CastableSpell, target: CastTarget): void {
-        const castTime = spell.castTime ?? 0;
+        const castTime = spell.windUpTime?.() ?? spell.castTime ?? 0;
         if (castTime > 0) {
             // Root for the wind-up; the cast completes via the scene clock
             // (pause-aware) unless interrupted first.

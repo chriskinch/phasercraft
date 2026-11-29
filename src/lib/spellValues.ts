@@ -15,6 +15,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     chainOfLightJumps,
+    swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
     schoolDamageMultiplier,
@@ -549,7 +550,10 @@ export function spellPreview(
             );
         }
     }
-    if (def.healing) add("Healing", amount(def.healing), tick ? "HP per tick" : "HP");
+    // Swift Prayer: Heal heals less for having no wind-up (as in `Heal.effect`).
+    const healingMultiplier = spell === "Heal" ? swiftPrayerHealingMultiplier(augments) : 1;
+    if (def.healing)
+        add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
     if (def.duration !== undefined) {
         // Frostbolt, Faith, Charge, BattleStomp and SiphonSoul do not apply
@@ -815,6 +819,13 @@ export function spellPreview(
             );
             break;
         }
+        case "Heal":
+            if (augmentParams(augments, "swiftPrayer")) {
+                notes.push(
+                    `No wind-up; healing is ${Math.round((1 - healingMultiplier) * 100)}% lower.`
+                );
+            }
+            break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             break;

@@ -216,6 +216,14 @@ export const chainOfLightJumps = (
         : null;
 };
 
+// The multiplier on Heal's healing from the active Swift Prayer augment (its
+// trade-off: -20% -> x0.8); 1 without it. Shared by combat (`Heal.effect`) and
+// the preview.
+export const swiftPrayerHealingMultiplier = (augments: readonly AugmentId[]): number => {
+    const params = augmentParams(augments, "swiftPrayer");
+    return params ? 1 - params.healingReductionPct / 100 : 1;
+};
+
 // Seconds a crit adds to the running Focus: Tunnel Vision's step, held to its
 // total cap given the `extendedSec` already added to this cast. 0 without the
 // augment. Shared by combat (`Focus.onCrit`) and the preview note.
