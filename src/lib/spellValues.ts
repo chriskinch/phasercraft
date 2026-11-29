@@ -12,7 +12,6 @@ import type { PlayerStats, SpellLevel, SpellType } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { ENEMY_DOT_DEFS } from "@entities/UI/baneDefs";
 import {
-    augmentParams,
     NO_SCHOOL_BONUSES,
     augmentParams,
     multishotTargetCap,
@@ -20,10 +19,10 @@ import {
     summonStatsMultiplier,
     type SchoolBonuses,
 } from "./augments";
+import type { AugmentId, AugmentParams } from "@/types/augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
-import type { AugmentId, AugmentParams } from "@/types/augments";
 
 export interface SpellValueOptions {
     base: number;
