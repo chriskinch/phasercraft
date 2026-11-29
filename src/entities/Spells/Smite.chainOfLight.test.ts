@@ -75,7 +75,7 @@ function cast(enemies: Enemy[], target: Enemy) {
     const heal = vi.fn();
     const spell = new Smite({
         scene,
-        player: { health: { adjustValue: heal } },
+        player: { health: { adjustValue: heal }, shieldValue: () => 0 },
     } as unknown as SpellOptions);
     spell.effect(target);
     return { spell, scene, heal, tween };
