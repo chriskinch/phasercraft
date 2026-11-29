@@ -14,6 +14,8 @@ interface RetaliationUnderTest {
         boons: { addEffect: ReturnType<typeof vi.fn>; contains: ReturnType<typeof vi.fn> };
         hero: { setTint: ReturnType<typeof vi.fn>; clearTint: ReturnType<typeof vi.fn> };
     };
+    stored: number;
+    novaRings: unknown[];
     effect(): void;
     clearEffect(): void;
     cleanup(): void;
@@ -28,6 +30,8 @@ function make(): RetaliationUnderTest {
     spell.reflect = 0.5;
     // No augments by default (inactive / not equipped).
     spell.augmentParams = vi.fn(() => null);
+    spell.stored = 0;
+    spell.novaRings = [];
     spell.scene = {
         time: { addEvent: vi.fn(() => ({ remove: vi.fn() })) },
         events: { on: vi.fn(), off: vi.fn() },
@@ -181,6 +185,127 @@ describe("Retaliation", () => {
             spell.counter(incoming);
             expect(incoming.damage).toBe(20);
             expect(e.banes.applyDot).toHaveBeenCalledWith(burnCall);
+        });
+    });
+
+    describe("Vengeance", () => {
+        const VENGEANCE = { storePct: 50, novaRadius: 140 };
+        const withVengeance = (spell: RetaliationUnderTest, retort = false) => {
+            spell.augmentParams = vi.fn((id: string) =>
+                id === "vengeance" ? VENGEANCE : id === "burningRetort" && retort ? BURN : null
+            );
+        };
+        const attach = (spell: RetaliationUnderTest, enemies: unknown[]) => {
+            const ring = {
+                setStrokeStyle: vi.fn().mockReturnThis(),
+                setFillStyle: vi.fn().mockReturnThis(),
+                setScale: vi.fn().mockReturnThis(),
+                destroy: vi.fn(),
+            };
+            const s = spell as unknown as Record<string, unknown>;
+            s.scene = {
+                ...spell.scene,
+                enemies: { getChildren: () => enemies },
+                add: { circle: vi.fn(() => ring) },
+                tweens: { add: vi.fn(), killTweensOf: vi.fn() },
+            };
+            s.player = {
+                ...spell.player,
+                alive: true,
+                x: 0,
+                y: 0,
+                body: { position: { x: 0, y: 0 } },
+            };
+            return ring;
+        };
+        const body = (x: number) => ({
+            position: { clone: () => ({ subtract: (o: { x: number }) => ({ x: x - o.x, y: 0 }) }) },
+            x,
+        });
+        const near = (x: number) => ({ ...enemy(), body: body(x) });
+
+        it("stores a share of reflected damage while still reflecting", () => {
+            const spell = make();
+            withVengeance(spell);
+            const e = enemy();
+            const incoming = { damage: 40, attackType: "melee", attacker: e };
+            spell.counter(incoming);
+            spell.counter({ damage: 20, attackType: "ranged", attacker: e });
+            expect(e.hit).toHaveBeenCalledTimes(2);
+            expect(incoming.damage).toBe(20);
+            expect(spell.stored).toBe(15); // (20 + 10) * 50%
+        });
+
+        it("does not store when inactive", () => {
+            const spell = make();
+            spell.counter({ damage: 40, attackType: "melee", attacker: enemy() });
+            expect(spell.stored).toBe(0);
+        });
+
+        it("releases the stored total to nearby enemies on end, then clears it", () => {
+            const spell = make();
+            withVengeance(spell);
+            spell.counter({ damage: 40, attackType: "melee", attacker: enemy() });
+            const inside = near(100);
+            const outside = near(300);
+            const ring = attach(spell, [inside, outside]);
+            spell.clearEffect();
+            expect(inside.hit).toHaveBeenCalledWith({
+                power: 10,
+                type: "physical",
+                source: { kind: "spell", id: "Retaliation" },
+            });
+            expect(outside.hit).not.toHaveBeenCalled();
+            expect(spell.stored).toBe(0);
+            expect(ring.setScale).toHaveBeenCalled();
+            spell.clearEffect();
+            expect(inside.hit).toHaveBeenCalledTimes(1);
+        });
+
+        it("no nova when nothing stored, player dead, or augment removed", () => {
+            const spell = make();
+            withVengeance(spell);
+            const e = near(50);
+            attach(spell, [e]);
+            spell.clearEffect();
+            expect(e.hit).not.toHaveBeenCalled();
+
+            spell.counter({ damage: 40, attackType: "melee", attacker: enemy() });
+            (spell.player as unknown as { alive: boolean }).alive = false;
+            spell.clearEffect();
+            expect(e.hit).not.toHaveBeenCalled();
+            expect(spell.stored).toBe(0);
+
+            withVengeance(spell);
+            spell.counter({ damage: 40, attackType: "melee", attacker: enemy() });
+            spell.augmentParams = vi.fn(() => null);
+            (spell.player as unknown as { alive: boolean }).alive = true;
+            spell.clearEffect();
+            expect(e.hit).not.toHaveBeenCalled();
+        });
+
+        it("stacks with Burning Retort", () => {
+            const spell = make();
+            withVengeance(spell, true);
+            const e = enemy();
+            spell.counter({ damage: 40, attackType: "melee", attacker: e });
+            expect(e.banes.applyDot).toHaveBeenCalled();
+            expect(spell.stored).toBe(10);
+        });
+
+        it("cleanup drops the store and destroys rings", () => {
+            const spell = make();
+            withVengeance(spell);
+            spell.counter({ damage: 40, attackType: "melee", attacker: enemy() });
+            const ring = { destroy: vi.fn() };
+            spell.novaRings.push(ring);
+            attach(spell, []);
+            const proto = Object.getPrototypeOf(Retaliation.prototype) as { cleanup(): void };
+            const superCleanup = vi.spyOn(proto, "cleanup").mockImplementation(() => {});
+            spell.cleanup();
+            expect(spell.stored).toBe(0);
+            expect(ring.destroy).toHaveBeenCalled();
+            superCleanup.mockRestore();
         });
     });
 });
