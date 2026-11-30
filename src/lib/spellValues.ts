@@ -689,7 +689,12 @@ export function spellPreview(
             ),
             `${resource} per second`
         );
-        if (spell === "Invocation") notes.push("Restoration stops when the channel ends.");
+        if (spell === "Invocation")
+            notes.push(
+                augmentParams(augments, "surge")
+                    ? "Surge: instant cast. Restoration runs for the full duration without channelling, so you can move and cast during it."
+                    : "Restoration stops when the channel ends."
+            );
     }
     switch (spell) {
         case "Shatter":
