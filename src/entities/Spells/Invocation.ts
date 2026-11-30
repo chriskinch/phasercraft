@@ -25,6 +25,9 @@ class Invocation extends Boon {
     // L1 values; applyLevel() derives duration/value from them.
     private baseDuration!: number;
     private baseValue!: InvocationValue;
+    // Set by effect() when Surge made this cast instant (no channel, no root);
+    // clearEffect() then leaves the player's movement and state alone.
+    private unchannelled = false;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -55,6 +58,12 @@ class Invocation extends Boon {
         if (cast === this) return;
         const echo = this.augmentParams("echo");
         if (echo) this.reduceCooldown(echo.cooldownCutSec);
+    }
+
+    // Surge: no channel, so no cast bar or root. Read live (the controller asks
+    // at each cast) so a passive swapped mid-run applies on the next cast.
+    channelTime(): number {
+        return this.augmentParams("surge") ? 0 : (this.channelDuration ?? 0);
     }
 
     applyLevel(): void {
@@ -99,6 +108,11 @@ class Invocation extends Boon {
         };
         this.timer = this.scene.time.addEvent(timer_config);
 
+        // Surge: the regen runs its full duration unrooted and unbreakable;
+        // other spells (and movement) stay available throughout.
+        this.unchannelled = this.channelTime() === 0;
+        if (this.unchannelled) return;
+
         // Also root the player until the channel ends or is broken; the
         // CastingController calls interruptChannel on move/hit/new cast.
         this.player.body.setMaxVelocity(10);
@@ -124,8 +138,14 @@ class Invocation extends Boon {
         // an early break must remove it here — otherwise the buff runs to the
         // full duration after the channel is already gone.
         this.player.boons.removeEffect(this);
-        this.player.idle();
         this.player.hero.clearTint();
+        // A Surge cast never rooted the player, so don't force-idle them
+        // mid-action or touch their velocity cap.
+        if (this.unchannelled) {
+            this.unchannelled = false;
+            return;
+        }
+        this.player.idle();
         // Set player stats back to normal.
         this.player.body.setMaxVelocity(10000);
     }

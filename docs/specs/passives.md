@@ -274,6 +274,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       overheal Radiance did not shield (cap 15%), so one overheal never yields
       more shield than itself. Combat and the card
       read `judgementHeal` (the Healing row is doubled).
+    - **Glutton** (#966): `SiphonSoul.healParticle` (each returning drain particle's
+      heal) tops the shield up with the overheal (`healFromSpell` returns it) to
+      `shieldMaxHpPct` (20%) of max health via `Player.topUpShield`, 1:1, read live.
+      Shield an earlier overheal hook already made from that heal counts toward it
+      (one conversion). Independent of Soul Tether, so the two stack. The card adds
+      a note.
     - **Steadfast** (#945): each Faith tick that heals also tops the shield up by
       `shieldPct` (30%) of the amount it rolled (crit and modifiers included,
       shielded even when it overheals), up to `shieldMaxHpPct` (10%) of max health
@@ -287,14 +293,22 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
     - **Overflow** (#948): `healFromSpell` returns the overheal; Heal pulses
       `damagePct` % of it (magic damage, no crit roll) to enemies within `radiusPx`
       of the player. Only Heal's own overheal pulses; the card adds a note.
+    - **Pack of summons** (Pack Leader, #957): one Summon Beast cast raises
+      `beasts` beasts side by side (the Allies cap is the pack size), each at
+      `statsPct` % attack power and max health (`summonBeastPack`, through
+      `summonStatsMultiplier`; Rootbound applies on top, per beast). Command
+      applies to every beast through `SummonBeast.commandBeast`, the per-beast
+      seam a Command augment (Primal Bond) extends. The slot stays on Command
+      while any beast lives; the last death starts the summon cooldown.
     - **Shatterguard** (#929): Barrier raises one _layer_ per cast at
       `shatterguardAbsorbMultiplier` (×0.6) in combat and the card. `Player.takeDamage`
       emits `"shield:absorbed"` before each drop; the layer counts absorbs up to its own
       portion, so absorb by another shield source (Radiance, Judgement, Steadfast,
       Stonehide) never counts. When the shield breaks, `blastPct` % of the layer's
       absorb hits enemies within `radiusPx` (150 px placeholder) of the player (magic,
-      no crit roll). Augments are read at the cast. A multi-layer barrier (Layered
-      Ward) breaks and blasts per layer (`ManaShield.breakLayer`).
+      no crit roll). Augments are read at the cast. `ManaShield.raiseLayer(…, remaining)`
+      raises further layers one by one; each breaks and blasts (`breakLayer`), so a
+      charge count (Layered Ward) composes.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

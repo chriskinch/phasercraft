@@ -1,14 +1,21 @@
 import Spell from "./Spell";
 import RangerPet, { rangerPetDefinition } from "@entities/Minion/RangerPet";
 import { levelFactor } from "@/lib/levelScaling";
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { SPELL_VALUES, summonBeastPack } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type { SlotState, SpellOptions, TargetType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import type Enemy from "@entities/Enemy/Enemy";
+import type Minion from "@entities/Minion/Minion";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 
+// Horizontal gap (px) between a pack's beasts at the summon; each then takes
+// its own formation slot (Allies).
+export const BEAST_SPAWN_SPACING = 32;
+
 class SummonBeast extends Spell {
-    public pet?: RangerPet;
+    // The live pack, oldest first: one beast, or Pack Leader's `beasts`.
+    public pets: RangerPet[] = [];
     public duration = 0;
     public buff = 0;
     public statShare = 0;
@@ -26,20 +33,39 @@ class SummonBeast extends Spell {
         this.statShare = base.statShare * levelFactor(this.spellType, "stat_share", this.level);
     }
 
+    // One cast raises the whole pack (Pack Leader: `beasts` at `statsPct` %
+    // stats each, read at the cast), side by side at the player. Summon is
+    // only castable with no beast alive; a recast still releases any old pack
+    // first, so it replaces the whole pack.
     effect(): void {
-        const minion = (this.scene as GameSceneLike).allies?.summon(
-            rangerPetDefinition(this.player.stats, this.statShare),
-            this.player
-        );
-        if (!minion) return;
-        this.pet?.cleanup();
-        this.pet = new RangerPet(minion, () => {
-            this.pet = undefined;
-            this.setSlotState("primary");
-            this.cooldownTimer = this.setCooldown();
-            this.onResourceChangeHandler();
+        const allies = (this.scene as GameSceneLike).allies;
+        if (!allies) return;
+        this.releasePets();
+        const pack = summonBeastPack(this.augmentParams("packLeader"));
+        const definition = rangerPetDefinition(this.player.stats, this.statShare, pack);
+        const { x, y } = this.player;
+        const minions: Minion[] = [];
+        for (let i = 0; i < pack.beasts; i++) {
+            const offset = (i - (pack.beasts - 1) / 2) * BEAST_SPAWN_SPACING;
+            const minion = allies.summon(definition, { x: x + offset, y });
+            if (minion) minions.push(minion);
+        }
+        if (minions.length === 0) return;
+        this.pets = minions.map((minion) => {
+            const pet: RangerPet = new RangerPet(minion, () => this.onPetGone(pet));
+            return pet;
         });
         this.setSlotState("alternate");
+    }
+
+    // A beast died or was destroyed: Command stays while any beast lives; the
+    // last one gone returns the slot to Summon and starts its cooldown.
+    private onPetGone(pet: RangerPet): void {
+        this.pets = this.pets.filter((other) => other !== pet);
+        if (this.pets.length > 0) return;
+        this.setSlotState("primary");
+        this.cooldownTimer = this.setCooldown();
+        this.onResourceChangeHandler();
     }
 
     protected startCooldown(state: SlotState): void {
@@ -54,20 +80,36 @@ class SummonBeast extends Spell {
         return super.checkCooldown();
     }
 
+    // Command applies to every beast in the pack, each through `commandBeast`.
     alternateEffect(target: TargetType | undefined): void {
         // Enemy targeting is validated by CastingController before committing.
-        if (target && "monster" in target) this.pet?.command(target, this.buff, this.duration);
+        if (!target || !("monster" in target)) return;
+        for (const pet of this.pets) this.commandBeast(pet, target);
+    }
+
+    // One beast's Command: the seam a per-beast Command augment (Primal Bond)
+    // extends, so it applies to every beast of a Pack Leader pack.
+    protected commandBeast(pet: RangerPet, target: Enemy): void {
+        pet.command(target, this.buff, this.duration);
     }
 
     onTargetCleared(): void {
-        this.pet?.disengage();
+        for (const pet of this.pets) pet.disengage();
+    }
+
+    // Releases every beast's listeners and buff, then dismisses the living
+    // ones (no death callback: the pet is cleaned first). Idempotent.
+    private releasePets(): void {
+        const pets = this.pets;
+        this.pets = [];
+        for (const pet of pets) {
+            pet.cleanup();
+            if (pet.minion.alive) pet.minion.dismiss();
+        }
     }
 
     cleanup(): void {
-        const pet = this.pet;
-        this.pet = undefined;
-        pet?.cleanup();
-        if (pet?.minion.alive) pet.minion.dismiss();
+        this.releasePets();
         this.cooldownTimer?.stop();
         this.cooldownTimer = undefined;
         super.cleanup();

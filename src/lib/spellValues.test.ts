@@ -4,6 +4,7 @@ import { ABILITY_SLOTS, SPELL_DEFS, SPELL_TYPES, SPELL_LEVELS } from "@/types/ga
 import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { AUGMENT_PARAMS, NO_SCHOOL_BONUSES, schoolBonuses } from "./augments";
+import type { AugmentId } from "@/types/augments";
 import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./passives";
 import {
     SPELL_VALUES,
@@ -703,6 +704,19 @@ describe("scaledSpellValue effect strength", () => {
     });
 });
 
+describe("Consecration preview with Sanctified Ground", () => {
+    it("shows the wider radius and the burn note only when active", () => {
+        const off = spellPreview("Consecration", 1, stats);
+        const on = spellPreview("Consecration", 1, stats, stats, "mana", undefined, {}, [
+            "sanctifiedGround",
+        ]);
+        expect(off.rows.some((r) => r.label === "Radius")).toBe(false);
+        expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(104);
+        expect(off.notes.join()).not.toContain("burn");
+        expect(on.notes.join()).toContain("Enemies inside burn");
+    });
+});
+
 describe("BattleStomp preview with Fault Line", () => {
     it("shows the wider radius and higher pack cap", () => {
         const off = spellPreview("BattleStomp", 1, stats);
@@ -713,6 +727,14 @@ describe("BattleStomp preview with Fault Line", () => {
         expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(140);
         expect(off.notes.join()).toContain("above 5 targets");
         expect(on.notes.join()).toContain("above 8 targets");
+    });
+
+    it("notes Surge's instant Invocation only when active", () => {
+        const off = spellPreview("Invocation", 1, stats);
+        const on = spellPreview("Invocation", 1, stats, stats, "mana", undefined, {}, ["surge"]);
+        expect(off.notes.join()).toContain("stops when the channel ends");
+        expect(on.notes.join()).toContain("instant cast");
+        expect(on.notes.join()).not.toContain("stops when the channel ends");
     });
 
     it("notes Aftershock's second stomp only when active", () => {
@@ -1130,5 +1152,23 @@ describe("Retaliation card: Vengeance", () => {
         expect(plain).not.toContain("Vengeance");
         expect(withAug).toContain("Vengeance: 50%");
         expect(withAug).toContain("140 px nova");
+    });
+});
+
+describe("spellPreview: Reclaim (Blood Furnace)", () => {
+    const rows = (augments: AugmentId[]) =>
+        spellPreview(
+            "BloodFurnace",
+            1,
+            { magic_power: 0, attack_power: 0 },
+            undefined,
+            "mana",
+            NO_SCHOOL_BONUSES,
+            {},
+            augments
+        ).rows;
+    it("shows the heal-back: 50% of the 180 HP spent", () => {
+        expect(rows(["reclaim"]).find((r) => r.label === "Heals back")?.value).toBeCloseTo(90);
+        expect(rows([]).find((r) => r.label === "Heals back")).toBeUndefined();
     });
 });

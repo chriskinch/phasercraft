@@ -15,6 +15,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     chainOfLightJumps,
+    consecrationRadius,
     enrageBerserk,
     overcharge,
     judgementHeal,
@@ -23,6 +24,7 @@ import {
     shatterguardBlastDamage,
     focusAfterimage,
     multishotTargetCap,
+    reclaimHealBack,
     ricochetDamage,
     schoolDamageMultiplier,
     stompRadius,
@@ -417,6 +419,20 @@ export const snareTrapMultiplier = (
     caltrops: Pick<AugmentParams<"caltrops">, "damagePct"> | null
 ): number => (caltrops ? 1 + caltrops.damagePct / 100 : 1);
 
+// Pack Leader (#957): Summon Beast's beasts per cast and the multiplier on
+// each beast's attack power and max health (`statsPct` % of a lone beast's,
+// through the summon stats multiplier; Rootbound's school bonus applies on top,
+// per beast). Shared by combat (SummonBeast) and the preview.
+export const summonBeastPack = (
+    packLeader: Pick<AugmentParams<"packLeader">, "beasts" | "statsPct"> | null
+): { beasts: number; statsMultiplier: number } =>
+    packLeader
+        ? {
+              beasts: packLeader.beasts,
+              statsMultiplier: summonStatsMultiplier({ summonStatsPct: packLeader.statsPct - 100 }),
+          }
+        : { beasts: 1, statsMultiplier: 1 };
+
 // Hunter's Patience (#920): Piercing Bolt's wind-up (s) shortened by
 // `windUpReductionPct`, and its damage raised by `fullHealthDamagePct` against
 // a full-health target. Shared by combat and the preview.
@@ -464,6 +480,7 @@ interface Effects extends DurationTags {
 }
 // BattleStomp's base stomp radius (px); Fault Line widens it.
 export const BATTLESTOMP_RADIUS = 100;
+export const CONSECRATION_RADIUS = 80;
 
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
 
@@ -688,7 +705,12 @@ export function spellPreview(
             ),
             `${resource} per second`
         );
-        if (spell === "Invocation") notes.push("Restoration stops when the channel ends.");
+        if (spell === "Invocation")
+            notes.push(
+                augmentParams(augments, "surge")
+                    ? "Surge: instant cast. Restoration runs for the full duration without channelling, so you can move and cast during it."
+                    : "Restoration stops when the channel ends."
+            );
     }
     switch (spell) {
         case "Shatter":
@@ -947,6 +969,15 @@ export function spellPreview(
             break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
+            {
+                const sanctified = augmentParams(augments, "sanctifiedGround");
+                if (sanctified) {
+                    add("Radius", consecrationRadius(augments, CONSECRATION_RADIUS), "px");
+                    notes.push(
+                        `Enemies inside burn for ${sanctified.burnDurationSec} s (${sanctified.burnTickDamage} per tick); a burning enemy is not re-burned.`
+                    );
+                }
+            }
             break;
         case "EarthShield":
             {
@@ -995,6 +1026,13 @@ export function spellPreview(
             );
             add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
             notes.push("Channel can end early; healing arrives as particles return.");
+            {
+                const glutton = augmentParams(augments, "glutton");
+                if (glutton)
+                    notes.push(
+                        `Overheal becomes a shield, up to ${glutton.shieldMaxHpPct}% max health.`
+                    );
+            }
             break;
         case "BloodFurnace":
             // Less the school's health-cost cut (Hunger), as in combat.
@@ -1012,15 +1050,43 @@ export function spellPreview(
                 `${resource} per tick`
             );
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
+            {
+                // Reclaim: heals back a share of the health spent, as in combat.
+                const ticks = Math.round(
+                    extend(
+                        SPELL_VALUES.BloodFurnace.duration,
+                        SPELL_VALUES.BloodFurnace.durationTick
+                    ) / SPELL_VALUES.BloodFurnace.interval
+                );
+                const spent = reducedHealthCost(
+                    scale(SPELL_VALUES.BloodFurnace.hpPerTick, "hpPerTick"),
+                    bonuses
+                );
+                const reclaim = reclaimHealBack(augments, spent * ticks);
+                if (reclaim)
+                    add(
+                        "Heals back",
+                        reclaim.amount,
+                        `HP over ${reclaim.durationSec} s after it ends`
+                    );
+            }
             notes.push("Ends early if the next tick would consume your remaining health.");
             break;
-        case "SummonBeast":
+        case "SummonBeast": {
+            const packLeader = augmentParams(augments, "packLeader");
+            const pack = summonBeastPack(packLeader);
+            const beastStats = summonStats * pack.statsMultiplier;
+            if (packLeader) add("Beasts", pack.beasts, "per cast");
             add(
                 "Pet attack power",
-                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100 * summonStats,
-                "% of your attack power"
+                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100 * beastStats,
+                packLeader ? "% of your attack power each" : "% of your attack power"
             );
-            add("Pet max health", 200 * summonStats, "% of your max HP");
+            add(
+                "Pet max health",
+                200 * beastStats,
+                packLeader ? "% of your max HP each" : "% of your max HP"
+            );
             add(
                 "Command attack power",
                 scale(SPELL_VALUES.SummonBeast.buff, "buff") * 100,
@@ -1033,10 +1099,16 @@ export function spellPreview(
                 "%",
                 true
             );
-            notes.push(
-                "Pet lasts until killed or the biome ends. Command redirects it to your target."
-            );
+            if (packLeader)
+                notes.push(
+                    `Summons ${pack.beasts} beasts at ${packLeader.statsPct}% stats each; they last until killed or the biome ends. Command redirects every beast to your target.`
+                );
+            else
+                notes.push(
+                    "Pet lasts until killed or the biome ends. Command redirects it to your target."
+                );
             break;
+        }
         case "RaiseThrall":
             add(
                 "Thrall attack power",
