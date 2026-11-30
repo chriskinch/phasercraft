@@ -22,6 +22,7 @@ import {
     swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
+    reclaimHealBack,
     ricochetDamage,
     schoolDamageMultiplier,
     stompRadius,
@@ -688,7 +689,12 @@ export function spellPreview(
             ),
             `${resource} per second`
         );
-        if (spell === "Invocation") notes.push("Restoration stops when the channel ends.");
+        if (spell === "Invocation")
+            notes.push(
+                augmentParams(augments, "surge")
+                    ? "Surge: instant cast. Restoration runs for the full duration without channelling, so you can move and cast during it."
+                    : "Restoration stops when the channel ends."
+            );
     }
     switch (spell) {
         case "Shatter":
@@ -1006,6 +1012,13 @@ export function spellPreview(
             );
             add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
             notes.push("Channel can end early; healing arrives as particles return.");
+            {
+                const glutton = augmentParams(augments, "glutton");
+                if (glutton)
+                    notes.push(
+                        `Overheal becomes a shield, up to ${glutton.shieldMaxHpPct}% max health.`
+                    );
+            }
             break;
         case "BloodFurnace":
             // Less the school's health-cost cut (Hunger), as in combat.
@@ -1023,6 +1036,26 @@ export function spellPreview(
                 `${resource} per tick`
             );
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
+            {
+                // Reclaim: heals back a share of the health spent, as in combat.
+                const ticks = Math.round(
+                    extend(
+                        SPELL_VALUES.BloodFurnace.duration,
+                        SPELL_VALUES.BloodFurnace.durationTick
+                    ) / SPELL_VALUES.BloodFurnace.interval
+                );
+                const spent = reducedHealthCost(
+                    scale(SPELL_VALUES.BloodFurnace.hpPerTick, "hpPerTick"),
+                    bonuses
+                );
+                const reclaim = reclaimHealBack(augments, spent * ticks);
+                if (reclaim)
+                    add(
+                        "Heals back",
+                        reclaim.amount,
+                        `HP over ${reclaim.durationSec} s after it ends`
+                    );
+            }
             notes.push("Ends early if the next tick would consume your remaining health.");
             break;
         case "SummonBeast": {

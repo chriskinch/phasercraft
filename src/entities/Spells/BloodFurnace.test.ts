@@ -228,3 +228,130 @@ describe("BloodFurnace with Crimson Engine", () => {
         expect(playerSourceDamageMultiplier(spellHit)).toBe(1);
     });
 });
+
+// Reclaim (#960): 50% of the health spent heals back over 5 s after the burn.
+describe("BloodFurnace with Reclaim", () => {
+    const equip = (abilities: SpellType[], passives: PassiveType[]) =>
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
+                character: "Occultist",
+                currentArea: "forest",
+                learnedSpells: Object.fromEntries(abilities.map((a) => [a, 1])),
+                abilityLoadout: [...abilities, ...Array<null>(5 - abilities.length).fill(null)],
+                learnedPassives: passives,
+                passiveLoadout: [...passives, ...Array<null>(5 - passives.length).fill(null)],
+            })
+        );
+    beforeEach(() => setBloodFurnaceActive(false));
+    afterEach(() => {
+        equip([], []);
+        setBloodFurnaceActive(false);
+    });
+    // Run a full burn (10 ticks of 18 = 180 spent), then end it by duration.
+    const burnOut = (ctx: ReturnType<typeof setup>) => {
+        ctx.spell.effect();
+        for (let i = 0; i < 10; i++) ctx.fire(ctx.timers[0]!);
+        ctx.fire(ctx.timers[1]!);
+        return ctx.timers.slice(2);
+    };
+    const healed = (ctx: ReturnType<typeof setup>) =>
+        ctx.health.adjustValue.mock.calls
+            .map((c) => c[0] as number)
+            .filter((a) => a > 0)
+            .reduce((a, b) => a + b, 0);
+
+    it("heals back 50% of the health spent over 5 s once the burn ends", () => {
+        equip(["BloodFurnace"], ["Reclaim"]);
+        const ctx = setup();
+        const [heal] = burnOut(ctx);
+        expect(heal!.delay).toBe(500);
+        expect(heal!.repeat).toBe(9);
+        expect(healed(ctx)).toBe(0);
+        for (let i = 0; i < 10; i++) ctx.fire(heal!);
+        expect(healed(ctx)).toBeCloseTo(90);
+        ctx.fire(heal!); // Past the last tick: nothing more.
+        expect(healed(ctx)).toBeCloseTo(90);
+    });
+
+    it("tracks only health actually spent (early end on low health)", () => {
+        equip(["BloodFurnace"], ["Reclaim"]);
+        const ctx = setup(40);
+        ctx.spell.effect();
+        ctx.fire(ctx.timers[0]!); // 40 -> 22
+        ctx.fire(ctx.timers[0]!); // 22 -> 4
+        ctx.fire(ctx.timers[0]!); // would kill: ends early
+        const heal = ctx.timers[2]!;
+        for (let i = 0; i < 10; i++) ctx.fire(heal);
+        expect(healed(ctx)).toBeCloseTo(18);
+    });
+
+    it("does nothing when the passive is not slotted", () => {
+        equip(["BloodFurnace"], []);
+        const ctx = setup();
+        expect(burnOut(ctx)).toHaveLength(0);
+        expect(healed(ctx)).toBe(0);
+    });
+
+    it("does nothing when Blood Furnace is not equipped", () => {
+        equip([], ["Reclaim"]);
+        const ctx = setup();
+        expect(burnOut(ctx)).toHaveLength(0);
+    });
+
+    it("stacks with Crimson Engine", () => {
+        equip(["BloodFurnace"], ["CrimsonEngine", "Reclaim"]);
+        const ctx = setup();
+        const [heal] = burnOut(ctx);
+        expect(playerSourceDamageMultiplier(spellSource("Fireball"))).toBe(1);
+        for (let i = 0; i < 10; i++) ctx.fire(heal!);
+        expect(healed(ctx)).toBeCloseTo(90);
+    });
+
+    it("cancels the heal-back when the player dies", () => {
+        equip(["BloodFurnace"], ["Reclaim"]);
+        const ctx = setup();
+        const [heal] = burnOut(ctx);
+        ctx.fire(heal!);
+        const before = healed(ctx);
+        ctx.player.alive = false;
+        ctx.fire(heal!);
+        expect(healed(ctx)).toBe(before);
+        expect(heal!.remove).toHaveBeenCalled();
+    });
+
+    it("gives no heal-back when the player dies mid-burn", () => {
+        equip(["BloodFurnace"], ["Reclaim"]);
+        const ctx = setup();
+        ctx.spell.effect();
+        ctx.fire(ctx.timers[0]!);
+        ctx.player.alive = false;
+        ctx.spell.endFurnace();
+        expect(ctx.timers).toHaveLength(2);
+    });
+
+    it("a recast mid-heal merges the remainder into the new heal", () => {
+        equip(["BloodFurnace"], ["Reclaim"]);
+        const ctx = setup();
+        const [first] = burnOut(ctx);
+        for (let i = 0; i < 5; i++) ctx.fire(first!); // 45 healed, 45 left
+        const before = ctx.timers.length;
+        ctx.spell.effect(); // recast: the old heal keeps ticking until the new burn ends
+        ctx.fire(ctx.timers[before]!); // one tick of the new burn
+        ctx.fire(ctx.timers[before + 1]!); // duration end: 9 spent -> 18*0.5
+        const second = ctx.timers[before + 2]!;
+        expect(first!.remove).toHaveBeenCalled();
+        for (let i = 0; i < 10; i++) ctx.fire(second);
+        expect(healed(ctx)).toBeCloseTo(90 + 9);
+    });
+
+    it("releases the timers on cleanup", () => {
+        equip(["BloodFurnace"], ["Reclaim"]);
+        const ctx = setup();
+        const [heal] = burnOut(ctx);
+        ctx.spell.cleanup();
+        expect(heal!.remove).toHaveBeenCalled();
+        ctx.fire(heal!);
+        expect(healed(ctx)).toBe(0);
+    });
+});

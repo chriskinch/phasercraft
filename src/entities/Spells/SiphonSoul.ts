@@ -126,8 +126,22 @@ class SiphonSoul extends Spell {
         this.emitter.onParticleDeath(() => {
             // The drain heals as the player's spell healing (healing done).
             const heal = value.amount * effectStrengthMultiplier("healing", playerEffectBonuses());
-            healFromSpell(this, this.player, heal, false);
+            this.healParticle(heal);
         });
+    }
+
+    // One returning particle's heal. Glutton (read live, so a mid-run swap applies
+    // on the next particle): the overheal becomes a shield, topped up to
+    // `shieldMaxHpPct` of max health. One conversion: any shield an earlier
+    // overheal hook already made from this heal counts toward it.
+    healParticle(heal: number): void {
+        const glutton = this.augmentParams("glutton");
+        const shieldBefore = glutton ? this.player.shieldValue() : 0;
+        const overheal = healFromSpell(this, this.player, heal, false);
+        if (glutton && overheal > 0) {
+            const converted = this.player.shieldValue() - shieldBefore;
+            this.player.topUpShield(glutton.shieldMaxHpPct, overheal - converted);
+        }
     }
 
     updateGravityWellPosition(): void {
