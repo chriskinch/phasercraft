@@ -315,6 +315,16 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       applies to every beast through `SummonBeast.commandBeast`, the per-beast
       seam a Command augment (Primal Bond) extends. The slot stays on Command
       while any beast lives; the last death starts the summon cooldown.
+    - **Shatterguard** (#929): Barrier raises one _layer_ per cast at
+      `shatterguardAbsorbMultiplier` (×0.6) in combat and the card. `Player.takeDamage`
+      emits `"shield:absorbed"` before each drop; the layer counts absorbs up to its own
+      portion, so absorb by another shield source (Radiance, Judgement, Steadfast,
+      Stonehide) never counts. When the shield breaks, `blastPct` % of the layer's
+      absorb hits enemies within `radiusPx` (150 px placeholder) of the player (magic,
+      no crit roll). Augments are read at the cast. `ManaShield.raiseLayer(…, remaining)`
+      raises further layers one by one; each breaks and blasts (`breakLayer`): Layered
+      Ward passes `charges - 1`, so two shields, two blasts; the cooldown starts after
+      the last.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

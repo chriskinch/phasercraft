@@ -22,6 +22,9 @@ function setup(augments: AugmentId[]) {
     const emitter = new EventEmitter();
     let value = 0;
     const shield = {
+        getValue: () => value,
+        on: vi.fn(),
+        off: vi.fn(),
         once: (event: string, fn: () => void, ctx: object) => emitter.once(event, fn.bind(ctx)),
         adjustValue: vi.fn((adj: number) => {
             value += adj;

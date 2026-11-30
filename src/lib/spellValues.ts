@@ -20,6 +20,8 @@ import {
     overcharge,
     judgementHeal,
     swiftPrayerHealingMultiplier,
+    shatterguardAbsorbMultiplier,
+    shatterguardBlastDamage,
     focusAfterimage,
     multishotTargetCap,
     reclaimHealBack,
@@ -613,7 +615,21 @@ export function spellPreview(
         );
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
-    if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
+    // Shatterguard: Barrier absorbs less (as in `ManaShield.effect`).
+    const shatterguard = spell === "ManaShield" ? augmentParams(augments, "shatterguard") : null;
+    const shieldMultiplier = shatterguardAbsorbMultiplier(shatterguard);
+    if (def.shield) add("Shield", amount(def.shield) * shieldMultiplier, "damage absorbed");
+    if (shatterguard && def.shield) {
+        addDamage(
+            "Break blast",
+            shatterguardBlastDamage(amount(def.shield) * shieldMultiplier, shatterguard),
+            "damage per enemy when it breaks"
+        );
+        add("Blast radius", shatterguard.radiusPx, "px");
+        notes.push(
+            `When the shield breaks it deals ${shatterguard.blastPct}% of the damage it absorbed to enemies within ${shatterguard.radiusPx} px.`
+        );
+    }
     const ward = spell === "ManaShield" ? augmentParams(augments, "layeredWard") : null;
     if (ward) {
         add("Charges", ward.charges, "shields");

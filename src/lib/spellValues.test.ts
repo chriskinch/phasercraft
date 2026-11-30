@@ -779,6 +779,35 @@ describe("spell previews with Unstoppable", () => {
     });
 });
 
+// Shatterguard (#929): Barrier's card shows the reduced absorb and the blast,
+// through the helpers combat uses.
+describe("spell previews with Shatterguard", () => {
+    const { absorbReductionPct, blastPct, radiusPx } = AUGMENT_PARAMS.shatterguard;
+    const row = (value: SpellPreview, label: string) =>
+        value.rows.find((r) => r.label === label)?.value;
+    const on = (spell: SpellType) =>
+        spellPreview(spell, 1, stats, stats, "mana", undefined, {}, ["shatterguard"]);
+
+    it("shows Barrier's absorb ×0.6, the max blast and its radius only when active", () => {
+        const off = spellPreview("ManaShield", 1, stats);
+        const shield = row(off, "Shield")!;
+        const reduced = shield * (1 - absorbReductionPct / 100);
+        expect(row(on("ManaShield"), "Shield")).toBeCloseTo(reduced);
+        expect(row(on("ManaShield"), "Break blast")).toBeCloseTo((reduced * blastPct) / 100);
+        expect(row(on("ManaShield"), "Blast radius")).toBe(radiusPx);
+        expect(on("ManaShield").notes.join()).toContain("When the shield breaks");
+        expect(row(off, "Break blast")).toBeUndefined();
+        expect(off.notes.join()).not.toContain("When the shield breaks");
+    });
+
+    it("leaves other shields alone", () => {
+        expect(row(on("RimeAegis"), "Shield")).toBe(
+            row(spellPreview("RimeAegis", 1, stats), "Shield")
+        );
+        expect(row(on("RimeAegis"), "Break blast")).toBeUndefined();
+    });
+});
+
 // Explosive (#939): with Fireball slotted, the card shows the splash each
 // other nearby enemy takes, through the same helper combat uses.
 describe("spell previews with Explosive", () => {
