@@ -21,6 +21,7 @@ import {
     swiftPrayerHealingMultiplier,
     focusAfterimage,
     multishotTargetCap,
+    reclaimHealBack,
     ricochetDamage,
     schoolDamageMultiplier,
     stompRadius,
@@ -991,6 +992,26 @@ export function spellPreview(
                 `${resource} per tick`
             );
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
+            {
+                // Reclaim: heals back a share of the health spent, as in combat.
+                const ticks = Math.round(
+                    extend(
+                        SPELL_VALUES.BloodFurnace.duration,
+                        SPELL_VALUES.BloodFurnace.durationTick
+                    ) / SPELL_VALUES.BloodFurnace.interval
+                );
+                const spent = reducedHealthCost(
+                    scale(SPELL_VALUES.BloodFurnace.hpPerTick, "hpPerTick"),
+                    bonuses
+                );
+                const reclaim = reclaimHealBack(augments, spent * ticks);
+                if (reclaim)
+                    add(
+                        "Heals back",
+                        reclaim.amount,
+                        `HP over ${reclaim.durationSec} s after it ends`
+                    );
+            }
             notes.push("Ends early if the next tick would consume your remaining health.");
             break;
         case "SummonBeast":
