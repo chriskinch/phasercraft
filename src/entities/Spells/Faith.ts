@@ -94,7 +94,20 @@ class Faith extends Spell {
             }
             return;
         }
+        // Steadfast: the tick also shields for `shieldPct` of its heal (the amount
+        // rolled, shielded even when it overheals), up to `shieldMaxHpPct` of max
+        // health. One conversion: what Radiance already shielded from this tick's
+        // overheal counts toward it, so the same heal is never shielded twice.
+        const steadfast = this.augmentParams("steadfast");
+        const shieldBefore = steadfast ? target.shieldValue() : 0;
         healFromSpell(this, target, value.amount, value.crit, this.type);
+        if (steadfast) {
+            const converted = target.shieldValue() - shieldBefore;
+            target.topUpShield(
+                steadfast.shieldMaxHpPct,
+                (value.amount * steadfast.shieldPct) / 100 - converted
+            );
+        }
     }
 
     private atFullHealth(target: Player): boolean {

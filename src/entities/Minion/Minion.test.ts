@@ -1128,3 +1128,28 @@ describe("Minion.cleanup", () => {
         expect(minion.alive).toBe(false);
     });
 });
+
+describe("Minion boons (Shared Power)", () => {
+    const source = {};
+    const stats = { attack_power: (base: number) => base * 0.2, critical_chance: 10 };
+
+    it("boosts the stats it has, ignoring ones it lacks, until it expires", () => {
+        const { minion, scene } = makeMinion();
+        minion.applyBoon(source, 15000, stats);
+        expect(minion.effectiveStats.attack_power).toBeCloseTo(7 * 1.2);
+        expect(minion.effectiveStats).not.toHaveProperty("critical_chance");
+        expect(scene.time.addEvent).toHaveBeenCalledWith(expect.objectContaining({ delay: 15000 }));
+        minion.removeBoon(source);
+        expect(minion.effectiveStats.attack_power).toBe(7);
+    });
+
+    it("ends with the minion's death and ignores a late apply", () => {
+        const { minion } = makeMinion();
+        minion.applyBoon(source, 15000, stats);
+        minion.perish("killed");
+        expect(minion.banes.effects.list()).toEqual([]);
+        minion.applyBoon(source, 15000, stats);
+        expect(minion.banes.effects.list()).toEqual([]);
+        expect(() => minion.removeBoon(source)).not.toThrow();
+    });
+});

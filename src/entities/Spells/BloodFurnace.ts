@@ -5,7 +5,7 @@ import { SPELL_DEFS, spellDefDefaults } from "@/types/game";
 import { levelFactor } from "@/lib/levelScaling";
 import type { SpellOptions } from "@/types/game";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
-import { playerSchoolBonuses } from "@helpers/playerAugments";
+import { playerSchoolBonuses, setBloodFurnaceActive } from "@helpers/playerAugments";
 
 // Ten ticks over 5s: 180 HP → 75 Rage / 180 Mana / 40 Energy at L1.
 export const BLOOD_FURNACE_TICK = SPELL_VALUES.BloodFurnace.interval;
@@ -65,6 +65,8 @@ class BloodFurnace extends Spell {
 
     effect(): void {
         this.endFurnace();
+        // Crimson Engine reads live at each hit; the furnace only reports it is burning.
+        setBloodFurnaceActive(true);
         this.restorationAccrued = 0;
         this.restorationDelivered = 0;
         const ticks = Math.round(this.duration / this.tickInterval);
@@ -101,6 +103,7 @@ class BloodFurnace extends Spell {
     }
 
     endFurnace(): void {
+        setBloodFurnaceActive(false);
         this.tickTimer?.remove();
         this.tickTimer = undefined;
         this.durationTimer?.remove();

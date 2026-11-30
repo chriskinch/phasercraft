@@ -972,6 +972,11 @@ export function spellPreview(
                     notes.push(
                         `Ticks at full health damage the nearest enemy within ${zeal.rangePx} px instead of healing.`
                     );
+                const steadfast = augmentParams(augments, "steadfast");
+                if (steadfast)
+                    notes.push(
+                        `Each healing tick also shields for ${steadfast.shieldPct}% of its heal, up to ${steadfast.shieldMaxHpPct}% max health.`
+                    );
             }
             break;
         case "SiphonSoul":
@@ -1134,6 +1139,14 @@ export function spellPreview(
                 const withering = augmentParams(augments, "withering");
                 if (withering)
                     add("Damage taken", withering.damageTakenPct, "% for duration", true);
+                const contagion = augmentParams(augments, "contagion");
+                if (contagion) {
+                    add("Jumps on death", contagion.jumpTargets, "enemies");
+                    add("Jump range", contagion.rangePx, "px");
+                    notes.push(
+                        `Contagion: when an Enfeebled enemy dies, Enfeeble jumps to the ${contagion.jumpTargets} nearest enemies within ${contagion.rangePx} px at full duration, never onto one already Enfeebled.`
+                    );
+                }
             }
             break;
         case "GraniteSigil":
@@ -1206,6 +1219,15 @@ export function spellPreview(
             if (bloodlust) {
                 notes.push(
                     `Kills extend it by ${bloodlust.extendSec} s (max +${bloodlust.maxExtendSec} s).`
+                );
+            }
+            const shared =
+                spell === "PowerInfusion" ? augmentParams(augments, "sharedPower") : null;
+            if (shared) {
+                notes.push(
+                    shared.minionBonusPct === 100
+                        ? "Your minions and pet get the same bonuses for the same duration (summoned before the cast)."
+                        : `Your minions and pet get ${shared.minionBonusPct}% of these bonuses for the same duration (summoned before the cast).`
                 );
             }
             const tunnel = spell === "Focus" ? augmentParams(augments, "tunnelVision") : null;

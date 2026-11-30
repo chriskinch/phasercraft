@@ -50,11 +50,11 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     explosive: { splashPct: 60, splashRadius: 70 },
     twinFlame: { damagePct: 60 },
     overcharge: { bonusPct: 50, healthDrainPctPerSec: 3 },
-    sharedPower: {},
+    sharedPower: { minionBonusPct: 100 },
     // Same burn as Kindling (the default enemy burn tick).
     burningRetort: { burnDurationSec: 2, burnTickDamage: 20 },
     vengeance: { storePct: 50, novaRadius: 140 },
-    steadfast: { shieldPct: 30 },
+    steadfast: { shieldPct: 30, shieldMaxHpPct: 10 },
     zeal: { rangePx: 200 },
     swiftPrayer: { healingReductionPct: 20 },
     overflow: { radiusPx: 150, damagePct: 100 },
@@ -71,7 +71,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     primalBond: { healPct: 30 },
     crimsonEngine: { spellDamagePct: 20 },
     reclaim: { healBackPct: 50, durationSec: 5 },
-    contagion: { jumpTargets: 2 },
+    // Jumps reach the nearest non-Enfeebled enemies within `rangePx` of the corpse.
+    contagion: { jumpTargets: 2, rangePx: 200 },
     withering: { damageTakenPct: 15 },
     legion: { minionsPerCorpse: 2, minionCap: 8, durationReductionPct: 30 },
     graveBurst: {},
@@ -102,6 +103,25 @@ export const stompRadius = (augments: readonly AugmentId[], base: number): numbe
 };
 export const stompTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
+
+// Shared Power: Power Infusion's stat bonuses scaled to the share (%) its
+// minions and pet get, or null without the augment. A function bonus (a share
+// of the stat) stays one, so it resolves against the minion's own stat. Shared
+// by combat (`PowerInfusion.effect`) and the ability card note.
+export const sharedPowerModifiers = <T extends Record<string, number | ((base: number) => number)>>(
+    augments: readonly AugmentId[],
+    modifiers: T
+): Record<string, number | ((base: number) => number)> | null => {
+    const params = augmentParams(augments, "sharedPower");
+    if (!params) return null;
+    const share = params.minionBonusPct / 100;
+    return Object.fromEntries(
+        Object.entries(modifiers).map(([key, value]) => [
+            key,
+            typeof value === "function" ? (base: number) => value(base) * share : value * share,
+        ])
+    );
+};
 
 // The params of `id` when it is active, else null (an inactive passive's
 // augment is off).
@@ -191,6 +211,17 @@ export const schoolBonuses = (
 // fire spell at +10% → ×1.1. Shared by combat (`Enemy.hit`) and the preview.
 export const schoolDamageMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.damagePct ?? 0) / 100;
+
+// Crimson Engine (Blood Furnace): the multiplier on a player spell hit while
+// the furnace is burning: ×(1 + spellDamagePct/100); ×1 when the augment is
+// inactive or the furnace is not running. Shared by combat (`Enemy.hit`).
+export const crimsonEngineMultiplier = (
+    augments: readonly AugmentId[],
+    furnaceActive: boolean
+): number => {
+    const params = furnaceActive ? augmentParams(augments, "crimsonEngine") : null;
+    return params ? 1 + params.spellDamagePct / 100 : 1;
+};
 
 // The multiplier on a summoned minion's attack power and max health from its
 // summoning spell's school (Rootbound): e.g. an earth summon at

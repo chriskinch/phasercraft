@@ -1,9 +1,11 @@
 // @vitest-environment node
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import BloodFurnace from "./BloodFurnace";
 import store from "@store";
 import { loadGame } from "@store/gameReducer";
-import type { PassiveType, SpellOptions } from "@/types/game";
+import type { PassiveType, SpellOptions, SpellType } from "@/types/game";
+import { playerSourceDamageMultiplier, setBloodFurnaceActive } from "@helpers/playerAugments";
+import { WEAPON_SOURCE, spellSource } from "@entities/Enemy/events";
 import type { PlayerName } from "@entities/Player/AssignClass";
 
 // Spell base (a Phaser Sprite) replaced with a plain class at the entity seam.
@@ -161,5 +163,68 @@ describe("BloodFurnace with Hunger", () => {
         equip("Occultist");
         spell.applyLevel();
         expect(spell.hpPerTick).toBe(18);
+    });
+});
+
+// Crimson Engine (#959): player spell hits ×1.2 while the furnace burns. Real
+// store and resolver; read live at each hit.
+describe("BloodFurnace with Crimson Engine", () => {
+    const equip = (abilities: SpellType[], passives: PassiveType[]) =>
+        store.dispatch(
+            loadGame({
+                level: { currentLevel: 50, xpRemaining: 0, toNextLevel: 0 },
+                character: "Occultist",
+                currentArea: "forest",
+                learnedSpells: Object.fromEntries(abilities.map((a) => [a, 1])),
+                abilityLoadout: [...abilities, ...Array<null>(5 - abilities.length).fill(null)],
+                learnedPassives: passives,
+                passiveLoadout: [...passives, ...Array<null>(5 - passives.length).fill(null)],
+            })
+        );
+    beforeEach(() => setBloodFurnaceActive(false));
+    afterEach(() => {
+        equip([], []);
+        setBloodFurnaceActive(false);
+    });
+    const spellHit = spellSource("Fireball");
+
+    it("scales spell hits x1.2 only while the furnace burns", () => {
+        equip(["BloodFurnace"], ["CrimsonEngine"]);
+        const { spell, timers } = setup();
+        expect(playerSourceDamageMultiplier(spellHit)).toBe(1);
+        spell.effect();
+        expect(playerSourceDamageMultiplier(spellHit)).toBeCloseTo(1.2);
+        // Not weapon, DoT, minion or thorns hits.
+        expect(playerSourceDamageMultiplier(WEAPON_SOURCE)).toBe(1);
+        expect(playerSourceDamageMultiplier({ kind: "dot", id: "burn" })).toBe(1);
+        expect(playerSourceDamageMultiplier({ kind: "minion" })).toBe(1);
+        // Ends with the duration timer.
+        timers[1]!.callback.call(timers[1]!.callbackScope);
+        expect(playerSourceDamageMultiplier(spellHit)).toBe(1);
+    });
+
+    it("does nothing when Blood Furnace is not equipped", () => {
+        equip([], ["CrimsonEngine"]);
+        const { spell } = setup();
+        spell.effect();
+        expect(playerSourceDamageMultiplier(spellHit)).toBe(1);
+    });
+
+    it("applies live: swapping the passive mid-burn changes the next hit", () => {
+        equip(["BloodFurnace"], []);
+        const { spell } = setup();
+        spell.effect();
+        expect(playerSourceDamageMultiplier(spellHit)).toBe(1);
+        equip(["BloodFurnace"], ["CrimsonEngine"]);
+        expect(playerSourceDamageMultiplier(spellHit)).toBeCloseTo(1.2);
+    });
+
+    it("stops on cleanup and stacks with Reclaim without double-counting", () => {
+        equip(["BloodFurnace"], ["CrimsonEngine", "Reclaim"]);
+        const { spell } = setup();
+        spell.effect();
+        expect(playerSourceDamageMultiplier(spellHit)).toBeCloseTo(1.2);
+        spell.cleanup();
+        expect(playerSourceDamageMultiplier(spellHit)).toBe(1);
     });
 });

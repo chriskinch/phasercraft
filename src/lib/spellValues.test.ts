@@ -813,6 +813,28 @@ describe("Withering on the Enfeeble card", () => {
     });
 });
 
+describe("Contagion on the Enfeeble card", () => {
+    const rows = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview("Enfeeble", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, {}, augments).rows;
+    it("shows the jump rows only with Contagion active, alongside Withering", () => {
+        expect(rows(["withering"]).map((r) => r.label)).not.toContain("Jumps on death");
+        const both = rows(["contagion", "withering"]);
+        expect(both).toContainEqual(
+            expect.objectContaining({
+                label: "Jumps on death",
+                value: AUGMENT_PARAMS.contagion.jumpTargets,
+            })
+        );
+        expect(both).toContainEqual(
+            expect.objectContaining({
+                label: "Jump range",
+                value: AUGMENT_PARAMS.contagion.rangePx,
+            })
+        );
+        expect(both.map((r) => r.label)).toContain("Damage taken");
+    });
+});
+
 describe("Frozen Solid on the Frostbolt card", () => {
     const rows = (augments: Parameters<typeof spellPreview>[7]) =>
         spellPreview("Frostbolt", 1, stats, stats, "mana", NO_SCHOOL_BONUSES, {}, augments).rows;
@@ -920,6 +942,28 @@ describe("Enrage preview with Bloodlust", () => {
         expect(notes([])).not.toContain(note);
         expect(notes(["bloodlust"])).toContain(note);
         expect(notes(["berserk"])).not.toContain(note);
+    });
+});
+
+describe("Power Infusion preview with Shared Power", () => {
+    const notes = (augments: Parameters<typeof spellPreview>[7]) =>
+        spellPreview(
+            "PowerInfusion",
+            1,
+            {} as PlayerStats,
+            undefined,
+            "mana",
+            undefined,
+            {},
+            augments
+        ).notes;
+    const note =
+        "Your minions and pet get the same bonuses for the same duration (summoned before the cast).";
+
+    it("notes the shared bonuses only while the augment is active", () => {
+        expect(notes([])).not.toContain(note);
+        expect(notes(["sharedPower"])).toContain(note);
+        expect(notes(["overcharge"])).not.toContain(note);
     });
 });
 
