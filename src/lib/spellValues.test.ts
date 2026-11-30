@@ -703,6 +703,19 @@ describe("scaledSpellValue effect strength", () => {
     });
 });
 
+describe("Consecration preview with Sanctified Ground", () => {
+    it("shows the wider radius and the burn note only when active", () => {
+        const off = spellPreview("Consecration", 1, stats);
+        const on = spellPreview("Consecration", 1, stats, stats, "mana", undefined, {}, [
+            "sanctifiedGround",
+        ]);
+        expect(off.rows.some((r) => r.label === "Radius")).toBe(false);
+        expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(104);
+        expect(off.notes.join()).not.toContain("burn");
+        expect(on.notes.join()).toContain("Enemies inside burn");
+    });
+});
+
 describe("BattleStomp preview with Fault Line", () => {
     it("shows the wider radius and higher pack cap", () => {
         const off = spellPreview("BattleStomp", 1, stats);

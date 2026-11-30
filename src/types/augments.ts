@@ -91,7 +91,7 @@ export interface LegendaryAugmentParams {
     cyclone: { spins: number; durationSec: number };
     lacerate: { maxStacks: number };
     hallowedTrail: { radiusReductionPct: number };
-    sanctifiedGround: { radiusPct: number };
+    sanctifiedGround: { radiusPct: number; burnDurationSec: number; burnTickDamage: number };
     bloodlust: { extendSec: number; maxExtendSec: number };
     berserk: { healthThresholdPct: number; bonusMultiplier: number };
     // Fireball explodes on impact: `splashPct` of the hit to every other
