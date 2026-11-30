@@ -57,8 +57,12 @@ class AreaEffect extends GameObjects.Sprite {
 
         this.body.isCircle = true;
 
-        const offset = (this.width / 2) * visualScale - range;
-        this.body.setCircle(range, offset, offset);
+        // Arcade takes the circle's radius and offset in source pixels and
+        // multiplies both by the sprite's scale, so pass the unscaled radius:
+        // the effective radius is `range` and the body stays centred.
+        const radius = range / visualScale;
+        const offset = this.width / 2 - radius;
+        this.body.setCircle(radius, offset, offset);
 
         this.setScale(visualScale, 0.8 * visualScale);
 
