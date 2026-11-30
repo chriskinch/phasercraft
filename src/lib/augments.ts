@@ -44,7 +44,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     cyclone: { spins: 3, durationSec: 1.5 },
     lacerate: { maxStacks: 5 },
     hallowedTrail: { radiusReductionPct: 25 },
-    sanctifiedGround: { radiusPct: 30 },
+    sanctifiedGround: { radiusPct: 30, burnDurationSec: 2, burnTickDamage: 10 },
     bloodlust: { extendSec: 1, maxExtendSec: 5 },
     berserk: { healthThresholdPct: 40, bonusMultiplier: 2 },
     explosive: { splashPct: 60, splashRadius: 70 },
@@ -106,6 +106,17 @@ export const stompRadius = (augments: readonly AugmentId[], base: number): numbe
 };
 export const stompTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
+
+// Consecration's zone radius (px). One helper for combat and the ability card:
+// each radius augment contributes a multiplicative factor, so Sanctified Ground
+// (+30%) and Hallowed Trail (-25%, once implemented) compose by adding an entry
+// to the factors below.
+export const composeRadius = (base: number, factors: readonly number[]): number =>
+    factors.reduce((radius, factor) => radius * factor, base);
+export const consecrationRadius = (augments: readonly AugmentId[], base: number): number => {
+    const sanctified = augmentParams(augments, "sanctifiedGround");
+    return composeRadius(base, [sanctified ? 1 + sanctified.radiusPct / 100 : 1]);
+};
 
 // Shared Power: Power Infusion's stat bonuses scaled to the share (%) its
 // minions and pet get, or null without the augment. A function bonus (a share
@@ -224,6 +235,18 @@ export const crimsonEngineMultiplier = (
 ): number => {
     const params = furnaceActive ? augmentParams(augments, "crimsonEngine") : null;
     return params ? 1 + params.spellDamagePct / 100 : 1;
+};
+
+// Reclaim (Blood Furnace): the health that heals back after the furnace ends,
+// `healBackPct` of the health `spent` over `durationSec`; null when the augment
+// is inactive or nothing was spent. Shared by combat and the preview.
+export const reclaimHealBack = (
+    augments: readonly AugmentId[],
+    spent: number
+): { amount: number; durationSec: number } | null => {
+    const params = augmentParams(augments, "reclaim");
+    if (!params || !(spent > 0)) return null;
+    return { amount: (spent * params.healBackPct) / 100, durationSec: params.durationSec };
 };
 
 // The multiplier on a summoned minion's attack power and max health from its

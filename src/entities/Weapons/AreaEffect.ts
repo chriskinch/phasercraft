@@ -20,6 +20,8 @@ export interface AreaEffectOptions {
     targets?: AreaEffectTargets;
     // Seconds between overlap events per target. Default Consecration's interval.
     interval?: number;
+    // Scales the sprite and its body together (Sanctified Ground). Default 1.
+    visualScale?: number;
 }
 
 class AreaEffect extends GameObjects.Sprite {
@@ -44,6 +46,7 @@ class AreaEffect extends GameObjects.Sprite {
             texture = "consecration",
             targets = "all",
             interval = SPELL_VALUES.Consecration.interval,
+            visualScale = 1,
         } = options;
         super(scene, x, y - 7, texture);
         this.interval = interval;
@@ -54,10 +57,14 @@ class AreaEffect extends GameObjects.Sprite {
 
         this.body.isCircle = true;
 
-        const offset = this.width / 2 - range;
-        this.body.setCircle(range, offset, offset);
+        // Arcade takes the circle's radius and offset in source pixels and
+        // multiplies both by the sprite's scale, so pass the unscaled radius:
+        // the effective radius is `range` and the body stays centred.
+        const radius = range / visualScale;
+        const offset = this.width / 2 - radius;
+        this.body.setCircle(radius, offset, offset);
 
-        this.setScale(1, 0.8);
+        this.setScale(visualScale, 0.8 * visualScale);
 
         this.timestamps = {};
 
