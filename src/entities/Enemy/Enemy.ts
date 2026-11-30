@@ -175,6 +175,9 @@ class Enemy extends GameObjects.Container {
     // aggro radius. Null with none, which leaves every check on the player.
     public foe: Minion | null = null;
     public distance_to_foe = Infinity;
+    // The minion whose taunt (#958) holds it this frame, set by updateFoe():
+    // its foe, chased from any distance. Null when not taunted.
+    public taunted_by: Minion | null = null;
     // The species' sprite-only scale (#631), kept for the death snapshot.
     public sprite_scale = 1;
     // Its corpse while it decomposes (#701); null alive, decomposed or consumed.
@@ -392,6 +395,8 @@ class Enemy extends GameObjects.Container {
     }
 
     isInAggroDistance(): boolean {
+        // A taunted enemy chases its taunter from any distance.
+        if (this.taunted_by && this.foe === this.taunted_by) return true;
         return this.distanceToTarget() <= this.aggro_radius;
     }
 
@@ -409,6 +414,16 @@ class Enemy extends GameObjects.Container {
      * when the player gets away. No minions (or no allied group): no-op.
      */
     updateFoe(scene: GameSceneLike): void {
+        // A taunt (#958) overrides everything: the taunter is the foe and the
+        // target, at any distance, while it lasts.
+        const taunter = this.taunter();
+        this.taunted_by = taunter;
+        if (taunter) {
+            this.foe = taunter;
+            this.target = taunter;
+            this.distance_to_foe = PhaserMath.Distance.BetweenPoints(this, taunter);
+            return;
+        }
         const foe = this.foe;
         if (foe) {
             const distance = PhaserMath.Distance.BetweenPoints(this, foe);
@@ -429,6 +444,26 @@ class Enemy extends GameObjects.Container {
             return;
         this.foe = seen.minion;
         this.distance_to_foe = seen.distance;
+    }
+
+    /**
+     * The live minion whose taunt this enemy holds (#958), the nearest when
+     * several do; null when none. A taunt whose minion has died or gone is
+     * ignored (its spell also removes it), so it never holds the enemy.
+     */
+    taunter(): Minion | null {
+        let best: Minion | null = null;
+        let nearest = Infinity;
+        for (const { def, source } of this.effects?.list({ id: "taunt" }) ?? []) {
+            const minion = source as Minion | undefined;
+            if (def.id !== "taunt" || !minion?.alive) continue;
+            const distance = PhaserMath.Distance.BetweenPoints(this, minion);
+            if (distance < nearest) {
+                best = minion;
+                nearest = distance;
+            }
+        }
+        return best;
     }
 
     loseFoe(foe: Minion): void {
@@ -779,6 +814,7 @@ class Enemy extends GameObjects.Container {
         this.setDepth(this.y);
         this.state = "dead";
         this.foe = null;
+        this.taunted_by = null;
         if (this.circling) this.circling.remove();
         if (this.wandering_looped_timer) this.wandering_looped_timer.remove();
         this.deselect();
@@ -876,6 +912,7 @@ class Enemy extends GameObjects.Container {
         releaseAbilities(this.abilities ?? []);
         this.abilities = [];
         this.foe = null;
+        this.taunted_by = null;
 
         // Removal from a world that has already shut down is a safe no-op, but
         // destroy() nulls the collider's world, so it must only run once.

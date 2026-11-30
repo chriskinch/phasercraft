@@ -294,6 +294,17 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       applies to every beast through `SummonBeast.commandBeast`, the per-beast
       seam a Command augment (Primal Bond) extends. The slot stays on Command
       while any beast lives; the last death starts the summon cooldown.
+    - **Taunt** (Primal Bond, #958): `commandBeast` also heals each beast
+      `healPct` % of its max health (`primalBondHeal`, shared with the card;
+      straight on the beast's Health, not `healFromSpell`, whose hooks are the
+      player's) and puts a `taunt` effect (`cc: "taunt"`, one per beast as
+      source) on the Command target and every live enemy within
+      `tauntRadiusPx` of it for `tauntSec`. A taunted enemy's foe and target
+      are the nearest live taunter, chased from any distance
+      (`Enemy.taunter`, read in `updateFoe`); as a CC, boss resistance halves
+      it. `RangerPet` removes its taunts when the beast dies, despawns, is
+      released or the scene shuts down, and a taunt from a beast that is not
+      alive never holds.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).
