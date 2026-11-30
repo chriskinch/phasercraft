@@ -299,12 +299,11 @@ export const swiftPrayerHealingMultiplier = (augments: readonly AugmentId[]): nu
     return params ? 1 - params.healingReductionPct / 100 : 1;
 };
 
-// Shatterguard's trade-off: the multiplier on Barrier's absorb (-40% -> x0.6);
-// 1 without it. Shared by combat (`ManaShield.effect`) and the preview.
-export const shatterguardAbsorbMultiplier = (augments: readonly AugmentId[]): number => {
-    const params = augmentParams(augments, "shatterguard");
-    return params ? 1 - params.absorbReductionPct / 100 : 1;
-};
+// Shatterguard's trade-off: the multiplier on Barrier's absorb (-40% -> x0.6)
+// given its active params; 1 without them. Shared by combat (`ManaShield.effect`) and the preview.
+export const shatterguardAbsorbMultiplier = (
+    params: Pick<AugmentParams<"shatterguard">, "absorbReductionPct"> | null
+): number => (params ? 1 - params.absorbReductionPct / 100 : 1);
 
 // Shatterguard: the damage a broken Barrier layer deals each nearby enemy,
 // `blastPct` % of what it absorbed. Shared by combat and the preview.

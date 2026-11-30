@@ -1,10 +1,5 @@
 import { SPELL_VALUES } from "@/lib/spellValues";
-import {
-    augmentParams,
-    shatterguardAbsorbMultiplier,
-    shatterguardBlastDamage,
-} from "@/lib/augments";
-import { playerAugments } from "@helpers/playerAugments";
+import { shatterguardAbsorbMultiplier, shatterguardBlastDamage } from "@/lib/augments";
 import Spell from "./Spell";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -56,10 +51,13 @@ class ManaShield extends Spell {
     // every layer (×0.6) and arms its blast.
     effect(target: Player): void {
         this.setVisible(true);
-        const augments = playerAugments();
         const value = this.setValue(SPELL_VALUES.ManaShield.shield);
-        const amount = value.amount * shatterguardAbsorbMultiplier(augments);
-        this.raiseLayer(target, amount, 0, augmentParams(augments, "shatterguard"));
+        const shatter = this.augmentParams("shatterguard");
+        const amount = value.amount * shatterguardAbsorbMultiplier(shatter);
+        // Layered Ward (legendary): the shield holds extra charges, each a full
+        // layer raised once the last one breaks.
+        const charges = Math.max(1, this.augmentParams("layeredWard")?.charges ?? 1);
+        this.raiseLayer(target, amount, charges - 1, shatter);
     }
 
     // Raise one layer on `target`'s shield; `remaining` more are raised one by

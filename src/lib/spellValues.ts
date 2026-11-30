@@ -615,9 +615,9 @@ export function spellPreview(
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     // Shatterguard: Barrier absorbs less (as in `ManaShield.effect`).
-    const shieldMultiplier = spell === "ManaShield" ? shatterguardAbsorbMultiplier(augments) : 1;
-    if (def.shield) add("Shield", amount(def.shield) * shieldMultiplier, "damage absorbed");
     const shatterguard = spell === "ManaShield" ? augmentParams(augments, "shatterguard") : null;
+    const shieldMultiplier = shatterguardAbsorbMultiplier(shatterguard);
+    if (def.shield) add("Shield", amount(def.shield) * shieldMultiplier, "damage absorbed");
     if (shatterguard && def.shield) {
         addDamage(
             "Break blast",
@@ -627,6 +627,13 @@ export function spellPreview(
         add("Blast radius", shatterguard.radiusPx, "px");
         notes.push(
             `When the shield breaks it deals ${shatterguard.blastPct}% of the damage it absorbed to enemies within ${shatterguard.radiusPx} px.`
+        );
+    }
+    const ward = spell === "ManaShield" ? augmentParams(augments, "layeredWard") : null;
+    if (ward) {
+        add("Charges", ward.charges, "shields");
+        notes.push(
+            `Holds ${ward.charges} charges: each is a full shield, raised when the last one breaks.`
         );
     }
     if (def.duration !== undefined) {

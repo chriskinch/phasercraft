@@ -307,8 +307,9 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       Stonehide) never counts. When the shield breaks, `blastPct` % of the layer's
       absorb hits enemies within `radiusPx` (150 px placeholder) of the player (magic,
       no crit roll). Augments are read at the cast. `ManaShield.raiseLayer(…, remaining)`
-      raises further layers one by one; each breaks and blasts (`breakLayer`), so a
-      charge count (Layered Ward) composes.
+      raises further layers one by one; each breaks and blasts (`breakLayer`): Layered
+      Ward passes `charges - 1`, so two shields, two blasts; the cooldown starts after
+      the last.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

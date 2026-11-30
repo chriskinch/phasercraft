@@ -191,26 +191,25 @@ describe("Shatterguard", () => {
         expect(near.hit).toHaveBeenCalledOnce();
     });
 
-    it("stacks with a multi-layer barrier (Layered Ward): each layer breaks and blasts", () => {
+    it("stacks with Layered Ward: two shields, two blasts, cooldown after the last", () => {
         active = ["shatterguard", "layeredWard"];
         const near = enemy(10);
-        const { spell, hit, shield, end, player } = setup([near]);
-        // The layer seam a charge count drives: one layer now, one more after.
-        (spell as unknown as { raiseLayer(...a: unknown[]): void }).raiseLayer(
-            player,
-            reduced,
-            1,
-            AUGMENT_PARAMS.shatterguard
-        );
-        hit(reduced); // first layer breaks, blasts, the second rises
+        const { spell, cast, hit, shield, end } = setup([near]);
+        const cooldown = vi.spyOn(spell as unknown as { setCooldown(): unknown }, "setCooldown");
+        cast();
+        expect(shield.getValue()).toBe(reduced); // each charge is a ×0.6 layer
+        hit(reduced); // first charge breaks and blasts; the second rises
         expect(near.hit).toHaveBeenCalledOnce();
         expect(shield.getValue()).toBe(reduced);
         expect(end).not.toHaveBeenCalled();
-        hit(reduced); // second layer breaks, blasts, the barrier ends
+        expect(cooldown).not.toHaveBeenCalled();
+        hit(500); // second charge breaks and blasts; the barrier ends
         expect(near.hit).toHaveBeenCalledTimes(2);
         for (const [event] of near.hit.mock.calls)
             expect(event).toMatchObject({ power: (reduced * blastPct) / 100 });
         expect(end).toHaveBeenCalledOnce();
+        expect(cooldown).toHaveBeenCalledOnce();
+        expect(shield.listenerCount("shield:absorbed")).toBe(0);
     });
 
     it("cleanup() detaches the layer and destroys live blast rings (idempotent)", () => {
