@@ -715,6 +715,14 @@ describe("BattleStomp preview with Fault Line", () => {
         expect(on.notes.join()).toContain("above 8 targets");
     });
 
+    it("notes Surge's instant Invocation only when active", () => {
+        const off = spellPreview("Invocation", 1, stats);
+        const on = spellPreview("Invocation", 1, stats, stats, "mana", undefined, {}, ["surge"]);
+        expect(off.notes.join()).toContain("stops when the channel ends");
+        expect(on.notes.join()).toContain("instant cast");
+        expect(on.notes.join()).not.toContain("stops when the channel ends");
+    });
+
     it("notes Aftershock's second stomp only when active", () => {
         const off = spellPreview("BattleStomp", 1, stats);
         const on = spellPreview("BattleStomp", 1, stats, stats, "rage", undefined, {}, [

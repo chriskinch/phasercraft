@@ -144,3 +144,79 @@ describe("Invocation Echo", () => {
         expect(off).toHaveBeenCalledWith("spell:cast", spell.onSpellCast, spell);
     });
 });
+
+// Surge: instant cast; the regen runs its full duration without a channel.
+describe("Invocation Surge", () => {
+    function surgeSpell(equipped: string[]) {
+        const spell = Object.create(Invocation.prototype) as Invocation;
+        const fake = spell as unknown as { player: unknown; scene: unknown };
+        vi.spyOn(spell, "augmentParams").mockImplementation(((id: string) =>
+            equipped.includes(id) ? {} : null) as never);
+        spell.channelDuration = 5;
+        spell.duration = 5;
+        const player = {
+            boons: { addEffect: vi.fn(), removeEffect: vi.fn() },
+            hero: { setTint: vi.fn(), clearTint: vi.fn() },
+            body: { setMaxVelocity: vi.fn() },
+            idle: vi.fn(),
+            root: vi.fn(),
+            resource: { name: "mana", adjustValue: vi.fn() },
+        };
+        const timer = { remove: vi.fn() };
+        const addEvent = vi.fn(() => timer);
+        fake.player = player;
+        fake.scene = { time: { addEvent } };
+        return { spell, player, addEvent };
+    }
+
+    it("is an instant cast with Surge, a channel without it", () => {
+        expect(surgeSpell(["surge"]).spell.channelTime()).toBe(0);
+        expect(surgeSpell([]).spell.channelTime()).toBe(5);
+    });
+
+    it("does not root the player, so other spells and movement stay available", () => {
+        const { spell, player } = surgeSpell(["surge"]);
+        spell.effect();
+        expect(player.root).not.toHaveBeenCalled();
+        expect(player.body.setMaxVelocity).not.toHaveBeenCalled();
+        expect(player.boons.addEffect).toHaveBeenCalledWith(spell);
+    });
+
+    it("runs the regen for the full duration on the scene clock", () => {
+        const { spell, addEvent } = surgeSpell(["surge"]);
+        spell.effect();
+        const calls = addEvent.mock.calls as unknown as [{ delay: number; repeat?: number }][];
+        // Regen ticks (5 s / 0.5 s = 10) and the natural-end timer (5 s + 1 ms).
+        expect(calls[0]![0]!.repeat).toBe(9);
+        expect(calls[1]![0]!.delay).toBe(5001);
+    });
+
+    it("ends without force-idling or touching velocity mid-action", () => {
+        const { spell, player } = surgeSpell(["surge"]);
+        spell.effect();
+        spell.clearEffect();
+        expect(player.boons.removeEffect).toHaveBeenCalledWith(spell);
+        expect(player.hero.clearTint).toHaveBeenCalled();
+        expect(player.idle).not.toHaveBeenCalled();
+        expect(player.body.setMaxVelocity).not.toHaveBeenCalled();
+    });
+
+    it("is unchanged without Surge: roots, channels, idles on end", () => {
+        const { spell, player } = surgeSpell([]);
+        spell.effect();
+        expect(player.root).toHaveBeenCalledTimes(1);
+        expect(player.body.setMaxVelocity).toHaveBeenCalledWith(10);
+        spell.clearEffect();
+        expect(player.idle).toHaveBeenCalledTimes(1);
+        expect(player.body.setMaxVelocity).toHaveBeenLastCalledWith(10000);
+    });
+
+    it("does not stack-break Echo: another spell cast still cuts the cooldown", () => {
+        const { spell } = surgeSpell(["surge", "echo"]);
+        const cut = vi.spyOn(spell, "reduceCooldown").mockImplementation(() => {});
+        vi.spyOn(spell, "augmentParams").mockImplementation(((id: string) =>
+            id === "echo" ? { cooldownCutSec: 1 } : id === "surge" ? {} : null) as never);
+        spell.onSpellCast({} as never);
+        expect(cut).toHaveBeenCalledWith(1);
+    });
+});

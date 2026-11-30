@@ -10,6 +10,10 @@ vi.mock("./Spell", () => ({
         constructor(config: object) {
             Object.assign(this, config);
         }
+        // No passives equipped in this fixture (Invocation reads Surge live).
+        augmentParams(): null {
+            return null;
+        }
         cleanup(): void {}
     },
 }));

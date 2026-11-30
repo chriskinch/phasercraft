@@ -24,6 +24,9 @@ export interface CastableSpell {
     // remove (Hunter's Patience, Swift Prayer); wins over the static `castTime`.
     windUpTime?(): number;
     channelDuration?: number;
+    // Channel length (s) read at each cast, for a spell an augment can turn
+    // into an instant cast (Surge); wins over the static `channelDuration`.
+    channelTime?(): number;
     // Defaults retain legacy channels: non-ranged damage interrupts them.
     channelInterruptOnHit?: boolean;
     // Directional channels can continue after their initial aim target dies.
@@ -565,7 +568,7 @@ class CastingController {
         spell.onPrimeCleared?.();
         // Read before the cast: a two-state slot (#739) can switch state inside
         // its own effect, and the channel belongs to the state that was cast.
-        const channel = spell.channelDuration ?? 0;
+        const channel = spell.channelTime?.() ?? spell.channelDuration ?? 0;
         // Targetless (PBAoE/aura) effects read the caster themselves; passing
         // the player would hit subclass effect(target) branches meant for
         // enemies (e.g. Multishot's per-enemy damage guard).
