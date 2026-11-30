@@ -76,7 +76,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     withering: { damageTakenPct: 15 },
     legion: { minionsPerCorpse: 2, minionCap: 8, durationReductionPct: 30 },
     graveBurst: {},
-    soulTether: { chainDamagePct: 50 },
+    // The second drain takes the nearest other enemy within `rangePx` of the target.
+    soulTether: { drainPct: 50, rangePx: 150 },
     glutton: { shieldMaxHpPct: 20 },
 };
 
@@ -280,6 +281,15 @@ export const chainOfLightJumps = (
         ? { jumps: params.jumps, scale: params.jumpPct / 100, range: params.jumpRange }
         : null;
 };
+
+// The second drain of the active Soul Tether augment: the nearest other live
+// enemy within `range` px of Siphon Soul's target, drained at `scale` × the
+// drain's damage and healing per particle, from its params (null when
+// inactive). Shared by combat (`SiphonSoul.startTether`) and the preview.
+export const soulTetherDrain = (
+    params: AugmentParams<"soulTether"> | null
+): { scale: number; range: number } | null =>
+    params ? { scale: params.drainPct / 100, range: params.rangePx } : null;
 
 // Judgement: Radiant Strike's heal multiplier and the cap (% of max health)
 // its overheal shield can reach. Null when inactive. Shared by combat

@@ -123,7 +123,7 @@ export interface LegendaryAugmentParams {
     withering: { damageTakenPct: number };
     legion: { minionsPerCorpse: number; minionCap: number; durationReductionPct: number };
     graveBurst: NoAugmentParams;
-    soulTether: { chainDamagePct: number };
+    soulTether: { drainPct: number; rangePx: number };
     glutton: { shieldMaxHpPct: number };
 }
 

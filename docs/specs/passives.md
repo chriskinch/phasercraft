@@ -287,6 +287,14 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       Shield an earlier overheal hook already made from that heal counts toward it
       (one conversion). Independent of Soul Tether, so the two stack. The card adds
       a note.
+    - **Second drain** (Soul Tether, #965): at cast, `SiphonSoul.startTether` links the
+      nearest other live enemy within `rangePx` (150) of the target (from a copy of
+      the group) and runs a second, smaller drain stream from it at `drainPct` (50%)
+      of the drain's damage and healing per particle. Its particles heal through
+      `healParticle`, so Glutton shields their overheal too. The link breaks (stops
+      emitting; drained particles still return) when the channel ends or either
+      enemy dies or despawns, and never re-links in that cast. Combat and the card
+      read `soulTetherDrain` (Tether healing row + note).
     - **Steadfast** (#945): each Faith tick that heals also tops the shield up by
       `shieldPct` (30%) of the amount it rolled (crit and modifiers included,
       shielded even when it overheals), up to `shieldMaxHpPct` (10%) of max health
