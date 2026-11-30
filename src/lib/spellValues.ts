@@ -19,6 +19,8 @@ import {
     overcharge,
     judgementHeal,
     swiftPrayerHealingMultiplier,
+    shatterguardAbsorbMultiplier,
+    shatterguardBlastDamage,
     focusAfterimage,
     multishotTargetCap,
     ricochetDamage,
@@ -595,7 +597,21 @@ export function spellPreview(
         );
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
-    if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
+    // Shatterguard: Barrier absorbs less (as in `ManaShield.effect`).
+    const shieldMultiplier = spell === "ManaShield" ? shatterguardAbsorbMultiplier(augments) : 1;
+    if (def.shield) add("Shield", amount(def.shield) * shieldMultiplier, "damage absorbed");
+    const shatterguard = spell === "ManaShield" ? augmentParams(augments, "shatterguard") : null;
+    if (shatterguard && def.shield) {
+        addDamage(
+            "Break blast",
+            shatterguardBlastDamage(amount(def.shield) * shieldMultiplier, shatterguard),
+            "damage per enemy when it breaks"
+        );
+        add("Blast radius", shatterguard.radiusPx, "px");
+        notes.push(
+            `When the shield breaks it deals ${shatterguard.blastPct}% of the damage it absorbed to enemies within ${shatterguard.radiusPx} px.`
+        );
+    }
     if (def.duration !== undefined) {
         // Frostbolt, Faith, Charge, BattleStomp and SiphonSoul do not apply
         // duration level scaling in combat.

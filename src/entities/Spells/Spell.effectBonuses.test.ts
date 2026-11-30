@@ -94,7 +94,7 @@ describe("shield strength (Aegis Lore)", () => {
     it("scales a Mana Shield by +15%", () => {
         const cast = () => {
             const spell = make(ManaShield, "ManaShield");
-            const shield = { adjustValue: vi.fn(), once: vi.fn() };
+            const shield = { adjustValue: vi.fn(), getValue: () => 0, on: vi.fn(), once: vi.fn() };
             spell.effect({ shield } as never);
             return shield.adjustValue.mock.calls[0]![0] as number;
         };

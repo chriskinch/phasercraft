@@ -287,6 +287,14 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
     - **Overflow** (#948): `healFromSpell` returns the overheal; Heal pulses
       `damagePct` % of it (magic damage, no crit roll) to enemies within `radiusPx`
       of the player. Only Heal's own overheal pulses; the card adds a note.
+    - **Shatterguard** (#929): Barrier raises one _layer_ per cast at
+      `shatterguardAbsorbMultiplier` (×0.6) in combat and the card. `Player.takeDamage`
+      emits `"shield:absorbed"` before each drop; the layer counts absorbs up to its own
+      portion, so absorb by another shield source (Radiance, Judgement, Steadfast,
+      Stonehide) never counts. When the shield breaks, `blastPct` % of the layer's
+      absorb hits enemies within `radiusPx` (150 px placeholder) of the player (magic,
+      no crit roll). Augments are read at the cast. A multi-layer barrier (Layered
+      Ward) breaks and blasts per layer (`ManaShield.breakLayer`).
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

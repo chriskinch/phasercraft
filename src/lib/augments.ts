@@ -37,7 +37,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     afterimage: { bonusSharePct: 50, durationSec: 6 },
     surge: {},
     echo: { cooldownCutSec: 1 },
-    shatterguard: { absorbReductionPct: 40, blastPct: 100 },
+    // The blast hits enemies within `radiusPx` of the player.
+    shatterguard: { absorbReductionPct: 40, blastPct: 100, radiusPx: 150 },
     layeredWard: { charges: 2 },
     splitArrows: { extraTargets: 2 },
     ricochet: { bounces: 1, bounceDamagePct: 50, bounceRange: 150 },
@@ -274,6 +275,20 @@ export const swiftPrayerHealingMultiplier = (augments: readonly AugmentId[]): nu
     const params = augmentParams(augments, "swiftPrayer");
     return params ? 1 - params.healingReductionPct / 100 : 1;
 };
+
+// Shatterguard's trade-off: the multiplier on Barrier's absorb (-40% -> x0.6);
+// 1 without it. Shared by combat (`ManaShield.effect`) and the preview.
+export const shatterguardAbsorbMultiplier = (augments: readonly AugmentId[]): number => {
+    const params = augmentParams(augments, "shatterguard");
+    return params ? 1 - params.absorbReductionPct / 100 : 1;
+};
+
+// Shatterguard: the damage a broken Barrier layer deals each nearby enemy,
+// `blastPct` % of what it absorbed. Shared by combat and the preview.
+export const shatterguardBlastDamage = (
+    absorbed: number,
+    { blastPct }: Pick<AugmentParams<"shatterguard">, "blastPct">
+): number => (absorbed * blastPct) / 100;
 
 // Seconds a crit adds to the running Focus: Tunnel Vision's step, held to its
 // total cap given the `extendedSec` already added to this cast. 0 without the

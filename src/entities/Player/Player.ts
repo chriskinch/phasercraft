@@ -711,6 +711,9 @@ class Player extends GameObjects.Container implements SpellCaster {
         let rest = damage;
         if (this.hasShield()) {
             const absorbed = Math.min(damage, this.shield.getValue());
+            // Reported before the drop, so a shield spell (Barrier) has counted
+            // the absorb by the time the drop emits "shield:depleted".
+            this.shield.emit("shield:absorbed", absorbed);
             this.shield.adjustValue(-absorbed);
             if (absorbed >= damage) return;
             rest = damage - absorbed;
