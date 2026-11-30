@@ -212,6 +212,17 @@ export const schoolBonuses = (
 export const schoolDamageMultiplier = (bonuses: Partial<SchoolBonuses>): number =>
     1 + (bonuses.damagePct ?? 0) / 100;
 
+// Crimson Engine (Blood Furnace): the multiplier on a player spell hit while
+// the furnace is burning: ×(1 + spellDamagePct/100); ×1 when the augment is
+// inactive or the furnace is not running. Shared by combat (`Enemy.hit`).
+export const crimsonEngineMultiplier = (
+    augments: readonly AugmentId[],
+    furnaceActive: boolean
+): number => {
+    const params = furnaceActive ? augmentParams(augments, "crimsonEngine") : null;
+    return params ? 1 + params.spellDamagePct / 100 : 1;
+};
+
 // The multiplier on a summoned minion's attack power and max health from its
 // summoning spell's school (Rootbound): e.g. an earth summon at
 // +20% → ×1.2. Shared by the summon hook (`applySummonAugments`) and the preview.
