@@ -31,7 +31,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     huntersPatience: { windUpReductionPct: 50, fullHealthDamagePct: 50 },
     aftershock: { delaySec: 1, damagePct: 50 },
     faultLine: { radiusPct: 40, extraTargets: 3 },
-    unstoppable: {},
+    unstoppable: { hitRadiusPx: 28, overshootPx: 80 },
     momentum: { killWindowSec: 2 },
     tunnelVision: { extendSec: 0.5, maxExtendSec: 3 },
     afterimage: { bonusSharePct: 50, durationSec: 6 },

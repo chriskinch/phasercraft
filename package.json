@@ -89,7 +89,7 @@
         "lint-staged": "^17.0.8",
         "prettier": "^3.8.3",
         "react-dnd-test-backend": "^16.0.1",
-        "serve": "^14.2.6",
+        "serve": "^14.2.8",
         "sharp": "^0.35.5",
         "simple-git-hooks": "^2.13.1",
         "typescript": "^6.0.3",

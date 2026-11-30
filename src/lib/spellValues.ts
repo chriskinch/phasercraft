@@ -416,6 +416,20 @@ export const snareTrapMultiplier = (
     caltrops: Pick<AugmentParams<"caltrops">, "damagePct"> | null
 ): number => (caltrops ? 1 + caltrops.damagePct / 100 : 1);
 
+// Pack Leader (#957): Summon Beast's beasts per cast and the multiplier on
+// each beast's attack power and max health (`statsPct` % of a lone beast's,
+// through the summon stats multiplier; Rootbound's school bonus applies on top,
+// per beast). Shared by combat (SummonBeast) and the preview.
+export const summonBeastPack = (
+    packLeader: Pick<AugmentParams<"packLeader">, "beasts" | "statsPct"> | null
+): { beasts: number; statsMultiplier: number } =>
+    packLeader
+        ? {
+              beasts: packLeader.beasts,
+              statsMultiplier: summonStatsMultiplier({ summonStatsPct: packLeader.statsPct - 100 }),
+          }
+        : { beasts: 1, statsMultiplier: 1 };
+
 // Hunter's Patience (#920): Piercing Bolt's wind-up (s) shortened by
 // `windUpReductionPct`, and its damage raised by `fullHealthDamagePct` against
 // a full-health target. Shared by combat and the preview.
@@ -855,6 +869,11 @@ export function spellPreview(
         case "Verdict":
             notes.push("Deals 30% more damage against weakened targets.");
             break;
+        case "Charge":
+            // Unstoppable: the dash runs through the pack (as in `Charge.effect`).
+            if (augmentParams(augments, "unstoppable"))
+                notes.push("Passes through enemies, hitting and stunning each one on the path.");
+            break;
         case "Whirlwind":
             notes.push(`Per-target damage falls above ${SPELL_VALUES[spell].cap} targets.`);
             {
@@ -1000,13 +1019,21 @@ export function spellPreview(
             add("Tick interval", SPELL_VALUES.BloodFurnace.interval, "s");
             notes.push("Ends early if the next tick would consume your remaining health.");
             break;
-        case "SummonBeast":
+        case "SummonBeast": {
+            const packLeader = augmentParams(augments, "packLeader");
+            const pack = summonBeastPack(packLeader);
+            const beastStats = summonStats * pack.statsMultiplier;
+            if (packLeader) add("Beasts", pack.beasts, "per cast");
             add(
                 "Pet attack power",
-                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100 * summonStats,
-                "% of your attack power"
+                scale(SPELL_VALUES.SummonBeast.statShare, "stat_share") * 100 * beastStats,
+                packLeader ? "% of your attack power each" : "% of your attack power"
             );
-            add("Pet max health", 200 * summonStats, "% of your max HP");
+            add(
+                "Pet max health",
+                200 * beastStats,
+                packLeader ? "% of your max HP each" : "% of your max HP"
+            );
             add(
                 "Command attack power",
                 scale(SPELL_VALUES.SummonBeast.buff, "buff") * 100,
@@ -1019,10 +1046,16 @@ export function spellPreview(
                 "%",
                 true
             );
-            notes.push(
-                "Pet lasts until killed or the biome ends. Command redirects it to your target."
-            );
+            if (packLeader)
+                notes.push(
+                    `Summons ${pack.beasts} beasts at ${packLeader.statsPct}% stats each; they last until killed or the biome ends. Command redirects every beast to your target.`
+                );
+            else
+                notes.push(
+                    "Pet lasts until killed or the biome ends. Command redirects it to your target."
+                );
             break;
+        }
         case "RaiseThrall":
             add(
                 "Thrall attack power",

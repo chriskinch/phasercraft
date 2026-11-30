@@ -8,19 +8,33 @@ import type { MinionSummon } from "./Allies";
 
 export const RANGER_PET_TINT = 0x66ff99;
 
+// How many beasts one Summon Beast cast raises and the multiplier on each
+// one's attack power and max health (Pack Leader: `summonBeastPack`).
+export interface BeastPack {
+    beasts: number;
+    statsMultiplier: number;
+}
+
+export const LONE_BEAST: Readonly<BeastPack> = Object.freeze({ beasts: 1, statsMultiplier: 1 });
+
 // Allies owns spawning, cap enforcement, physics and the creature lifecycle.
-export function rangerPetDefinition(stats: PlayerStats, share: number): MinionSummon {
+// The cap is the pack size, so a pack's beasts never replace each other.
+export function rangerPetDefinition(
+    stats: PlayerStats,
+    share: number,
+    { beasts, statsMultiplier }: BeastPack = LONE_BEAST
+): MinionSummon {
     return {
         source: "SummonBeast",
         key: "boar",
-        cap: 1,
+        cap: beasts,
         duration: null,
         mode: "defend",
         combat_type: "melee",
         sprite_scale: BESTIARY_SPRITE_SCALE,
         stats: {
-            attack_power: (stats.attack_power ?? 0) * share,
-            health_max: (stats.health_max ?? 0) * 2,
+            attack_power: (stats.attack_power ?? 0) * share * statsMultiplier,
+            health_max: (stats.health_max ?? 0) * 2 * statsMultiplier,
             health_regen_rate: stats.health_regen_rate ?? 1,
             health_regen_value: (stats.health_regen_value ?? 0) * 2,
             attack_speed: stats.attack_speed ?? 1,
