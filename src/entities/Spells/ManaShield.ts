@@ -23,8 +23,21 @@ class ManaShield extends Spell {
     effect(target: Player): void {
         this.setVisible(true);
         const value = this.setValue(SPELL_VALUES.ManaShield.shield);
-        target.shield.adjustValue(value.amount);
-        target.shield.once("shield:depleted", this.end, this);
+        // Layered Ward (legendary): the shield holds extra charges, read live at
+        // cast. Each charge is a full shield raised once the last one breaks.
+        const charges = Math.max(1, this.augmentParams("layeredWard")?.charges ?? 1);
+        this.raiseLayer(target, value.amount, charges - 1);
+    }
+
+    // Raise one layer of the shield; when it breaks, raise the next while
+    // charges remain, else end the spell.
+    private raiseLayer(target: Player, amount: number, remaining: number): void {
+        target.shield.adjustValue(amount);
+        target.shield.once(
+            "shield:depleted",
+            remaining > 0 ? () => this.raiseLayer(target, amount, remaining - 1) : this.end,
+            this
+        );
     }
 
     end(): void {
