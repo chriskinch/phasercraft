@@ -1,5 +1,10 @@
 import React from "react";
-import { grantStarterItems, selectCharacter, setCoins } from "@store/gameReducer";
+import {
+    godModeLearnAllPassives,
+    grantStarterItems,
+    selectCharacter,
+    setCoins,
+} from "@store/gameReducer";
 import { connect } from "react-redux";
 import { readSettings } from "@services/settingsStorage";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -12,6 +17,7 @@ interface CharacterCardProps {
     selectCharacter: (character: PlayerName) => void;
     setCoins: (value: number) => void;
     grantStarterItems: () => void;
+    godModeLearnAllPassives: () => void;
     type: PlayerName;
 }
 
@@ -19,6 +25,7 @@ const CharacterCard: React.FC<CharacterCardProps> = ({
     selectCharacter,
     setCoins,
     grantStarterItems,
+    godModeLearnAllPassives,
     type,
 }) => {
     // Picking a character here only happens on a fresh game (loading a save goes
@@ -28,8 +35,10 @@ const CharacterCard: React.FC<CharacterCardProps> = ({
     // and the starter scrolls depend on its class.
     const startGame = () => {
         selectCharacter(type);
-        if (readSettings().starterItems) grantStarterItems();
+        const settings = readSettings();
+        if (settings.starterItems) grantStarterItems();
         else setCoins(0);
+        if (settings.allPassives) godModeLearnAllPassives();
     };
 
     return (
@@ -44,4 +53,9 @@ const CharacterCard: React.FC<CharacterCardProps> = ({
     );
 };
 
-export default connect(null, { selectCharacter, setCoins, grantStarterItems })(CharacterCard);
+export default connect(null, {
+    selectCharacter,
+    setCoins,
+    grantStarterItems,
+    godModeLearnAllPassives,
+})(CharacterCard);

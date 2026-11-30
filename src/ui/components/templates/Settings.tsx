@@ -8,6 +8,7 @@ import { spawnRadius } from "@helpers/spawnGeometry";
 import {
     STARTER_ITEMS,
     godModeAscend,
+    godModeLearnAllPassives,
     godModeSetLevel,
     requestDebugSpawn,
 } from "@store/gameReducer";
@@ -333,6 +334,7 @@ const AscendRow: React.FC = () => {
 const Settings: React.FC = () => {
     const [settings, setSettings] = useState<SettingsData>(() => readSettings());
     const { check, status } = useAppUpdates();
+    const dispatch = useDispatch();
 
     // Persist and reflect a single-field change in one place.
     const update = (patch: Partial<SettingsData>) => {
@@ -358,6 +360,14 @@ const Settings: React.FC = () => {
     // starter items, now in a save) is untouched.
     const toggleGodMode = () =>
         update(withGodModeGate({ ...settings, godMode: !settings.godMode }));
+
+    // Switching it on learns every passive in the current game straight away;
+    // a new game also gets them (CharacterCard). Off keeps what was learned.
+    const toggleAllPassives = () => {
+        const on = !settings.allPassives;
+        update({ allPassives: on });
+        if (on) dispatch(godModeLearnAllPassives());
+    };
 
     const toggleStartLocation = () =>
         update({ startLocation: NEXT_START_LOCATION[settings.startLocation] });
@@ -473,6 +483,12 @@ const Settings: React.FC = () => {
                             settings.starterItems,
                             toggle("starterItems"),
                             `${STARTER_ITEMS.coins} coins, ${STARTER_ITEMS.componentsEach} of each part, ${STARTER_ITEMS.specialsEach} of each special, ${STARTER_ITEMS.schematics} schematics`
+                        )}
+                        {toggleRow(
+                            "All passives",
+                            settings.allPassives,
+                            toggleAllPassives,
+                            "Learns every passive now and in new games; off keeps them."
                         )}
                         <div className={styles.row}>
                             <span className={styles.label}>Start location</span>
