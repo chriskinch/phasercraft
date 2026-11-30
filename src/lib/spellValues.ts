@@ -25,6 +25,7 @@ import {
     reclaimHealBack,
     ricochetDamage,
     schoolDamageMultiplier,
+    soulTetherDrain,
     stompRadius,
     stompTargetCap,
     summonStatsMultiplier,
@@ -1009,6 +1010,22 @@ export function spellPreview(
                 "HP per returning particle"
             );
             add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
+            {
+                // Soul Tether: the second drain, as SiphonSoul.startTether runs it.
+                const tether = soulTetherDrain(augmentParams(augments, "soulTether"));
+                if (tether) {
+                    add(
+                        "Tether healing",
+                        amount(SPELL_VALUES.SiphonSoul.damage) *
+                            effectStrengthMultiplier("healing", effect) *
+                            tether.scale,
+                        "HP per returning particle"
+                    );
+                    notes.push(
+                        `Also drains the nearest other enemy within ${tether.range} px at ${Math.round(tether.scale * 100)}% damage and healing.`
+                    );
+                }
+            }
             notes.push("Channel can end early; healing arrives as particles return.");
             {
                 const glutton = augmentParams(augments, "glutton");
