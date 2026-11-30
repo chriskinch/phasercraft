@@ -70,6 +70,13 @@ stat).
   physical hit to every enemy within 140 px of the player, then the store clears.
   Recasting keeps accumulating. No nova if the player is dead, the augment was
   swapped out meanwhile, or the spell is destroyed (cleanup).
+- **Hallowed Trail (mechanics).** Read at cast: that zone follows the player for its
+  whole lifespan at radius x0.75 (60 px), keeping its cast offset under the player's
+  feet; ticks, interval and lifespan are unchanged. It is moved after the physics
+  step each frame (`AreaEffect` `follow`, released in `cleanup()`) and stops, staying
+  put, if the player goes inactive. Swapping the passive mid-zone applies on the next
+  cast. Radius augments multiply through `consecrationRadius` (with Sanctified
+  Ground: 80 x 1.3 x 0.75 = 78 px).
 - **Duration bonuses keep whole ticks (mechanics).** For ticking effects (DoTs, HoTs,
   per-second boons), a duration bonus rounds the new duration **up** to the next
   whole tick interval. Any bonus > 0 adds at least one tick and never ends mid-tick

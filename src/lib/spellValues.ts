@@ -961,9 +961,11 @@ export function spellPreview(
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             {
+                const radius = consecrationRadius(augments, CONSECRATION_RADIUS);
+                if (radius !== CONSECRATION_RADIUS) add("Radius", radius, "px");
+                if (augmentParams(augments, "hallowedTrail")) notes.push("The zone follows you.");
                 const sanctified = augmentParams(augments, "sanctifiedGround");
                 if (sanctified) {
-                    add("Radius", consecrationRadius(augments, CONSECRATION_RADIUS), "px");
                     notes.push(
                         `Enemies inside burn for ${sanctified.burnDurationSec} s (${sanctified.burnTickDamage} per tick); a burning enemy is not re-burned.`
                     );

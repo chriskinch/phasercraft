@@ -105,14 +105,17 @@ export const stompTargetCap = (augments: readonly AugmentId[], base: number): nu
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
 
 // Consecration's zone radius (px). One helper for combat and the ability card:
-// each radius augment contributes a multiplicative factor, so Sanctified Ground
-// (+30%) and Hallowed Trail (-25%, once implemented) compose by adding an entry
-// to the factors below.
+// each radius augment contributes a multiplicative factor: Sanctified Ground
+// (+30%) and Hallowed Trail (-25%) stack to x0.975.
 export const composeRadius = (base: number, factors: readonly number[]): number =>
     factors.reduce((radius, factor) => radius * factor, base);
 export const consecrationRadius = (augments: readonly AugmentId[], base: number): number => {
     const sanctified = augmentParams(augments, "sanctifiedGround");
-    return composeRadius(base, [sanctified ? 1 + sanctified.radiusPct / 100 : 1]);
+    const trail = augmentParams(augments, "hallowedTrail");
+    return composeRadius(base, [
+        sanctified ? 1 + sanctified.radiusPct / 100 : 1,
+        trail ? 1 - trail.radiusReductionPct / 100 : 1,
+    ]);
 };
 
 // Shared Power: Power Infusion's stat bonuses scaled to the share (%) its
