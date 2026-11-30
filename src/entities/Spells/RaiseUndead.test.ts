@@ -54,7 +54,7 @@ afterEach(() => {
 function make(level: SpellLevel = 1) {
     const events = new Events.EventEmitter();
     const monster = { setTint: vi.fn() };
-    const minion = { monster };
+    const minion = Object.assign(new Events.EventEmitter(), { monster });
     const scene = {
         events,
         time: { delayedCall: vi.fn() },

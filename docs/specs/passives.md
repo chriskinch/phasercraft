@@ -300,6 +300,15 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       applies to every beast through `SummonBeast.commandBeast`, the per-beast
       seam a Command augment (Primal Bond) extends. The slot stays on Command
       while any beast lives; the last death starts the summon cooldown.
+    - **Army of undead** (Legion, #963): one Raise Undead cast consumes its corpse
+      once and raises `minionsPerCorpse` minions side by side, each at the full stat
+      share, under the Allies cap `minionCap` (replace-oldest at the cap, so a full
+      army swaps its 2 oldest), each lasting `durationReductionPct` % less
+      (`raiseUndeadArmy`, shared with the card; Grave Pact's +25% applies on top). A
+      healer corpse still heals once. Minions keep the cap and lifespan they were
+      raised with; after Legion is swapped out the next raise trims the army to the
+      base cap. Expiry seam: `RaiseUndead.onMinionExpired(minion)` runs for each of
+      its minions whose lifespan ends (not killed or replaced); Grave Burst acts there.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).

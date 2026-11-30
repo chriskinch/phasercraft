@@ -417,6 +417,23 @@ export const snareTrapMultiplier = (
     caltrops: Pick<AugmentParams<"caltrops">, "damagePct"> | null
 ): number => (caltrops ? 1 + caltrops.damagePct / 100 : 1);
 
+// Legion (#963): Raise Undead's minions per corpse, its minion cap and each
+// minion's lifespan (s), `durationReductionPct` % shorter (before Grave Pact's
+// summon bonus, which applies on top). Shared by combat (RaiseUndead) and the
+// preview.
+export const raiseUndeadArmy = (
+    legion: AugmentParams<"legion"> | null
+): { perCorpse: number; cap: number; duration: number } => {
+    const { cap, duration } = SPELL_VALUES.RaiseUndead;
+    return legion
+        ? {
+              perCorpse: legion.minionsPerCorpse,
+              cap: legion.minionCap,
+              duration: (duration * (100 - legion.durationReductionPct)) / 100,
+          }
+        : { perCorpse: 1, cap, duration };
+};
+
 // Pack Leader (#957): Summon Beast's beasts per cast and the multiplier on
 // each beast's attack power and max health (`statsPct` % of a lone beast's,
 // through the summon stats multiplier; Rootbound's school bonus applies on top,
@@ -556,6 +573,8 @@ export function spellPreview(
     const ricochet = spell === "Multishot" ? augmentParams(augments, "ricochet") : null;
     const caltrops = spell === "SnareTrap" ? augmentParams(augments, "caltrops") : null;
     const barbedNet = spell === "SnareTrap" ? augmentParams(augments, "barbedNet") : null;
+    const army =
+        spell === "RaiseUndead" ? raiseUndeadArmy(augmentParams(augments, "legion")) : null;
     const trapMultiplier = snareTrapMultiplier(caltrops);
     if (def.damage !== undefined) {
         addDamage(
@@ -635,7 +654,7 @@ export function spellPreview(
             "Veilstep",
             "Verdict",
         ].includes(spell);
-        const base = scaled ? scale(def.duration, "duration") : def.duration;
+        const base = army ? army.duration : scaled ? scale(def.duration, "duration") : def.duration;
         add(
             spell === "SummonBeast"
                 ? "Command duration"
@@ -1114,16 +1133,21 @@ export function spellPreview(
             add("Aura weaken", -SPELL_VALUES.RaiseThrall.weaken * 100, "% damage", true);
             notes.push("One thrall at a time. Recasting replaces it. Aura refreshes every second.");
             break;
-        case "RaiseUndead":
+        case "RaiseUndead": {
+            const { perCorpse, cap } = army ?? raiseUndeadArmy(null);
+            if (perCorpse > 1) add("Minions", perCorpse, "per corpse");
             add(
                 "Minion stats",
                 scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100 * summonStats,
-                "% of the corpse's attack power and health"
+                perCorpse > 1
+                    ? "% of the corpse's attack power and health each"
+                    : "% of the corpse's attack power and health"
             );
             notes.push(
-                `Raises the nearest corpse (not a boss) and consumes it. Up to ${SPELL_VALUES.RaiseUndead.cap} at once; the oldest is replaced. Raised minions leave no corpse.`
+                `Raises the nearest corpse (not a boss) and consumes it${perCorpse > 1 ? `, as ${perCorpse} minions` : ""}. Up to ${cap} at once; the oldest is replaced. Raised minions leave no corpse.`
             );
             break;
+        }
         case "RimeAegis":
             add(
                 "Attacker slow",
