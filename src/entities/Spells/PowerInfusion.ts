@@ -9,7 +9,9 @@ import type { SpellOptions } from "@/types/game";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { playerBoonDuration } from "@helpers/playerEffectBonuses";
 import { playerAugments } from "@helpers/playerAugments";
-import { overcharge, overchargeDrainAmount } from "@/lib/augments";
+import type { GameSceneLike } from "@/types/scene";
+import type Minion from "@entities/Minion/Minion";
+import { overcharge, overchargeDrainAmount, sharedPowerModifiers } from "@/lib/augments";
 
 // Index signature lets the concrete stat-modifier map satisfy the
 // `Record<string, EffectValue>` that StatusEffects (Boons/Banes) consumes.
@@ -31,6 +33,8 @@ class PowerInfusion extends Boon {
     // L1 values; applyLevel() derives duration/value from them.
     private baseDuration!: number;
     private baseValue!: PowerInfusionValue;
+    // Minions holding this cast's Shared Power share (snapshotted at cast).
+    private shared?: Set<Minion>;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -110,6 +114,7 @@ class PowerInfusion extends Boon {
     refreshDuration(): void {
         restartEffectTimer(this.timer);
         restartEffectTimer(this.restorationTimer);
+        for (const minion of this.shared ?? []) minion.refreshBoon(this);
         this.startDrain();
     }
 
@@ -128,6 +133,7 @@ class PowerInfusion extends Boon {
             ),
         });
         this.player.boons.addEffect(this);
+        this.shareWithMinions();
         this.startDrain();
         this.player.hero.setTint(0xffff66);
 
@@ -139,7 +145,27 @@ class PowerInfusion extends Boon {
         this.timer = this.scene.time.addEvent(timer_config);
     }
 
+    // Shared Power (legendary, read live): every living minion and the pet get
+    // the same bonuses for the same duration. Minions summoned after the cast
+    // do not get them (a cast-time snapshot of who is in the army).
+    private shareWithMinions(): void {
+        this.releaseShared();
+        const stats = sharedPowerModifiers(playerAugments(), this.value);
+        if (!stats) return;
+        const allies = (this.scene as GameSceneLike).allies;
+        for (const minion of allies?.query() ?? []) {
+            minion.applyBoon(this, this.duration * 1000, stats);
+            (this.shared ??= new Set()).add(minion);
+        }
+    }
+
+    private releaseShared(): void {
+        for (const minion of this.shared ?? []) minion.removeBoon(this);
+        this.shared?.clear();
+    }
+
     clearEffect(): void {
+        this.releaseShared();
         this.restorationTimer?.remove();
         this.restorationTimer = undefined;
         this.stopDrain();
@@ -149,6 +175,7 @@ class PowerInfusion extends Boon {
     cleanup(): void {
         this.timer?.remove();
         this.restorationTimer?.remove();
+        this.releaseShared();
         this.stopDrain();
         super.cleanup();
     }

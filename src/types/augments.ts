@@ -99,10 +99,11 @@ export interface LegendaryAugmentParams {
     explosive: { splashPct: number; splashRadius: number };
     twinFlame: { damagePct: number };
     overcharge: { bonusPct: number; healthDrainPctPerSec: number };
-    sharedPower: NoAugmentParams;
+    // minionBonusPct: share (%) of Power Infusion's bonuses its minions and pet get.
+    sharedPower: { minionBonusPct: number };
     burningRetort: { burnDurationSec: number; burnTickDamage: number };
     vengeance: { storePct: number; novaRadius: number };
-    steadfast: { shieldPct: number };
+    steadfast: { shieldPct: number; shieldMaxHpPct: number };
     zeal: { rangePx: number };
     swiftPrayer: { healingReductionPct: number };
     overflow: { radiusPx: number; damagePct: number };
@@ -118,7 +119,7 @@ export interface LegendaryAugmentParams {
     primalBond: { healPct: number };
     crimsonEngine: { spellDamagePct: number };
     reclaim: { healBackPct: number; durationSec: number };
-    contagion: { jumpTargets: number };
+    contagion: { jumpTargets: number; rangePx: number };
     withering: { damageTakenPct: number };
     legion: { minionsPerCorpse: number; minionCap: number; durationReductionPct: number };
     graveBurst: NoAugmentParams;

@@ -279,6 +279,32 @@ class Minion extends GameObjects.Container {
         );
     }
 
+    /**
+     * A timed stat boon from `source` (e.g. Shared Power's Power Infusion share):
+     * only the stats a minion has apply. Lives in the minion's own effects, so
+     * it ends on expiry, `removeBoon`, or the minion's death. A repeat from the
+     * same source refreshes it.
+     */
+    applyBoon(
+        source: object,
+        durationMs: number,
+        stats: Record<string, number | ((base: number) => number)>
+    ): void {
+        if (!this.alive) return;
+        const own = Object.fromEntries(Object.entries(stats).filter(([key]) => key in this.stats));
+        this.banes.effects.apply({ id: "boon", source, durationMs, stats: own });
+    }
+
+    /** Restarts `source`'s boon at its full duration. Nothing once gone. */
+    refreshBoon(source: object): void {
+        this.banes.effects.refresh({ id: "boon", source });
+    }
+
+    /** Ends `source`'s boon now. Idempotent, safe after death. */
+    removeBoon(source: object): void {
+        this.banes.effects.remove({ id: "boon", source });
+    }
+
     hasTag(tag: string): boolean {
         return this.tags.has(tag);
     }

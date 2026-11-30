@@ -27,6 +27,8 @@ function setup(augments: AugmentId[], hp: { value: number; max: number }, enemie
         y: 0,
         health: { stats: hp, adjustValue: vi.fn(() => 0) },
         boons: { registerHot: () => () => {} },
+        shieldValue: () => 0,
+        topUpShield: vi.fn(),
     } as unknown as Player;
     const spell = Object.assign(Object.create(Faith.prototype) as Faith, {
         spellType: "Faith",
@@ -34,7 +36,12 @@ function setup(augments: AugmentId[], hp: { value: number; max: number }, enemie
         type: "heal",
         scene: { enemies: { getChildren: () => enemies } },
         setValue: () => ({ amount: 20, crit: true }),
-        augmentParams: (id: AugmentId) => (augments.includes(id) ? { rangePx: 200 } : null),
+        augmentParams: (id: AugmentId) =>
+            augments.includes(id)
+                ? id === "steadfast"
+                    ? { shieldPct: 30, shieldMaxHpPct: 10 }
+                    : { rangePx: 200 }
+                : null,
     });
     return { spell, target, enemies };
 }
