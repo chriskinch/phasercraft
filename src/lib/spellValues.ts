@@ -951,6 +951,12 @@ export function spellPreview(
                 const radius = consecrationRadius(augments, CONSECRATION_RADIUS);
                 if (radius !== CONSECRATION_RADIUS) add("Radius", radius, "px");
                 if (augmentParams(augments, "hallowedTrail")) notes.push("The zone follows you.");
+                const sanctified = augmentParams(augments, "sanctifiedGround");
+                if (sanctified) {
+                    notes.push(
+                        `Enemies inside burn for ${sanctified.burnDurationSec} s (${sanctified.burnTickDamage} per tick); a burning enemy is not re-burned.`
+                    );
+                }
             }
             break;
         case "EarthShield":

@@ -703,6 +703,19 @@ describe("scaledSpellValue effect strength", () => {
     });
 });
 
+describe("Consecration preview with Sanctified Ground", () => {
+    it("shows the wider radius and the burn note only when active", () => {
+        const off = spellPreview("Consecration", 1, stats);
+        const on = spellPreview("Consecration", 1, stats, stats, "mana", undefined, {}, [
+            "sanctifiedGround",
+        ]);
+        expect(off.rows.some((r) => r.label === "Radius")).toBe(false);
+        expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(104);
+        expect(off.notes.join()).not.toContain("burn");
+        expect(on.notes.join()).toContain("Enemies inside burn");
+    });
+});
+
 describe("Consecration preview with Hallowed Trail", () => {
     it("shows the smaller radius and the follow note only when active", () => {
         const off = spellPreview("Consecration", 1, stats);
@@ -713,6 +726,16 @@ describe("Consecration preview with Hallowed Trail", () => {
         expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(60);
         expect(off.notes.join()).not.toContain("follows you");
         expect(on.notes).toContain("The zone follows you.");
+    });
+
+    it("stacks with Sanctified Ground: 80 x 1.3 x 0.75 = 78 px", () => {
+        const both = spellPreview("Consecration", 1, stats, stats, "mana", undefined, {}, [
+            "sanctifiedGround",
+            "hallowedTrail",
+        ]);
+        expect(both.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(78);
+        expect(both.notes).toContain("The zone follows you.");
+        expect(both.notes.join()).toContain("Enemies inside burn");
     });
 });
 

@@ -22,7 +22,11 @@ vi.mock("phaser", async (importOriginal) => {
             this.x = x;
             this.y = y;
         }
-        setScale(): this {
+        scaleX = 1;
+        scaleY = 1;
+        setScale(x: number, y: number): this {
+            this.scaleX = x;
+            this.scaleY = y;
             return this;
         }
         setPosition(x: number, y: number): this {
@@ -251,5 +255,23 @@ describe("AreaEffect.cleanup", () => {
         expect(lifespanTimer!.remove).toHaveBeenCalledTimes(1);
         expect(enemyCollider!.destroy).toHaveBeenCalledTimes(1);
         expect(playerCollider!.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    // Arcade multiplies a circle body's radius and offset by the sprite scale
+    // (Body.setCircle, updateFromGameObject): the effective radius is
+    // radius * scale and the centre is x + scale * (offset - width / 2) + radius * scale.
+    it.each([1, 1.3])("keeps the body radius and centre true at visualScale %s", (visualScale) => {
+        const { scene } = makeScene();
+        const effect = new AreaEffect(scene as unknown as Scene, 0, 0, 5, 104, { visualScale });
+        const [radius, offX, offY] = (
+            effect.body.setCircle as unknown as { mock: { calls: number[][] } }
+        ).mock.calls[0]!;
+        const sprite = effect as unknown as { scaleX: number; scaleY: number; width: number };
+        expect(radius! * sprite.scaleX).toBeCloseTo(104);
+        expect(sprite.scaleX).toBeCloseTo(visualScale);
+        const centreX = sprite.scaleX * (offX! - sprite.width / 2 + radius!);
+        const centreY = sprite.scaleY * (offY! - sprite.width / 2 + radius!);
+        expect(centreX).toBeCloseTo(0);
+        expect(centreY).toBeCloseTo(0);
     });
 });

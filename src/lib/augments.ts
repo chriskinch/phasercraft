@@ -44,7 +44,7 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     cyclone: { spins: 3, durationSec: 1.5 },
     lacerate: { maxStacks: 5 },
     hallowedTrail: { radiusReductionPct: 25 },
-    sanctifiedGround: { radiusPct: 30 },
+    sanctifiedGround: { radiusPct: 30, burnDurationSec: 2, burnTickDamage: 10 },
     bloodlust: { extendSec: 1, maxExtendSec: 5 },
     berserk: { healthThresholdPct: 40, bonusMultiplier: 2 },
     explosive: { splashPct: 60, splashRadius: 70 },
@@ -105,14 +105,17 @@ export const stompTargetCap = (augments: readonly AugmentId[], base: number): nu
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
 
 // Consecration's zone radius (px). One helper for combat and the ability card:
-// each radius augment contributes a multiplicative factor, so Hallowed Trail
-// (-25%) and Sanctified Ground (+30%, once implemented) compose by adding an
-// entry to the factors below.
+// each radius augment contributes a multiplicative factor: Sanctified Ground
+// (+30%) and Hallowed Trail (-25%) stack to x0.975.
 export const composeRadius = (base: number, factors: readonly number[]): number =>
     factors.reduce((radius, factor) => radius * factor, base);
 export const consecrationRadius = (augments: readonly AugmentId[], base: number): number => {
+    const sanctified = augmentParams(augments, "sanctifiedGround");
     const trail = augmentParams(augments, "hallowedTrail");
-    return composeRadius(base, [trail ? 1 - trail.radiusReductionPct / 100 : 1]);
+    return composeRadius(base, [
+        sanctified ? 1 + sanctified.radiusPct / 100 : 1,
+        trail ? 1 - trail.radiusReductionPct / 100 : 1,
+    ]);
 };
 
 // Shared Power: Power Infusion's stat bonuses scaled to the share (%) its

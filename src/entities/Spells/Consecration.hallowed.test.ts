@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AUGMENT_PARAMS, composeRadius, consecrationRadius } from "@/lib/augments";
+import { AUGMENT_PARAMS, consecrationRadius } from "@/lib/augments";
 import Consecration from "./Consecration";
 
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -74,9 +74,13 @@ describe("Consecration + Hallowed Trail", () => {
         expect(lastOptions().follow).toBeUndefined();
     });
 
-    it("composes with a Sanctified Ground style radius gain through the shared helper", () => {
-        expect(consecrationRadius(["hallowedTrail"], 80)).toBeCloseTo(60);
-        const sanctified = 1 + AUGMENT_PARAMS.sanctifiedGround.radiusPct / 100;
-        expect(composeRadius(80, [sanctified, 0.75])).toBeCloseTo(78);
+    it("stacks with Sanctified Ground: radius factors multiply (80 x 1.3 x 0.75)", () => {
+        const { spell, player } = setup();
+        augments.active = ["sanctifiedGround", "hallowedTrail"];
+        expect(consecrationRadius(augments.active as never, 80)).toBeCloseTo(78);
+        spell.areaEffect();
+        expect(areaEffect.mock.calls[0]![4]).toBeCloseTo(78);
+        expect(lastOptions().visualScale).toBeCloseTo(0.975);
+        expect(lastOptions().follow).toBe(player);
     });
 });

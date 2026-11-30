@@ -3,6 +3,7 @@ import { consecrationRadius } from "@/lib/augments";
 import { playerAugments } from "@helpers/playerAugments";
 import Spell from "./Spell";
 import { healFromSpell } from "./spellHealAugments";
+import { applyPassiveBurn } from "./spellHitAugments";
 import AreaEffect from "../Weapons/AreaEffect";
 import { spellDefDefaults } from "@/types/game";
 import type { SpellOptions } from "@/types/game";
@@ -35,7 +36,7 @@ class Consecration extends Spell {
         this.lifespan = SPELL_VALUES.Consecration.lifespan;
     }
 
-    // Hallowed Trail (read live at cast): the zone's radius.
+    // Sanctified Ground / Hallowed Trail (read live at cast): the zone's radius.
     zoneRadius(): number {
         return consecrationRadius(playerAugments(), this.range);
     }
@@ -65,6 +66,11 @@ class Consecration extends Spell {
                 type: this.type,
                 source: spellSource(this.spellType),
             });
+            // Sanctified Ground: each pulse burns an enemy inside the zone.
+            // applyPassiveBurn skips an already-burning target (never
+            // downgrades, never stacks), so it re-applies once the burn ends.
+            const sanctified = this.augmentParams("sanctifiedGround");
+            if (sanctified && target.alive) applyPassiveBurn(target, sanctified);
         } else {
             this.areaEffect();
         }
