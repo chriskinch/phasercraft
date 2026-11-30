@@ -725,6 +725,15 @@ describe("BattleStomp preview with Fault Line", () => {
     });
 });
 
+describe("spell previews with Unstoppable", () => {
+    it("notes the pass-through only when active", () => {
+        const off = spellPreview("Charge", 1, stats);
+        const on = spellPreview("Charge", 1, stats, stats, "rage", undefined, {}, ["unstoppable"]);
+        expect(off.notes.join()).not.toContain("Passes through");
+        expect(on.notes.join()).toContain("Passes through enemies");
+    });
+});
+
 // Explosive (#939): with Fireball slotted, the card shows the splash each
 // other nearby enemy takes, through the same helper combat uses.
 describe("spell previews with Explosive", () => {

@@ -78,7 +78,7 @@ export interface LegendaryAugmentParams {
     huntersPatience: { windUpReductionPct: number; fullHealthDamagePct: number };
     aftershock: { delaySec: number; damagePct: number };
     faultLine: { radiusPct: number; extraTargets: number };
-    unstoppable: NoAugmentParams;
+    unstoppable: { hitRadiusPx: number; overshootPx: number };
     momentum: { killWindowSec: number };
     tunnelVision: { extendSec: number; maxExtendSec: number };
     afterimage: { bonusSharePct: number; durationSec: number };
