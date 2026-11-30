@@ -6,6 +6,8 @@ import type { SpellOptions } from "@/types/game";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { EffectValue } from "@entities/UI/StatusEffects";
 import { playerEffectDuration } from "@helpers/playerEffectBonuses";
+import { ENEMY_KILLED, type DeathContext } from "@entities/Enemy/death";
+import type { GameSceneLike } from "@/types/scene";
 
 // Enemies have a single `damage` stat (no attack_power/magic_power split), and
 // it drives both their melee and ranged hits — so that is what Enfeeble cuts.
@@ -43,6 +45,8 @@ class Enfeeble extends Spell {
         this.baseDuration = this.duration;
         this.baseValue = this.value;
         this.applyLevel();
+        // Contagion: released in cleanup().
+        this.scene.events.on(ENEMY_KILLED, this.onEnemyKilled, this);
     }
 
     applyLevel(): void {
@@ -72,6 +76,37 @@ class Enfeeble extends Spell {
         this.timers.set(target, timer);
     }
 
+    // Contagion (legendary): an Enfeebled enemy's death passes Enfeeble on to
+    // the nearest `jumpTargets` living, non-Enfeebled enemies within `rangePx`
+    // of the corpse, at full duration, through effect() (so Withering rides
+    // along). Read live at the death. Applying Enfeeble deals no damage, so a
+    // jump never kills and never re-enters this handler; a later death is its
+    // own event, so jumps have no limit. Bosses spread and receive like any
+    // enemy (Enfeeble has no boss rule).
+    private onEnemyKilled(context: DeathContext): void {
+        const contagion = this.augmentParams("contagion");
+        if (!contagion || !context.banes.some((bane) => bane.name === "enfeeble")) return;
+        // ENEMY_KILLED fires before the corpse leaves the group, so copy the
+        // list and skip the dying enemy (and any other at zero health).
+        const enemies = [
+            ...((this.scene as GameSceneLike).enemies?.getChildren() ?? []),
+        ] as Enemy[];
+        const distance = (enemy: Enemy) => Math.hypot(enemy.x - context.x, enemy.y - context.y);
+        enemies
+            .filter(
+                (enemy) =>
+                    enemy.uuid !== context.id &&
+                    enemy.alive &&
+                    enemy.active !== false &&
+                    enemy.health.getValue() > 0 &&
+                    !enemy.effects.has("enfeeble") &&
+                    distance(enemy) <= contagion.rangePx
+            )
+            .sort((a, b) => distance(a) - distance(b))
+            .slice(0, contagion.jumpTargets)
+            .forEach((enemy) => this.effect(enemy));
+    }
+
     onConsumed(enemy: Enemy): void {
         this.timers.get(enemy)?.remove();
         this.clearEffect(enemy);
@@ -85,6 +120,7 @@ class Enfeeble extends Spell {
     }
 
     cleanup(): void {
+        this.scene?.events.off(ENEMY_KILLED, this.onEnemyKilled, this);
         this.timers.forEach((timer) => timer.remove());
         this.timers.clear();
         super.cleanup();

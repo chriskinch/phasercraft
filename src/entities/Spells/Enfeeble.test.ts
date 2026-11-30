@@ -1,3 +1,4 @@
+import { Events } from "phaser";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import Enfeeble, { ENFEEBLE_TINT } from "./Enfeeble";
 import Banes from "@entities/UI/Banes";
@@ -34,6 +35,7 @@ type Timer = {
 const makeScene = () => {
     const timers: Timer[] = [];
     const scene = {
+        events: new Events.EventEmitter(),
         time: {
             addEvent: vi.fn((cfg: Omit<Timer, "remove">) => {
                 const t = { ...cfg, remove: vi.fn() };
@@ -61,8 +63,8 @@ const makeEnemy = (scene: unknown) => {
 
 const setup = () => {
     const s = makeScene();
-    const spell = new Enfeeble({} as SpellOptions);
-    Object.assign(spell, { scene: s.scene, name: "enfeeble" });
+    const spell = new Enfeeble({ scene: s.scene } as unknown as SpellOptions);
+    Object.assign(spell, { name: "enfeeble" });
     const enemy = makeEnemy(s.scene);
     return { ...s, spell, enemy };
 };

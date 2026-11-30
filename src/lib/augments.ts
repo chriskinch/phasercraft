@@ -71,7 +71,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     primalBond: { healPct: 30 },
     crimsonEngine: { spellDamagePct: 20 },
     reclaim: { healBackPct: 50, durationSec: 5 },
-    contagion: { jumpTargets: 2 },
+    // Jumps reach the nearest non-Enfeebled enemies within `rangePx` of the corpse.
+    contagion: { jumpTargets: 2, rangePx: 200 },
     withering: { damageTakenPct: 15 },
     legion: { minionsPerCorpse: 2, minionCap: 8, durationReductionPct: 30 },
     graveBurst: {},
