@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import { writeSettings, DEFAULT_SETTINGS } from "@services/settingsStorage";
 import { STARTER_ITEMS, starterScrolls } from "@store/gameReducer";
+import { PASSIVE_TYPES } from "@/types/game";
 import CharacterCard from "./CharacterCard";
 
 // Starting a new game applies the Starter items setting before the run begins.
@@ -43,5 +44,22 @@ describe("CharacterCard", () => {
         // Granted after the class is set, so the starter scrolls survive its seed.
         expect(game.scrolls).toEqual(starterScrolls("Cleric"));
         expect(Object.keys(game.scrolls).length).toBeGreaterThan(0);
+    });
+
+    it("learns every passive on a new game while All passives is on", () => {
+        writeSettings({ ...DEFAULT_SETTINGS, godMode: true, allPassives: true });
+        const { store } = renderWithProviders(<CharacterCard type="Mage" />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Mage" }));
+
+        expect(store.getState().game.learnedPassives).toHaveLength(PASSIVE_TYPES.length);
+    });
+
+    it("learns no passives on a new game while All passives is off", () => {
+        const { store } = renderWithProviders(<CharacterCard type="Mage" />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Mage" }));
+
+        expect(store.getState().game.learnedPassives).toEqual([]);
     });
 });

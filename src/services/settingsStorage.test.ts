@@ -42,6 +42,7 @@ describe("readSettings", () => {
             showErrors: true,
             installBannerDismissed: true,
             starterItems: true,
+            allPassives: true,
             startLocation: "combat",
             spawnDebugOverlay: true,
             minibossDebugReadout: true,
@@ -85,6 +86,7 @@ describe("readSettings", () => {
         const settings = readSettings();
         expect(settings.godMode).toBe(false);
         expect(settings.starterItems).toBe(false);
+        expect(settings.allPassives).toBe(false);
         expect(settings.spawnDebugOverlay).toBe(false);
         expect(settings.spawnRadiusOverride).toBe(0);
         expect(settings.liveCapOverride).toBe(0);
