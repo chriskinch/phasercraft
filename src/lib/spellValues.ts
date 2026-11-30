@@ -1010,6 +1010,13 @@ export function spellPreview(
             );
             add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
             notes.push("Channel can end early; healing arrives as particles return.");
+            {
+                const glutton = augmentParams(augments, "glutton");
+                if (glutton)
+                    notes.push(
+                        `Overheal becomes a shield, up to ${glutton.shieldMaxHpPct}% max health.`
+                    );
+            }
             break;
         case "BloodFurnace":
             // Less the school's health-cost cut (Hunger), as in combat.
