@@ -274,6 +274,12 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       overheal Radiance did not shield (cap 15%), so one overheal never yields
       more shield than itself. Combat and the card
       read `judgementHeal` (the Healing row is doubled).
+    - **Glutton** (#966): `SiphonSoul.healParticle` (each returning drain particle's
+      heal) tops the shield up with the overheal (`healFromSpell` returns it) to
+      `shieldMaxHpPct` (20%) of max health via `Player.topUpShield`, 1:1, read live.
+      Shield an earlier overheal hook already made from that heal counts toward it
+      (one conversion). Independent of Soul Tether, so the two stack. The card adds
+      a note.
     - **Steadfast** (#945): each Faith tick that heals also tops the shield up by
       `shieldPct` (30%) of the amount it rolled (crit and modifiers included,
       shielded even when it overheals), up to `shieldMaxHpPct` (10%) of max health
