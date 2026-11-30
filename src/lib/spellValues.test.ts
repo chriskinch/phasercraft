@@ -4,6 +4,7 @@ import { ABILITY_SLOTS, SPELL_DEFS, SPELL_TYPES, SPELL_LEVELS } from "@/types/ga
 import type { PassiveType, PlayerStats, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import { AUGMENT_PARAMS, NO_SCHOOL_BONUSES, schoolBonuses } from "./augments";
+import type { AugmentId } from "@/types/augments";
 import { resolvePassives, withPassiveStats, type PassiveResolverInput } from "./passives";
 import {
     SPELL_VALUES,
@@ -1114,5 +1115,23 @@ describe("Retaliation card: Vengeance", () => {
         expect(plain).not.toContain("Vengeance");
         expect(withAug).toContain("Vengeance: 50%");
         expect(withAug).toContain("140 px nova");
+    });
+});
+
+describe("spellPreview: Reclaim (Blood Furnace)", () => {
+    const rows = (augments: AugmentId[]) =>
+        spellPreview(
+            "BloodFurnace",
+            1,
+            { magic_power: 0, attack_power: 0 },
+            undefined,
+            "mana",
+            NO_SCHOOL_BONUSES,
+            {},
+            augments
+        ).rows;
+    it("shows the heal-back: 50% of the 180 HP spent", () => {
+        expect(rows(["reclaim"]).find((r) => r.label === "Heals back")?.value).toBeCloseTo(90);
+        expect(rows([]).find((r) => r.label === "Heals back")).toBeUndefined();
     });
 });

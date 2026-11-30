@@ -234,6 +234,18 @@ export const crimsonEngineMultiplier = (
     return params ? 1 + params.spellDamagePct / 100 : 1;
 };
 
+// Reclaim (Blood Furnace): the health that heals back after the furnace ends,
+// `healBackPct` of the health `spent` over `durationSec`; null when the augment
+// is inactive or nothing was spent. Shared by combat and the preview.
+export const reclaimHealBack = (
+    augments: readonly AugmentId[],
+    spent: number
+): { amount: number; durationSec: number } | null => {
+    const params = augmentParams(augments, "reclaim");
+    if (!params || !(spent > 0)) return null;
+    return { amount: (spent * params.healBackPct) / 100, durationSec: params.durationSec };
+};
+
 // The multiplier on a summoned minion's attack power and max health from its
 // summoning spell's school (Rootbound): e.g. an earth summon at
 // +20% → ×1.2. Shared by the summon hook (`applySummonAugments`) and the preview.

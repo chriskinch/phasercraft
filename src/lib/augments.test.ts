@@ -11,6 +11,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     crimsonEngineMultiplier,
+    reclaimHealBack,
     enrageBerserk,
     overcharge,
     overchargeDrainAmount,
@@ -421,5 +422,16 @@ describe("overcharge", () => {
         expect(overchargeDrainAmount(100, 101, 3)).toBe(4);
         expect(overchargeDrainAmount(2, 100, 3)).toBe(1);
         expect(overchargeDrainAmount(1, 100, 3)).toBe(0);
+    });
+});
+
+describe("reclaimHealBack", () => {
+    it("heals back healBackPct of the health spent over durationSec", () => {
+        expect(reclaimHealBack(["reclaim"], 180)).toEqual({ amount: 90, durationSec: 5 });
+        expect(reclaimHealBack(["reclaim", "crimsonEngine"], 100)?.amount).toBe(50);
+    });
+    it("is null without the augment or nothing spent", () => {
+        expect(reclaimHealBack(["crimsonEngine"], 180)).toBeNull();
+        expect(reclaimHealBack(["reclaim"], 0)).toBeNull();
     });
 });
