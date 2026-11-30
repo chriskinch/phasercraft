@@ -104,6 +104,17 @@ export const stompRadius = (augments: readonly AugmentId[], base: number): numbe
 export const stompTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
 
+// Consecration's zone radius (px). One helper for combat and the ability card:
+// each radius augment contributes a multiplicative factor, so Hallowed Trail
+// (-25%) and Sanctified Ground (+30%, once implemented) compose by adding an
+// entry to the factors below.
+export const composeRadius = (base: number, factors: readonly number[]): number =>
+    factors.reduce((radius, factor) => radius * factor, base);
+export const consecrationRadius = (augments: readonly AugmentId[], base: number): number => {
+    const trail = augmentParams(augments, "hallowedTrail");
+    return composeRadius(base, [trail ? 1 - trail.radiusReductionPct / 100 : 1]);
+};
+
 // Shared Power: Power Infusion's stat bonuses scaled to the share (%) its
 // minions and pet get, or null without the augment. A function bonus (a share
 // of the stat) stays one, so it resolves against the minion's own stat. Shared

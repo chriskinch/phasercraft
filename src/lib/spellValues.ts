@@ -15,6 +15,7 @@ import {
     NO_SCHOOL_BONUSES,
     augmentParams,
     chainOfLightJumps,
+    consecrationRadius,
     enrageBerserk,
     overcharge,
     judgementHeal,
@@ -462,6 +463,7 @@ interface Effects extends DurationTags {
 }
 // BattleStomp's base stomp radius (px); Fault Line widens it.
 export const BATTLESTOMP_RADIUS = 100;
+export const CONSECRATION_RADIUS = 80;
 
 const effects: Record<SpellType, Effects> = SPELL_VALUES;
 
@@ -926,6 +928,11 @@ export function spellPreview(
             break;
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
+            {
+                const radius = consecrationRadius(augments, CONSECRATION_RADIUS);
+                if (radius !== CONSECRATION_RADIUS) add("Radius", radius, "px");
+                if (augmentParams(augments, "hallowedTrail")) notes.push("The zone follows you.");
+            }
             break;
         case "EarthShield":
             {
