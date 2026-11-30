@@ -57,6 +57,7 @@ function make(name = "mana") {
             resource,
         },
         slotState: "primary",
+        pets: [],
         level: 1,
         typedCost: name === "energy" ? 40 : 75,
         hasAnimation: false,
@@ -98,8 +99,9 @@ describe("SummonBeast", () => {
                     range: 40,
                 },
             }),
-            spell.player
+            { x: 20, y: 30 }
         );
+        expect(scene.allies.summon).toHaveBeenCalledOnce();
         expect(resource.adjustValue).toHaveBeenCalledWith(-75);
         expect(scene.tweens.addCounter).not.toHaveBeenCalled();
         expect(spell.slotState).toBe("alternate");
@@ -124,7 +126,7 @@ describe("SummonBeast", () => {
             3000,
             expect.any(Function),
             [],
-            spell.pet
+            spell.pets[0]
         );
         expect(scene.tweens.addCounter).toHaveBeenLastCalledWith(
             expect.objectContaining({ duration: 5000 })
@@ -173,7 +175,7 @@ describe("SummonBeast", () => {
         minion.emit("minion:dead");
         expect(spell.slotState).toBe("primary");
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
-        expect(spell.pet).toBeUndefined();
+        expect(spell.pets).toEqual([]);
         expect(spell.cooldownTimer).toBe(counters[1]);
         expect(spell.targetKind).toBe("none");
         expect(spell.checkCooldown()).toBe(false);
@@ -208,7 +210,7 @@ describe("SummonBeast", () => {
         const { spell, scene } = make();
         scene.allies.summon.mockReturnValue(null);
         spell.effect();
-        expect(spell.pet).toBeUndefined();
+        expect(spell.pets).toEqual([]);
         expect(spell.slotState).toBe("primary");
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
@@ -228,7 +230,7 @@ describe("SummonBeast", () => {
         expect(minion.listenerCount("minion:dead")).toBe(0);
         expect(counters[0]!.stop).toHaveBeenCalledOnce();
         expect(counters).toHaveLength(1);
-        expect(spell.pet).toBeUndefined();
+        expect(spell.pets).toEqual([]);
         expect(store.getState().runtime.abilityStates.SummonBeast).toBeUndefined();
     });
 });
