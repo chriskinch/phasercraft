@@ -13,16 +13,25 @@ vi.mock("phaser", async (importOriginal) => {
         scene: unknown;
         texture: string;
         width = 128;
-        constructor(scene: unknown, _x: number, _y: number, texture: string) {
+        x: number;
+        y: number;
+        constructor(scene: unknown, x: number, y: number, texture: string) {
             super();
             this.scene = scene;
             this.texture = texture;
+            this.x = x;
+            this.y = y;
         }
         scaleX = 1;
         scaleY = 1;
         setScale(x: number, y: number): this {
             this.scaleX = x;
             this.scaleY = y;
+            return this;
+        }
+        setPosition(x: number, y: number): this {
+            this.x = x;
+            this.y = y;
             return this;
         }
         destroy(): void {
@@ -46,7 +55,11 @@ function makeScene() {
         physics: {
             world: {
                 enable: vi.fn((obj: { body?: unknown }) => {
-                    obj.body = { setCircle: vi.fn(), isCircle: false };
+                    obj.body = {
+                        setCircle: vi.fn(),
+                        isCircle: false,
+                        updateFromGameObject: vi.fn(),
+                    };
                 }),
             },
             add: {
@@ -116,6 +129,67 @@ describe("AreaEffect options", () => {
         setNow(1501);
         expect(effect.throttle(enemy as never)).toBe(true);
         expect(onEnemy).toHaveBeenCalledWith(enemy);
+    });
+});
+
+describe("AreaEffect follow (Hallowed Trail)", () => {
+    function follow() {
+        const target = { x: 100, y: 50, active: true };
+        const fake = makeScene();
+        const effect = new AreaEffect(fake.scene as unknown as Scene, 100, 64, 6, 40, {
+            follow: target,
+        });
+        const postUpdate = () => fake.scene.events.emit(Scenes.Events.POST_UPDATE);
+        return { ...fake, effect, target, postUpdate };
+    }
+
+    it("tracks the target at its cast offset and syncs the body each frame", () => {
+        const { effect, target, postUpdate } = follow();
+        // Sprite sits 7 px above the given y: offset (0, +7) from the target.
+        expect([effect.x, effect.y]).toEqual([100, 57]);
+
+        target.x = 160;
+        target.y = 20;
+        postUpdate();
+
+        expect([effect.x, effect.y]).toEqual([160, 27]);
+        expect(effect.body.updateFromGameObject).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not move a non-following effect", () => {
+        const { effect, scene } = build();
+        expect(scene.events.listenerCount(Scenes.Events.POST_UPDATE)).toBe(0);
+        scene.events.emit(Scenes.Events.POST_UPDATE);
+        expect([effect.x, effect.y]).toEqual([0, -7]);
+    });
+
+    it("stops following, and stays put, once the target goes inactive", () => {
+        const { effect, target, scene, postUpdate } = follow();
+        target.active = false;
+        target.x = 300;
+        postUpdate();
+
+        expect([effect.x, effect.y]).toEqual([100, 57]);
+        expect(scene.events.listenerCount(Scenes.Events.POST_UPDATE)).toBe(0);
+    });
+
+    it("releases the per-frame listener when the lifespan ends", () => {
+        const { effect, scene, target, postUpdate } = follow();
+        const [[, expire]] = scene.time.delayedCall.mock.calls as unknown as [[number, () => void]];
+        expire();
+
+        expect(scene.events.listenerCount(Scenes.Events.POST_UPDATE)).toBe(0);
+        target.x = 300;
+        postUpdate();
+        expect(effect.x).toBe(100);
+    });
+
+    it("releases the per-frame listener on scene SHUTDOWN, idempotently with destroy", () => {
+        const { effect, scene } = follow();
+        scene.events.emit(Scenes.Events.SHUTDOWN);
+        expect(scene.events.listenerCount(Scenes.Events.POST_UPDATE)).toBe(0);
+        expect(() => effect.destroy()).not.toThrow();
+        expect(scene.events.listenerCount(Scenes.Events.SHUTDOWN)).toBe(0);
     });
 });
 

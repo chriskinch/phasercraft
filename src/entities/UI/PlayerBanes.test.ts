@@ -588,6 +588,7 @@ describe("Player.takeDamage", () => {
             adjustValue: vi.fn(),
             getValue: () => shield,
             hasShield: () => shield > 0,
+            emit: vi.fn(),
         };
         Object.assign(player, { health, shield: shieldPool });
         return { player, health, shieldPool };

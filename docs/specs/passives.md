@@ -70,6 +70,13 @@ stat).
   physical hit to every enemy within 140 px of the player, then the store clears.
   Recasting keeps accumulating. No nova if the player is dead, the augment was
   swapped out meanwhile, or the spell is destroyed (cleanup).
+- **Hallowed Trail (mechanics).** Read at cast: that zone follows the player for its
+  whole lifespan at radius x0.75 (60 px), keeping its cast offset under the player's
+  feet; ticks, interval and lifespan are unchanged. It is moved after the physics
+  step each frame (`AreaEffect` `follow`, released in `cleanup()`) and stops, staying
+  put, if the player goes inactive. Swapping the passive mid-zone applies on the next
+  cast. Radius augments multiply through `consecrationRadius` (with Sanctified
+  Ground: 80 x 1.3 x 0.75 = 78 px).
 - **Duration bonuses keep whole ticks (mechanics).** For ticking effects (DoTs, HoTs,
   per-second boons), a duration bonus rounds the new duration **up** to the next
   whole tick interval. Any bonus > 0 adds at least one tick and never ends mid-tick
@@ -280,6 +287,14 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       Shield an earlier overheal hook already made from that heal counts toward it
       (one conversion). Independent of Soul Tether, so the two stack. The card adds
       a note.
+    - **Second drain** (Soul Tether, #965): at cast, `SiphonSoul.startTether` links the
+      nearest other live enemy within `rangePx` (150) of the target (from a copy of
+      the group) and runs a second, smaller drain stream from it at `drainPct` (50%)
+      of the drain's damage and healing per particle. Its particles heal through
+      `healParticle`, so Glutton shields their overheal too. The link breaks (stops
+      emitting; drained particles still return) when the channel ends or either
+      enemy dies or despawns, and never re-links in that cast. Combat and the card
+      read `soulTetherDrain` (Tether healing row + note).
     - **Steadfast** (#945): each Faith tick that heals also tops the shield up by
       `shieldPct` (30%) of the amount it rolled (crit and modifiers included,
       shielded even when it overheals), up to `shieldMaxHpPct` (10%) of max health
@@ -311,6 +326,16 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       it. `RangerPet` removes its taunts when the beast dies, despawns, is
       released or the scene shuts down, and a taunt from a beast that is not
       alive never holds.
+    - **Shatterguard** (#929): Barrier raises one _layer_ per cast at
+      `shatterguardAbsorbMultiplier` (×0.6) in combat and the card. `Player.takeDamage`
+      emits `"shield:absorbed"` before each drop; the layer counts absorbs up to its own
+      portion, so absorb by another shield source (Radiance, Judgement, Steadfast,
+      Stonehide) never counts. When the shield breaks, `blastPct` % of the layer's
+      absorb hits enemies within `radiusPx` (150 px placeholder) of the player (magic,
+      no crit roll). Augments are read at the cast. `ManaShield.raiseLayer(…, remaining)`
+      raises further layers one by one; each breaks and blasts (`breakLayer`): Layered
+      Ward passes `charges - 1`, so two shields, two blasts; the cooldown starts after
+      the last.
     - **Tests** next to the hook: applies when equipped; not when unequipped or
       inactive (school lost / ability unslotted); not for other or combo schools;
       plus the augment's own rule (e.g. never over an existing burn).
