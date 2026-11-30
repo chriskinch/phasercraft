@@ -613,6 +613,13 @@ export function spellPreview(
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
     if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
+    const ward = spell === "ManaShield" ? augmentParams(augments, "layeredWard") : null;
+    if (ward) {
+        add("Charges", ward.charges, "shields");
+        notes.push(
+            `Holds ${ward.charges} charges: each is a full shield, raised when the last one breaks.`
+        );
+    }
     if (def.duration !== undefined) {
         // Frostbolt, Faith, Charge, BattleStomp and SiphonSoul do not apply
         // duration level scaling in combat.
