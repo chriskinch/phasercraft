@@ -3,7 +3,7 @@ import Spell from "./Spell";
 import enemyTypes from "@config/enemies.json";
 import { spriteScale } from "@config/creatureSize";
 import { levelFactor } from "@/lib/levelScaling";
-import { SPELL_VALUES, raiseUndeadArmy } from "@/lib/spellValues";
+import { SPELL_VALUES, graveBurstDamage, raiseUndeadArmy } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type Minion from "@entities/Minion/Minion";
 import type { MinionSummon } from "@entities/Minion/Allies";
@@ -12,6 +12,8 @@ import Corpses from "@entities/Enemy/Corpses";
 import type { Corpse } from "@entities/Enemy/Corpses";
 import type { DeathContext } from "@entities/Enemy/death";
 import type { MinionEnd } from "@entities/Minion/Minion";
+import type Enemy from "@entities/Enemy/Enemy";
+import { spellSource } from "@entities/Enemy/events";
 import type {
     CombatType,
     EnemyConfig,
@@ -28,6 +30,9 @@ export const UNDEAD_TAG = "undead";
 // Horizontal gap (px) between the minions one corpse raises (Legion), centred
 // on the corpse; each then takes its own formation slot (Allies).
 export const UNDEAD_SPAWN_SPACING = 32;
+// Grave Burst's ring: a sickly green burst out to the radius.
+export const GRAVE_BURST_COLOUR = 0x8fe36b;
+export const GRAVE_BURST_MS = 400;
 
 // Raised minions look and fight like one stock creature per kind of corpse
 // (placeholder art until custom undead sprites): melee -> baby ghoul,
@@ -86,6 +91,8 @@ export function undeadDefinition(
  * no corpse in range never fires, so costs no mana and starts no cooldown.
  * Legion (#963): the corpse raises `minionsPerCorpse` minions side by side,
  * under a bigger cap, each with a shorter lifespan (read live at each cast).
+ * Grave Burst (#964): a minion whose lifespan ends explodes (read live at the
+ * expiry).
  */
 class RaiseUndead extends Spell {
     public statShare = 0;
@@ -177,14 +184,65 @@ class RaiseUndead extends Spell {
         minion.once("minion:dead", onEnd);
     }
 
+    // Grave Burst's expanding rings while they play; destroyed in cleanup().
+    private bursts?: Set<Phaser.GameObjects.Arc>;
+
     /**
      * The per-minion expiry seam: one of this spell's raised minions reached
      * the end of its lifespan (it is already not alive, at its last position).
-     * Nothing by default; an expiry augment (Grave Burst) acts here.
+     * Grave Burst: it explodes, dealing `damagePct` % of its max health to
+     * every enemy within `radiusPx` of it (magic, no crit roll, credited to
+     * Raise Undead). Nothing without the augment, or once the player is dead.
      */
-    protected onMinionExpired(_minion: Minion): void {}
+    protected onMinionExpired(minion: Minion): void {
+        const burst = this.augmentParams("graveBurst");
+        if (!burst || !this.player.alive) return;
+        const power = graveBurstDamage(minion.stats.health_max, burst);
+        if (!(power > 0)) return;
+        const { x, y } = minion;
+        const scene = this.scene as GameSceneLike;
+        // Snapshot first: a lethal hit removes the enemy from the live group.
+        const inRange = (scene.enemies.getChildren() as Enemy[]).filter(
+            (enemy) =>
+                !!enemy?.health &&
+                enemy.active &&
+                Math.hypot(enemy.x - x, enemy.y - y) < burst.radiusPx
+        );
+        for (const enemy of inRange) {
+            if (!enemy.active) continue;
+            enemy.hit({ power, type: "magic", crit: false, source: spellSource(this.spellType) });
+        }
+        this.playBurst(x, y, burst.radiusPx);
+    }
+
+    // A green ring bursting from the minion out to the burst radius.
+    private playBurst(x: number, y: number, radius: number): void {
+        const ring = this.scene.add
+            .circle(x, y, 4)
+            .setStrokeStyle(3, GRAVE_BURST_COLOUR, 1)
+            .setFillStyle(GRAVE_BURST_COLOUR, 0.3)
+            .setDepth(y + 1);
+        (this.bursts ??= new Set()).add(ring);
+        this.scene.tweens.add({
+            targets: ring,
+            radius,
+            alpha: 0,
+            duration: GRAVE_BURST_MS,
+            onComplete: () => this.removeBurst(ring),
+        });
+    }
+
+    private removeBurst(ring: Phaser.GameObjects.Arc): void {
+        this.bursts?.delete(ring);
+        ring.destroy();
+    }
 
     cleanup(): void {
+        this.bursts?.forEach((ring) => {
+            this.scene?.tweens.killTweensOf(ring);
+            ring.destroy();
+        });
+        this.bursts?.clear();
         this.scene?.events.off(Scenes.Events.UPDATE, this.syncAvailability, this);
         this.endWatchers?.forEach((onEnd, minion) => minion.off("minion:dead", onEnd));
         this.endWatchers?.clear();
