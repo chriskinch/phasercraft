@@ -44,6 +44,7 @@ import {
     SPELL_DEFS,
     SPELL_TYPES,
     PASSIVE_DEFS,
+    PASSIVE_TYPES,
     PASSIVE_SELL_VALUE,
     PASSIVE_DISPEL_RETURN,
     PASSIVE_ATTUNE_COST,
@@ -689,6 +690,10 @@ export const respecAscension = createAction("RESPEC_ASCENSION", (second: PlayerN
 
 // God-mode testing aid: `ascend` without the level gate. Only the God mode
 // settings UI dispatches it.
+// God-mode testing aid: learn every passive (keeps the order of those already
+// learned, appends the rest).
+export const godModeLearnAllPassives = createAction("GOD_MODE_LEARN_ALL_PASSIVES");
+
 export const godModeAscend = createAction("GOD_MODE_ASCEND", (second: PlayerName) => ({
     payload: { second },
 }));
@@ -1673,6 +1678,11 @@ export const gameReducer = createReducer(initState, (builder) => {
         )
         .addCase(setLevel, (state, action: PayloadAction<{ level: Level }>) => {
             return { ...state, ...action.payload };
+        })
+        .addCase(godModeLearnAllPassives, (state) => {
+            if (!state.character) return;
+            const missing = PASSIVE_TYPES.filter((id) => !state.learnedPassives.includes(id));
+            if (missing.length) state.learnedPassives.push(...missing);
         })
         .addCase(godModeSetLevel, (state, action) => {
             if (!state.character || !Number.isFinite(action.payload.level)) return;
