@@ -52,6 +52,11 @@ function make() {
             alive: true,
             stats: { ...definition.stats },
             monster: { setTint: vi.fn() },
+            health: {
+                stats: { max: definition.stats.health_max },
+                getValue: () => definition.stats.health_max,
+                adjustValue: vi.fn(),
+            },
             focus: vi.fn(),
             dismiss: vi.fn(() => Object.assign(minion, { alive: false })),
         });
@@ -299,8 +304,10 @@ describe("Pack Leader on the card", () => {
         expect(card(["packLeader"]).notes.join(" ")).toMatch(/2 beasts at 60% stats/);
     });
 
-    it("is unchanged without the augment (Primal Bond alone)", () => {
+    it("is unchanged without the augment (Primal Bond alone keeps the lone-beast rows)", () => {
         expect(row([], "Beasts")).toBeUndefined();
-        expect(card(["primalBond"])).toEqual(card([]));
+        expect(row(["primalBond"], "Beasts")).toBeUndefined();
+        const lone = card([]).rows;
+        expect(card(["primalBond"]).rows.slice(0, lone.length)).toEqual(lone);
     });
 });

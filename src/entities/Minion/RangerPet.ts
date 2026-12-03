@@ -49,6 +49,9 @@ class RangerPet {
     public timer?: Time.TimerEvent;
     private base?: Pick<Minion["stats"], "attack_power" | "attack_speed">;
     private events: Events.EventEmitter;
+    // Enemies this beast's taunt (Primal Bond) was put on: cleared from them
+    // when it goes, so no enemy is held by a beast that is gone.
+    private taunted = new Set<Enemy>();
     private cleaned = false;
 
     constructor(
@@ -78,6 +81,34 @@ class RangerPet {
         this.timer = minion.scene.time.delayedCall(duration * 1000, this.clearBuff, [], this);
     }
 
+    /** Heals the beast by `amount` (up to its max health), with combat text. */
+    heal(amount: number): void {
+        if (this.cleaned || !this.minion.alive) return;
+        const { health } = this.minion;
+        const healed = Math.min(amount, health.stats.max - health.getValue());
+        if (healed > 0) health.adjustValue(healed, "heal", false);
+    }
+
+    /**
+     * Taunts each live enemy for `durationMs`: it fights this beast at any
+     * distance (Enemy.taunter). A taunt is a CC, so boss resistance shortens it.
+     */
+    taunt(enemies: readonly Enemy[], durationMs: number): void {
+        if (this.cleaned || !this.minion.alive) return;
+        for (const enemy of this.taunted) if (!enemy.alive) this.taunted.delete(enemy);
+        for (const enemy of enemies) {
+            if (!enemy.alive || !enemy.effects) continue;
+            enemy.effects.apply({ id: "taunt", source: this.minion, durationMs });
+            this.taunted.add(enemy);
+        }
+    }
+
+    private clearTaunts(): void {
+        const enemies = [...this.taunted];
+        this.taunted.clear();
+        for (const enemy of enemies) enemy.effects?.remove({ id: "taunt", source: this.minion });
+    }
+
     disengage(): void {
         if (this.cleaned || !this.minion.alive) return;
         this.minion.focus(null);
@@ -103,6 +134,7 @@ class RangerPet {
         if (this.cleaned) return;
         this.cleaned = true;
         this.clearBuff();
+        this.clearTaunts();
         this.minion.off("minion:dead", this.gone, this);
         this.minion.off(GameObjects.Events.DESTROY, this.gone, this);
         this.events.off(Scenes.Events.SHUTDOWN, this.cleanup, this);

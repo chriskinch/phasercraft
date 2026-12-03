@@ -116,7 +116,7 @@ export interface LegendaryAugmentParams {
     caltrops: { traps: number; damagePct: number };
     barbedNet: { spreadRadius: number };
     packLeader: { beasts: number; statsPct: number };
-    primalBond: { healPct: number };
+    primalBond: { healPct: number; tauntSec: number; tauntRadiusPx: number };
     crimsonEngine: { spellDamagePct: number };
     reclaim: { healBackPct: number; durationSec: number };
     contagion: { jumpTargets: number; rangePx: number };

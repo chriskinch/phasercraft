@@ -451,6 +451,14 @@ export const summonBeastPack = (
           }
         : { beasts: 1, statsMultiplier: 1 };
 
+// Primal Bond (#958): the health one Command restores to a beast, `healPct` %
+// of its max health (0 without the augment). Shared by combat (SummonBeast)
+// and the preview.
+export const primalBondHeal = (
+    maxHealth: number,
+    primalBond: Pick<AugmentParams<"primalBond">, "healPct"> | null
+): number => (primalBond ? (maxHealth * primalBond.healPct) / 100 : 0);
+
 // Hunter's Patience (#920): Piercing Bolt's wind-up (s) shortened by
 // `windUpReductionPct`, and its damage raised by `fullHealthDamagePct` against
 // a full-health target. Shared by combat and the preview.
@@ -1144,6 +1152,12 @@ export function spellPreview(
                 "%",
                 true
             );
+            const primalBond = augmentParams(augments, "primalBond");
+            if (primalBond) {
+                add("Command heal", primalBondHeal(100, primalBond), "% of pet max HP");
+                add("Taunt duration", primalBond.tauntSec, "s");
+                add("Taunt radius", primalBond.tauntRadiusPx, "px");
+            }
             if (packLeader)
                 notes.push(
                     `Summons ${pack.beasts} beasts at ${packLeader.statsPct}% stats each; they last until killed or the biome ends. Command redirects every beast to your target.`
@@ -1151,6 +1165,10 @@ export function spellPreview(
             else
                 notes.push(
                     "Pet lasts until killed or the biome ends. Command redirects it to your target."
+                );
+            if (primalBond)
+                notes.push(
+                    `Command makes ${packLeader ? "each beast" : "the pet"} taunt your target and every enemy within ${primalBond.tauntRadiusPx} px (bosses: half as long).`
                 );
             break;
         }

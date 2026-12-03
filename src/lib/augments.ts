@@ -69,7 +69,10 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     caltrops: { traps: 2, damagePct: 100 },
     barbedNet: { spreadRadius: 60 },
     packLeader: { beasts: 2, statsPct: 60 },
-    primalBond: { healPct: 30 },
+    // Command heals each beast `healPct` % of its max health and makes it
+    // taunt its target and every enemy within `tauntRadiusPx` for `tauntSec`
+    // (a CC: boss resistance halves it).
+    primalBond: { healPct: 30, tauntSec: 4, tauntRadiusPx: 150 },
     crimsonEngine: { spellDamagePct: 20 },
     reclaim: { healBackPct: 50, durationSec: 5 },
     // Jumps reach the nearest non-Enfeebled enemies within `rangePx` of the corpse.

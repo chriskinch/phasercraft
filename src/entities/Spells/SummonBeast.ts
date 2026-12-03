@@ -1,7 +1,8 @@
+import { Math as PhaserMath } from "phaser";
 import Spell from "./Spell";
 import RangerPet, { rangerPetDefinition } from "@entities/Minion/RangerPet";
 import { levelFactor } from "@/lib/levelScaling";
-import { SPELL_VALUES, summonBeastPack } from "@/lib/spellValues";
+import { SPELL_VALUES, primalBondHeal, summonBeastPack } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type { SlotState, SpellOptions, TargetType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
@@ -91,6 +92,27 @@ class SummonBeast extends Spell {
     // extends, so it applies to every beast of a Pack Leader pack.
     protected commandBeast(pet: RangerPet, target: Enemy): void {
         pet.command(target, this.buff, this.duration);
+        this.primalBond(pet, target);
+    }
+
+    // Primal Bond (read live at each Command): heals the beast `healPct` % of
+    // its max health, then it taunts the Command target and every live enemy
+    // within `tauntRadiusPx` of it for `tauntSec` (boss resistance halves it).
+    // The enemy group is snapshotted before any taunt lands.
+    private primalBond(pet: RangerPet, target: Enemy): void {
+        const primalBond = this.augmentParams("primalBond");
+        const minion = pet.minion;
+        if (!primalBond || !minion.alive || !target.alive) return;
+        pet.heal(primalBondHeal(minion.health.stats.max, primalBond));
+        const enemies = [
+            ...(((this.scene as GameSceneLike).enemies?.getChildren() ?? []) as Enemy[]),
+        ];
+        const near = enemies.filter(
+            (enemy) =>
+                enemy !== target &&
+                PhaserMath.Distance.BetweenPoints(minion, enemy) <= primalBond.tauntRadiusPx
+        );
+        pet.taunt([target, ...near], primalBond.tauntSec * 1000);
     }
 
     onTargetCleared(): void {

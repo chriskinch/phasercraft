@@ -28,10 +28,11 @@ export type EffectStacking = "refresh" | "strongest" | "independent" | "group";
 
 /**
  * Crowd control. `root`: held in place (#698); `stun`: no moving or attacking;
- * `frozen`: a stun that is also immovable (#698). Each scales its duration by
- * the target's cc_duration_mult.
+ * `frozen`: a stun that is also immovable (#698); `taunt`: an enemy fights
+ * the effect's source (a minion) and nothing else (Primal Bond, #958). Each
+ * scales its duration by the target's cc_duration_mult.
  */
-export type EffectCC = "slow" | "root" | "stun" | "frozen";
+export type EffectCC = "slow" | "root" | "stun" | "frozen" | "taunt";
 
 export interface EffectDefinition {
     id: EffectId;
@@ -83,6 +84,7 @@ export const EFFECT_IDS = [
     "root",
     "stun",
     "frozen",
+    "taunt",
     "bane-poison",
     "bane-burn",
     "bane-slow",
@@ -159,6 +161,9 @@ export const EFFECT_DEFS: Readonly<Record<EffectId, EffectDefinition>> = {
     // Generic control on any holder (the player, #639 slice 3c), one per source.
     stun: { id: "stun", polarity: "debuff", cc: "stun", perSource: true },
     frozen: { id: "frozen", polarity: "debuff", cc: "frozen", perSource: true },
+    // Taunt (#958): one per taunting minion (its source); Enemy.taunter() picks
+    // the nearest live one, so a taunt from a beast that is gone never holds.
+    taunt: { id: "taunt", polarity: "debuff", cc: "taunt", perSource: true },
     // Banes on the player and minions (#624), values from BANE_DEFS.
     "bane-poison": baneDef("poison"),
     "bane-burn": baneDef("burn"),
