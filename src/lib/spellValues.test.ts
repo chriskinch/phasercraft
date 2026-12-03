@@ -717,6 +717,29 @@ describe("Consecration preview with Sanctified Ground", () => {
     });
 });
 
+describe("Consecration preview with Hallowed Trail", () => {
+    it("shows the smaller radius and the follow note only when active", () => {
+        const off = spellPreview("Consecration", 1, stats);
+        const on = spellPreview("Consecration", 1, stats, stats, "mana", undefined, {}, [
+            "hallowedTrail",
+        ]);
+        expect(off.rows.some((r) => r.label === "Radius")).toBe(false);
+        expect(on.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(60);
+        expect(off.notes.join()).not.toContain("follows you");
+        expect(on.notes).toContain("The zone follows you.");
+    });
+
+    it("stacks with Sanctified Ground: 80 x 1.3 x 0.75 = 78 px", () => {
+        const both = spellPreview("Consecration", 1, stats, stats, "mana", undefined, {}, [
+            "sanctifiedGround",
+            "hallowedTrail",
+        ]);
+        expect(both.rows.find((r) => r.label === "Radius")?.value).toBeCloseTo(78);
+        expect(both.notes).toContain("The zone follows you.");
+        expect(both.notes.join()).toContain("Enemies inside burn");
+    });
+});
+
 describe("BattleStomp preview with Fault Line", () => {
     it("shows the wider radius and higher pack cap", () => {
         const off = spellPreview("BattleStomp", 1, stats);
@@ -753,6 +776,35 @@ describe("spell previews with Unstoppable", () => {
         const on = spellPreview("Charge", 1, stats, stats, "rage", undefined, {}, ["unstoppable"]);
         expect(off.notes.join()).not.toContain("Passes through");
         expect(on.notes.join()).toContain("Passes through enemies");
+    });
+});
+
+// Shatterguard (#929): Barrier's card shows the reduced absorb and the blast,
+// through the helpers combat uses.
+describe("spell previews with Shatterguard", () => {
+    const { absorbReductionPct, blastPct, radiusPx } = AUGMENT_PARAMS.shatterguard;
+    const row = (value: SpellPreview, label: string) =>
+        value.rows.find((r) => r.label === label)?.value;
+    const on = (spell: SpellType) =>
+        spellPreview(spell, 1, stats, stats, "mana", undefined, {}, ["shatterguard"]);
+
+    it("shows Barrier's absorb ×0.6, the max blast and its radius only when active", () => {
+        const off = spellPreview("ManaShield", 1, stats);
+        const shield = row(off, "Shield")!;
+        const reduced = shield * (1 - absorbReductionPct / 100);
+        expect(row(on("ManaShield"), "Shield")).toBeCloseTo(reduced);
+        expect(row(on("ManaShield"), "Break blast")).toBeCloseTo((reduced * blastPct) / 100);
+        expect(row(on("ManaShield"), "Blast radius")).toBe(radiusPx);
+        expect(on("ManaShield").notes.join()).toContain("When the shield breaks");
+        expect(row(off, "Break blast")).toBeUndefined();
+        expect(off.notes.join()).not.toContain("When the shield breaks");
+    });
+
+    it("leaves other shields alone", () => {
+        expect(row(on("RimeAegis"), "Shield")).toBe(
+            row(spellPreview("RimeAegis", 1, stats), "Shield")
+        );
+        expect(row(on("RimeAegis"), "Break blast")).toBeUndefined();
     });
 });
 

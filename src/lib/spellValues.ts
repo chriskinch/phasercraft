@@ -20,11 +20,14 @@ import {
     overcharge,
     judgementHeal,
     swiftPrayerHealingMultiplier,
+    shatterguardAbsorbMultiplier,
+    shatterguardBlastDamage,
     focusAfterimage,
     multishotTargetCap,
     reclaimHealBack,
     ricochetDamage,
     schoolDamageMultiplier,
+    soulTetherDrain,
     stompRadius,
     stompTargetCap,
     summonStatsMultiplier,
@@ -631,7 +634,21 @@ export function spellPreview(
         );
     if (def.healing)
         add("Healing", amount(def.healing) * healingMultiplier, tick ? "HP per tick" : "HP");
-    if (def.shield) add("Shield", amount(def.shield), "damage absorbed");
+    // Shatterguard: Barrier absorbs less (as in `ManaShield.effect`).
+    const shatterguard = spell === "ManaShield" ? augmentParams(augments, "shatterguard") : null;
+    const shieldMultiplier = shatterguardAbsorbMultiplier(shatterguard);
+    if (def.shield) add("Shield", amount(def.shield) * shieldMultiplier, "damage absorbed");
+    if (shatterguard && def.shield) {
+        addDamage(
+            "Break blast",
+            shatterguardBlastDamage(amount(def.shield) * shieldMultiplier, shatterguard),
+            "damage per enemy when it breaks"
+        );
+        add("Blast radius", shatterguard.radiusPx, "px");
+        notes.push(
+            `When the shield breaks it deals ${shatterguard.blastPct}% of the damage it absorbed to enemies within ${shatterguard.radiusPx} px.`
+        );
+    }
     const ward = spell === "ManaShield" ? augmentParams(augments, "layeredWard") : null;
     if (ward) {
         add("Charges", ward.charges, "shields");
@@ -980,9 +997,11 @@ export function spellPreview(
         case "Consecration":
             add("Tick interval", SPELL_VALUES.Consecration.interval, "s while inside");
             {
+                const radius = consecrationRadius(augments, CONSECRATION_RADIUS);
+                if (radius !== CONSECRATION_RADIUS) add("Radius", radius, "px");
+                if (augmentParams(augments, "hallowedTrail")) notes.push("The zone follows you.");
                 const sanctified = augmentParams(augments, "sanctifiedGround");
                 if (sanctified) {
-                    add("Radius", consecrationRadius(augments, CONSECRATION_RADIUS), "px");
                     notes.push(
                         `Enemies inside burn for ${sanctified.burnDurationSec} s (${sanctified.burnTickDamage} per tick); a burning enemy is not re-burned.`
                     );
@@ -1035,6 +1054,22 @@ export function spellPreview(
                 "HP per returning particle"
             );
             add("Particle interval", SPELL_VALUES.SiphonSoul.interval, "s");
+            {
+                // Soul Tether: the second drain, as SiphonSoul.startTether runs it.
+                const tether = soulTetherDrain(augmentParams(augments, "soulTether"));
+                if (tether) {
+                    add(
+                        "Tether healing",
+                        amount(SPELL_VALUES.SiphonSoul.damage) *
+                            effectStrengthMultiplier("healing", effect) *
+                            tether.scale,
+                        "HP per returning particle"
+                    );
+                    notes.push(
+                        `Also drains the nearest other enemy within ${tether.range} px at ${Math.round(tether.scale * 100)}% damage and healing.`
+                    );
+                }
+            }
             notes.push("Channel can end early; healing arrives as particles return.");
             {
                 const glutton = augmentParams(augments, "glutton");

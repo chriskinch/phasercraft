@@ -36,20 +36,23 @@ class Consecration extends Spell {
         this.lifespan = SPELL_VALUES.Consecration.lifespan;
     }
 
-    // Sanctified Ground (read live at cast): the zone's radius.
+    // Sanctified Ground / Hallowed Trail (read live at cast): the zone's radius.
     zoneRadius(): number {
         return consecrationRadius(playerAugments(), this.range);
     }
 
     areaEffect(): void {
         const radius = this.zoneRadius();
+        // Hallowed Trail (read live at cast): the zone follows the player for
+        // its lifespan; AreaEffect releases the per-frame listener on cleanup.
+        const follow = this.hasAugment("hallowedTrail") ? this.player : undefined;
         this.item = new AreaEffect(
             this.scene,
             this.player.x,
             this.player.y + 14,
             this.lifespan,
             radius,
-            { visualScale: radius / this.range }
+            { visualScale: radius / this.range, follow }
         );
         this.item.on("enemy:area:overlap", this.effect, this);
         this.item.on("player:area:overlap", this.playerEffect, this);

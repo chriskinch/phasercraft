@@ -22,6 +22,16 @@ export interface AreaEffectOptions {
     interval?: number;
     // Scales the sprite and its body together (Sanctified Ground). Default 1.
     visualScale?: number;
+    // Keeps the effect at its cast offset from this object every frame
+    // (Hallowed Trail). Stops following once the object goes inactive.
+    follow?: AreaEffectFollowTarget;
+}
+
+// What an area effect can follow: a positioned, possibly inactive object.
+export interface AreaEffectFollowTarget {
+    readonly x: number;
+    readonly y: number;
+    readonly active: boolean;
 }
 
 class AreaEffect extends GameObjects.Sprite {
@@ -33,6 +43,9 @@ class AreaEffect extends GameObjects.Sprite {
     public interval: number;
     // Held so cleanup() can unsubscribe after destroy() has cleared `this.scene`.
     private sceneEvents?: Events.EventEmitter;
+    private followTarget?: AreaEffectFollowTarget;
+    private followOffsetX = 0;
+    private followOffsetY = 0;
 
     constructor(
         scene: Scene,
@@ -47,6 +60,7 @@ class AreaEffect extends GameObjects.Sprite {
             targets = "all",
             interval = SPELL_VALUES.Consecration.interval,
             visualScale = 1,
+            follow,
         } = options;
         super(scene, x, y - 7, texture);
         this.interval = interval;
@@ -85,6 +99,34 @@ class AreaEffect extends GameObjects.Sprite {
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
         this.sceneEvents = scene.events;
         scene.events.once(Scenes.Events.SHUTDOWN, this.cleanup, this);
+
+        if (follow) {
+            this.followTarget = follow;
+            this.followOffsetX = this.x - follow.x;
+            this.followOffsetY = this.y - follow.y;
+            // POST_UPDATE runs after Arcade's world.postUpdate has moved the
+            // target this frame, so the zone is drawn where the target is.
+            scene.events.on(Scenes.Events.POST_UPDATE, this.followUpdate, this);
+        }
+    }
+
+    // Moves the effect to its offset from the follow target and syncs the
+    // physics body at once, so overlaps use the new position. An inactive
+    // target (destroyed player) ends following; the effect stays put.
+    followUpdate(): void {
+        const target = this.followTarget;
+        if (!target?.active || !this.body) {
+            this.stopFollowing();
+            return;
+        }
+        this.setPosition(target.x + this.followOffsetX, target.y + this.followOffsetY);
+        this.body.updateFromGameObject();
+    }
+
+    // Idempotent.
+    stopFollowing(): void {
+        this.sceneEvents?.off(Scenes.Events.POST_UPDATE, this.followUpdate, this);
+        this.followTarget = undefined;
     }
 
     // Registers the overlap colliders. The player collider exists only for
@@ -132,6 +174,7 @@ class AreaEffect extends GameObjects.Sprite {
     // collider is released once and the reference cleared; removal from an
     // already shut-down world is a safe no-op.
     cleanup(): void {
+        this.stopFollowing();
         this.sceneEvents?.off(Scenes.Events.SHUTDOWN, this.cleanup, this);
         this.sceneEvents = undefined;
         this.lifespanTimer?.remove();
