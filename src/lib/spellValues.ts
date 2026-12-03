@@ -434,6 +434,15 @@ export const raiseUndeadArmy = (
         : { perCorpse: 1, cap, duration };
 };
 
+// Grave Burst (#964): the damage an expiring Raise Undead minion deals each
+// enemy within `radiusPx` of it, `damagePct` % of its max health. Shared by
+// combat (`RaiseUndead.onMinionExpired`, from the minion's own max health) and
+// the preview (from the minion stat share, as % of the corpse's health).
+export const graveBurstDamage = (
+    maxHealth: number,
+    { damagePct }: Pick<AugmentParams<"graveBurst">, "damagePct">
+): number => (maxHealth * damagePct) / 100;
+
 // Pack Leader (#957): Summon Beast's beasts per cast and the multiplier on
 // each beast's attack power and max health (`statsPct` % of a lone beast's,
 // through the summon stats multiplier; Rootbound's school bonus applies on top,
@@ -1143,9 +1152,11 @@ export function spellPreview(
         case "RaiseUndead": {
             const { perCorpse, cap } = army ?? raiseUndeadArmy(null);
             if (perCorpse > 1) add("Minions", perCorpse, "per corpse");
+            const minionStats =
+                scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100 * summonStats;
             add(
                 "Minion stats",
-                scale(SPELL_VALUES.RaiseUndead.statShare, "stat_share") * 100 * summonStats,
+                minionStats,
                 perCorpse > 1
                     ? "% of the corpse's attack power and health each"
                     : "% of the corpse's attack power and health"
@@ -1153,6 +1164,20 @@ export function spellPreview(
             notes.push(
                 `Raises the nearest corpse (not a boss) and consumes it${perCorpse > 1 ? `, as ${perCorpse} minions` : ""}. Up to ${cap} at once; the oldest is replaced. Raised minions leave no corpse.`
             );
+            // Grave Burst: each minion's burst, as % of the corpse's health
+            // (the minion's max health is its stat share of it).
+            const burst = augmentParams(augments, "graveBurst");
+            if (burst) {
+                addDamage(
+                    "Expiry burst",
+                    graveBurstDamage(minionStats, burst),
+                    "% of the corpse's health per enemy"
+                );
+                add("Burst radius", burst.radiusPx, "px");
+                notes.push(
+                    `Each minion explodes when its lifespan ends (not when killed or replaced): ${burst.damagePct}% of its max health as magic damage to enemies within ${burst.radiusPx} px.`
+                );
+            }
             break;
         }
         case "RimeAegis":

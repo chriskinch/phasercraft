@@ -122,7 +122,7 @@ export interface LegendaryAugmentParams {
     contagion: { jumpTargets: number; rangePx: number };
     withering: { damageTakenPct: number };
     legion: { minionsPerCorpse: number; minionCap: number; durationReductionPct: number };
-    graveBurst: NoAugmentParams;
+    graveBurst: { damagePct: number; radiusPx: number };
     soulTether: { chainDamagePct: number };
     glutton: { shieldMaxHpPct: number };
 }

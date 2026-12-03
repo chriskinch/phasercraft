@@ -315,6 +315,8 @@ describe("Legion on the card", () => {
         expect(row([], "Minions")).toBeUndefined();
         expect(row([], "Duration")).toBe(30);
         expect(card([]).notes.join(" ")).toMatch(/Up to 5 at once/);
-        expect(card(["graveBurst"])).toEqual(card([]));
+        // Grave Burst adds its own rows (RaiseUndead.graveBurst.test.ts), not Legion's.
+        expect(row(["graveBurst"], "Minions")).toBeUndefined();
+        expect(row(["graveBurst"], "Duration")).toBe(30);
     });
 });

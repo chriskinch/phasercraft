@@ -75,7 +75,9 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     contagion: { jumpTargets: 2, rangePx: 200 },
     withering: { damageTakenPct: 15 },
     legion: { minionsPerCorpse: 2, minionCap: 8, durationReductionPct: 30 },
-    graveBurst: {},
+    // An expiring minion deals `damagePct` % of its max health to every enemy
+    // within `radiusPx` of it.
+    graveBurst: { damagePct: 50, radiusPx: 80 },
     soulTether: { chainDamagePct: 50 },
     glutton: { shieldMaxHpPct: 20 },
 };
