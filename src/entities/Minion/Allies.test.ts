@@ -4,6 +4,8 @@ import Allies, { type MinionSummon } from "./Allies";
 import type { GameObjects as GO, Scene } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { AugmentId } from "@/types/augments";
+import { AUGMENT_PARAMS } from "@/lib/augments";
+import { raiseUndeadArmy } from "@/lib/spellValues";
 
 // Allies (#731): lazy allied group + colliders, per-source cap with
 // replace-oldest, tag queries, the enemy-side nearest lookup, and cleanup.
@@ -208,6 +210,24 @@ describe("Allies", () => {
         expect((other as unknown as FakeMinion).dismiss).not.toHaveBeenCalled();
         expect(allies.live("test-undead")).toEqual([b, c]);
         expect(allies.count()).toBe(3);
+    });
+
+    it("Legion's cap (8): 2 minions per corpse keep the newest 8; dropping it trims to 5 on the next raise", () => {
+        const { allies } = setup();
+        const legion = raiseUndeadArmy(AUGMENT_PARAMS.legion);
+        const raise = (army: ReturnType<typeof raiseUndeadArmy>) => {
+            for (let i = 0; i < army.perCorpse; i++)
+                allies.summon(
+                    undead({ source: "RaiseUndead", cap: army.cap, duration: army.duration }),
+                    { x: 0, y: 0 }
+                );
+        };
+        for (let corpse = 0; corpse < 5; corpse++) raise(legion);
+        expect(allies.live("RaiseUndead")).toEqual(minions.slice(2));
+        expect(minions.slice(0, 2).every((m) => m.dismiss.mock.calls.length === 1)).toBe(true);
+        raise(raiseUndeadArmy(null));
+        expect(allies.live("RaiseUndead")).toEqual(minions.slice(6));
+        expect(allies.live("RaiseUndead")).toHaveLength(5);
     });
 
     it("a dead minion frees its cap slot and leaves the group", () => {

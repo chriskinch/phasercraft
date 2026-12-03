@@ -326,6 +326,15 @@ null)` (swap semantics, refused outside town), `sellPassiveScroll(id, count)`,
       it. `RangerPet` removes its taunts when the beast dies, despawns, is
       released or the scene shuts down, and a taunt from a beast that is not
       alive never holds.
+    - **Army of undead** (Legion, #963): one Raise Undead cast consumes its corpse
+      once and raises `minionsPerCorpse` minions side by side, each at the full stat
+      share, under the Allies cap `minionCap` (replace-oldest at the cap, so a full
+      army swaps its 2 oldest), each lasting `durationReductionPct` % less
+      (`raiseUndeadArmy`, shared with the card; Grave Pact's +25% applies on top). A
+      healer corpse still heals once. Minions keep the cap and lifespan they were
+      raised with; after Legion is swapped out the next raise trims the army to the
+      base cap. Expiry seam: `RaiseUndead.onMinionExpired(minion)` runs for each of
+      its minions whose lifespan ends (not killed or replaced); Grave Burst acts there.
     - **Shatterguard** (#929): Barrier raises one _layer_ per cast at
       `shatterguardAbsorbMultiplier` (×0.6) in combat and the card. `Player.takeDamage`
       emits `"shield:absorbed"` before each drop; the layer counts absorbs up to its own
