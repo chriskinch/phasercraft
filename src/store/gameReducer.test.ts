@@ -62,6 +62,7 @@ import {
     recordDrop,
     recordKill,
     godModeSetLevel,
+    godModeLearnAllPassives,
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
 import type { LootItem, SlottableSpecial, SpellLevel, SpellType, PlayerStats } from "@/types/game";
@@ -88,6 +89,7 @@ import {
     SPELL_RECIPES,
     SCROLL_DISPEL_COST,
     SPECIAL_RECIPES,
+    PASSIVE_TYPES,
 } from "@/types/game";
 
 // A fixed restock window with a large positive stock delta layered on, so buy
@@ -2194,6 +2196,26 @@ describe("bestiary", () => {
             const bestiary = { troll: { kills: 4, seenDrops: ["troll-hide"] } };
             expect(gameReducer(initial(), loadGame({ bestiary })).bestiary).toEqual(bestiary);
         });
+    });
+});
+
+describe("godModeLearnAllPassives", () => {
+    const character = () => gameReducer(undefined, selectCharacter("Warrior"));
+
+    it("learns every passive once, keeping already-learned order first", () => {
+        const first = PASSIVE_TYPES[3]!;
+        const state = gameReducer(
+            { ...character(), learnedPassives: [first] },
+            godModeLearnAllPassives()
+        );
+        expect(state.learnedPassives[0]).toBe(first);
+        expect(new Set(state.learnedPassives)).toEqual(new Set(PASSIVE_TYPES));
+        expect(state.learnedPassives).toHaveLength(PASSIVE_TYPES.length);
+        expect(gameReducer(state, godModeLearnAllPassives())).toBe(state);
+    });
+
+    it("does nothing without a character", () => {
+        expect(gameReducer(undefined, godModeLearnAllPassives()).learnedPassives).toEqual([]);
     });
 });
 
