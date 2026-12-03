@@ -37,7 +37,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     afterimage: { bonusSharePct: 50, durationSec: 6 },
     surge: {},
     echo: { cooldownCutSec: 1 },
-    shatterguard: { absorbReductionPct: 40, blastPct: 100 },
+    // The blast hits enemies within `radiusPx` of the player.
+    shatterguard: { absorbReductionPct: 40, blastPct: 100, radiusPx: 150 },
     layeredWard: { charges: 2 },
     splitArrows: { extraTargets: 2 },
     ricochet: { bounces: 1, bounceDamagePct: 50, bounceRange: 150 },
@@ -78,7 +79,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     // An expiring minion deals `damagePct` % of its max health to every enemy
     // within `radiusPx` of it.
     graveBurst: { damagePct: 50, radiusPx: 80 },
-    soulTether: { chainDamagePct: 50 },
+    // The second drain takes the nearest other enemy within `rangePx` of the target.
+    soulTether: { drainPct: 50, rangePx: 150 },
     glutton: { shieldMaxHpPct: 20 },
 };
 
@@ -107,14 +109,17 @@ export const stompTargetCap = (augments: readonly AugmentId[], base: number): nu
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
 
 // Consecration's zone radius (px). One helper for combat and the ability card:
-// each radius augment contributes a multiplicative factor, so Sanctified Ground
-// (+30%) and Hallowed Trail (-25%, once implemented) compose by adding an entry
-// to the factors below.
+// each radius augment contributes a multiplicative factor: Sanctified Ground
+// (+30%) and Hallowed Trail (-25%) stack to x0.975.
 export const composeRadius = (base: number, factors: readonly number[]): number =>
     factors.reduce((radius, factor) => radius * factor, base);
 export const consecrationRadius = (augments: readonly AugmentId[], base: number): number => {
     const sanctified = augmentParams(augments, "sanctifiedGround");
-    return composeRadius(base, [sanctified ? 1 + sanctified.radiusPct / 100 : 1]);
+    const trail = augmentParams(augments, "hallowedTrail");
+    return composeRadius(base, [
+        sanctified ? 1 + sanctified.radiusPct / 100 : 1,
+        trail ? 1 - trail.radiusReductionPct / 100 : 1,
+    ]);
 };
 
 // Shared Power: Power Infusion's stat bonuses scaled to the share (%) its
@@ -280,6 +285,15 @@ export const chainOfLightJumps = (
         : null;
 };
 
+// The second drain of the active Soul Tether augment: the nearest other live
+// enemy within `range` px of Siphon Soul's target, drained at `scale` × the
+// drain's damage and healing per particle, from its params (null when
+// inactive). Shared by combat (`SiphonSoul.startTether`) and the preview.
+export const soulTetherDrain = (
+    params: AugmentParams<"soulTether"> | null
+): { scale: number; range: number } | null =>
+    params ? { scale: params.drainPct / 100, range: params.rangePx } : null;
+
 // Judgement: Radiant Strike's heal multiplier and the cap (% of max health)
 // its overheal shield can reach. Null when inactive. Shared by combat
 // (`Smite.strike`) and the preview.
@@ -299,6 +313,19 @@ export const swiftPrayerHealingMultiplier = (augments: readonly AugmentId[]): nu
     const params = augmentParams(augments, "swiftPrayer");
     return params ? 1 - params.healingReductionPct / 100 : 1;
 };
+
+// Shatterguard's trade-off: the multiplier on Barrier's absorb (-40% -> x0.6)
+// given its active params; 1 without them. Shared by combat (`ManaShield.effect`) and the preview.
+export const shatterguardAbsorbMultiplier = (
+    params: Pick<AugmentParams<"shatterguard">, "absorbReductionPct"> | null
+): number => (params ? 1 - params.absorbReductionPct / 100 : 1);
+
+// Shatterguard: the damage a broken Barrier layer deals each nearby enemy,
+// `blastPct` % of what it absorbed. Shared by combat and the preview.
+export const shatterguardBlastDamage = (
+    absorbed: number,
+    { blastPct }: Pick<AugmentParams<"shatterguard">, "blastPct">
+): number => (absorbed * blastPct) / 100;
 
 // Seconds a crit adds to the running Focus: Tunnel Vision's step, held to its
 // total cap given the `extendedSec` already added to this cast. 0 without the

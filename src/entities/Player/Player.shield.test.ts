@@ -104,6 +104,17 @@ describe("Player.takeDamage (shield overflow)", () => {
         expect(health.adjustValue).toHaveBeenCalledWith(-35, undefined);
     });
 
+    it("reports the absorb (shield:absorbed) before the drop that may deplete", () => {
+        const { player, shield } = makePlayer(5);
+        const order: string[] = [];
+        shield.on("shield:absorbed", (amount: number) => order.push(`absorbed:${amount}`));
+        shield.once("shield:depleted", () => order.push("depleted"));
+
+        player.takeDamage(40);
+
+        expect(order).toEqual(["absorbed:5", "depleted"]);
+    });
+
     it("does not fire shield:depleted while some shield remains", () => {
         const { player, shield } = makePlayer(50);
         const depleted = vi.fn();

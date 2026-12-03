@@ -25,6 +25,9 @@ export interface Settings {
     // A new game starts with the starter kit (see STARTER_ITEMS in the game
     // reducer) instead of an empty purse, for testing shop/craft flows.
     starterItems: boolean;
+    // Learns every passive: on switching it on (current game) and on a new game.
+    // Switching it off leaves already-learned passives in the save.
+    allPassives: boolean;
     startLocation: StartLocation;
     // Only read while `debug` is on.
     spawnDebugOverlay: boolean;
@@ -51,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
     showErrors: false,
     installBannerDismissed: false,
     starterItems: false,
+    allPassives: false,
     startLocation: "default",
     spawnDebugOverlay: false,
     minibossDebugReadout: false,
@@ -74,6 +78,7 @@ export function withGodModeGate(settings: Settings): Settings {
         spawnDebugOverlay: DEFAULT_SETTINGS.spawnDebugOverlay,
         minibossDebugReadout: DEFAULT_SETTINGS.minibossDebugReadout,
         starterItems: DEFAULT_SETTINGS.starterItems,
+        allPassives: DEFAULT_SETTINGS.allPassives,
         startLocation: DEFAULT_SETTINGS.startLocation,
         spawnRadiusOverride: DEFAULT_SETTINGS.spawnRadiusOverride,
         liveCapOverride: DEFAULT_SETTINGS.liveCapOverride,

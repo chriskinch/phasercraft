@@ -6,6 +6,8 @@ import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies.json";
 import { xpToReachLevel } from "@/lib/playerLevel";
+import { selectCharacter } from "@store/gameReducer";
+import { PASSIVE_TYPES } from "@/types/game";
 
 // Template tests for the Settings screen (#379). Verify it reflects the
 // persisted settings on mount and that changing a control persists the new
@@ -134,6 +136,24 @@ describe("Settings template", () => {
 
             expect(readSettings().starterItems).toBe(true);
             expect(toggleFor("Starter items")).toHaveTextContent("On");
+        });
+
+        it("All passives learns every passive now; off keeps them", () => {
+            const { store } = renderWithProviders(<Settings />);
+            store.dispatch(selectCharacter("Mage"));
+            expect(toggleFor("All passives")).toHaveTextContent("Off");
+
+            fireEvent.click(toggleFor("All passives"));
+
+            expect(readSettings().allPassives).toBe(true);
+            expect([...store.getState().game.learnedPassives].sort()).toEqual(
+                [...PASSIVE_TYPES].sort()
+            );
+
+            fireEvent.click(toggleFor("All passives"));
+
+            expect(readSettings().allPassives).toBe(false);
+            expect(store.getState().game.learnedPassives).toHaveLength(PASSIVE_TYPES.length);
         });
 
         it("defaults the start-location control to Default and toggles to Combat", () => {

@@ -84,7 +84,7 @@ export interface LegendaryAugmentParams {
     afterimage: { bonusSharePct: number; durationSec: number };
     surge: NoAugmentParams;
     echo: { cooldownCutSec: number };
-    shatterguard: { absorbReductionPct: number; blastPct: number };
+    shatterguard: { absorbReductionPct: number; blastPct: number; radiusPx: number };
     layeredWard: { charges: number };
     splitArrows: { extraTargets: number };
     ricochet: { bounces: number; bounceDamagePct: number; bounceRange: number };
@@ -123,7 +123,7 @@ export interface LegendaryAugmentParams {
     withering: { damageTakenPct: number };
     legion: { minionsPerCorpse: number; minionCap: number; durationReductionPct: number };
     graveBurst: { damagePct: number; radiusPx: number };
-    soulTether: { chainDamagePct: number };
+    soulTether: { drainPct: number; rangePx: number };
     glutton: { shieldMaxHpPct: number };
 }
 

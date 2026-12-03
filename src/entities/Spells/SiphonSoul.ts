@@ -9,6 +9,11 @@ import { releaseRoot, rootEnemy } from "@entities/Enemy/roots";
 import { spellSource } from "@entities/Enemy/events";
 import { effectStrengthMultiplier } from "@/lib/effectBonuses";
 import { playerEffectBonuses } from "@helpers/playerEffectBonuses";
+import { soulTetherDrain } from "@/lib/augments";
+import type { GameSceneLike } from "@/types/scene";
+
+type ParticleEmitter = Phaser.GameObjects.Particles.ParticleEmitter;
+type GravityWell = Phaser.GameObjects.Particles.GravityWell;
 
 class SiphonSoul extends Spell {
     public type!: string;
@@ -24,6 +29,11 @@ class SiphonSoul extends Spell {
     private rootedTarget?: Enemy;
     private channelActive = false;
     private channelCost = 0;
+    // Soul Tether's second drain: its enemy while linked, and its emitter and
+    // well while its particles live. Released in clearParticleEffect()/cleanup().
+    public tetherTarget?: Enemy;
+    public tetherEmitter?: ParticleEmitter;
+    public tetherWell?: GravityWell;
 
     constructor(config: SpellOptions) {
         const defaults = {
@@ -79,36 +89,7 @@ class SiphonSoul extends Spell {
         const value = this.setValue(SPELL_VALUES.SiphonSoul.damage);
         const target = this.target as Enemy;
 
-        this.emitter = this.scene.add.particles(target.x, target.y, "siphon-soul", {
-            frame: new Array(5).fill(null).map((a, i) => `health_glob_00${i}`),
-            lifespan: this.particleDuration * 1000,
-            speed: 15,
-            frequency: SPELL_VALUES.SiphonSoul.interval * 1000,
-            scale: 0.75,
-            emitting: true,
-            deathZone: [
-                {
-                    type: "onEnter",
-                    source: this.deathZone,
-                },
-            ],
-        });
-        // A resisted root expires before the channel. Follow only the emission
-        // point so new particles leave the moving target without shifting any
-        // particles already travelling to the player.
-        this.emitter.startFollow(target, -this.emitter.x, -this.emitter.y);
-
-        // Particles drain into the player's body centre, not the sprite origin.
-        const playerCentre = this.player.centre();
-        const relativePlayerX = playerCentre.x - this.emitter.x;
-        const relativePlayerY = playerCentre.y - this.emitter.y;
-        this.gravityWell = this.emitter.createGravityWell({
-            x: relativePlayerX,
-            y: relativePlayerY,
-            power: 1,
-            epsilon: 50,
-            gravity: 20,
-        });
+        [this.emitter, this.gravityWell] = this.createDrain(target, 0.75);
 
         this.scene.events.on("update", this.updateGravityWellPosition, this);
 
@@ -144,6 +125,130 @@ class SiphonSoul extends Spell {
         }
     }
 
+    // A drain stream from `source` into the player: globs at `scale` size, one
+    // per interval, pulled to the player's body centre by the returned well.
+    private createDrain(source: Enemy, scale: number): [ParticleEmitter, GravityWell] {
+        const emitter = this.scene.add.particles(source.x, source.y, "siphon-soul", {
+            frame: new Array(5).fill(null).map((a, i) => `health_glob_00${i}`),
+            lifespan: this.particleDuration * 1000,
+            speed: 15,
+            frequency: SPELL_VALUES.SiphonSoul.interval * 1000,
+            scale,
+            emitting: true,
+            deathZone: [
+                {
+                    type: "onEnter",
+                    source: this.deathZone,
+                },
+            ],
+        });
+        // A resisted root expires before the channel. Follow only the emission
+        // point so new particles leave the moving target without shifting any
+        // particles already travelling to the player.
+        emitter.startFollow(source, -emitter.x, -emitter.y);
+
+        // Particles drain into the player's body centre, not the sprite origin.
+        const playerCentre = this.player.centre();
+        const well = emitter.createGravityWell({
+            x: playerCentre.x - emitter.x,
+            y: playerCentre.y - emitter.y,
+            power: 1,
+            epsilon: 50,
+            gravity: 20,
+        });
+        return [emitter, well];
+    }
+
+    // Soul Tether (legendary, read live at each cast): a second drain from the
+    // nearest other live enemy within `range` px of the target, at `scale` × the
+    // drain's damage and healing per particle (smaller globs). It breaks (stops
+    // emitting; drained particles still return and heal) when the channel ends
+    // or either enemy dies or despawns, and never re-links within the cast.
+    startTether(): void {
+        this.releaseTether();
+        const tether = soulTetherDrain(this.augmentParams("soulTether"));
+        const target = this.target as Enemy | undefined;
+        if (!tether || !target || !this.channelActive) return;
+        const second = this.nearestOtherEnemy(target, tether.range);
+        if (!second) return;
+        const value = this.setValue(SPELL_VALUES.SiphonSoul.damage);
+        const amount = value.amount * tether.scale;
+        this.tetherTarget = second;
+        [this.tetherEmitter, this.tetherWell] = this.createDrain(second, 0.5);
+        this.scene.events.on("update", this.updateTether, this);
+
+        this.tetherEmitter.onParticleEmit(() => {
+            if (this.tetherTarget === second && this.linked(second)) {
+                second.hit({
+                    power: amount,
+                    type: this.type,
+                    crit: false,
+                    source: spellSource(this.spellType),
+                });
+            }
+        });
+
+        this.tetherEmitter.onParticleDeath(() => {
+            // Same heal path as the drain, so Glutton shields this overheal too.
+            this.healParticle(amount * effectStrengthMultiplier("healing", playerEffectBonuses()));
+        });
+    }
+
+    private linked(enemy: Enemy): boolean {
+        return enemy.alive && enemy.active !== false;
+    }
+
+    // The nearest live enemy other than `target` within `range` px of it.
+    // Reads a copy of the (live) group.
+    private nearestOtherEnemy(target: Enemy, range: number): Enemy | null {
+        const enemies = [
+            ...((this.scene as GameSceneLike).enemies?.getChildren() ?? []),
+        ] as Enemy[];
+        let best: Enemy | null = null;
+        let bestDistance = range;
+        for (const enemy of enemies) {
+            if (enemy === target || !this.linked(enemy)) continue;
+            const d = Math.hypot(enemy.x - target.x, enemy.y - target.y);
+            if (d <= bestDistance) {
+                best = enemy;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    // Per frame while tether particles live: break the link when an end is
+    // gone, and keep the well on the player.
+    updateTether(): void {
+        const second = this.tetherTarget;
+        if (second && !(this.linked(second) && this.linked(this.target as Enemy))) {
+            this.breakTether();
+        }
+        if (this.tetherEmitter && this.tetherWell) {
+            const playerCentre = this.player.centre();
+            this.tetherWell.x = playerCentre.x - this.tetherEmitter.x;
+            this.tetherWell.y = playerCentre.y - this.tetherEmitter.y;
+        }
+    }
+
+    // Stop the second drain emitting; particles already drained live on.
+    breakTether(): void {
+        if (!this.tetherTarget) return;
+        this.tetherTarget = undefined;
+        this.tetherEmitter?.stop();
+        this.tetherEmitter?.stopFollow();
+    }
+
+    // Tear the second drain down (its particles end). Idempotent.
+    releaseTether(): void {
+        this.breakTether();
+        this.scene?.events.off("update", this.updateTether, this);
+        this.tetherEmitter?.destroy();
+        this.tetherEmitter = undefined;
+        this.tetherWell?.destroy();
+        this.tetherWell = undefined;
+    }
+
     updateGravityWellPosition(): void {
         if (this.emitter && this.gravityWell && this.player && this.target) {
             // Update gravity well position relative to emitter
@@ -172,6 +277,7 @@ class SiphonSoul extends Spell {
         if (this.emitter) {
             this.emitter.stop();
         }
+        this.breakTether();
 
         // We handle when to start the cooldown. Goes with cooldownDelayAll = true.
         this.durationAnimationTimer.remove();
@@ -186,11 +292,13 @@ class SiphonSoul extends Spell {
     }
 
     cleanup(): void {
+        this.releaseTether();
         this.clearRoot();
         super.cleanup();
     }
 
     clearParticleEffect(): void {
+        this.releaseTether();
         // Stop emitter but let existing particles live out their lifespan
         if (this.emitter && this.gravityWell) {
             this.emitter.destroy();
@@ -218,6 +326,7 @@ class SiphonSoul extends Spell {
             callbackScope: this,
         });
         this.setParticles();
+        this.startTether();
     }
 
     animationUpdate(): void {}
