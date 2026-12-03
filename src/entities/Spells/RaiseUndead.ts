@@ -3,7 +3,7 @@ import Spell from "./Spell";
 import enemyTypes from "@config/enemies.json";
 import { spriteScale } from "@config/creatureSize";
 import { levelFactor } from "@/lib/levelScaling";
-import { SPELL_VALUES } from "@/lib/spellValues";
+import { SPELL_VALUES, raiseUndeadArmy } from "@/lib/spellValues";
 import { spellDefDefaults } from "@/types/game";
 import type Minion from "@entities/Minion/Minion";
 import type { MinionSummon } from "@entities/Minion/Allies";
@@ -11,6 +11,7 @@ import { HEAL_FRACTION } from "@entities/Enemy/Healer";
 import Corpses from "@entities/Enemy/Corpses";
 import type { Corpse } from "@entities/Enemy/Corpses";
 import type { DeathContext } from "@entities/Enemy/death";
+import type { MinionEnd } from "@entities/Minion/Minion";
 import type {
     CombatType,
     EnemyConfig,
@@ -24,6 +25,9 @@ import type { GameSceneLike } from "@/types/scene";
 // Undead tint over the source creature's own sprite.
 export const UNDEAD_TINT = 0x9fb6a0;
 export const UNDEAD_TAG = "undead";
+// Horizontal gap (px) between the minions one corpse raises (Legion), centred
+// on the corpse; each then takes its own formation slot (Allies).
+export const UNDEAD_SPAWN_SPACING = 32;
 
 // Raised minions look and fight like one stock creature per kind of corpse
 // (placeholder art until custom undead sprites): melee -> baby ghoul,
@@ -41,12 +45,14 @@ export const UNDEAD_TEMPLATES = {
  * The minion a corpse becomes (#82): the template creature for the corpse's
  * combat type (sprite, sprite scale, reach, projectile), with `share` of the
  * dead enemy's own attack power and health, its attack interval, and the
- * player's movement speed.
+ * player's movement speed. Its cap and lifespan are the army's (Legion:
+ * a bigger cap, a shorter lifespan; `raiseUndeadArmy`).
  */
 export function undeadDefinition(
     context: DeathContext,
     player: PlayerStats,
-    share: number
+    share: number,
+    army: Pick<ReturnType<typeof raiseUndeadArmy>, "cap" | "duration"> = raiseUndeadArmy(null)
 ): MinionSummon {
     const { stats } = context;
     const template = UNDEAD_TEMPLATES[context.combat_type] ?? UNDEAD_TEMPLATES.melee;
@@ -54,8 +60,8 @@ export function undeadDefinition(
     return {
         source: "RaiseUndead",
         key: template.id,
-        cap: SPELL_VALUES.RaiseUndead.cap,
-        duration: SPELL_VALUES.RaiseUndead.duration,
+        cap: army.cap,
+        duration: army.duration,
         mode: "aggressive",
         tags: [UNDEAD_TAG],
         combat_type: template.combat_type,
@@ -78,6 +84,8 @@ export function undeadDefinition(
  * allied minion. Any corpse will do whoever killed it, except a boss's; minions
  * never leave a corpse, so a raised minion cannot be raised again. A cast with
  * no corpse in range never fires, so costs no mana and starts no cooldown.
+ * Legion (#963): the corpse raises `minionsPerCorpse` minions side by side,
+ * under a bigger cap, each with a shorter lifespan (read live at each cast).
  */
 class RaiseUndead extends Spell {
     public statShare = 0;
@@ -154,8 +162,32 @@ class RaiseUndead extends Spell {
         events.on("player:hit", pending.onHit);
     }
 
+    // Each raised minion's end listener (the expiry seam), released in cleanup().
+    private endWatchers?: Map<Minion, (minion: Minion, end: MinionEnd) => void>;
+
+    // Watches one raised minion until it goes: an expiry (lifespan over, not
+    // killed or replaced) runs `onMinionExpired`. On the minion's own emitter,
+    // so it also goes with the minion's destroy.
+    private watchEnd(minion: Minion): void {
+        const onEnd = (gone: Minion, end: MinionEnd) => {
+            this.endWatchers?.delete(minion);
+            if (end === "expired") this.onMinionExpired(gone);
+        };
+        (this.endWatchers ??= new Map()).set(minion, onEnd);
+        minion.once("minion:dead", onEnd);
+    }
+
+    /**
+     * The per-minion expiry seam: one of this spell's raised minions reached
+     * the end of its lifespan (it is already not alive, at its last position).
+     * Nothing by default; an expiry augment (Grave Burst) acts here.
+     */
+    protected onMinionExpired(_minion: Minion): void {}
+
     cleanup(): void {
         this.scene?.events.off(Scenes.Events.UPDATE, this.syncAvailability, this);
+        this.endWatchers?.forEach((onEnd, minion) => minion.off("minion:dead", onEnd));
+        this.endWatchers?.clear();
         this.pendingHeals?.forEach((pending) => {
             pending.timer?.remove();
             this.scene?.events.off("player:hit", pending.onHit);
@@ -181,12 +213,23 @@ class RaiseUndead extends Spell {
         const registry = Corpses.peek(scene);
         const context = registry?.consume(corpse);
         if (!context) return;
-        const minion = scene.allies?.summon(
-            undeadDefinition(context, this.player.stats, this.statShare),
-            { x: context.x, y: context.y }
-        );
-        minion?.monster.setTint(UNDEAD_TINT);
-        if (minion && context.combat_type === "healer") this.healOnce(minion);
+        const allies = scene.allies;
+        if (!allies) return;
+        const army = raiseUndeadArmy(this.augmentParams("legion"));
+        const definition = undeadDefinition(context, this.player.stats, this.statShare, army);
+        // At the cap each summon replaces the oldest live minion, never one of
+        // this corpse's own (the cap is at least the minions per corpse).
+        let healer = context.combat_type === "healer";
+        for (let i = 0; i < army.perCorpse; i++) {
+            const offset = (i - (army.perCorpse - 1) / 2) * UNDEAD_SPAWN_SPACING;
+            const minion = allies.summon(definition, { x: context.x + offset, y: context.y });
+            if (!minion) continue;
+            minion.monster.setTint(UNDEAD_TINT);
+            this.watchEnd(minion);
+            // A healer corpse heals once, however many minions it raises.
+            if (healer) this.healOnce(minion);
+            healer = false;
+        }
     }
 }
 
