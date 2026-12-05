@@ -14,6 +14,7 @@ import {
     passiveLearnToast,
     passiveSchool,
     passiveScrollKey,
+    passiveShownInPicker,
     passiveScrollStacks,
     passiveScrollStatus,
     passiveSlotLevel,
@@ -274,5 +275,35 @@ describe("passiveLearnToast", () => {
         expect(passiveLearnToast(["Brawn", null, null, null, null], 20, "Kindling")).toBe(
             "Learned Kindling — equipped in passive slot 2"
         );
+    });
+});
+
+describe("passiveShownInPicker", () => {
+    const none = { allSchools: false, needsAbility: false };
+    const shown = (id: PassiveType, filters = none, ctx = mage) =>
+        passiveShownInPicker(id, ctx, filters);
+
+    it("shows universal and in-school passives, and legendaries whose ability is equipped", () => {
+        expect(shown("Brawn")).toBe(true);
+        expect(shown("Kindling")).toBe(true);
+        expect(shown("Explosive")).toBe(true);
+    });
+
+    it("hides off-school passives unless allSchools is on", () => {
+        expect(shown("Radiance")).toBe(false);
+        expect(shown("Radiance", { allSchools: false, needsAbility: true })).toBe(false);
+        expect(shown("Radiance", { allSchools: true, needsAbility: false })).toBe(true);
+    });
+
+    it("hides legendaries whose ability isn't equipped unless needsAbility is on", () => {
+        expect(shown("GlacialSpike")).toBe(false);
+        expect(shown("GlacialSpike", { allSchools: true, needsAbility: false })).toBe(false);
+        expect(shown("GlacialSpike", { allSchools: false, needsAbility: true })).toBe(true);
+    });
+
+    it("always shows equipped passives", () => {
+        const ctx = { ...mage, passiveLoadout: ["Radiance", "GlacialSpike", null, null, null] };
+        expect(shown("Radiance", none, ctx as typeof mage)).toBe(true);
+        expect(shown("GlacialSpike", none, ctx as typeof mage)).toBe(true);
     });
 });

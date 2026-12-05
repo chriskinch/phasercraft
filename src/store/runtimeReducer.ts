@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
+import type { PassivePickerFilters } from "@/lib/passiveStatus";
 
 // Label on a town POI's action button (#771).
 export type PoiActionLabel = "Enter" | "Travel";
@@ -25,13 +26,19 @@ export interface RuntimeState {
     // (its purple "New" pill). Session-only by design: not saved, so a reload
     // clears it.
     newPassives: PassiveType[];
+    // Passive picker filters (both off = show only passives that would work
+    // now). Session-only like newPassives: a reload resets them.
+    passiveFilters: PassiveFilters;
 }
+
+export type PassiveFilters = PassivePickerFilters;
 
 const initialState: RuntimeState = {
     abilityStates: {},
     poiPrompt: null,
     poiRequest: null,
     newPassives: [],
+    passiveFilters: { allSchools: false, needsAbility: false },
 };
 const runtime = createSlice({
     name: "runtime",
@@ -61,6 +68,12 @@ const runtime = createSlice({
         clearNewPassives(state) {
             state.newPassives = [];
         },
+        setPassiveFilter(
+            state,
+            { payload }: PayloadAction<{ filter: keyof PassiveFilters; on: boolean }>
+        ) {
+            state.passiveFilters[payload.filter] = payload.on;
+        },
     },
 });
 
@@ -72,5 +85,6 @@ export const {
     markPassivesNew,
     markPassiveSeen,
     clearNewPassives,
+    setPassiveFilter,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

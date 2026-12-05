@@ -62,6 +62,25 @@
     font-size: 0.85rem;
 }
 
+/* Passive picker filters: Settings' label + On/Off toggle, stacked to fit the
+   action column. */
+.filterRow {
+    display: flex;
+    flex-direction: column;
+}
+
+.filterLabel {
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #4d5d66;
+}
+
+.filterRow + .townNote,
+.filterRow + button {
+    margin-top: 0.5rem;
+}
+
 /* Button is content-box; keep width:100% + padding inside the fixed column. */
 .actionsSection button {
     box-sizing: border-box;
