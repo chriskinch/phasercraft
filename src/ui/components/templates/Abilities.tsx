@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { equipAbility, equipPassive } from "@store/gameReducer";
-import { markPassiveSeen } from "@store/runtimeReducer";
+import { markPassiveSeen, setPassiveShowAll } from "@store/runtimeReducer";
 import Button from "@components/Button";
+import Switch from "@components/Switch";
 import AbilitySlot, { LockedSlot } from "@components/AbilitySlot";
 import AbilityCard from "@components/AbilityCard";
 import PassiveCard from "@components/PassiveCard";
@@ -14,6 +15,7 @@ import { canLearn } from "@/lib/classKits";
 import {
     hasPassiveSchool,
     passiveInactiveReason,
+    passiveShownInPicker,
     passiveSlotLevel,
     unlockedPassiveSlots,
 } from "@/lib/passiveStatus";
@@ -72,6 +74,7 @@ const Abilities: React.FC = () => {
     const newPassives = useSelector(
         (state: RootState) => state.runtime?.newPassives ?? NO_PASSIVES
     );
+    const showAll = useSelector((state: RootState) => state.runtime?.passiveShowAll ?? false);
 
     const [selection, setSelection] = useState<Selection>({ row: "active", index: 0 });
     const selected = selection.index;
@@ -81,7 +84,7 @@ const Abilities: React.FC = () => {
     const [view, setView] = useState<"slots" | "picker">("slots");
     // The spell (or passive) highlighted inside the picker.
     const [previewed, setPreviewed] = useState<SpellType | null>(null);
-    const [previewedPassive, setPreviewedPassive] = useState<PassiveType | null>(null);
+    const [previewedPassiveId, setPreviewedPassive] = useState<PassiveType | null>(null);
 
     // Inactive passives (docs/specs/passives.md → Rules): derived from the
     // active loadout and the character's schools, never saved.
@@ -94,6 +97,15 @@ const Abilities: React.FC = () => {
         return def?.tier === "legendary" ? (learned[def.ability] ?? 1) : 1;
     };
     const passiveChoices = useMemo(() => passivePickerOrder(learnedPassives), [learnedPassives]);
+    // Off-school passives never; "Show all" adds legendaries whose ability
+    // isn't learned. `listable` is what Show all would list.
+    const { shownPassives, listable } = useMemo(() => {
+        const ctx = { character, ascension, passiveLoadout, learnedSpells: learned };
+        return {
+            shownPassives: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, showAll)),
+            listable: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, true)).length,
+        };
+    }, [passiveChoices, character, ascension, passiveLoadout, learned, showAll]);
 
     // Learned spells the character can use, then the dormant ones (school lost
     // on ascension/respec): listed greyed after the rest, never equippable.
@@ -124,6 +136,12 @@ const Abilities: React.FC = () => {
     // learned passives legendary → common. Inactive ones can still be equipped
     // (docs/specs/passives.md → Decisions: Missing ability).
     const passivePickerView = () => {
+        // Turning Show all off clears the card if it hides the previewed passive.
+        const previewedPassive =
+            previewedPassiveId && shownPassives.includes(previewedPassiveId)
+                ? previewedPassiveId
+                : null;
+        const hidden = listable - shownPassives.length;
         const from = previewedPassive ? passiveLoadout.indexOf(previewedPassive) : -1;
         const swap = from !== -1 && from !== selected;
         const onEquip = () => {
@@ -140,16 +158,21 @@ const Abilities: React.FC = () => {
                 <section className={styles.slotsSection}>
                     <h3 className={styles.sectionLabel} id="abilities-picker">
                         Choose for passive slot {selected + 1}
+                        {hidden > 0 && ` · ${shownPassives.length} of ${listable}`}
                     </h3>
-                    {passiveChoices.length === 0 ? (
-                        <p className={styles.emptyNote}>Read passive scrolls to learn passives.</p>
+                    {shownPassives.length === 0 ? (
+                        <p className={styles.emptyNote}>
+                            {hidden > 0
+                                ? "Turn on Show all for passives of abilities you haven't learned."
+                                : "Read passive scrolls to learn passives."}
+                        </p>
                     ) : (
                         <div
                             className={styles.pickerGrid}
                             role="group"
                             aria-labelledby="abilities-picker"
                         >
-                            {passiveChoices.map((id) => {
+                            {shownPassives.map((id) => {
                                 const at = passiveLoadout.indexOf(id);
                                 const isNew = newPassives.includes(id);
                                 const inactive = inactiveReason(id) !== null;
@@ -187,6 +210,16 @@ const Abilities: React.FC = () => {
                     note={from !== -1 ? `Equipped in slot ${from + 1}` : undefined}
                 />
                 <section className={styles.actionsSection}>
+                    <div className={styles.filterRow}>
+                        <span className={styles.filterLabel} aria-hidden="true">
+                            Show all
+                        </span>
+                        <Switch
+                            on={showAll}
+                            label="Show all"
+                            onChange={(on) => dispatch(setPassiveShowAll(on))}
+                        />
+                    </div>
                     {!inTown && <p className={styles.townNote}>Change in town</p>}
                     <Button
                         text={swap ? "Swap" : "Equip"}

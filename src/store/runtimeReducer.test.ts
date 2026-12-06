@@ -14,6 +14,7 @@ import {
     markPassivesNew,
     runtimeReducer,
     setAbilityState,
+    setPassiveShowAll,
 } from "./runtimeReducer";
 import { newPassivesMiddleware } from "./newPassivesMiddleware";
 
@@ -38,7 +39,11 @@ describe("runtime ability state", () => {
         } as const;
 
         const ended = runtimeReducer(
-            { ...initial, newPassives: [] },
+            {
+                ...initial,
+                newPassives: [],
+                passiveShowAll: false,
+            },
             setAbilityState({ spell: "SummonBeast", state: "primary" })
         );
         expect(ended.abilityStates).toEqual({ Fireball: "alternate" });
@@ -46,6 +51,17 @@ describe("runtime ability state", () => {
         expect(
             runtimeReducer(ended, setAbilityState({ spell: "SummonBeast", state: "primary" }))
         ).toEqual(ended);
+    });
+});
+
+describe("passive picker Show all", () => {
+    it("starts off and toggles", () => {
+        let state = runtimeReducer(undefined, { type: "@@INIT" });
+        expect(state.passiveShowAll).toBe(false);
+        state = runtimeReducer(state, setPassiveShowAll(true));
+        expect(state.passiveShowAll).toBe(true);
+        state = runtimeReducer(state, setPassiveShowAll(false));
+        expect(state.passiveShowAll).toBe(false);
     });
 });
 
