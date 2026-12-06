@@ -279,28 +279,32 @@ describe("passiveLearnToast", () => {
 });
 
 describe("passiveShownInPicker", () => {
-    const shown = (id: PassiveType, showAll = false, ctx = mage) =>
+    const learnedMage = {
+        ...mage,
+        learnedPassives: ["Brawn", "Kindling", "Radiance"] as PassiveType[],
+    };
+    const shown = (id: PassiveType, showAll = false, ctx = learnedMage) =>
         passiveShownInPicker(id, ctx, showAll);
 
-    it("shows universal and in-school passives, and legendaries whose ability is equipped", () => {
+    it("shows learned universal and in-school passives, whatever is equipped", () => {
         expect(shown("Brawn")).toBe(true);
         expect(shown("Kindling")).toBe(true);
-        expect(shown("Explosive")).toBe(true);
     });
 
-    it("never shows off-school passives", () => {
+    it("never shows off-school passives, learned or not", () => {
         expect(shown("Radiance")).toBe(false);
         expect(shown("Radiance", true)).toBe(false);
     });
 
-    it("shows legendaries whose ability isn't equipped only with showAll", () => {
-        expect(shown("GlacialSpike")).toBe(false);
-        expect(shown("GlacialSpike", true)).toBe(true);
+    it("shows unlearned in-school passives only with showAll", () => {
+        expect(shown("Explosive")).toBe(false);
+        expect(shown("Explosive", true)).toBe(true);
+        expect(shown("Vigor")).toBe(false);
+        expect(shown("Vigor", true)).toBe(true);
     });
 
     it("always shows equipped passives", () => {
-        const ctx = { ...mage, passiveLoadout: ["Radiance", "GlacialSpike", null, null, null] };
-        expect(shown("Radiance", false, ctx as typeof mage)).toBe(true);
-        expect(shown("GlacialSpike", false, ctx as typeof mage)).toBe(true);
+        const ctx = { ...learnedMage, passiveLoadout: ["Radiance", null, null, null, null] };
+        expect(shown("Radiance", false, ctx as typeof learnedMage)).toBe(true);
     });
 });

@@ -565,7 +565,7 @@ describe("Abilities passive picker", () => {
         renderWithProviders(<Abilities />, { preloadedGame: withLearned() });
 
         openPassive(2);
-        expect(screen.getByText("Choose for passive slot 2")).toBeInTheDocument();
+        expect(screen.getByText(/^Choose for passive slot 2/)).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /^Passive slot/ })).not.toBeInTheDocument();
         const names = within(screen.getByRole("group", { name: /^Choose for passive slot/ }))
             .getAllByRole("button")
@@ -659,11 +659,11 @@ describe("Abilities passive picker", () => {
         expect(within(tile("Twin Flame")).queryByTestId("slot-new")).toBeNull();
     });
 
-    it("never lists off-school passives; Show all adds legendaries whose ability isn't equipped", () => {
+    it("lists learned in-school passives; Show all adds unlearned in-school ones, never off-school", () => {
         const store = makeStore(
             withLearned({
-                // Glacial Spike (Frostbolt not equipped) and Explosive (Fireball
-                // equipped) are legendaries; Radiance is light, off-school for a Mage.
+                // Glacial Spike's ability (Frostbolt) isn't equipped; it is
+                // still listed. Radiance is light, off-school for a Mage.
                 learnedPassives: [...learned, "Radiance"],
                 passiveLoadout: ["KeenEye", null, null, null, null],
             })
@@ -672,17 +672,17 @@ describe("Abilities passive picker", () => {
 
         openPassive(2);
         expect(showAllSwitch()).toHaveAttribute("aria-checked", "false");
-        expect(pickerNames()).not.toContain("Glacial Spike, inactive");
-        expect(pickerNames()).toContain("Explosive");
+        expect(pickerNames()).toContain("Glacial Spike, inactive");
+        expect(pickerNames()).toHaveLength(learned.length);
         expect(pickerNames().some((n) => n?.startsWith("Radiance"))).toBe(false);
-        const listable = learned.length;
-        expect(
-            screen.getByText(`Choose for passive slot 2 · ${listable - 1} of ${listable}`)
-        ).toBeInTheDocument();
+        expect(pickerNames().some((n) => n?.includes("not learned"))).toBe(false);
+        expect(screen.getByText(/^Choose for passive slot 2 · 9 of \d+$/)).toBeInTheDocument();
 
         fireEvent.click(showAllSwitch());
         expect(showAllSwitch()).toHaveAttribute("aria-checked", "true");
         expect(pickerNames()).toContain("Glacial Spike, inactive");
+        // Fire's unlearned common, greyed.
+        expect(pickerNames().some((n) => n?.includes("not learned"))).toBe(true);
         expect(pickerNames().some((n) => n?.startsWith("Radiance"))).toBe(false);
         expect(screen.getByText("Choose for passive slot 2")).toBeInTheDocument();
 
@@ -691,6 +691,23 @@ describe("Abilities passive picker", () => {
         openPassive(2);
         expect(showAllSwitch()).toHaveAttribute("aria-checked", "true");
         expect(store.getState().runtime.passiveShowAll).toBe(true);
+    });
+
+    it("an unlearned passive previews but can't be equipped", () => {
+        const store = makeStore(withLearned({ passiveLoadout: [null, null, null, null, null] }));
+        renderWithProviders(<Abilities />, { store: store as never });
+
+        openPassive(1);
+        fireEvent.click(showAllSwitch());
+        const name = pickerNames().find((n) => n?.includes("not learned"))!;
+        const tileEl = screen.getByRole("button", { name });
+        expect(tileEl).toHaveAttribute("aria-disabled", "true");
+        fireEvent.click(tileEl);
+        expect(passiveCard()).toHaveTextContent("Not learned. Read its scroll to learn it.");
+        const equip = screen.getByRole("button", { name: "Equip" });
+        expect(equip).toBeDisabled();
+        fireEvent.click(equip);
+        expect(store.getState().game.passiveLoadout[0]).toBeNull();
     });
 
     it("still lists an equipped off-school passive", () => {
@@ -711,23 +728,12 @@ describe("Abilities passive picker", () => {
 
         openPassive(1);
         fireEvent.click(showAllSwitch());
-        fireEvent.click(tile("Glacial Spike"));
-        expect(passiveCard()).toHaveTextContent("Glacial Spike");
+        const name = pickerNames().find((n) => n?.includes("not learned"))!;
+        fireEvent.click(screen.getByRole("button", { name }));
+        expect(passiveCard()).toHaveTextContent("Not learned");
         fireEvent.click(showAllSwitch());
         expect(passiveCard()).toHaveTextContent("Tap a passive to see it.");
         expect(screen.getByRole("button", { name: "Equip" })).toBeDisabled();
-    });
-
-    it("shows a filtered-empty note when every learned passive is hidden", () => {
-        renderWithProviders(<Abilities />, {
-            preloadedGame: withLearned({
-                learnedPassives: ["GlacialSpike"],
-                passiveLoadout: [null, null, null, null, null],
-            }),
-        });
-
-        openPassive(1);
-        expect(screen.getByText(/No passives work right now/)).toBeInTheDocument();
     });
 
     it("shows the empty state when no passives are learned", () => {
