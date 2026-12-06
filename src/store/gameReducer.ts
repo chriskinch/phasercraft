@@ -914,16 +914,12 @@ export const sellPassiveScroll = createAction(
 );
 
 // Pick up one sealed scroll (#1060) of `school`; a miniboss's is kind "boss".
+// It also advances the seal pity count: one of the player's schools resets it,
+// any other adds one.
 export const addSealedScroll = createAction(
     "ADD_SEALED_SCROLL",
     (school: SchoolType, kind: SealKind) => ({ payload: { school, kind } })
 );
-
-// A seal of `school` was rolled, at loot time like advancePassivePity: one of
-// the player's schools resets the seal pity count, any other adds one.
-export const advanceSealPity = createAction("ADVANCE_SEAL_PITY", (school: SchoolType) => ({
-    payload: { school },
-}));
 
 // Save the offer for a held seal (Arcanum → Unseal). Ignored when one is
 // already saved (no rerolls), no such seal is held, or the offer isn't one
@@ -1590,13 +1586,14 @@ export const gameReducer = createReducer(initState, (builder) => {
                 if (!isBaseSchool(school) || !isSealKind(kind)) return;
                 const byKind = (state.sealedScrolls[school] ??= {});
                 byKind[kind] = (byKind[kind] ?? 0) + 1;
+                state.sealPity = nextSealPity(
+                    state.sealPity,
+                    school,
+                    state.character,
+                    state.ascension
+                );
             }
         )
-        .addCase(advanceSealPity, (state, action: PayloadAction<{ school: SchoolType }>) => {
-            const { school } = action.payload;
-            if (!isBaseSchool(school)) return;
-            state.sealPity = nextSealPity(state.sealPity, school, state.character, state.ascension);
-        })
         .addCase(
             openSeal,
             (

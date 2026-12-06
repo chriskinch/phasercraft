@@ -3,7 +3,6 @@ import { describe, it, expect } from "vitest";
 import {
     gameReducer,
     addSealedScroll,
-    advanceSealPity,
     loadGame,
     openSeal,
     rollSealOffer,
@@ -131,14 +130,19 @@ describe("addSealedScroll", () => {
     });
 });
 
-describe("advanceSealPity", () => {
-    it("adds one for a school the player can't learn and resets on their own", () => {
+describe("seal pity", () => {
+    it("adds one per picked-up seal of a school the player can't learn, resets on their own", () => {
         let state = warrior();
-        state = gameReducer(state, advanceSealPity("dark"));
-        state = gameReducer(state, advanceSealPity("light"));
+        state = gameReducer(state, addSealedScroll("dark", "mob"));
+        state = gameReducer(state, addSealedScroll("light", "boss"));
         expect(state.sealPity).toBe(2);
-        state = gameReducer(state, advanceSealPity("fire"));
+        state = gameReducer(state, addSealedScroll("fire", "mob"));
         expect(state.sealPity).toBe(0);
+    });
+
+    it("is unchanged by an ignored seal", () => {
+        const state = warrior({ sealPity: 2 });
+        expect(gameReducer(state, addSealedScroll("lava" as never, "mob")).sealPity).toBe(2);
     });
 });
 

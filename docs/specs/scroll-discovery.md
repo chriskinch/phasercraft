@@ -103,9 +103,9 @@ tundra has all but fire.
 ## Flows
 
 **Drop.** `Enemy.dropLoot` `scroll` → `new SealedScroll({ school })`, where
-`rollSealSchool(speciesSchools, ctx, sealPity, boss)` picks the school. The roll
-dispatches `advanceSealPity(school)` (at loot time, like `advancePassivePity`).
-Pickup dispatches `addSealedScroll(school, kind)` (`boss` from a miniboss) and
+`rollSealSchool(speciesSchools, ctx, sealPity, boss)` picks the school. Pickup
+dispatches `addSealedScroll(school, kind)` (`boss` from a miniboss), which
+updates `sealPity`, and
 `recordDrop(entry, "sealed:<school>")`.
 
 **Unseal.** Arcanum → Unseal lists held seals by school (your schools first).
