@@ -58,6 +58,7 @@ import {
     ascendedClassFor,
     isAscendedClass,
     type Ascension,
+    type SchoolType,
 } from "@/config/classes";
 import { appliedStatValue } from "@/lib/statConversion";
 import { clampXp, MAX_PLAYER_LEVEL, xpForLevel, xpToReachLevel } from "@/lib/playerLevel";
@@ -78,6 +79,15 @@ import {
 } from "@/lib/passiveStatus";
 import { attuneOutcome, attuneStatus } from "@/lib/passiveAttune";
 import { nextPassivePity } from "@/lib/passiveDrops";
+import {
+    isBaseSchool,
+    isValidOffer,
+    migrateSeals,
+    nextSealPity,
+    sealOffer,
+    type SealOffers,
+    type SealStock,
+} from "@/lib/sealedScrolls";
 import { withPassiveStats } from "@/lib/passives";
 import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -203,6 +213,14 @@ export interface GameState {
     // legendary one. Each adds PASSIVE_PITY_STEP to the legendary weight. Never
     // shown; a non-negative integer, 0 for a new character.
     passivePity: number;
+    // Unread sealed scrolls, school → count (docs/specs/scroll-discovery.md).
+    sealedScrolls: SealStock;
+    // The saved unseal offer per held seal school: rolled once when
+    // first opened, kept until a spell is picked (no rerolls).
+    sealOffers: SealOffers;
+    // Seals rolled in a row of schools the player can't learn (nextSealPity).
+    // Never shown; a non-negative integer, 0 for a new character.
+    sealPity: number;
     // Spells whose Arcanum recipe the player has learnt by trading a scroll
     // (#580). Persisted; a new character knows none.
     spellRecipes: SpellType[];
@@ -232,6 +250,9 @@ type AbilitySlices = Pick<
     | "learnedPassives"
     | "passiveScrolls"
     | "passivePity"
+    | "sealedScrolls"
+    | "sealOffers"
+    | "sealPity"
 >;
 
 const emptySlots = (): null[] => Array.from({ length: ABILITY_SLOTS }, () => null);
@@ -256,6 +277,9 @@ export const seedAbilities = (character: PlayerName | null): AbilitySlices => {
         learnedPassives: [],
         passiveScrolls: {},
         passivePity: 0,
+        sealedScrolls: {},
+        sealOffers: {},
+        sealPity: 0,
     };
 };
 
@@ -371,7 +395,15 @@ export const migrateAbilities = (
         }
     }
 
-    return { learnedSpells, scrolls, abilityLoadout, spellRecipes, ...migratePassives(loaded) };
+    return {
+        learnedSpells,
+        scrolls,
+        abilityLoadout,
+        spellRecipes,
+        ...migratePassives(loaded),
+        // Saves written before sealed scrolls hold none.
+        ...migrateSeals(loaded),
+    };
 };
 
 // Saves written before bad-luck protection (#900) start at 0, as does a
@@ -878,6 +910,44 @@ export const sellPassiveScroll = createAction(
     })
 );
 
+// Pick up one sealed scroll (#1060) of `school`. It also advances the seal pity
+// count: one of the player's schools resets it, any other adds one.
+export const addSealedScroll = createAction("ADD_SEALED_SCROLL", (school: SchoolType) => ({
+    payload: { school },
+}));
+
+// Save the offer for a held seal (Arcanum → Unseal). Ignored when one is
+// already saved (no rerolls), no such seal is held, or the offer isn't one
+// sealOffer could roll. Roll it with rollSealOffer.
+export const openSeal = createAction("OPEN_SEAL", (school: SchoolType, offer: SpellType[]) => ({
+    payload: { school, offer },
+}));
+
+// Pick `spell` from a held seal's saved offer: the seal is used up, its offer
+// cleared, and an L1 scroll of the spell added unread. Town only.
+export const unseal = createAction("UNSEAL", (school: SchoolType, spell: SpellType) => ({
+    payload: { school, spell },
+}));
+
+// Sell `count` sealed scrolls (clamped to what is held) for an L1 scroll's
+// value each. Town only, like sellScroll. Selling the last clears its offer.
+export const sellSealedScroll = createAction(
+    "SELL_SEALED_SCROLL",
+    (school: SchoolType, count: number) => ({
+        payload: { school, count },
+    })
+);
+
+/**
+ * The offer to save for a held seal: sealOffer from the player's abilities.
+ * Rolled outside the reducer so it stays pure; `rng` is injectable for tests.
+ */
+export const rollSealOffer = (
+    state: Pick<GameState, "character" | "ascension" | "learnedSpells" | "scrolls">,
+    school: SchoolType,
+    rng: () => number = Math.random
+): SpellType[] => sealOffer(school, state, rng);
+
 // The random specials a passive dispel returns: PASSIVE_DISPEL_RETURN[tier]
 // picks from the slottable specials (never the Soul Prism). Rolled in the
 // action creator so the reducer stays pure; `rng` is injectable for tests.
@@ -967,6 +1037,17 @@ const takeScrolls = (scrolls: ScrollStock, spell: SpellType, level: SpellLevel, 
     if (left > 0) byLevel[level] = left;
     else delete byLevel[level];
     if (Object.keys(byLevel).length === 0) delete scrolls[spell];
+};
+
+// Take `count` seals of a school; the last one clears its saved offer.
+const takeSeals = (state: GameState, school: SchoolType, count: number) => {
+    const left = (state.sealedScrolls[school] ?? 0) - count;
+    if (left > 0) {
+        state.sealedScrolls[school] = left;
+        return;
+    }
+    delete state.sealedScrolls[school];
+    delete state.sealOffers[school];
 };
 
 const takePassiveScrolls = (
@@ -1480,6 +1561,53 @@ export const gameReducer = createReducer(initState, (builder) => {
             if (!isPassiveType(id)) return;
             state.passivePity = nextPassivePity(state.passivePity, PASSIVE_DEFS[id].tier);
         })
+        .addCase(addSealedScroll, (state, action: PayloadAction<{ school: SchoolType }>) => {
+            const { school } = action.payload;
+            if (!isBaseSchool(school)) return;
+            state.sealedScrolls[school] = (state.sealedScrolls[school] ?? 0) + 1;
+            state.sealPity = nextSealPity(state.sealPity, school, state.character, state.ascension);
+        })
+        .addCase(
+            openSeal,
+            (state, action: PayloadAction<{ school: SchoolType; offer: SpellType[] }>) => {
+                const { school, offer } = action.payload;
+                if (!isBaseSchool(school) || !Array.isArray(offer)) return;
+                if ((state.sealedScrolls[school] ?? 0) < 1) return;
+                // No rerolls: the first saved offer stands.
+                if (state.sealOffers[school]) return;
+                if (!isValidOffer(school, offer, state.character, state.ascension)) return;
+                state.sealOffers[school] = [...offer];
+            }
+        )
+        .addCase(
+            unseal,
+            (state, action: PayloadAction<{ school: SchoolType; spell: SpellType }>) => {
+                const { school, spell } = action.payload;
+                // Unsealing is a town action (Arcanum → Unseal).
+                if (state.currentArea !== "town") return;
+                if (!isBaseSchool(school)) return;
+                if ((state.sealedScrolls[school] ?? 0) < 1) return;
+                if (!state.sealOffers[school]?.includes(spell)) return;
+                // The offer belongs to this seal: clear it even when more are held.
+                delete state.sealOffers[school];
+                takeSeals(state, school, 1);
+                giveScroll(state.scrolls, spell, 1);
+            }
+        )
+        .addCase(
+            sellSealedScroll,
+            (state, action: PayloadAction<{ school: SchoolType; count: number }>) => {
+                const { school, count } = action.payload;
+                if (state.currentArea !== "town") return;
+                if (!isBaseSchool(school)) return;
+                if (!Number.isFinite(count)) return;
+                const held = state.sealedScrolls[school] ?? 0;
+                const sold = Math.min(Math.max(Math.floor(count), 0), held);
+                if (sold === 0) return;
+                takeSeals(state, school, sold);
+                state.coins += SCROLL_SELL_VALUE[1] * sold;
+            }
+        )
         .addCase(readPassiveScroll, (state, action: PayloadAction<{ id: PassiveType }>) => {
             const { id } = action.payload;
             if (!isPassiveType(id)) return;

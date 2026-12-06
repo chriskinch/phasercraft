@@ -36,8 +36,8 @@ bounty board.
   Biomes get their school mix from their species.
 - A `scroll` drop becomes a **sealed scroll** of one school: "Sealed Fire Scroll".
   You know the school, not the spell.
-- At the Arcanum, **Unseal** offers **3 spells** from that school (4 from a
-  miniboss). You pick one and get its L1 scroll.
+- At the Arcanum, **Unseal** offers **3 spells** from that school. You pick one
+  and get its L1 scroll.
 - The offer is **weighted** towards spells you can learn, haven't maxed, and are
   close to merging.
 - **Seal pity**: after a run of off-class seals, the next seal is one of your
@@ -53,7 +53,7 @@ bounty board.
 | School source    | Per **species**, not per biome: `scroll_schools: SchoolType[]` (1–2 base schools) on each `enemies.json` entry. A miniboss uses its species' schools.                                                                                           |
 | Wild roll        | 80% of seals take a school from the species' list (evenly). 20% are **wild**: any base school, with your own schools weighted ×3. Placeholder.                                                                                                  |
 | Seal pity        | `sealPity` counts consecutive seals of schools you can't learn; at **4** the next seal is one of your schools (the species' school if it is one of yours, else a random own school). Resets on any own-school seal. Hidden, like `passivePity`. |
-| Miniboss         | Its one guaranteed seal is always one of your schools (species' school if yours, else random own). It unseals with **4** choices.                                                                                                               |
+| Miniboss         | Its one guaranteed seal is always one of your schools (species' school if yours, else random own). It unseals like any other seal (3 choices; maintainer, 2026-12-06: a bigger miniboss offer wasn't worth the extra save state).               |
 | Drop rates       | Unchanged: `SCROLL_DROP_RATE` (mob 5%, miniboss 1). Only what drops changes.                                                                                                                                                                    |
 | Offer pool       | The seal's base school's spells, **plus** combo-school spells that contain that base school and that your ascension has (a fire seal can offer Eruption to a lava character).                                                                   |
 | Small schools    | When the pool has fewer spells than the offer size, the offer is the whole pool (frost today: Frostbolt only, so it unseals straight to Frostbolt with no pick). Confirmed.                                                                     |
@@ -65,7 +65,7 @@ bounty board.
 | Existing scrolls | Unread `scrolls` stay as they are. Crafting (Arcanum → Craft), merging and god-mode starter scrolls are unchanged and still produce named scrolls.                                                                                              |
 | Bestiary         | Looting a seal records `sealed:<school>` in that entry's `seenDrops`. Species pages list revealed scroll schools; unrevealed ones show `?`.                                                                                                     |
 | Visual           | One sealed-scroll sprite with a wax seal tinted by `SchoolBadge` colour; the world drop and the Scrolls-tab icon use it.                                                                                                                        |
-| Save format      | New `sealedScrolls: Partial<Record<SchoolType, number>>`, `sealOffers: Partial<Record<SchoolType, SealOffer>>`, `sealPity: number`, all defaulted in `loadGame`. **Save-format change.**                                                        |
+| Save format      | `sealedScrolls` (school → count), `sealOffers` (school → saved spells), `sealPity`; all defaulted in `loadGame` (`migrateSeals`). **Save-format change.**                                                                                       |
 
 ## Species → scroll schools
 
@@ -104,15 +104,17 @@ tundra has all but fire.
 
 **Drop.** `Enemy.dropLoot` `scroll` → `new SealedScroll({ school })`, where
 `rollSealSchool(speciesSchools, ctx, sealPity, boss)` picks the school. Pickup
-dispatches `addSealedScroll(school)`, which updates `sealPity`, and
+dispatches `addSealedScroll(school)`, which
+updates `sealPity`, and
 `recordDrop(entry, "sealed:<school>")`.
 
 **Unseal.** Arcanum → Unseal lists held seals by school (your schools first).
 Choosing one shows its offer as `AbilityCard`s with the usual reading hint
 (Learn / Upgrade / Merge / Max / off-class). If the school has no saved offer,
-`openSeal(school)` rolls one with `sealOffer(...)` and saves it. Picking a card
-dispatches `unseal(school, spell)`: the reducer checks the spell is in the saved
-offer, removes one seal and the offer, and adds an L1 scroll to `scrolls`. With a
+`openSeal(school, rollSealOffer(state, school))` saves one (ignored
+if one is already saved). Picking a card dispatches `unseal(school, spell)`:
+the reducer checks the spell is in the saved offer, removes one seal and the
+offer, and adds an L1 scroll to `scrolls`. With a
 single-spell pool, the result is shown and confirmed with one button.
 
 **Scrolls tab.** Sealed scrolls show beside named ones, with the tooltip "Sealed
@@ -143,7 +145,7 @@ and build passing.
    `rollSealSchool` and `nextSealPity` with tests (coverage, wild roll, pity,
    miniboss floor). No runtime change.
 3. **Offer logic**: `sealOffer` and `offerWeight` with tests (weights, combo-school
-   pool, small schools, miniboss size, no duplicates). No runtime change.
+   pool, small schools, no duplicates). No runtime change.
 4. **Save slices + reducers**: `sealedScrolls`, `sealOffers` and `sealPity`;
    `addSealedScroll`, `openSeal`, `unseal` and `sellSealedScroll`; `loadGame`
    defaults and migration tests. **Save-format change.**
