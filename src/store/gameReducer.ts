@@ -402,7 +402,7 @@ export const migrateAbilities = (
         spellRecipes,
         ...migratePassives(loaded),
         // Saves written before sealed scrolls hold none.
-        ...migrateSeals(loaded, character, ascension),
+        ...migrateSeals(loaded),
     };
 };
 

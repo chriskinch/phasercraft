@@ -80,37 +80,63 @@ describe("seal state", () => {
 
 describe("migrateSeals", () => {
     it("drops unknown schools and non-positive or fractional counts", () => {
-        const { sealedScrolls } = migrateSeals(
-            { sealedScrolls: { fire: 2, lava: 1, dark: 1.5, frost: 0, light: "x" } },
-            "Warrior",
-            null
-        );
+        const { sealedScrolls } = migrateSeals({
+            sealedScrolls: { fire: 2, lava: 1, dark: 1.5, frost: 0, light: "x" },
+        });
         expect(sealedScrolls).toEqual({ fire: 2 });
     });
 
     it("keeps only valid offers for held seals", () => {
-        const { sealOffers } = migrateSeals(
-            {
-                sealedScrolls: { fire: 1, dark: 1 },
-                sealOffers: {
-                    fire: [...FIRE_OFFER],
-                    // Not held.
-                    light: ["Heal", "Smite", "Faith"],
-                    // Not dark spells.
-                    dark: [...FIRE_OFFER],
-                },
+        const { sealOffers } = migrateSeals({
+            sealedScrolls: { fire: 1, dark: 1 },
+            sealOffers: {
+                fire: [...FIRE_OFFER],
+                // Not held.
+                light: ["Heal", "Smite", "Faith"],
+                // Not dark spells.
+                dark: [...FIRE_OFFER],
             },
-            "Warrior",
-            null
-        );
+        });
         expect(sealOffers).toEqual({ fire: [...FIRE_OFFER] });
     });
 
     it("floors pity and loads a bad one as 0", () => {
-        expect(migrateSeals({ sealPity: 3.7 }, null, null).sealPity).toBe(3);
+        expect(migrateSeals({ sealPity: 3.7 }).sealPity).toBe(3);
         for (const bad of [-1, NaN, Infinity, "2", null]) {
-            expect(migrateSeals({ sealPity: bad }, null, null).sealPity).toBe(0);
+            expect(migrateSeals({ sealPity: bad }).sealPity).toBe(0);
         }
+    });
+});
+
+describe("saved offers across an ascension", () => {
+    it("keeps an offer whose pool grew after it was saved (no rerolls)", () => {
+        // An occultist's frost pool is Frostbolt alone, so the saved offer is one
+        // spell; a necromancer's frost pool adds Shatter and RaiseThrall.
+        const occultist: GameState = {
+            ...gameReducer(init(), selectCharacter("Occultist")),
+            currentArea: "town",
+            sealedScrolls: { frost: 1 },
+            sealOffers: { frost: ["Frostbolt"] },
+        };
+        const ascended = {
+            ...occultist,
+            ascension: { class: "necromancer", second: "Occultist" },
+        } as GameState;
+        const loaded = gameReducer(init(), loadGame(ascended as SaveArg));
+        expect(loaded.sealOffers).toEqual({ frost: ["Frostbolt"] });
+        const next = gameReducer(loaded, unseal("frost", "Frostbolt"));
+        expect(next.scrolls.Frostbolt).toEqual({ 1: 1 });
+    });
+
+    it("drops a saved offer with too many spells or a spell of another school", () => {
+        const { sealOffers } = migrateSeals({
+            sealedScrolls: { fire: 1, frost: 1 },
+            sealOffers: {
+                fire: ["Fireball", "Enrage", "Retaliation", "Consecration"],
+                frost: ["Frostbolt", "Fireball"],
+            },
+        });
+        expect(sealOffers).toEqual({});
     });
 });
 
