@@ -137,12 +137,13 @@ export const isPassiveInactive = (id: PassiveType, ctx: InactiveContext): boolea
 
 interface PickerContext extends InactiveContext {
     passiveLoadout: readonly (PassiveType | null)[];
+    learnedPassives: readonly PassiveType[];
 }
 
 // Whether the passive picker lists `id`. Off-school passives are never listed;
-// legendaries whose ability isn't equipped (learned or not) only with
-// `showAll`. Equipped passives are always listed, so their slot badges stay
-// visible (e.g. an off-school one kept through a respec can still be swapped).
+// learned in-school ones always; unlearned in-school ones only with `showAll`.
+// Equipped passives are always listed, so their slot badges stay visible (e.g.
+// an off-school one kept through a respec can still be swapped).
 export const passiveShownInPicker = (
     id: PassiveType,
     ctx: PickerContext,
@@ -150,9 +151,7 @@ export const passiveShownInPicker = (
 ): boolean => {
     if (ctx.passiveLoadout.includes(id)) return true;
     if (!hasPassiveSchool(ctx, id)) return false;
-    const def = PASSIVE_DEFS[id];
-    if (def.tier === "legendary" && !ctx.abilityLoadout.includes(def.ability)) return showAll;
-    return true;
+    return ctx.learnedPassives.includes(id) || showAll;
 };
 
 export interface PassiveScrollStackView {
