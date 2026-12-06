@@ -580,7 +580,7 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 | Debuff state   | Player debuffs Phaser-side on the shared `StatusEffects` base, one data-defined effect shape; Redux mirrors active debuffs for the HUD only. Keeps the later boons + banes, player + enemy unification (#639) a merge. |
 | Miniboss scale | Aura + death-blast radius ×1.5; summon count +1, summon cap ×2.                                                                                                                                                        |
 
-## Phase 18 — Scroll discovery (issue TBD)
+## Phase 18 — Scroll discovery (epic #1057)
 
 Make finding spells a choice of where to hunt rather than a uniform roll. Each species
 drops sealed scrolls of its own 1–2 schools; the Arcanum unseals one into a pick of 3
@@ -589,13 +589,13 @@ guarantees one of your schools after a run of off-class seals. Spec:
 [scroll-discovery.md](specs/scroll-discovery.md) (approved 2026-12-06).
 
 - [ ] Spec + roadmap (this phase)
-- [ ] Species `scroll_schools` + `rollSealSchool`/seal pity (pure, no runtime change)
-- [ ] `sealOffer` weighting (pure, no runtime change)
-- [ ] Save slices `sealedScrolls`/`sealOffers`/`sealPity` + reducers — **save-format change**
-- [ ] `SealedScroll` drop path (mobs + miniboss)
-- [ ] Arcanum Unseal tab, Scrolls tab, Merchant sell
-- [ ] Bestiary scroll schools
-- [ ] Tuning pass (drop simulation per class × biome)
+- [ ] (#1058) Species `scroll_schools` + `rollSealSchool`/seal pity (pure, no runtime change)
+- [ ] (#1059) `sealOffer` weighting (pure, no runtime change)
+- [ ] (#1060) Save slices `sealedScrolls`/`sealOffers`/`sealPity` + reducers — **save-format change**
+- [ ] (#1061) `SealedScroll` drop path (mobs + miniboss)
+- [ ] (#1062) Arcanum Unseal tab, Scrolls tab, Merchant sell
+- [ ] (#1063) Bestiary scroll schools
+- [ ] (#1064) Tuning pass (drop simulation per class × biome)
 
 ## Deferred / backlog
 
