@@ -5,6 +5,7 @@ import Coin from "@entities/Loot/Coin";
 import Crafting from "@entities/Loot/Crafting";
 import Gem from "@entities/Loot/Gem";
 import Scroll from "@entities/Loot/Scroll";
+import SealedScroll from "@entities/Loot/SealedScroll";
 import PassiveScroll from "@entities/Loot/PassiveScroll";
 import Special from "@entities/Loot/Special";
 import { isFootprintSpawnable } from "@helpers/walkability";
@@ -164,6 +165,7 @@ function lootOf(scene: BiomeScene): { key: string; x: number; y: number }[] {
             child instanceof Crafting ||
             child instanceof Special ||
             child instanceof Scroll ||
+            child instanceof SealedScroll ||
             child instanceof PassiveScroll
         ) {
             loot.push({ key: child.texture.key, x: child.x, y: child.y });

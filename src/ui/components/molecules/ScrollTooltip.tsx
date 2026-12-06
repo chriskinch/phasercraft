@@ -4,6 +4,8 @@ import { Tooltip } from "react-tooltip";
 import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
 import SchoolBadge from "@components/SchoolBadge";
 import type { PassiveType, SpellLevel } from "@/types/game";
+import type { SchoolType } from "@/config/classes";
+import { SEAL_HINT, sealName } from "@/lib/sealStatus";
 import { costResource } from "@/lib/spellCost";
 import { formatSeconds } from "@/lib/spellValues";
 import { useSpellPreview } from "@ui/hooks/useSpellPreview";
@@ -31,6 +33,7 @@ interface SpellScrollProps extends BaseProps {
     // cost is shown in it, as the cast charges it.
     resource?: string;
     passive?: never;
+    sealed?: never;
 }
 
 interface PassiveScrollProps extends BaseProps {
@@ -39,9 +42,20 @@ interface PassiveScrollProps extends BaseProps {
     spell?: never;
     level?: never;
     resource?: never;
+    sealed?: never;
 }
 
-type ScrollTooltipProps = SpellScrollProps | PassiveScrollProps;
+interface SealedScrollProps extends BaseProps {
+    // A sealed scroll (#1062) of this school: no spell yet, so no status.
+    sealed: SchoolType;
+    spell?: never;
+    level?: never;
+    status?: never;
+    resource?: never;
+    passive?: never;
+}
+
+type ScrollTooltipProps = SpellScrollProps | PassiveScrollProps | SealedScrollProps;
 
 // A passive tier's border: the gear rarity colour (fine = the loot "uncommon").
 const tierBorder = (id: PassiveType): string => {
@@ -98,6 +112,20 @@ const PassiveScrollCard: React.FC<{ passive: PassiveType; status: PassiveScrollS
     );
 };
 
+// A sealed scroll (#1062): its school and where to open it. Which spell it
+// holds is picked at the Arcanum, so there is no Learn state.
+const SealedScrollCard: React.FC<{ school: SchoolType }> = ({ school }) => (
+    <div className={`${styles.card} ${own.card}`} data-testid="sealed-scroll-card">
+        <h3 className={styles.title}>{sealName(school)}</h3>
+        <p className={own.muted}>
+            Sealed · <SchoolBadge school={school} />
+        </p>
+        <p className={`${own.hint} ${own.readable}`} data-testid="scroll-hint">
+            {SEAL_HINT}
+        </p>
+    </div>
+);
+
 // Hover/tap card for a scroll in the Equipment Scrolls tab. A spell scroll shows
 // name, level and school, effect, cost and cooldown; a passive scroll its tier,
 // stats and augment. Both end with the readability hint (purple when the scroll
@@ -112,7 +140,9 @@ const ScrollTooltip: React.FC<ScrollTooltipProps> = (props) => {
             place={place}
             globalCloseEvents={{ clickOutsideAnchor: true }}
         >
-            {props.passive !== undefined ? (
+            {props.sealed !== undefined ? (
+                <SealedScrollCard school={props.sealed} />
+            ) : props.passive !== undefined ? (
                 <PassiveScrollCard passive={props.passive} status={props.status} />
             ) : (
                 <SpellScrollCard {...props} />

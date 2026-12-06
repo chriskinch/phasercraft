@@ -85,10 +85,10 @@ Check each of the following. For every failure, write a specific, actionable fin
 ### Visual evidence check
 
 If the PR changes the game's appearance (UI, text, layout, sprites, maps, effects,
-camera, animation), its body must contain Before/After evidence; otherwise it must
-say "Not applicable" with a reason that matches the diff. Missing evidence, or a false
-"Not applicable", is a finding. Do not judge evidence layout, staleness, SHAs,
-embedding or clip coverage — the maintainer reviews that.
+camera, animation), its body must say what changed visually; otherwise it must say "Not applicable" with a
+reason that matches the diff. A visual PR with no description of the visual change, or a
+false "Not applicable", is a finding. Screenshots/clips are optional: missing ones are
+not a finding, and do not judge their layout, staleness, SHAs, embedding or coverage.
 
 ### Not findings
 

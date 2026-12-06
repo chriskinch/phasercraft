@@ -690,6 +690,9 @@ export interface EnemyConfig extends EnemyAttributes {
     // which creatures spawn where, and is the mob level schematic drops weight by.
     tier: number;
     coin_multiplier: number;
+    // The base schools this species' sealed scrolls come from (1–2;
+    // docs/specs/scroll-discovery.md). A miniboss uses its species' schools.
+    scroll_schools: SchoolType[];
     loot_table: LootTable;
     aggro_radius?: number;
     // Draws the whole creature — body, hitbox, HUD — this many times over

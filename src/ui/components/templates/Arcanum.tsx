@@ -7,6 +7,7 @@ import { PagerSlotContext } from "@components/PaginationControls";
 import Toast from "@components/Toast";
 import ArcanumCraft from "@components/ArcanumCraft";
 import ArcanumAttune from "@components/ArcanumAttune";
+import ArcanumUnseal from "@components/ArcanumUnseal";
 import { SCROLL_MERGE_COUNT, SPELL_DEFS } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import { mergeStatus, scrollStacks } from "@/lib/scrollStatus";
@@ -42,7 +43,8 @@ const passiveStatusFor = (status: PassiveScrollStatus, id: PassiveType): Passive
 // Arcanum (#386, #582): the town shop for scrolls. The header tabs pick Merge
 // (3 of a spell at one level → 1 of the next; Trade a scroll to learn its
 // recipe; Dispel one into parts), Craft (learnt recipes → L1 scrolls) or
-// Attune (an epic passive scroll → a legendary of its school, #901).
+// Attune (an epic passive scroll → a legendary of its school, #901) or Unseal
+// (a sealed scroll → 1 of its offered spells, #1062).
 // Same scroll grid as Equipment → Scrolls; its tooltip hint carries the Merge
 // rule, and the selected stack's Trade/Dispel hints sit under the grid.
 // Passive scrolls (#896) follow the spell scrolls; they only Dispel.
@@ -61,6 +63,7 @@ const Arcanum: React.FC = () => {
 
     if (arcanumTab === "craft") return <ArcanumCraft />;
     if (arcanumTab === "attune") return <ArcanumAttune />;
+    if (arcanumTab === "unseal") return <ArcanumUnseal />;
 
     // Resolved against the live store, so a stack used up drops the selection.
     const stacks = scrollStacks(scrolls);
