@@ -574,7 +574,7 @@
         "health_max": 50,
         "health_regen_rate": 0,
         "coin_multiplier": 1.3,
-        "scroll_schools": ["light", "arcane"],
+        "scroll_schools": ["frost", "arcane"],
         "loot_table": [
             {
                 "name": "coin",
@@ -1016,7 +1016,7 @@
         "health_max": 60,
         "health_regen_rate": 0,
         "coin_multiplier": 1.1,
-        "scroll_schools": ["arcane", "frost"],
+        "scroll_schools": ["arcane", "light"],
         "loot_table": [
             {
                 "name": "coin",

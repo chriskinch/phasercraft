@@ -14,8 +14,8 @@ export const SEAL_WILD_CHANCE = 0.2;
 // A wild roll weights the player's own schools this many times over. Placeholder.
 export const SEAL_WILD_OWN_WEIGHT = 3;
 // Consecutive seals of schools the player can't learn after which the next
-// seal is one of theirs. Placeholder.
-export const SEAL_PITY_THRESHOLD = 4;
+// seal is one of theirs. Tuned in #1064 (docs/specs/scroll-discovery.md → Tuning).
+export const SEAL_PITY_THRESHOLD = 3;
 
 export type Rng = () => number;
 
