@@ -135,6 +135,28 @@ export const passiveInactiveReason = (id: PassiveType, ctx: InactiveContext): st
 export const isPassiveInactive = (id: PassiveType, ctx: InactiveContext): boolean =>
     passiveInactiveReason(id, ctx) !== null;
 
+interface PickerContext extends SchoolContext {
+    passiveLoadout: readonly (PassiveType | null)[];
+    learnedSpells: Partial<Record<SpellType, number>>;
+}
+
+// Whether the passive picker lists `id`. Off-school passives are never listed;
+// legendaries whose ability isn't learned only with `showAll` (learned but not
+// equipped ones always are). Equipped passives are always listed, so their slot
+// badges stay visible (e.g. an off-school one kept through a respec can still
+// be swapped).
+export const passiveShownInPicker = (
+    id: PassiveType,
+    ctx: PickerContext,
+    showAll: boolean
+): boolean => {
+    if (ctx.passiveLoadout.includes(id)) return true;
+    if (!hasPassiveSchool(ctx, id)) return false;
+    const def = PASSIVE_DEFS[id];
+    if (def.tier === "legendary" && !ctx.learnedSpells[def.ability]) return showAll;
+    return true;
+};
+
 export interface PassiveScrollStackView {
     // `passive_<PassiveType>`, unique per tile (never a spell scroll's key).
     key: string;

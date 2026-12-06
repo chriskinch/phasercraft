@@ -14,6 +14,7 @@ import {
     passiveLearnToast,
     passiveSchool,
     passiveScrollKey,
+    passiveShownInPicker,
     passiveScrollStacks,
     passiveScrollStatus,
     passiveSlotLevel,
@@ -274,5 +275,39 @@ describe("passiveLearnToast", () => {
         expect(passiveLearnToast(["Brawn", null, null, null, null], 20, "Kindling")).toBe(
             "Learned Kindling — equipped in passive slot 2"
         );
+    });
+});
+
+describe("passiveShownInPicker", () => {
+    // Fireball learned and equipped, Frostbolt learned but not equipped, Earth
+    // Shield not learned.
+    const ctx = { ...mage, learnedSpells: { Fireball: 1, Frostbolt: 1 } };
+    const shown = (id: PassiveType, showAll = false, c = ctx) =>
+        passiveShownInPicker(id, c, showAll);
+
+    it("shows universal and in-school passives, and legendaries whose ability is learned", () => {
+        expect(shown("Brawn")).toBe(true);
+        expect(shown("Kindling")).toBe(true);
+        expect(shown("Explosive")).toBe(true);
+        expect(shown("GlacialSpike")).toBe(true);
+    });
+
+    it("never shows off-school passives", () => {
+        expect(shown("Radiance")).toBe(false);
+        expect(shown("Radiance", true)).toBe(false);
+    });
+
+    it("shows legendaries whose ability isn't learned only with showAll", () => {
+        expect(shown("Bedrock")).toBe(false);
+        expect(shown("Bedrock", true)).toBe(true);
+    });
+
+    it("always shows equipped passives", () => {
+        const equipped = {
+            ...ctx,
+            passiveLoadout: ["Radiance", "Bedrock", null, null, null] as (PassiveType | null)[],
+        };
+        expect(shown("Radiance", false, equipped)).toBe(true);
+        expect(shown("Bedrock", false, equipped)).toBe(true);
     });
 });
