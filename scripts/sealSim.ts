@@ -132,9 +132,9 @@ export const variantSealOffer = (
     rules: SealRules,
     school: SchoolType,
     ctx: OfferContext,
-    size: number,
     rng: Rng
 ): SpellType[] => {
+    const size = SEAL_OFFER_SIZE;
     const pool = offerPool(school, ctx.character, ctx.ascension);
     if (pool.length <= size) return pool;
     const left = pool.map((spell) => ({ spell, weight: variantOfferWeight(rules, ctx, spell) }));
@@ -161,8 +161,8 @@ const rollers = (rules: SealRules) =>
         ? { school: rollSealSchool, offer: sealOffer }
         : {
               school: (ctx: SealRollContext, rng: Rng) => variantRollSealSchool(rules, ctx, rng),
-              offer: (s: SchoolType, ctx: OfferContext, size: number, rng: Rng) =>
-                  variantSealOffer(rules, s, ctx, size, rng),
+              offer: (s: SchoolType, ctx: OfferContext, rng: Rng) =>
+                  variantSealOffer(rules, s, ctx, rng),
           };
 
 /** Every spell the character can learn (base and combo schools). */
@@ -285,7 +285,7 @@ export const simulateRun = (input: RunInput, rng: Rng): RunResult => {
         }
         offRun = 0;
         ownSeals++;
-        const offer = roll.offer(school, ctx, SEAL_OFFER_SIZE, rng);
+        const offer = roll.offer(school, ctx, rng);
         const spell = pickFromOffer(offer, ctx, targetL3At === null ? target : null);
         if (ctx.learnedSpells[spell] === undefined) {
             ctx.learnedSpells = { ...ctx.learnedSpells, [spell]: 1 as SpellLevel };

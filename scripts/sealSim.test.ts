@@ -98,8 +98,8 @@ describe("variant rolls", () => {
         const a = mulberry32(9);
         const b = mulberry32(9);
         for (let i = 0; i < 200; i++) {
-            expect(variantSealOffer(CURRENT_RULES, "arcane", ctx, 3, a)).toEqual(
-                sealOffer("arcane", ctx, 3, b)
+            expect(variantSealOffer(CURRENT_RULES, "arcane", ctx, a)).toEqual(
+                sealOffer("arcane", ctx, b)
             );
         }
     });
