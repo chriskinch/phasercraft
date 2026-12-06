@@ -45,12 +45,14 @@ export default defineConfig({
         setupFiles: ["./vitest.setup.ts"],
         // `src/**` is the app suite; `test/**` holds cross-cutting suites that
         // aren't tied to a single source file (e.g. the armory REST contract);
-        // `api/**` holds the Vercel Functions and their tests.
+        // `api/**` holds the Vercel Functions and their tests; `scripts/**` the
+        // dev scripts' pure helpers.
         include: [
             "vite.config.test.ts",
             "src/**/*.{test,spec}.{ts,tsx}",
             "test/**/*.{test,spec}.{ts,tsx}",
             "api/**/*.{test,spec}.{ts,tsx}",
+            "scripts/**/*.{test,spec}.ts",
         ],
         exclude: ["node_modules", "dist", ".next"],
         css: false,
