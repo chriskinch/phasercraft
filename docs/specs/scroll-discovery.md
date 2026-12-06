@@ -65,7 +65,7 @@ bounty board.
 | Existing scrolls | Unread `scrolls` stay as they are. Crafting (Arcanum → Craft), merging and god-mode starter scrolls are unchanged and still produce named scrolls.                                                                                              |
 | Bestiary         | Looting a seal records `sealed:<school>` in that entry's `seenDrops`. Species pages list revealed scroll schools; unrevealed ones show `?`.                                                                                                     |
 | Visual           | One sealed-scroll sprite with a wax seal tinted by `SchoolBadge` colour; the world drop and the Scrolls-tab icon use it.                                                                                                                        |
-| Save format      | New `sealedScrolls: Partial<Record<SchoolType, number>>`, `sealOffers: Partial<Record<SchoolType, SealOffer>>`, `sealPity: number`, all defaulted in `loadGame`. **Save-format change.**                                                        |
+| Save format      | `sealedScrolls` (school → kind `mob`/`boss` → count; kind keeps a miniboss seal's 4-choice offer), `sealOffers` (school → kind → saved spells), `sealPity`; all defaulted in `loadGame` (`migrateSeals`). **Save-format change.**               |
 
 ## Species → scroll schools
 
@@ -103,16 +103,18 @@ tundra has all but fire.
 ## Flows
 
 **Drop.** `Enemy.dropLoot` `scroll` → `new SealedScroll({ school })`, where
-`rollSealSchool(speciesSchools, ctx, sealPity, boss)` picks the school. Pickup
-dispatches `addSealedScroll(school)`, which updates `sealPity`, and
+`rollSealSchool(speciesSchools, ctx, sealPity, boss)` picks the school. The roll
+dispatches `advanceSealPity(school)` (at loot time, like `advancePassivePity`).
+Pickup dispatches `addSealedScroll(school, kind)` (`boss` from a miniboss) and
 `recordDrop(entry, "sealed:<school>")`.
 
 **Unseal.** Arcanum → Unseal lists held seals by school (your schools first).
 Choosing one shows its offer as `AbilityCard`s with the usual reading hint
 (Learn / Upgrade / Merge / Max / off-class). If the school has no saved offer,
-`openSeal(school)` rolls one with `sealOffer(...)` and saves it. Picking a card
-dispatches `unseal(school, spell)`: the reducer checks the spell is in the saved
-offer, removes one seal and the offer, and adds an L1 scroll to `scrolls`. With a
+`openSeal(school, kind, rollSealOffer(state, school, kind))` saves one (ignored
+if one is already saved). Picking a card dispatches `unseal(school, kind, spell)`:
+the reducer checks the spell is in the saved offer, removes one seal and the
+offer, and adds an L1 scroll to `scrolls`. With a
 single-spell pool, the result is shown and confirmed with one button.
 
 **Scrolls tab.** Sealed scrolls show beside named ones, with the tooltip "Sealed
