@@ -96,7 +96,7 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
    inside the pad and trail.
 6. **Verify** in game on mobile landscape (God mode → Start location **Cave** drops you at
    the forest cave's `dungeon-entrance`; `findPoiStart` works for any POI zone name): collision, depth sorting behind/in front of
-   props, animation. Attach before/after screenshots to the PR (PR template Visual evidence section).
+   props, animation. Describe the visual change in the PR (PR template Visual evidence section); screenshots optional.
 
 ## Forest cave entrance (reference)
 

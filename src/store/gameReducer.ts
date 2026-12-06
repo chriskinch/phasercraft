@@ -145,8 +145,9 @@ const freshMerchant = (): MerchantState => ({
     gearStock: [],
 });
 
-// The Arcanum's header tabs (#582; Attune #901). Room for a later "fuse" tab (#583).
-export const ARCANUM_TABS = ["merge", "craft", "attune"] as const;
+// The Arcanum's header tabs (#582; Attune #901; Unseal #1062). Room for a later
+// "fuse" tab (#583).
+export const ARCANUM_TABS = ["merge", "craft", "attune", "unseal"] as const;
 export type ArcanumTab = (typeof ARCANUM_TABS)[number];
 
 export interface GameState {
