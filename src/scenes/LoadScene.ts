@@ -16,6 +16,8 @@ import { MONSTER_PARTS_ATLAS } from "@entities/Loot/Crafting";
 import { DROP_IMAGE } from "@helpers/scrollSprites";
 import { CHARTER_TIERS, passiveDropImage } from "@helpers/passiveScrollSprites";
 import { passiveDropTexture } from "@entities/Loot/PassiveScroll";
+import { SEAL_SCHOOLS, sealedDropImage } from "@helpers/sealedScrollSprites";
+import { sealedDropTexture } from "@entities/Loot/SealedScroll";
 
 /** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
 const ASCENDED_SHEETS = [
@@ -138,6 +140,10 @@ export default class LoadScene extends Scene {
         // Passive scroll drops show their tier (#893).
         for (const tier of CHARTER_TIERS) {
             this.load.image(passiveDropTexture(tier), `images/${passiveDropImage(tier)}`);
+        }
+        // Sealed scroll drops show their school's wax seal (#1061).
+        for (const school of SEAL_SCHOOLS) {
+            this.load.image(sealedDropTexture(school), `images/${sealedDropImage(school)}`);
         }
         for (const quality of SCHEMATIC_QUALITIES) {
             this.load.image(schematicTextureKey(quality), `images/${schematicImage(quality)}`);

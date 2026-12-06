@@ -6,6 +6,7 @@
 // Scrolls-tab "new" pip, public/graphics/images/passive-pip-new.png.
 // Sealed scroll inventory icons (#1062): public/graphics/atlas/sealed-scrolls.png
 // (one 45 px frame per base school, src/helpers/sealedScrollIcons.ts).
+// Sealed scroll world drops (#1061): public/graphics/images/sealed-drop-<school>.png.
 //
 //   npm run scrolls:build                      # regenerate the committed atlas
 //   npm run scrolls:build -- --preview out.png # also write a 2× preview sheet
@@ -36,6 +37,11 @@ import {
     PASSIVE_ATLAS_IMAGE,
     passiveDropImage,
 } from "../src/helpers/passiveScrollSprites.ts";
+import {
+    buildSealedDrop,
+    SEAL_SCHOOLS,
+    sealedDropImage,
+} from "../src/helpers/sealedScrollSprites.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ATLAS_DIR = path.join(root, "public/graphics/atlas");
@@ -92,6 +98,14 @@ console.log(`wrote ${CHARTER_TIERS.length} passive drops and ${NEW_PIP_IMAGE}`);
 const sealed = buildSealedScrollAtlas();
 writeFileSync(path.join(ATLAS_DIR, SEALED_ATLAS_IMAGE), encodePng(sealed));
 console.log(`wrote ${SEALED_ATLAS_IMAGE} (${sealed.width}x${sealed.height})`);
+
+for (const school of SEAL_SCHOOLS) {
+    writeFileSync(
+        path.join(IMAGES_DIR, sealedDropImage(school)),
+        encodePng(buildSealedDrop(school))
+    );
+}
+console.log(`wrote ${SEAL_SCHOOLS.length} sealed drops`);
 
 const previewIdx = process.argv.indexOf("--preview");
 if (previewIdx > 0 && process.argv[previewIdx + 1]) {

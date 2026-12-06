@@ -106,7 +106,8 @@ tundra has all but fire.
 `rollSealSchool(speciesSchools, ctx, sealPity, boss)` picks the school. Pickup
 dispatches `addSealedScroll(school)`, which
 updates `sealPity`, and
-`recordDrop(entry, "sealed:<school>")`.
+`recordDrop(entry, "sealed:<school>")` (plus the loot row's `scroll`, so the
+Bestiary loot list still reveals it).
 
 **Unseal.** Arcanum → Unseal lists held seals by school (your schools first).
 Choosing one shows its offer as `AbilityCard`s with the usual reading hint
