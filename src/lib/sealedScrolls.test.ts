@@ -8,7 +8,6 @@ import { SCROLL_MERGE_COUNT } from "@/types/game";
 import {
     OFFER_WEIGHT,
     SEAL_OFFER_SIZE,
-    SEAL_OFFER_SIZE_BOSS,
     SEAL_PITY_THRESHOLD,
     SEAL_WILD_CHANCE,
     SEAL_WILD_OWN_WEIGHT,
@@ -208,23 +207,17 @@ describe("offerWeight", () => {
 });
 
 describe("sealOffer", () => {
-    it("offers `size` distinct spells from the pool", () => {
+    it("offers SEAL_OFFER_SIZE distinct spells from the pool", () => {
         for (const roll of [0, 0.3, 0.7, 0.9999]) {
-            const offer = sealOffer("fire", offerCtx(), SEAL_OFFER_SIZE, () => roll);
+            const offer = sealOffer("fire", offerCtx(), () => roll);
             expect(offer).toHaveLength(SEAL_OFFER_SIZE);
             expect(new Set(offer).size).toBe(SEAL_OFFER_SIZE);
             for (const spell of offer) expect(offerPool("fire", "Warrior", null)).toContain(spell);
         }
     });
 
-    it("offers more to a miniboss seal", () => {
-        expect(sealOffer("fire", offerCtx(), SEAL_OFFER_SIZE_BOSS, () => 0.5)).toHaveLength(
-            SEAL_OFFER_SIZE_BOSS
-        );
-    });
-
-    it("offers a pool no bigger than the size whole", () => {
-        expect(sealOffer("frost", offerCtx({ character: "Occultist" }), 3)).toEqual(["Frostbolt"]);
+    it("offers a pool no bigger than SEAL_OFFER_SIZE whole", () => {
+        expect(sealOffer("frost", offerCtx({ character: "Occultist" }))).toEqual(["Frostbolt"]);
     });
 
     it("draws by weight", () => {
@@ -238,7 +231,7 @@ describe("sealOffer", () => {
         const total = weights.reduce((a, b) => a + b, 0);
         const fireballStart = weights.slice(0, pool.indexOf("Fireball")).reduce((a, b) => a + b, 0);
         const roll = (fireballStart + OFFER_WEIGHT.unlearned / 2) / total;
-        expect(sealOffer("fire", ctx, 1, () => roll)).toEqual(["Fireball"]);
+        expect(sealOffer("fire", ctx, () => roll)[0]).toBe("Fireball");
         expect(OFFER_WEIGHT.unlearned / total).toBeGreaterThan(0.5);
     });
 });

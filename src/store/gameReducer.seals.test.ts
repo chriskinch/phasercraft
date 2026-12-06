@@ -12,7 +12,7 @@ import {
 } from "./gameReducer";
 import type { GameState } from "./gameReducer";
 import { SCROLL_SELL_VALUE } from "@/types/game";
-import { SEAL_OFFER_SIZE, SEAL_OFFER_SIZE_BOSS, migrateSeals } from "@/lib/sealedScrolls";
+import { SEAL_OFFER_SIZE, migrateSeals } from "@/lib/sealedScrolls";
 
 // Sealed scrolls (#1060): the `sealedScrolls`, `sealOffers` and `sealPity` save
 // slices and their actions (docs/specs/scroll-discovery.md).
@@ -25,15 +25,20 @@ const warrior = (overrides: Partial<GameState> = {}): GameState => ({
     ...overrides,
 });
 
+const away = (state: GameState): GameState => ({
+    ...state,
+    currentArea: "forest" as GameState["currentArea"],
+});
+
 type SaveArg = Parameters<typeof loadGame>[0];
 
 const FIRE_OFFER = ["Fireball", "Enrage", "Retaliation"] as const;
 
-// A warrior in town holding one mob fire seal with a saved offer.
+// A warrior in town holding one fire seal with a saved offer.
 const opened = (overrides: Partial<GameState> = {}): GameState =>
     warrior({
-        sealedScrolls: { fire: { mob: 1 } },
-        sealOffers: { fire: { mob: [...FIRE_OFFER] } },
+        sealedScrolls: { fire: 1 },
+        sealOffers: { fire: [...FIRE_OFFER] },
         ...overrides,
     });
 
@@ -62,10 +67,10 @@ describe("seal state", () => {
     });
 
     it("loads empty from a save written before sealed scrolls", () => {
-        const { sealedScrolls, sealOffers, sealPity, ...old } = warrior();
-        void sealedScrolls;
-        void sealOffers;
-        void sealPity;
+        const old: Partial<GameState> = { ...warrior() };
+        delete old.sealedScrolls;
+        delete old.sealOffers;
+        delete old.sealPity;
         const loaded = gameReducer(init(), loadGame(old as SaveArg));
         expect(loaded.sealedScrolls).toEqual({});
         expect(loaded.sealOffers).toEqual({});
@@ -74,36 +79,31 @@ describe("seal state", () => {
 });
 
 describe("migrateSeals", () => {
-    it("drops unknown schools and kinds and non-positive counts", () => {
+    it("drops unknown schools and non-positive or fractional counts", () => {
         const { sealedScrolls } = migrateSeals(
-            {
-                sealedScrolls: {
-                    fire: { mob: 2, boss: 0, elite: 1 },
-                    lava: { mob: 1 },
-                    dark: { boss: 1.5 },
-                    frost: "x",
-                },
-            },
+            { sealedScrolls: { fire: 2, lava: 1, dark: 1.5, frost: 0, light: "x" } },
             "Warrior",
             null
         );
-        expect(sealedScrolls).toEqual({ fire: { mob: 2 } });
+        expect(sealedScrolls).toEqual({ fire: 2 });
     });
 
     it("keeps only valid offers for held seals", () => {
         const { sealOffers } = migrateSeals(
             {
-                sealedScrolls: { fire: { mob: 1 }, dark: { mob: 1 } },
+                sealedScrolls: { fire: 1, dark: 1 },
                 sealOffers: {
-                    fire: { mob: [...FIRE_OFFER], boss: [...FIRE_OFFER] },
-                    // Not a dark spell.
-                    dark: { mob: ["Fireball", "Enrage", "Retaliation"] },
+                    fire: [...FIRE_OFFER],
+                    // Not held.
+                    light: ["Heal", "Smite", "Faith"],
+                    // Not dark spells.
+                    dark: [...FIRE_OFFER],
                 },
             },
             "Warrior",
             null
         );
-        expect(sealOffers).toEqual({ fire: { mob: [...FIRE_OFFER] } });
+        expect(sealOffers).toEqual({ fire: [...FIRE_OFFER] });
     });
 
     it("floors pity and loads a bad one as 0", () => {
@@ -115,120 +115,107 @@ describe("migrateSeals", () => {
 });
 
 describe("addSealedScroll", () => {
-    it("adds a seal by school and kind", () => {
+    it("adds a seal of a school", () => {
         let state = warrior();
-        state = gameReducer(state, addSealedScroll("fire", "mob"));
-        state = gameReducer(state, addSealedScroll("fire", "mob"));
-        state = gameReducer(state, addSealedScroll("fire", "boss"));
-        expect(state.sealedScrolls).toEqual({ fire: { mob: 2, boss: 1 } });
+        state = gameReducer(state, addSealedScroll("fire"));
+        state = gameReducer(state, addSealedScroll("fire"));
+        state = gameReducer(state, addSealedScroll("dark"));
+        expect(state.sealedScrolls).toEqual({ fire: 2, dark: 1 });
     });
 
-    it("ignores unknown schools and kinds", () => {
-        const state = warrior();
-        expect(gameReducer(state, addSealedScroll("lava" as never, "mob"))).toEqual(state);
-        expect(gameReducer(state, addSealedScroll("fire", "elite" as never))).toEqual(state);
-    });
-});
-
-describe("seal pity", () => {
-    it("adds one per picked-up seal of a school the player can't learn, resets on their own", () => {
-        let state = warrior();
-        state = gameReducer(state, addSealedScroll("dark", "mob"));
-        state = gameReducer(state, addSealedScroll("light", "boss"));
-        expect(state.sealPity).toBe(2);
-        state = gameReducer(state, addSealedScroll("fire", "mob"));
-        expect(state.sealPity).toBe(0);
-    });
-
-    it("is unchanged by an ignored seal", () => {
+    it("ignores unknown schools", () => {
         const state = warrior({ sealPity: 2 });
-        expect(gameReducer(state, addSealedScroll("lava" as never, "mob")).sealPity).toBe(2);
+        expect(gameReducer(state, addSealedScroll("lava" as never))).toEqual(state);
+    });
+
+    it("adds one to pity for a school the player can't learn and resets on their own", () => {
+        let state = warrior();
+        state = gameReducer(state, addSealedScroll("dark"));
+        state = gameReducer(state, addSealedScroll("light"));
+        expect(state.sealPity).toBe(2);
+        state = gameReducer(state, addSealedScroll("fire"));
+        expect(state.sealPity).toBe(0);
     });
 });
 
 describe("openSeal", () => {
-    const held = () => warrior({ sealedScrolls: { fire: { mob: 1, boss: 1 } } });
+    const held = () => warrior({ sealedScrolls: { fire: 1 } });
 
     it("saves a rolled offer for a held seal", () => {
         const state = held();
-        const offer = rollSealOffer(state, "fire", "mob", () => 0.5);
+        const offer = rollSealOffer(state, "fire", () => 0.5);
         expect(offer).toHaveLength(SEAL_OFFER_SIZE);
-        const next = gameReducer(state, openSeal("fire", "mob", offer));
-        expect(next.sealOffers.fire?.mob).toEqual(offer);
-    });
-
-    it("rolls a bigger offer for a miniboss seal", () => {
-        expect(rollSealOffer(held(), "fire", "boss", () => 0.5)).toHaveLength(SEAL_OFFER_SIZE_BOSS);
+        const next = gameReducer(state, openSeal("fire", offer));
+        expect(next.sealOffers.fire).toEqual(offer);
     });
 
     it("never rerolls a saved offer", () => {
         const state = opened();
-        const next = gameReducer(
-            state,
-            openSeal("fire", "mob", ["Consecration", "Enrage", "Fireball"])
-        );
-        expect(next).toEqual(state);
+        expect(
+            gameReducer(state, openSeal("fire", ["Consecration", "Enrage", "Fireball"]))
+        ).toEqual(state);
     });
 
     it("ignores a seal that isn't held or an offer sealOffer couldn't roll", () => {
         const state = held();
-        expect(gameReducer(state, openSeal("dark", "mob", ["SiphonSoul"]))).toEqual(state);
+        expect(gameReducer(state, openSeal("dark", ["SiphonSoul"]))).toEqual(state);
         // Too few, duplicated, or from another school.
-        expect(gameReducer(state, openSeal("fire", "mob", ["Fireball"]))).toEqual(state);
-        expect(
-            gameReducer(state, openSeal("fire", "mob", ["Fireball", "Fireball", "Enrage"]))
-        ).toEqual(state);
-        expect(gameReducer(state, openSeal("fire", "mob", ["Fireball", "Enrage", "Heal"]))).toEqual(
+        expect(gameReducer(state, openSeal("fire", ["Fireball"]))).toEqual(state);
+        expect(gameReducer(state, openSeal("fire", ["Fireball", "Fireball", "Enrage"]))).toEqual(
             state
         );
+        expect(gameReducer(state, openSeal("fire", ["Fireball", "Enrage", "Heal"]))).toEqual(state);
     });
 });
 
 describe("unseal", () => {
     it("uses the seal, clears its offer and adds an L1 scroll", () => {
-        const next = gameReducer(opened(), unseal("fire", "mob", "Enrage"));
+        const next = gameReducer(opened(), unseal("fire", "Enrage"));
         expect(next.sealedScrolls).toEqual({});
         expect(next.sealOffers).toEqual({});
         expect(next.scrolls.Enrage).toEqual({ 1: 1 });
     });
 
-    it("clears the offer even when more seals of the kind are held", () => {
+    it("clears the offer even when more seals of the school are held", () => {
         const next = gameReducer(
-            opened({ sealedScrolls: { fire: { mob: 2 } } }),
-            unseal("fire", "mob", "Fireball")
+            opened({ sealedScrolls: { fire: 2 } }),
+            unseal("fire", "Fireball")
         );
-        expect(next.sealedScrolls).toEqual({ fire: { mob: 1 } });
+        expect(next.sealedScrolls).toEqual({ fire: 1 });
         expect(next.sealOffers).toEqual({});
     });
 
     it("is refused for a spell outside the offer, an unopened seal, or outside town", () => {
-        const state = opened();
-        expect(gameReducer(state, unseal("fire", "mob", "Consecration"))).toEqual(state);
-        expect(gameReducer(state, unseal("fire", "boss", "Fireball"))).toEqual(state);
-        const away = opened({ currentArea: "forest" as GameState["currentArea"] });
-        expect(gameReducer(away, unseal("fire", "mob", "Fireball"))).toEqual(away);
+        const state = opened({ sealedScrolls: { fire: 1, dark: 1 } });
+        expect(gameReducer(state, unseal("fire", "Consecration"))).toEqual(state);
+        expect(gameReducer(state, unseal("dark", "SiphonSoul"))).toEqual(state);
+        expect(gameReducer(away(state), unseal("fire", "Fireball"))).toEqual(away(state));
     });
 });
 
 describe("sellSealedScroll", () => {
     it("sells for an L1 scroll's value each, clamped to what is held", () => {
-        const state = warrior({ sealedScrolls: { dark: { mob: 2 } }, coins: 0 });
-        const next = gameReducer(state, sellSealedScroll("dark", "mob", 5));
+        const state = warrior({ sealedScrolls: { dark: 2 }, coins: 0 });
+        const next = gameReducer(state, sellSealedScroll("dark", 5));
         expect(next.sealedScrolls).toEqual({});
         expect(next.coins).toBe(2 * SCROLL_SELL_VALUE[1]);
     });
 
-    it("clears the offer when the last seal of the kind is sold", () => {
-        const next = gameReducer(opened(), sellSealedScroll("fire", "mob", 1));
-        expect(next.sealOffers).toEqual({});
+    it("keeps the offer while seals remain and clears it with the last", () => {
+        const some = gameReducer(
+            opened({ sealedScrolls: { fire: 2 } }),
+            sellSealedScroll("fire", 1)
+        );
+        expect(some.sealOffers).toEqual({ fire: [...FIRE_OFFER] });
+        const all = gameReducer(some, sellSealedScroll("fire", 1));
+        expect(all.sealOffers).toEqual({});
     });
 
     it("is refused outside town and for bad counts", () => {
         const state = opened();
         for (const count of [0, -2, NaN, Infinity]) {
-            expect(gameReducer(state, sellSealedScroll("fire", "mob", count))).toEqual(state);
+            expect(gameReducer(state, sellSealedScroll("fire", count))).toEqual(state);
         }
-        const away = opened({ currentArea: "forest" as GameState["currentArea"] });
-        expect(gameReducer(away, sellSealedScroll("fire", "mob", 1))).toEqual(away);
+        expect(gameReducer(away(state), sellSealedScroll("fire", 1))).toEqual(away(state));
     });
 });

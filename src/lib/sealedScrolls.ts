@@ -85,9 +85,8 @@ export const nextSealPity = (
 
 // Unseal offers (#1059): which spells a seal offers to pick from.
 
-// Spells a seal offers to pick from; a miniboss's seal offers more. Placeholder.
+// Spells a seal offers to pick from. Placeholder.
 export const SEAL_OFFER_SIZE = 3;
-export const SEAL_OFFER_SIZE_BOSS = 4;
 
 // A spell's chance of being offered, relative to the others in the pool.
 // Placeholder.
@@ -142,16 +141,16 @@ export const offerWeight = (
 };
 
 /**
- * The spells a seal of `school` offers: `size` distinct spells from its pool,
- * drawn by offerWeight without replacement, in draw order. A pool no bigger
- * than `size` is offered whole, in catalogue order.
+ * The spells a seal of `school` offers: SEAL_OFFER_SIZE distinct spells from
+ * its pool, drawn by offerWeight without replacement, in draw order. A pool no
+ * bigger than that is offered whole, in catalogue order.
  */
 export const sealOffer = (
     school: SchoolType,
     ctx: OfferContext,
-    size: number,
     rng: Rng = Math.random
 ): SpellType[] => {
+    const size = SEAL_OFFER_SIZE;
     const pool = offerPool(school, ctx.character, ctx.ascension);
     if (pool.length <= size) return pool;
     const left = pool.map((spell) => ({ spell, weight: offerWeight(ctx, spell) }));
@@ -173,42 +172,29 @@ export const sealOffer = (
     return offer;
 };
 
-// Held seals and saved offers (#1060). A miniboss's seal offers more spells, so
-// seals are kept by kind as well as school.
+// Held seals and saved offers (#1060).
 
-export type SealKind = "mob" | "boss";
-export const SEAL_KINDS: readonly SealKind[] = ["mob", "boss"];
-
-// Unread sealed scrolls, school → kind → count. A 0 count is removed, and so
-// is a school with none left.
-export type SealStock = Partial<Record<SchoolType, Partial<Record<SealKind, number>>>>;
-// The saved offer of each held seal kind: rolled once, kept until picked.
-export type SealOffers = Partial<Record<SchoolType, Partial<Record<SealKind, SpellType[]>>>>;
+// Unread sealed scrolls, school → count. A 0 count is removed.
+export type SealStock = Partial<Record<SchoolType, number>>;
+// The saved offer of each held seal school: rolled once, kept until picked.
+export type SealOffers = Partial<Record<SchoolType, SpellType[]>>;
 
 export const isBaseSchool = (value: unknown): value is SchoolType =>
     BASE_SCHOOLS.includes(value as SchoolType);
 
-export const isSealKind = (value: unknown): value is SealKind =>
-    SEAL_KINDS.includes(value as SealKind);
-
-/** How many spells a seal of `kind` offers. */
-export const sealOfferSize = (kind: SealKind): number =>
-    kind === "boss" ? SEAL_OFFER_SIZE_BOSS : SEAL_OFFER_SIZE;
-
 /**
- * Whether `offer` could have been rolled for a seal of `school` and `kind`:
- * distinct spells from its pool, as many as sealOffer gives.
+ * Whether `offer` could have been rolled for a seal of `school`: distinct
+ * spells from its pool, as many as sealOffer gives.
  */
 export const isValidOffer = (
     school: SchoolType,
-    kind: SealKind,
     offer: readonly unknown[],
     character: PlayerName | null,
     ascension: Ascension | null
 ): offer is SpellType[] => {
     const pool = offerPool(school, character, ascension);
     return (
-        offer.length === Math.min(sealOfferSize(kind), pool.length) &&
+        offer.length === Math.min(SEAL_OFFER_SIZE, pool.length) &&
         new Set(offer).size === offer.length &&
         offer.every((spell) => pool.includes(spell as SpellType))
     );
@@ -225,8 +211,8 @@ export interface SealSlices {
 
 /**
  * Normalise the seal slices of a loaded save. Saves written before sealed
- * scrolls hold none (pity 0). Unknown schools or kinds and non-positive counts
- * are dropped; an offer is kept only for a held seal and only if it is still a
+ * scrolls hold none (pity 0). Unknown schools and non-positive counts are
+ * dropped; an offer is kept only for a held seal and only if it is still a
  * valid offer for the character. Never throws.
  */
 export const migrateSeals = (
@@ -236,29 +222,23 @@ export const migrateSeals = (
 ): SealSlices => {
     const sealedScrolls: SealStock = {};
     if (isRecord(loaded.sealedScrolls)) {
-        for (const [school, byKind] of Object.entries(loaded.sealedScrolls)) {
-            if (!isBaseSchool(school) || !isRecord(byKind)) continue;
-            for (const [kind, count] of Object.entries(byKind)) {
-                if (isSealKind(kind) && Number.isInteger(count) && (count as number) > 0) {
-                    (sealedScrolls[school] ??= {})[kind] = count as number;
-                }
+        for (const [school, count] of Object.entries(loaded.sealedScrolls)) {
+            if (isBaseSchool(school) && Number.isInteger(count) && (count as number) > 0) {
+                sealedScrolls[school] = count as number;
             }
         }
     }
 
     const sealOffers: SealOffers = {};
     if (isRecord(loaded.sealOffers)) {
-        for (const [school, byKind] of Object.entries(loaded.sealOffers)) {
-            if (!isBaseSchool(school) || !isRecord(byKind)) continue;
-            for (const [kind, offer] of Object.entries(byKind)) {
-                if (
-                    isSealKind(kind) &&
-                    sealedScrolls[school]?.[kind] &&
-                    Array.isArray(offer) &&
-                    isValidOffer(school, kind, offer, character, ascension)
-                ) {
-                    (sealOffers[school] ??= {})[kind] = [...offer];
-                }
+        for (const [school, offer] of Object.entries(loaded.sealOffers)) {
+            if (
+                isBaseSchool(school) &&
+                sealedScrolls[school] &&
+                Array.isArray(offer) &&
+                isValidOffer(school, offer, character, ascension)
+            ) {
+                sealOffers[school] = [...offer];
             }
         }
     }

@@ -584,7 +584,7 @@ roster with placeholder numbers lives in #620; each biome wave's numbers are rev
 
 Make finding spells a choice of where to hunt rather than a uniform roll. Each species
 drops sealed scrolls of its own 1–2 schools; the Arcanum unseals one into a pick of 3
-spells (4 from a miniboss), weighted towards spells you can use; and a counter
+spells, weighted towards spells you can use; and a counter
 guarantees one of your schools after a run of off-class seals. Spec:
 [scroll-discovery.md](specs/scroll-discovery.md) (approved 2026-12-06).
 
