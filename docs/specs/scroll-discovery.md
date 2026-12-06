@@ -52,7 +52,7 @@ bounty board.
 | Forest fairness  | The starter biome must not make any class's abilities harder to find. Every forest species has **2** schools, and each base school fills exactly **3** of the 18 forest slots. Desert and tundra stay **themed**.                               |
 | School source    | Per **species**, not per biome: `scroll_schools: SchoolType[]` (1–2 base schools) on each `enemies.json` entry. A miniboss uses its species' schools.                                                                                           |
 | Wild roll        | 80% of seals take a school from the species' list (evenly). 20% are **wild**: any base school, with your own schools weighted ×3. Placeholder.                                                                                                  |
-| Seal pity        | `sealPity` counts consecutive seals of schools you can't learn; at **4** the next seal is one of your schools (the species' school if it is one of yours, else a random own school). Resets on any own-school seal. Hidden, like `passivePity`. |
+| Seal pity        | `sealPity` counts consecutive seals of schools you can't learn; at **3** the next seal is one of your schools (the species' school if it is one of yours, else a random own school). Resets on any own-school seal. Hidden, like `passivePity`. |
 | Miniboss         | Its one guaranteed seal is always one of your schools (species' school if yours, else random own). It unseals like any other seal (3 choices; maintainer, 2026-12-06: a bigger miniboss offer wasn't worth the extra save state).               |
 | Drop rates       | Unchanged: `SCROLL_DROP_RATE` (mob 5%, miniboss 1). Only what drops changes.                                                                                                                                                                    |
 | Offer pool       | The seal's base school's spells, **plus** combo-school spells that contain that base school and that your ascension has (a fire seal can offer Eruption to a lava character).                                                                   |
@@ -79,9 +79,9 @@ themed, so they are places to farm particular schools.
 | ghoul       | forest, desert | dark, light   |
 | imp         | forest, desert | fire, arcane  |
 | fungant     | forest         | earth, light  |
-| gnome       | forest         | arcane, frost |
+| gnome       | forest         | arcane, light |
 | boar        | forest         | earth, fire   |
-| fairy       | forest         | light, arcane |
+| fairy       | forest         | frost, arcane |
 | fungiant    | forest         | earth, fire   |
 | satyr       | desert, tundra | earth, light  |
 | egbert      | desert, tundra | light         |
