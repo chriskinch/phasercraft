@@ -7,7 +7,7 @@ import type { CombatType } from "@/types/game";
 import { playSfx } from "@services/sfx";
 import Special from "@entities/Loot/Special";
 import { dropSchematic } from "@entities/Loot/Schematic";
-import Scroll from "@entities/Loot/Scroll";
+import SealedScroll from "@entities/Loot/SealedScroll";
 import PassiveScroll from "@entities/Loot/PassiveScroll";
 import Crafting from "@entities/Loot/Crafting";
 import store from "@store";
@@ -22,7 +22,7 @@ vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 vi.mock("@entities/Loot/Special", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/Schematic", () => ({ dropSchematic: vi.fn() }));
-vi.mock("@entities/Loot/Scroll", () => ({ default: vi.fn() }));
+vi.mock("@entities/Loot/SealedScroll", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/PassiveScroll", () => ({ default: vi.fn() }));
 vi.mock("@entities/Loot/Crafting", () => ({ default: vi.fn() }));
 // The scene's shared selection ring, at the module seam.
@@ -659,17 +659,42 @@ describe("Enemy.dropLoot", () => {
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 
-    it("drops a Scroll for a scroll entry", () => {
+    it("drops a SealedScroll of its species for a scroll entry (#1061)", () => {
+        vi.mocked(SealedScroll).mockClear();
         const enemy = dropOne("scroll");
 
-        expect(vi.mocked(Scroll)).toHaveBeenCalledTimes(1);
-        expect(vi.mocked(Scroll)).toHaveBeenCalledWith({
+        expect(vi.mocked(SealedScroll)).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(SealedScroll)).toHaveBeenCalledWith({
             scene: enemy.scene,
             x: 5,
             y: 6,
             source: { entry: "ghoul", drop: "scroll" },
+            species: "ghoul",
+            boss: false,
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
+    });
+
+    it("drops a miniboss's SealedScroll as a boss seal of its species (#1061)", () => {
+        vi.mocked(SealedScroll).mockClear();
+        const enemy = Object.create(Miniboss.prototype) as Miniboss;
+        Object.assign(enemy, {
+            x: 5,
+            y: 6,
+            scene: {},
+            key: "orc",
+            loot_table: [{ name: "scroll", rate: 100, bonus: 0 }],
+        });
+
+        enemy.dropLoot();
+
+        expect(vi.mocked(SealedScroll)).toHaveBeenCalledWith(
+            expect.objectContaining({
+                species: "orc",
+                boss: true,
+                source: { entry: "miniboss:orc", drop: "scroll" },
+            })
+        );
     });
 
     it("drops a PassiveScroll at the mob's difficulty, not floored (#894)", () => {
@@ -750,7 +775,7 @@ describe("Enemy.dropLoot", () => {
     });
 
     it("drops nothing from a minion (#628)", () => {
-        [Special, Scroll, Crafting].forEach((ctor) => vi.mocked(ctor).mockClear());
+        [Special, SealedScroll, Crafting].forEach((ctor) => vi.mocked(ctor).mockClear());
         const enemy = Object.create(Enemy.prototype) as Enemy;
         Object.assign(enemy, {
             x: 5,
@@ -767,7 +792,7 @@ describe("Enemy.dropLoot", () => {
         enemy.dropLoot();
 
         expect(vi.mocked(Special)).not.toHaveBeenCalled();
-        expect(vi.mocked(Scroll)).not.toHaveBeenCalled();
+        expect(vi.mocked(SealedScroll)).not.toHaveBeenCalled();
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
     });
 });
