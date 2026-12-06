@@ -163,8 +163,8 @@ and build passing.
 
 ## Tuning
 
-**Proposals for maintainer review (#1064).** Nothing below is applied yet: the
-constants in `src/lib/sealedScrolls.ts` and `enemies.json` are unchanged.
+**Accepted (maintainer, 2026-12-06); applied in #1073.** The tables below are
+the results at the pre-tuning values (pity 4, original gnome/fairy schools).
 
 Reproduce with `npm run seals:sim` (`scripts/sim-seal-drops.ts`, 1000 runs per
 cell, seed 1064). It uses the game's spawn weighting (`speciesWeights`, by tier
