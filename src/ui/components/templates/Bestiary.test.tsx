@@ -85,4 +85,47 @@ describe("Bestiary template", () => {
         expect(details().queryByText("Spell scroll")).toBeNull();
         expect(details().queryByText("Schematic")).toBeNull();
     });
+
+    it('lists a species\' scroll schools, each "?" until a seal of it is looted', () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: {
+                bestiary: { imp: { kills: 4, seenDrops: ["sealed:fire", "sealed:frost"] } },
+            },
+        });
+
+        fireEvent.click(creatures().getByRole("button", { name: "Imp" }));
+
+        const schools = within(details().getByRole("list", { name: "Scroll schools" }))
+            .getAllByRole("listitem")
+            .map((li) => [li.dataset.revealed, li.textContent?.trim()]);
+        expect(schools).toEqual([
+            ["true", "Fire"],
+            ["false", "?"],
+        ]);
+        expect(details().getByLabelText("Unknown school")).toBeInTheDocument();
+    });
+
+    it("reveals a miniboss's species schools from its own drops only", () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: {
+                bestiary: {
+                    troll: { kills: 1, seenDrops: ["sealed:frost"] },
+                    "miniboss:troll": { kills: 1, seenDrops: ["sealed:earth"] },
+                },
+            },
+        });
+
+        fireEvent.click(minibosses().getByRole("button", { name: "Troll Miniboss" }));
+
+        const items = within(details().getByRole("list", { name: "Scroll schools" })).getAllByRole(
+            "listitem"
+        );
+        expect(items.map((li) => li.textContent?.trim())).toEqual(["?", "Earth"]);
+    });
+
+    it("hides scroll schools until the first kill", () => {
+        renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
+
+        expect(details().queryByRole("list", { name: "Scroll schools" })).toBeNull();
+    });
 });
