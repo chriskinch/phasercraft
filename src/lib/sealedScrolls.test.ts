@@ -4,14 +4,22 @@ import enemyTypes from "@config/enemies.json";
 import { BASE_SCHOOLS, type SchoolType } from "@/config/classes";
 import type { EnemyType } from "@/types/game";
 import { BIOMES } from "@/scenes/biomes/biomes";
+import { SCROLL_MERGE_COUNT } from "@/types/game";
 import {
+    OFFER_WEIGHT,
+    SEAL_OFFER_SIZE,
+    SEAL_OFFER_SIZE_BOSS,
     SEAL_PITY_THRESHOLD,
     SEAL_WILD_CHANCE,
     SEAL_WILD_OWN_WEIGHT,
     nextSealPity,
+    offerPool,
+    offerWeight,
     ownBaseSchools,
     rollSealSchool,
+    sealOffer,
     speciesScrollSchools,
+    type OfferContext,
     type SealRollContext,
 } from "./sealedScrolls";
 
@@ -144,5 +152,93 @@ describe("nextSealPity", () => {
         expect(
             nextSealPity(2, "dark", "Warrior", { class: "death knight", second: "Occultist" })
         ).toBe(0);
+    });
+});
+
+const offerCtx = (over: Partial<OfferContext> = {}): OfferContext => ({
+    character: "Warrior",
+    ascension: null,
+    learnedSpells: {},
+    scrolls: {},
+    ...over,
+});
+
+describe("offerPool", () => {
+    it("is the school's own spells for a base class", () => {
+        expect(offerPool("fire", "Warrior", null).sort()).toEqual(
+            ["Consecration", "Enrage", "Fireball", "PowerInfusion", "Retaliation"].sort()
+        );
+        expect(offerPool("frost", "Occultist", null)).toEqual(["Frostbolt"]);
+    });
+
+    it("adds the player's combo-school spells that pair the school", () => {
+        const warden = { class: "warden", second: "Ranger" } as const;
+        const pool = offerPool("fire", "Warrior", warden);
+        expect(pool).toEqual(expect.arrayContaining(["Eruption", "SearingRay"]));
+        // A combo school the player lacks never joins.
+        expect(pool).not.toContain("Immolate");
+        const necro = { class: "necromancer", second: "Occultist" } as const;
+        expect(offerPool("frost", "Occultist", necro).sort()).toEqual(
+            ["Frostbolt", "RaiseThrall", "Shatter"].sort()
+        );
+    });
+});
+
+describe("offerWeight", () => {
+    it("weights unlearned learnable spells highest", () => {
+        expect(offerWeight(offerCtx(), "Fireball")).toBe(OFFER_WEIGHT.unlearned);
+    });
+
+    it("weights learned spells below max, more when one L1 completes a merge", () => {
+        const learned = offerCtx({ learnedSpells: { Fireball: 1 } });
+        expect(offerWeight(learned, "Fireball")).toBe(OFFER_WEIGHT.learned);
+        const near = offerCtx({
+            learnedSpells: { Fireball: 2 },
+            scrolls: { Fireball: { 1: SCROLL_MERGE_COUNT - 1 } },
+        });
+        expect(offerWeight(near, "Fireball")).toBe(OFFER_WEIGHT.learned + OFFER_WEIGHT.nearMerge);
+    });
+
+    it("weights maxed and off-class spells low", () => {
+        expect(offerWeight(offerCtx({ learnedSpells: { Fireball: 3 } }), "Fireball")).toBe(
+            OFFER_WEIGHT.maxed
+        );
+        expect(offerWeight(offerCtx(), "Heal")).toBe(OFFER_WEIGHT.offClass);
+    });
+});
+
+describe("sealOffer", () => {
+    it("offers `size` distinct spells from the pool", () => {
+        for (const roll of [0, 0.3, 0.7, 0.9999]) {
+            const offer = sealOffer("fire", offerCtx(), SEAL_OFFER_SIZE, () => roll);
+            expect(offer).toHaveLength(SEAL_OFFER_SIZE);
+            expect(new Set(offer).size).toBe(SEAL_OFFER_SIZE);
+            for (const spell of offer) expect(offerPool("fire", "Warrior", null)).toContain(spell);
+        }
+    });
+
+    it("offers more to a miniboss seal", () => {
+        expect(sealOffer("fire", offerCtx(), SEAL_OFFER_SIZE_BOSS, () => 0.5)).toHaveLength(
+            SEAL_OFFER_SIZE_BOSS
+        );
+    });
+
+    it("offers a pool no bigger than the size whole", () => {
+        expect(sealOffer("frost", offerCtx({ character: "Occultist" }), 3)).toEqual(["Frostbolt"]);
+    });
+
+    it("draws by weight", () => {
+        // Every fire spell maxed but Fireball (unlearned): a roll inside Fireball's
+        // share of the weight range draws it, and that share is the largest.
+        const pool = offerPool("fire", "Warrior", null);
+        const maxed = Object.fromEntries(pool.map((s) => [s, 3])) as OfferContext["learnedSpells"];
+        delete maxed.Fireball;
+        const ctx = offerCtx({ learnedSpells: maxed });
+        const weights = pool.map((spell) => offerWeight(ctx, spell));
+        const total = weights.reduce((a, b) => a + b, 0);
+        const fireballStart = weights.slice(0, pool.indexOf("Fireball")).reduce((a, b) => a + b, 0);
+        const roll = (fireballStart + OFFER_WEIGHT.unlearned / 2) / total;
+        expect(sealOffer("fire", ctx, 1, () => roll)).toEqual(["Fireball"]);
+        expect(OFFER_WEIGHT.unlearned / total).toBeGreaterThan(0.5);
     });
 });
