@@ -2,6 +2,8 @@ import enemyTypes from "@config/enemies.json";
 import { BIOME_IDS, BIOMES } from "@/scenes/biomes/biomes";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { promoteToMiniboss } from "@config/area";
+import type { SchoolType } from "@/config/classes";
+import { speciesScrollSchools } from "@/lib/sealedScrolls";
 import { COMPONENT_DEFS, specialById } from "@/types/game";
 import type { ComponentType, EnemyType } from "@/types/game";
 
@@ -110,6 +112,25 @@ export const dropIcon = (name: string): string | null => {
     const special = specialById(name);
     return special ? `graphics/images/loot/misc/${special.icon}.png` : null;
 };
+
+// The seenDrops name a looted sealed scroll records (scroll discovery, #1063).
+export const sealedDrop = (school: SchoolType): `sealed:${SchoolType}` => `sealed:${school}`;
+
+export interface EntryScrollSchool {
+    school: SchoolType;
+    revealed: boolean;
+}
+
+// An entry's scroll schools (a miniboss's are its species'), in its species'
+// order, each revealed once a seal of that school was looted from this entry.
+export const entryScrollSchools = (
+    id: BestiaryId,
+    entry: BestiaryEntry | undefined
+): EntryScrollSchool[] =>
+    speciesScrollSchools(entrySpecies(id)).map((school) => ({
+        school,
+        revealed: entry?.seenDrops.includes(sealedDrop(school)) ?? false,
+    }));
 
 const isEntry = (value: unknown): value is BestiaryEntry => {
     if (!value || typeof value !== "object") return false;
