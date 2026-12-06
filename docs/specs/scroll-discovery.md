@@ -1,8 +1,7 @@
 # Scroll discovery — design spec
 
-**Draft, awaiting maintainer approval.** Numbers are placeholders, tuned in each
-story's PR. Open questions are listed at the end; each needs an answer before the
-story that depends on it starts.
+**Approved by the maintainer (2026-12-06).** Decisions were confirmed in a design
+Q&A. Numbers are placeholders, tuned in each story's PR.
 
 ## Problem
 
@@ -46,42 +45,44 @@ bounty board.
 - The Bestiary shows each species' scroll schools once you have looted that seal
   from it.
 
-## Proposed decisions
+## Decisions (maintainer-confirmed)
 
-| Topic            | Proposal                                                                                                                                                                                                                                        |
+| Topic            | Decision                                                                                                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forest fairness  | The starter biome must not make any class's abilities harder to find. Every forest species has **2** schools, and each base school fills exactly **3** of the 18 forest slots. Desert and tundra stay **themed**.                               |
 | School source    | Per **species**, not per biome: `scroll_schools: SchoolType[]` (1–2 base schools) on each `enemies.json` entry. A miniboss uses its species' schools.                                                                                           |
 | Wild roll        | 80% of seals take a school from the species' list (evenly). 20% are **wild**: any base school, with your own schools weighted ×3. Placeholder.                                                                                                  |
 | Seal pity        | `sealPity` counts consecutive seals of schools you can't learn; at **4** the next seal is one of your schools (the species' school if it is one of yours, else a random own school). Resets on any own-school seal. Hidden, like `passivePity`. |
 | Miniboss         | Its one guaranteed seal is always one of your schools (species' school if yours, else random own). It unseals with **4** choices.                                                                                                               |
 | Drop rates       | Unchanged: `SCROLL_DROP_RATE` (mob 5%, miniboss 1). Only what drops changes.                                                                                                                                                                    |
 | Offer pool       | The seal's base school's spells, **plus** combo-school spells that contain that base school and that your ascension has (a fire seal can offer Eruption to a lava character).                                                                   |
-| Small schools    | When the pool has fewer spells than the offer size, the offer is the whole pool (frost today: Frostbolt only, so it unseals straight to Frostbolt with no pick).                                                                                |
+| Small schools    | When the pool has fewer spells than the offer size, the offer is the whole pool (frost today: Frostbolt only, so it unseals straight to Frostbolt with no pick). Confirmed.                                                                     |
 | Offer weighting  | Per spell, drawn without replacement: unlearned and learnable **3** · learned, below max **2**, **+2** if one more L1 completes a merge · maxed **0.5** · off-class **1**. Placeholder.                                                         |
-| Unseal location  | **Town only**, Arcanum → new **Unseal** tab. Free. Taking seals back to town is part of the loop.                                                                                                                                               |
+| Unseal location  | **Town only** (confirmed), Arcanum → new **Unseal** tab. Free. Taking seals back to town is part of the loop.                                                                                                                                   |
 | Offer persists   | The offer is rolled the first time a seal is opened and **saved** until you pick, so closing the panel or reloading doesn't reroll it.                                                                                                          |
+| Rerolls          | **None.** The saved offer is final.                                                                                                                                                                                                             |
 | Off-class seals  | Can be unsealed (the result is an off-class scroll, as now: sell or dispel), or sold sealed. Sealed sell value = an L1 scroll's.                                                                                                                |
 | Existing scrolls | Unread `scrolls` stay as they are. Crafting (Arcanum → Craft), merging and god-mode starter scrolls are unchanged and still produce named scrolls.                                                                                              |
 | Bestiary         | Looting a seal records `sealed:<school>` in that entry's `seenDrops`. Species pages list revealed scroll schools; unrevealed ones show `?`.                                                                                                     |
 | Visual           | One sealed-scroll sprite with a wax seal tinted by `SchoolBadge` colour; the world drop and the Scrolls-tab icon use it.                                                                                                                        |
 | Save format      | New `sealedScrolls: Partial<Record<SchoolType, number>>`, `sealOffers: Partial<Record<SchoolType, SealOffer>>`, `sealPity: number`, all defaulted in `loadGame`. **Save-format change.**                                                        |
 
-## Species → scroll schools (proposed)
+## Species → scroll schools
 
-Each biome covers 4–5 of the 6 schools. Frost is tundra-only, since there are
-no frost creatures in forest or desert.
+The forest is balanced: each base school appears 3 times. Desert and tundra are
+themed, so they are places to farm particular schools.
 
 | Species     | Biomes         | Schools       |
 | ----------- | -------------- | ------------- |
-| baby-ghoul  | forest         | dark          |
-| skeleton    | forest         | dark          |
-| ghoul       | forest, desert | dark          |
-| imp         | forest, desert | fire          |
-| fungant     | forest         | earth         |
-| gnome       | forest         | arcane        |
-| boar        | forest         | earth         |
+| baby-ghoul  | forest         | dark, frost   |
+| skeleton    | forest         | dark, frost   |
+| ghoul       | forest, desert | dark, light   |
+| imp         | forest, desert | fire, arcane  |
+| fungant     | forest         | earth, light  |
+| gnome       | forest         | arcane, frost |
+| boar        | forest         | earth, fire   |
 | fairy       | forest         | light, arcane |
-| fungiant    | forest         | earth         |
+| fungiant    | forest         | earth, fire   |
 | satyr       | desert, tundra | earth, light  |
 | egbert      | desert, tundra | light         |
 | bandit      | desert         | arcane        |
@@ -96,8 +97,8 @@ no frost creatures in forest or desert.
 | hexer       | tundra         | arcane, dark  |
 | bonecaller  | tundra         | dark          |
 
-Coverage: forest has all schools but frost, desert has all but frost, and tundra
-has all but fire.
+Coverage: forest has all 6 schools (3 slots each), desert has all but frost, and
+tundra has all but fire.
 
 ## Flows
 
@@ -119,7 +120,7 @@ single-spell pool, the result is shown and confirmed with one button.
 
 **Merchant.** Seals can be sold; the value comes from `SellValuePopup`.
 
-## Rules (mechanics, proposed)
+## Rules (mechanics)
 
 - The pure logic lives Phaser-free in `src/lib/sealedScrolls.ts`:
   `rollSealSchool`, `sealOffer`, `offerWeight`, `nextSealPity`. Every function
@@ -154,17 +155,9 @@ and build passing.
 7. **Bestiary**: scroll schools on species pages (revealed or `?`).
 8. **Tuning pass**: simulate drops per class and biome (a script, like the
    resource-balance budgets), then propose final wild %, pity and weights for
-   review.
-
-## Open questions (maintainer)
-
-1. Do you approve the species → school table?
-2. Should unsealing be town-only and free, or allowed in the field, or cost coins?
-3. Should frost get more spells, or is an auto-unseal for single-spell schools
-   fine for now?
-4. Should off-class seals drop at all (the 20% wild roll), or only your own
-   schools plus species schools?
-5. Should we keep the saved offer (no rerolls), or allow one paid reroll per seal?
+   review. Check that, with spawn and tier weights, every 2-school class has
+   about the same forest odds of an own-school seal. Adjust the forest table if
+   it doesn't.
 
 ## Follow-ups
 
