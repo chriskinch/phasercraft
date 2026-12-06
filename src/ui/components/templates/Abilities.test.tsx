@@ -630,7 +630,6 @@ describe("Abilities passive picker", () => {
         renderWithProviders(<Abilities />, { store: store as never });
 
         openPassive(1);
-        fireEvent.click(showAllSwitch());
         expect(within(tile("Glacial Spike")).getByTestId("slot-inactive")).toBeInTheDocument();
         fireEvent.click(tile("Glacial Spike"));
         expect(passiveCard()).toHaveTextContent("Requires Frostbolt equipped");
@@ -659,12 +658,13 @@ describe("Abilities passive picker", () => {
         expect(within(tile("Twin Flame")).queryByTestId("slot-new")).toBeNull();
     });
 
-    it("never lists off-school passives; Show all adds legendaries whose ability isn't equipped", () => {
+    it("never lists off-school passives; Show all adds legendaries whose ability isn't learned", () => {
         const store = makeStore(
             withLearned({
-                // Glacial Spike (Frostbolt not equipped) and Explosive (Fireball
-                // equipped) are legendaries; Radiance is light, off-school for a Mage.
-                learnedPassives: [...learned, "Radiance"],
+                // Legendaries: Bedrock (Earth Shield not learned), Glacial Spike
+                // (Frostbolt learned, not equipped), Explosive (Fireball equipped).
+                // Radiance is light, off-school for a Mage.
+                learnedPassives: [...learned, "Bedrock", "Radiance"],
                 passiveLoadout: ["KeenEye", null, null, null, null],
             })
         );
@@ -672,17 +672,18 @@ describe("Abilities passive picker", () => {
 
         openPassive(2);
         expect(showAllSwitch()).toHaveAttribute("aria-checked", "false");
-        expect(pickerNames()).not.toContain("Glacial Spike, inactive");
+        expect(pickerNames()).not.toContain("Bedrock, inactive");
+        expect(pickerNames()).toContain("Glacial Spike, inactive");
         expect(pickerNames()).toContain("Explosive");
         expect(pickerNames().some((n) => n?.startsWith("Radiance"))).toBe(false);
-        const listable = learned.length;
+        const listable = learned.length + 1;
         expect(
             screen.getByText(`Choose for passive slot 2 · ${listable - 1} of ${listable}`)
         ).toBeInTheDocument();
 
         fireEvent.click(showAllSwitch());
         expect(showAllSwitch()).toHaveAttribute("aria-checked", "true");
-        expect(pickerNames()).toContain("Glacial Spike, inactive");
+        expect(pickerNames()).toContain("Bedrock, inactive");
         expect(pickerNames().some((n) => n?.startsWith("Radiance"))).toBe(false);
         expect(screen.getByText("Choose for passive slot 2")).toBeInTheDocument();
 
@@ -706,13 +707,18 @@ describe("Abilities passive picker", () => {
     });
 
     it("turning Show all off clears the card if it hides the previewed passive", () => {
-        const store = makeStore(withLearned({ passiveLoadout: [null, null, null, null, null] }));
+        const store = makeStore(
+            withLearned({
+                learnedPassives: [...learned, "Bedrock"],
+                passiveLoadout: [null, null, null, null, null],
+            })
+        );
         renderWithProviders(<Abilities />, { store: store as never });
 
         openPassive(1);
         fireEvent.click(showAllSwitch());
-        fireEvent.click(tile("Glacial Spike"));
-        expect(passiveCard()).toHaveTextContent("Glacial Spike");
+        fireEvent.click(tile("Bedrock"));
+        expect(passiveCard()).toHaveTextContent("Bedrock");
         fireEvent.click(showAllSwitch());
         expect(passiveCard()).toHaveTextContent("Tap a passive to see it.");
         expect(screen.getByRole("button", { name: "Equip" })).toBeDisabled();
@@ -721,13 +727,13 @@ describe("Abilities passive picker", () => {
     it("shows a filtered-empty note when every learned passive is hidden", () => {
         renderWithProviders(<Abilities />, {
             preloadedGame: withLearned({
-                learnedPassives: ["GlacialSpike"],
+                learnedPassives: ["Bedrock"],
                 passiveLoadout: [null, null, null, null, null],
             }),
         });
 
         openPassive(1);
-        expect(screen.getByText(/No passives work right now/)).toBeInTheDocument();
+        expect(screen.getByText(/Turn on Show all/)).toBeInTheDocument();
     });
 
     it("shows the empty state when no passives are learned", () => {

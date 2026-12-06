@@ -26,7 +26,7 @@ export interface RuntimeState {
     // clears it.
     newPassives: PassiveType[];
     // Passive picker "Show all": also lists legendaries whose ability isn't
-    // equipped. Session-only like newPassives: a reload resets it.
+    // learned. Session-only like newPassives: a reload resets it.
     passiveShowAll: boolean;
 }
 

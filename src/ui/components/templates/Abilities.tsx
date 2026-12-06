@@ -98,14 +98,14 @@ const Abilities: React.FC = () => {
     };
     const passiveChoices = useMemo(() => passivePickerOrder(learnedPassives), [learnedPassives]);
     // Off-school passives never; "Show all" adds legendaries whose ability
-    // isn't equipped. `listable` is what Show all would list.
+    // isn't learned. `listable` is what Show all would list.
     const { shownPassives, listable } = useMemo(() => {
-        const ctx = { character, ascension, abilityLoadout: loadout, passiveLoadout };
+        const ctx = { character, ascension, passiveLoadout, learnedSpells: learned };
         return {
             shownPassives: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, showAll)),
             listable: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, true)).length,
         };
-    }, [passiveChoices, character, ascension, loadout, passiveLoadout, showAll]);
+    }, [passiveChoices, character, ascension, passiveLoadout, learned, showAll]);
 
     // Learned spells the character can use, then the dormant ones (school lost
     // on ascension/respec): listed greyed after the rest, never equippable.
@@ -163,7 +163,7 @@ const Abilities: React.FC = () => {
                     {shownPassives.length === 0 ? (
                         <p className={styles.emptyNote}>
                             {hidden > 0
-                                ? "No passives work right now. Turn on Show all to see the rest."
+                                ? "Turn on Show all for passives of abilities you haven't learned."
                                 : "Read passive scrolls to learn passives."}
                         </p>
                     ) : (
