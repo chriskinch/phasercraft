@@ -73,6 +73,11 @@
     display: grid;
     grid-template-columns: repeat(5, 56px);
     gap: var(--slot-gap);
+    /* A long list scrolls on its own; the card and buttons stay in view. */
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
 }
 
 .emptyNote {
