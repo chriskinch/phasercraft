@@ -46,7 +46,8 @@
         "players:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-player-sheets.ts",
         "enemies:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-enemy-sheets.ts",
         "parts:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-monster-parts.ts",
-        "schematics:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-schematic-icons.ts"
+        "schematics:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/build-schematic-icons.ts",
+        "sim:progression": "npx --yes tsx scripts/progression-sim.ts"
     },
     "dependencies": {
         "@reduxjs/toolkit": "^2.8.2",
