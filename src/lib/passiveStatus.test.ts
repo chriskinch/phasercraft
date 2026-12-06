@@ -279,35 +279,32 @@ describe("passiveLearnToast", () => {
 });
 
 describe("passiveShownInPicker", () => {
-    // Fireball learned and equipped, Frostbolt learned but not equipped, Earth
-    // Shield not learned.
-    const ctx = { ...mage, learnedSpells: { Fireball: 1, Frostbolt: 1 } };
-    const shown = (id: PassiveType, showAll = false, c = ctx) =>
-        passiveShownInPicker(id, c, showAll);
+    const learnedMage = {
+        ...mage,
+        learnedPassives: ["Brawn", "Kindling", "Radiance"] as PassiveType[],
+    };
+    const shown = (id: PassiveType, showAll = false, ctx = learnedMage) =>
+        passiveShownInPicker(id, ctx, showAll);
 
-    it("shows universal and in-school passives, and legendaries whose ability is learned", () => {
+    it("shows learned universal and in-school passives, whatever is equipped", () => {
         expect(shown("Brawn")).toBe(true);
         expect(shown("Kindling")).toBe(true);
-        expect(shown("Explosive")).toBe(true);
-        expect(shown("GlacialSpike")).toBe(true);
     });
 
-    it("never shows off-school passives", () => {
+    it("never shows off-school passives, learned or not", () => {
         expect(shown("Radiance")).toBe(false);
         expect(shown("Radiance", true)).toBe(false);
     });
 
-    it("shows legendaries whose ability isn't learned only with showAll", () => {
-        expect(shown("Bedrock")).toBe(false);
-        expect(shown("Bedrock", true)).toBe(true);
+    it("shows unlearned in-school passives only with showAll", () => {
+        expect(shown("Explosive")).toBe(false);
+        expect(shown("Explosive", true)).toBe(true);
+        expect(shown("Vigor")).toBe(false);
+        expect(shown("Vigor", true)).toBe(true);
     });
 
     it("always shows equipped passives", () => {
-        const equipped = {
-            ...ctx,
-            passiveLoadout: ["Radiance", "Bedrock", null, null, null] as (PassiveType | null)[],
-        };
-        expect(shown("Radiance", false, equipped)).toBe(true);
-        expect(shown("Bedrock", false, equipped)).toBe(true);
+        const ctx = { ...learnedMage, passiveLoadout: ["Radiance", null, null, null, null] };
+        expect(shown("Radiance", false, ctx as typeof learnedMage)).toBe(true);
     });
 });

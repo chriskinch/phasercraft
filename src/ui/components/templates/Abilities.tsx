@@ -9,7 +9,7 @@ import AbilityCard from "@components/AbilityCard";
 import PassiveCard from "@components/PassiveCard";
 import PassiveIcon from "@components/PassiveIcon";
 import SpellIcon from "@components/SpellIcon";
-import { ABILITY_SLOTS, PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
+import { ABILITY_SLOTS, PASSIVE_DEFS, PASSIVE_TYPES, SPELL_DEFS } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 import { canLearn } from "@/lib/classKits";
 import {
@@ -96,16 +96,24 @@ const Abilities: React.FC = () => {
         const def = id ? PASSIVE_DEFS[id] : null;
         return def?.tier === "legendary" ? (learned[def.ability] ?? 1) : 1;
     };
-    const passiveChoices = useMemo(() => passivePickerOrder(learnedPassives), [learnedPassives]);
-    // Off-school passives never; "Show all" adds legendaries whose ability
-    // isn't learned. `listable` is what Show all would list.
+    // Every passive in picker order; the filter below decides what is listed.
+    const passiveChoices = useMemo(() => passivePickerOrder(PASSIVE_TYPES), []);
+    // Off-school passives never; "Show all" adds in-school passives not yet
+    // learned. `listable` is what Show all would list.
     const { shownPassives, listable } = useMemo(() => {
-        const ctx = { character, ascension, passiveLoadout, learnedSpells: learned };
+        const ctx = {
+            character,
+            ascension,
+            abilityLoadout: loadout,
+            passiveLoadout,
+            learnedPassives,
+        };
         return {
             shownPassives: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, showAll)),
             listable: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, true)).length,
         };
-    }, [passiveChoices, character, ascension, passiveLoadout, learned, showAll]);
+    }, [passiveChoices, character, ascension, loadout, passiveLoadout, learnedPassives, showAll]);
+    const unlearned = (id: PassiveType | null) => id !== null && !learnedPassives.includes(id);
 
     // Learned spells the character can use, then the dormant ones (school lost
     // on ascension/respec): listed greyed after the rest, never equippable.
@@ -144,8 +152,9 @@ const Abilities: React.FC = () => {
         const hidden = listable - shownPassives.length;
         const from = previewedPassive ? passiveLoadout.indexOf(previewedPassive) : -1;
         const swap = from !== -1 && from !== selected;
+        const notLearned = unlearned(previewedPassive);
         const onEquip = () => {
-            if (!previewedPassive) return;
+            if (!previewedPassive || notLearned) return;
             dispatch(equipPassive(selected, previewedPassive));
             setView("slots");
         };
@@ -161,11 +170,7 @@ const Abilities: React.FC = () => {
                         {hidden > 0 && ` · ${shownPassives.length} of ${listable}`}
                     </h3>
                     {shownPassives.length === 0 ? (
-                        <p className={styles.emptyNote}>
-                            {hidden > 0
-                                ? "Turn on Show all for passives of abilities you haven't learned."
-                                : "Read passive scrolls to learn passives."}
-                        </p>
+                        <p className={styles.emptyNote}>Read passive scrolls to learn passives.</p>
                     ) : (
                         <div
                             className={styles.pickerGrid}
@@ -175,10 +180,14 @@ const Abilities: React.FC = () => {
                             {shownPassives.map((id) => {
                                 const at = passiveLoadout.indexOf(id);
                                 const isNew = newPassives.includes(id);
-                                const inactive = inactiveReason(id) !== null;
+                                // Unlearned (Show all): greyed like a dormant
+                                // spell; previewable, never equippable.
+                                const dormant = unlearned(id);
+                                const inactive = !dormant && inactiveReason(id) !== null;
                                 const label = [
                                     PASSIVE_DEFS[id].name,
                                     at !== -1 && `in slot ${at + 1}`,
+                                    dormant && "not learned",
                                     inactive && "inactive",
                                     isNew && "new",
                                 ]
@@ -191,6 +200,7 @@ const Abilities: React.FC = () => {
                                         selected={id === previewedPassive}
                                         badge={at !== -1 ? `${at + 1}` : undefined}
                                         inactive={inactive}
+                                        dormant={dormant}
                                         isNew={isNew}
                                         onClick={() => onPreview(id)}
                                     >
@@ -207,7 +217,13 @@ const Abilities: React.FC = () => {
                     offSchool={offSchool(previewedPassive)}
                     abilityLevel={abilityLevelFor(previewedPassive)}
                     emptyText="Tap a passive to see it."
-                    note={from !== -1 ? `Equipped in slot ${from + 1}` : undefined}
+                    note={
+                        notLearned
+                            ? "Not learned. Read its scroll to learn it."
+                            : from !== -1
+                              ? `Equipped in slot ${from + 1}`
+                              : undefined
+                    }
                 />
                 <section className={styles.actionsSection}>
                     <div className={styles.filterRow}>
@@ -223,7 +239,7 @@ const Abilities: React.FC = () => {
                     {!inTown && <p className={styles.townNote}>Change in town</p>}
                     <Button
                         text={swap ? "Swap" : "Equip"}
-                        disabled={!inTown || !previewedPassive || from === selected}
+                        disabled={!inTown || !previewedPassive || notLearned || from === selected}
                         onClick={onEquip}
                     />
                     <Button text="Back" onClick={() => setView("slots")} />
