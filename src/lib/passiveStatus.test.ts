@@ -279,9 +279,8 @@ describe("passiveLearnToast", () => {
 });
 
 describe("passiveShownInPicker", () => {
-    const none = { allSchools: false, needsAbility: false };
-    const shown = (id: PassiveType, filters = none, ctx = mage) =>
-        passiveShownInPicker(id, ctx, filters);
+    const shown = (id: PassiveType, showAll = false, ctx = mage) =>
+        passiveShownInPicker(id, ctx, showAll);
 
     it("shows universal and in-school passives, and legendaries whose ability is equipped", () => {
         expect(shown("Brawn")).toBe(true);
@@ -289,21 +288,19 @@ describe("passiveShownInPicker", () => {
         expect(shown("Explosive")).toBe(true);
     });
 
-    it("hides off-school passives unless allSchools is on", () => {
+    it("never shows off-school passives", () => {
         expect(shown("Radiance")).toBe(false);
-        expect(shown("Radiance", { allSchools: false, needsAbility: true })).toBe(false);
-        expect(shown("Radiance", { allSchools: true, needsAbility: false })).toBe(true);
+        expect(shown("Radiance", true)).toBe(false);
     });
 
-    it("hides legendaries whose ability isn't equipped unless needsAbility is on", () => {
+    it("shows legendaries whose ability isn't equipped only with showAll", () => {
         expect(shown("GlacialSpike")).toBe(false);
-        expect(shown("GlacialSpike", { allSchools: true, needsAbility: false })).toBe(false);
-        expect(shown("GlacialSpike", { allSchools: false, needsAbility: true })).toBe(true);
+        expect(shown("GlacialSpike", true)).toBe(true);
     });
 
     it("always shows equipped passives", () => {
         const ctx = { ...mage, passiveLoadout: ["Radiance", "GlacialSpike", null, null, null] };
-        expect(shown("Radiance", none, ctx as typeof mage)).toBe(true);
-        expect(shown("GlacialSpike", none, ctx as typeof mage)).toBe(true);
+        expect(shown("Radiance", false, ctx as typeof mage)).toBe(true);
+        expect(shown("GlacialSpike", false, ctx as typeof mage)).toBe(true);
     });
 });

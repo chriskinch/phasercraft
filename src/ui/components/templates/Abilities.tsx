@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { equipAbility, equipPassive } from "@store/gameReducer";
-import { markPassiveSeen, setPassiveFilter } from "@store/runtimeReducer";
-import type { PassiveFilters } from "@store/runtimeReducer";
+import { markPassiveSeen, setPassiveShowAll } from "@store/runtimeReducer";
 import Button from "@components/Button";
+import Switch from "@components/Switch";
 import AbilitySlot, { LockedSlot } from "@components/AbilitySlot";
 import AbilityCard from "@components/AbilityCard";
 import PassiveCard from "@components/PassiveCard";
@@ -38,13 +38,6 @@ const pickerOrder = (spells: SpellType[], loadout: (SpellType | null)[]): SpellT
 };
 
 const NO_PASSIVES: readonly PassiveType[] = [];
-const NO_FILTERS: PassiveFilters = { allSchools: false, needsAbility: false };
-
-// Passive picker toggles: Settings' label + On/Off toggle.
-const FILTER_TOGGLES: { filter: keyof PassiveFilters; label: string }[] = [
-    { filter: "allSchools", label: "All schools" },
-    { filter: "needsAbility", label: "Needs ability" },
-];
 
 // Which slot is selected: one of the 5 active slots or one of the 5 passive
 // slots.
@@ -81,9 +74,7 @@ const Abilities: React.FC = () => {
     const newPassives = useSelector(
         (state: RootState) => state.runtime?.newPassives ?? NO_PASSIVES
     );
-    const passiveFilters = useSelector(
-        (state: RootState) => state.runtime?.passiveFilters ?? NO_FILTERS
-    );
+    const showAll = useSelector((state: RootState) => state.runtime?.passiveShowAll ?? false);
 
     const [selection, setSelection] = useState<Selection>({ row: "active", index: 0 });
     const selected = selection.index;
@@ -106,18 +97,15 @@ const Abilities: React.FC = () => {
         return def?.tier === "legendary" ? (learned[def.ability] ?? 1) : 1;
     };
     const passiveChoices = useMemo(() => passivePickerOrder(learnedPassives), [learnedPassives]);
-    // Off by default: only passives that would work now (plus equipped ones).
-    const shownPassives = useMemo(
-        () =>
-            passiveChoices.filter((id) =>
-                passiveShownInPicker(
-                    id,
-                    { character, ascension, abilityLoadout: loadout, passiveLoadout },
-                    passiveFilters
-                )
-            ),
-        [passiveChoices, character, ascension, loadout, passiveLoadout, passiveFilters]
-    );
+    // Off-school passives never; "Show all" adds legendaries whose ability
+    // isn't equipped. `listable` is what Show all would list.
+    const { shownPassives, listable } = useMemo(() => {
+        const ctx = { character, ascension, abilityLoadout: loadout, passiveLoadout };
+        return {
+            shownPassives: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, showAll)),
+            listable: passiveChoices.filter((id) => passiveShownInPicker(id, ctx, true)).length,
+        };
+    }, [passiveChoices, character, ascension, loadout, passiveLoadout, showAll]);
 
     // Learned spells the character can use, then the dormant ones (school lost
     // on ascension/respec): listed greyed after the rest, never equippable.
@@ -148,12 +136,12 @@ const Abilities: React.FC = () => {
     // learned passives legendary → common. Inactive ones can still be equipped
     // (docs/specs/passives.md → Decisions: Missing ability).
     const passivePickerView = () => {
-        // A filter that hides the previewed passive clears the card.
+        // Turning Show all off clears the card if it hides the previewed passive.
         const previewedPassive =
             previewedPassiveId && shownPassives.includes(previewedPassiveId)
                 ? previewedPassiveId
                 : null;
-        const hidden = passiveChoices.length - shownPassives.length;
+        const hidden = listable - shownPassives.length;
         const from = previewedPassive ? passiveLoadout.indexOf(previewedPassive) : -1;
         const swap = from !== -1 && from !== selected;
         const onEquip = () => {
@@ -170,14 +158,13 @@ const Abilities: React.FC = () => {
                 <section className={styles.slotsSection}>
                     <h3 className={styles.sectionLabel} id="abilities-picker">
                         Choose for passive slot {selected + 1}
-                        {hidden > 0 && ` · ${shownPassives.length} of ${passiveChoices.length}`}
+                        {hidden > 0 && ` · ${shownPassives.length} of ${listable}`}
                     </h3>
-                    {passiveChoices.length === 0 ? (
-                        <p className={styles.emptyNote}>Read passive scrolls to learn passives.</p>
-                    ) : shownPassives.length === 0 ? (
+                    {shownPassives.length === 0 ? (
                         <p className={styles.emptyNote}>
-                            No passives work right now. Turn on All schools or Needs ability to see
-                            the rest.
+                            {hidden > 0
+                                ? "No passives work right now. Turn on Show all to see the rest."
+                                : "Read passive scrolls to learn passives."}
                         </p>
                     ) : (
                         <div
@@ -223,24 +210,16 @@ const Abilities: React.FC = () => {
                     note={from !== -1 ? `Equipped in slot ${from + 1}` : undefined}
                 />
                 <section className={styles.actionsSection}>
-                    {FILTER_TOGGLES.map(({ filter, label }) => {
-                        const on = passiveFilters[filter];
-                        return (
-                            <div
-                                key={filter}
-                                role="group"
-                                aria-label={`${label} filter`}
-                                className={styles.filterRow}
-                            >
-                                <span className={styles.filterLabel}>{label}</span>
-                                <Button
-                                    text={on ? "On" : "Off"}
-                                    on={on}
-                                    onClick={() => dispatch(setPassiveFilter({ filter, on: !on }))}
-                                />
-                            </div>
-                        );
-                    })}
+                    <div className={styles.filterRow}>
+                        <span className={styles.filterLabel} aria-hidden="true">
+                            Show all
+                        </span>
+                        <Switch
+                            on={showAll}
+                            label="Show all"
+                            onChange={(on) => dispatch(setPassiveShowAll(on))}
+                        />
+                    </div>
                     {!inTown && <p className={styles.townNote}>Change in town</p>}
                     <Button
                         text={swap ? "Swap" : "Equip"}

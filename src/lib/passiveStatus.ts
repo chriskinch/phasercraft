@@ -135,31 +135,23 @@ export const passiveInactiveReason = (id: PassiveType, ctx: InactiveContext): st
 export const isPassiveInactive = (id: PassiveType, ctx: InactiveContext): boolean =>
     passiveInactiveReason(id, ctx) !== null;
 
-export interface PassivePickerFilters {
-    // Show passives of schools the character doesn't have.
-    allSchools: boolean;
-    // Show legendaries whose ability isn't equipped (learned or not).
-    needsAbility: boolean;
-}
-
 interface PickerContext extends InactiveContext {
     passiveLoadout: readonly (PassiveType | null)[];
 }
 
-// Whether the passive picker lists `id` under `filters`. Equipped passives are
-// always listed, so their slot badges stay visible. An off-school passive
-// follows `allSchools` only (its ability can't be equipped either).
+// Whether the passive picker lists `id`. Off-school passives are never listed;
+// legendaries whose ability isn't equipped (learned or not) only with
+// `showAll`. Equipped passives are always listed, so their slot badges stay
+// visible (e.g. an off-school one kept through a respec can still be swapped).
 export const passiveShownInPicker = (
     id: PassiveType,
     ctx: PickerContext,
-    filters: PassivePickerFilters
+    showAll: boolean
 ): boolean => {
     if (ctx.passiveLoadout.includes(id)) return true;
-    if (!hasPassiveSchool(ctx, id)) return filters.allSchools;
+    if (!hasPassiveSchool(ctx, id)) return false;
     const def = PASSIVE_DEFS[id];
-    if (def.tier === "legendary" && !ctx.abilityLoadout.includes(def.ability)) {
-        return filters.needsAbility;
-    }
+    if (def.tier === "legendary" && !ctx.abilityLoadout.includes(def.ability)) return showAll;
     return true;
 };
 

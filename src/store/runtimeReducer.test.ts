@@ -14,7 +14,7 @@ import {
     markPassivesNew,
     runtimeReducer,
     setAbilityState,
-    setPassiveFilter,
+    setPassiveShowAll,
 } from "./runtimeReducer";
 import { newPassivesMiddleware } from "./newPassivesMiddleware";
 
@@ -42,7 +42,7 @@ describe("runtime ability state", () => {
             {
                 ...initial,
                 newPassives: [],
-                passiveFilters: { allSchools: false, needsAbility: false },
+                passiveShowAll: false,
             },
             setAbilityState({ spell: "SummonBeast", state: "primary" })
         );
@@ -54,15 +54,14 @@ describe("runtime ability state", () => {
     });
 });
 
-describe("passive picker filters", () => {
-    it("start off and toggle independently", () => {
+describe("passive picker Show all", () => {
+    it("starts off and toggles", () => {
         let state = runtimeReducer(undefined, { type: "@@INIT" });
-        expect(state.passiveFilters).toEqual({ allSchools: false, needsAbility: false });
-        state = runtimeReducer(state, setPassiveFilter({ filter: "needsAbility", on: true }));
-        expect(state.passiveFilters).toEqual({ allSchools: false, needsAbility: true });
-        state = runtimeReducer(state, setPassiveFilter({ filter: "allSchools", on: true }));
-        state = runtimeReducer(state, setPassiveFilter({ filter: "needsAbility", on: false }));
-        expect(state.passiveFilters).toEqual({ allSchools: true, needsAbility: false });
+        expect(state.passiveShowAll).toBe(false);
+        state = runtimeReducer(state, setPassiveShowAll(true));
+        expect(state.passiveShowAll).toBe(true);
+        state = runtimeReducer(state, setPassiveShowAll(false));
+        expect(state.passiveShowAll).toBe(false);
     });
 });
 

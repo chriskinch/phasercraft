@@ -62,11 +62,13 @@
     font-size: 0.85rem;
 }
 
-/* Passive picker filters: Settings' label + On/Off toggle, stacked to fit the
-   action column. */
+/* Passive picker "Show all": label | pill switch. */
 .filterRow {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
 .filterLabel {
@@ -74,11 +76,6 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #4d5d66;
-}
-
-.filterRow + .townNote,
-.filterRow + button {
-    margin-top: 0.5rem;
 }
 
 /* Button is content-box; keep width:100% + padding inside the fixed column. */
