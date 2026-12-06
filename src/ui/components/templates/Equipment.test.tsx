@@ -7,7 +7,7 @@ import { loadGame } from "@store/gameReducer";
 import Equipment from "@components/Equipment";
 import type { GameState } from "@store/gameReducer";
 import type { LootItem } from "@/types/game";
-import { recipeById, schematicSellValue } from "@/types/game";
+import { recipeById, schematicSellValue, SCROLL_SELL_VALUE } from "@/types/game";
 
 // Equipment renders the Gear/Parts grids (Gear tab by default), which read
 // the store via useSelector. Passing the singleton `@store` as the provider store
@@ -464,6 +464,45 @@ describe("Equipment template", () => {
                 expect(store.getState().game.coins).toBe(80);
                 expect(store.getState().game.passiveScrolls.Radiance).toBeUndefined();
                 expect(screen.getByRole("button", { name: "Sell" })).toBeDisabled();
+            });
+        });
+
+        describe("sealed scrolls (#1062)", () => {
+            it("lists seals between spell and passive scrolls, own schools first", () => {
+                openScrolls({
+                    scrolls: { Fireball: { 1: 1 } },
+                    sealedScrolls: { dark: 1, fire: 2 },
+                    passiveScrolls: { Brawn: 1 },
+                });
+                const labels = Array.from(
+                    screen.getByTestId("scrolls-grid").querySelectorAll("button")
+                ).map((b) => b.getAttribute("aria-label"));
+                expect(labels).toEqual([
+                    "Fireball Scroll L1 ×1",
+                    "Sealed Fire Scroll ×2",
+                    "Sealed Dark Scroll ×1",
+                    "Brawn Scroll ×1, new",
+                ]);
+            });
+
+            it("has no Learn button for a seal and sells one at an L1 scroll's value", () => {
+                openScrolls({ sealedScrolls: { fire: 2 } });
+                fireEvent.click(screen.getByRole("button", { name: "Sealed Fire Scroll ×2" }));
+                expect(screen.queryByRole("button", { name: "Learn" })).not.toBeInTheDocument();
+                expect(screen.getByTestId("sell-value")).toHaveTextContent(
+                    `+${SCROLL_SELL_VALUE[1]}`
+                );
+
+                fireEvent.click(screen.getByRole("button", { name: "Sell" }));
+                expect(store.getState().game.coins).toBe(SCROLL_SELL_VALUE[1]);
+                expect(store.getState().game.sealedScrolls).toEqual({ fire: 1 });
+            });
+
+            it("has no seal Sell button outside town", () => {
+                openScrolls({ sealedScrolls: { fire: 1 }, currentArea: "forest" });
+                fireEvent.click(screen.getByRole("button", { name: "Sealed Fire Scroll ×1" }));
+                expect(screen.queryByRole("button", { name: "Sell" })).not.toBeInTheDocument();
+                expect(screen.queryByTestId("sell-value")).not.toBeInTheDocument();
             });
         });
 
