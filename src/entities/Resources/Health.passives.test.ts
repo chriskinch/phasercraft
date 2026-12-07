@@ -32,6 +32,13 @@ import Health from "./Health";
 import Boons from "@entities/UI/Boons";
 import { fakeClock } from "@entities/Effects/testEffects";
 
+// These fixtures sit at Lv 50 to open every passive slot; level stat gains are
+// covered in gameReducer.levelStats.test.ts, so keep them out of the numbers here.
+vi.mock("@/lib/levelStats", () => ({
+    LEVEL_STAT_GAINS: {},
+    withLevelStats: <T>(stats: T) => stats,
+}));
+
 const slots = (...ids: PassiveType[]): (PassiveType | null)[] => [
     ...ids,
     ...Array<null>(5 - ids.length).fill(null),

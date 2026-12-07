@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
     gameReducer,
     addPassiveScroll,
@@ -34,6 +34,13 @@ import type { ComponentType, LootItem, PassiveTier } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import { ascendedClassFor } from "@/config/classes";
 import { schoolLegendaries } from "@/lib/passiveAttune";
+
+// These fixtures sit at Lv 50 to open every passive slot; level stat gains are
+// covered in gameReducer.levelStats.test.ts, so keep them out of the numbers here.
+vi.mock("@/lib/levelStats", () => ({
+    LEVEL_STAT_GAINS: {},
+    withLevelStats: <T>(stats: T) => stats,
+}));
 
 // Passives F1 (docs/specs/passives.md → Data model): save fields, read / equip /
 // sell actions and load migration. F2: the stat seam on a gear change (the live
