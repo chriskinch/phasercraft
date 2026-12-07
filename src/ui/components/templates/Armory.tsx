@@ -25,6 +25,8 @@ const Armory: React.FC = () => {
     const { items, status, buy, restockStore } = useArmory();
     const [sortKey, setSortKey] = useState<SortKey | null>(null);
     const [pagerSlot, setPagerSlot] = useState<HTMLDivElement | null>(null);
+    // One restock at a time; it is charged only once the merchant restocks.
+    const [restocking, setRestocking] = useState(false);
     // Re-render when the escalated price resets, so an open Armory shows the base.
     const [, setResetTick] = useState(0);
     const { count: restockCount, since: restockSince } = restockState;
@@ -132,11 +134,15 @@ const Armory: React.FC = () => {
                         />
                         <Button
                             text={`Restock (${restockPrice})`}
-                            disabled={coins < restockPrice}
+                            disabled={restocking || coins < restockPrice}
                             onClick={() => {
-                                if (coins < restockPrice) return;
-                                dispatch(payArmoryRestock(Date.now()));
-                                void restockStore(45);
+                                if (restocking || coins < restockPrice) return;
+                                const now = Date.now();
+                                setRestocking(true);
+                                restockStore(45)
+                                    .then(() => dispatch(payArmoryRestock(now)))
+                                    .catch(() => undefined) // failed restock: nothing charged
+                                    .finally(() => setRestocking(false));
                             }}
                         />
                     </section>

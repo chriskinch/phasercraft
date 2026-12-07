@@ -120,4 +120,16 @@ describe("Armory restock cost", () => {
         const next = ARMORY_RESTOCK_BASE_COST * ARMORY_RESTOCK_GROWTH;
         expect(await screen.findByText(`Restock (${next})`)).toBeDisabled();
     });
+
+    it("charges nothing when the restock fails", async () => {
+        const { store } = renderWithProviders(<Armory />, {
+            preloadedGame: { coins: 120, filters: [] },
+        });
+        const button = await screen.findByText(`Restock (${ARMORY_RESTOCK_BASE_COST})`);
+        vi.mocked(fetch).mockRejectedValue(new Error("network down"));
+        fireEvent.click(button);
+        await waitFor(() => expect(button).toBeEnabled());
+        expect(store.getState().game.coins).toBe(120);
+        expect(screen.getByText(`Restock (${ARMORY_RESTOCK_BASE_COST})`)).toBeInTheDocument();
+    });
 });
