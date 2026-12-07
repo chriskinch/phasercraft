@@ -6,6 +6,7 @@ import {
     sellComponentStack,
     buyComponent,
     buyGear,
+    buySpecial,
     refreshMerchant,
 } from "@store/gameReducer";
 import Button from "@components/Button";
@@ -22,6 +23,9 @@ import {
     merchantWindow,
     merchantPartsBase,
     merchantRestockRemaining,
+    merchantSpecialStock,
+    specialById,
+    specialBuyPrice,
 } from "@/types/game";
 import type { ComponentType } from "@/types/game";
 import type { RootState } from "@store";
@@ -64,6 +68,8 @@ const Merchant: React.FC = () => {
     // Buy-parts selection + quantity.
     const [buyType, setBuyType] = useState<ComponentType | null>(null);
     const [buyRawQty, setBuyRawQty] = useState(1);
+    // Buy-specials selection (one of each in stock, so no quantity).
+    const [buySpecialId, setBuySpecialId] = useState<string | null>(null);
     // Ticks once a second so the countdown moves and a window rollover refreshes
     // the shop stock.
     const [now, setNow] = useState(() => Date.now());
@@ -108,7 +114,27 @@ const Merchant: React.FC = () => {
     const buyStepMax = Math.min(buyStock, affordableQty);
     const buyQty = Math.min(Math.max(1, buyRawQty), Math.max(1, buyStepMax));
 
+    const special = buySpecialId ? specialById(buySpecialId) : undefined;
+    const specialBuyable =
+        !!special &&
+        merchantSpecialStock(merchant.partsWindow).includes(special.id) &&
+        !merchant.specialsBought.includes(special.id);
+    const specialPrice = special ? specialBuyPrice(special) : 0;
+
+    const selectPart = (type: ComponentType) => {
+        setBuyType(type);
+        setBuySpecialId(null);
+    };
+    const selectSpecial = (id: string) => {
+        setBuySpecialId(id);
+        setBuyType(null);
+    };
+
     const buyParts = () => {
+        if (special) {
+            dispatch(buySpecial(special.id));
+            return;
+        }
         if (!buyType) return;
         // buyComponent buys one at a time and re-guards stock/coins each call.
         for (let i = 0; i < buyQty; i++) dispatch(buyComponent(buyType));
@@ -122,6 +148,7 @@ const Merchant: React.FC = () => {
     const switchTab = (next: Tab) => {
         setTab(next);
         setBuyType(null);
+        setBuySpecialId(null);
         setSelectedComponentId(null);
     };
 
@@ -142,7 +169,9 @@ const Merchant: React.FC = () => {
                                 onParts ? (
                                     <PartsShopGrid
                                         selectedType={buyType}
-                                        onSelectType={setBuyType}
+                                        onSelectType={selectPart}
+                                        selectedSpecialId={buySpecialId}
+                                        onSelectSpecial={selectSpecial}
                                     />
                                 ) : (
                                     <GearShopGrid />
@@ -172,9 +201,9 @@ const Merchant: React.FC = () => {
                                         Refreshes in{" "}
                                         {formatCountdown(merchantRestockRemaining(now))}
                                     </span>
-                                    {buyType && (
+                                    {(buyType || special) && (
                                         <span className={styles.value} data-testid="buy-value">
-                                            {buyPrice * buyQty}
+                                            {special ? specialPrice : buyPrice * buyQty}
                                         </span>
                                     )}
                                     <div className={styles.stepper} data-testid="buy-stepper">
@@ -191,7 +220,11 @@ const Merchant: React.FC = () => {
                                     </div>
                                     <Button
                                         text={buyType && buyQty > 1 ? `Buy ${buyQty}` : "Buy"}
-                                        disabled={!buyType || buyStepMax < 1}
+                                        disabled={
+                                            special
+                                                ? !specialBuyable || coins < specialPrice
+                                                : !buyType || buyStepMax < 1
+                                        }
                                         onClick={buyParts}
                                     />
                                 </div>

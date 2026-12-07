@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Merchant from "@components/Merchant";
@@ -9,6 +9,10 @@ import {
     componentBuyPrice,
     merchantWindow,
     merchantPartsBase,
+    merchantSpecialStock,
+    specialById,
+    specialBuyPrice,
+    MERCHANT_RESTOCK_MS,
 } from "@/types/game";
 import type { GameState, MerchantState, MerchantMode } from "@store/gameReducer";
 import type { ComponentType, LootItem } from "@/types/game";
@@ -23,6 +27,7 @@ function stockedMerchant(over: Partial<MerchantState> = {}): MerchantState {
         mode: "buy",
         partsWindow: merchantWindow(Date.now()),
         partsDelta: { scrap: 50, cloth: 50, ichor: 50, bone: 50 },
+        specialsBought: [],
         gearStock: [],
         ...over,
     };
@@ -95,7 +100,8 @@ describe("Merchant template", () => {
             render({ coins: 100, components: [] });
 
             const grid = within(screen.getByTestId("parts-shop-grid"));
-            expect(grid.getAllByRole("button")).toHaveLength(MERCHANT_PART_TYPES.length);
+            const specials = merchantSpecialStock(merchantWindow(Date.now())).length;
+            expect(grid.getAllByRole("button")).toHaveLength(MERCHANT_PART_TYPES.length + specials);
             for (const type of MONSTER_PART_TYPES) {
                 expect(
                     grid.queryByRole("button", {
@@ -116,6 +122,45 @@ describe("Merchant template", () => {
             });
 
             expect(screen.getByRole("button", { name: /^Scrap/ })).toBeDisabled();
+        });
+    });
+
+    describe("Buy — Specials", () => {
+        // Pin the clock to a window that rolled at least one special.
+        const window = Array.from({ length: 1000 }, (_, w) => w).find(
+            (w) => merchantSpecialStock(w).length > 0
+        )!;
+        const id = merchantSpecialStock(window)[0]!;
+        const special = specialById(id)!;
+        const price = specialBuyPrice(special);
+        afterEach(() => vi.restoreAllMocks());
+
+        it("lists the window's specials after the parts and buys one", () => {
+            vi.spyOn(Date, "now").mockReturnValue(window * MERCHANT_RESTOCK_MS);
+            const { store } = render({
+                coins: 1000,
+                specials: {},
+                merchant: stockedMerchant({ partsWindow: window }),
+            });
+
+            fireEvent.click(screen.getByRole("button", { name: `${special.name} — 1 in stock` }));
+            expect(actions().getByTestId("buy-value")).toHaveTextContent(String(price));
+            fireEvent.click(actions().getByRole("button", { name: "Buy" }));
+
+            const state = store.getState().game;
+            expect(state.coins).toBe(1000 - price);
+            expect(state.specials[id]).toBe(1);
+            expect(
+                screen.getByRole("button", { name: `${special.name} — 0 in stock` })
+            ).toBeDisabled();
+        });
+
+        it("disables Buy when the special is unaffordable", () => {
+            vi.spyOn(Date, "now").mockReturnValue(window * MERCHANT_RESTOCK_MS);
+            render({ coins: price - 1, merchant: stockedMerchant({ partsWindow: window }) });
+
+            fireEvent.click(screen.getByRole("button", { name: `${special.name} — 1 in stock` }));
+            expect(actions().getByRole("button", { name: "Buy" })).toBeDisabled();
         });
     });
 

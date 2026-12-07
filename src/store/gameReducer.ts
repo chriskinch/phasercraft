@@ -29,6 +29,8 @@ import {
     componentBuyPrice,
     merchantWindow,
     merchantPartsBase,
+    merchantSpecialStock,
+    specialBuyPrice,
     recipeById,
     specialById,
     isSlottableSpecial,
@@ -124,6 +126,8 @@ interface Level {
 //    on top of that base; when the window rolls over it is wiped, so the sold and
 //    bought counts are forgotten and stock returns to the fresh roll. Selling can
 //    push a type's stock above MERCHANT_MAX_STOCK.
+//  - Specials: merchantSpecialStock(partsWindow) is the window's random roll;
+//    `specialsBought` lists the ones bought this window (wiped on rollover).
 //  - Gear: `gearStock` is exactly the gear the player has sold this session. It is
 //    NOT tied to the restock window — it lasts until the game is closed or reset.
 export type MerchantMode = "buy" | "sell";
@@ -135,6 +139,7 @@ export interface MerchantState {
     mode: MerchantMode;
     partsWindow: number;
     partsDelta: Partial<Record<ComponentType, number>>;
+    specialsBought: string[];
     gearStock: LootItem[];
 }
 
@@ -142,6 +147,7 @@ const freshMerchant = (): MerchantState => ({
     mode: "buy",
     partsWindow: merchantWindow(Date.now()),
     partsDelta: {},
+    specialsBought: [],
     gearStock: [],
 });
 
@@ -614,6 +620,11 @@ export const buyComponent = createAction("BUY_COMPONENT", (type: ComponentType) 
 // actually changes, so it is safe to call every tick.
 export const refreshMerchant = createAction("REFRESH_MERCHANT", (window: number) => ({
     payload: { window },
+}));
+
+// Buy one special from the Merchant's stock for the current window.
+export const buySpecial = createAction("BUY_SPECIAL", (id: string) => ({
+    payload: { id },
 }));
 
 // Buy back a piece of gear the player previously sold to the Merchant.
@@ -1223,7 +1234,21 @@ export const gameReducer = createReducer(initState, (builder) => {
             if (window !== state.merchant.partsWindow) {
                 state.merchant.partsWindow = window;
                 state.merchant.partsDelta = {};
+                state.merchant.specialsBought = [];
             }
+        })
+        .addCase(buySpecial, (state, action: PayloadAction<{ id: string }>) => {
+            const { id } = action.payload;
+            const special = specialById(id);
+            // On sale this window, not already bought, affordable.
+            if (!special || !merchantSpecialStock(state.merchant.partsWindow).includes(id)) return;
+            const bought = state.merchant.specialsBought;
+            if (bought.includes(id)) return;
+            const price = specialBuyPrice(special);
+            if (state.coins < price) return;
+            state.coins -= price;
+            bought.push(id);
+            state.specials[id] = (state.specials[id] ?? 0) + 1;
         })
         .addCase(buyGear, (state, action: PayloadAction<{ loot: LootItem }>) => {
             const { loot } = action.payload;
