@@ -5,7 +5,8 @@ import Button from "@components/Button";
 import Stock from "@components/Stock";
 import { PagerSlotContext } from "@components/PaginationControls";
 import theme from "@ui/themes.module.css";
-import { buyLoot, toggleFilter } from "@store/gameReducer";
+import { buyLoot, payArmoryRestock, toggleFilter } from "@store/gameReducer";
+import { freshArmoryRestock, restockCost } from "@/lib/armoryRestock";
 import { sortBy } from "@ui/operations/helpers";
 import { useArmory } from "@ui/hooks/useArmory";
 import type { RootState } from "@store";
@@ -18,6 +19,9 @@ const Armory: React.FC = () => {
     const coins = useSelector((state: RootState) => state.game.coins);
     const filters = useSelector((state: RootState) => state.game.filters);
     const selected = useSelector((state: RootState) => state.game.selected);
+    const restockState = useSelector(
+        (state: RootState) => state.game.armoryRestock ?? freshArmoryRestock()
+    );
     const { items, status, buy, restockStore } = useArmory();
     const [sortKey, setSortKey] = useState<SortKey | null>(null);
     const [pagerSlot, setPagerSlot] = useState<HTMLDivElement | null>(null);
@@ -37,6 +41,9 @@ const Armory: React.FC = () => {
     const visible = sortKey ? sortBy(filtered, { key: sortKey, order: "desc" }) : filtered;
 
     const filterOn = (filter: string) => activeFilters.includes(filter);
+    // Wall-clock price; re-read on every render (coins and restocks re-render).
+    // eslint-disable-next-line react-hooks/purity -- the price follows the clock
+    const restockPrice = restockCost(restockState, Date.now());
 
     return (
         <PagerSlotContext.Provider value={pagerSlot}>
@@ -114,7 +121,15 @@ const Armory: React.FC = () => {
                                 }
                             }}
                         />
-                        <Button text="Restock" onClick={() => void restockStore(45)} />
+                        <Button
+                            text={`Restock (${restockPrice})`}
+                            disabled={coins < restockPrice}
+                            onClick={() => {
+                                if (coins < restockPrice) return;
+                                dispatch(payArmoryRestock(Date.now()));
+                                void restockStore(45);
+                            }}
+                        />
                     </section>
                 </div>
             </div>

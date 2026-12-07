@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { ARMORY_RESTOCK_BASE_COST, ARMORY_RESTOCK_GROWTH } from "@/lib/armoryRestock";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Armory from "@components/Armory";
 
@@ -46,7 +47,7 @@ describe("Armory template", () => {
 
         await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
         // Ready state renders the merchant controls and the loaded item.
-        expect(screen.getByText("Restock")).toBeInTheDocument();
+        expect(screen.getByText(/^Restock \(/)).toBeInTheDocument();
         expect(screen.getAllByAltText("Loot!").length).toBeGreaterThan(0);
     });
 
@@ -68,5 +69,34 @@ describe("Armory template", () => {
         await waitFor(() =>
             expect(screen.getByText(/merchant is currently unavailable/i)).toBeInTheDocument()
         );
+    });
+});
+
+describe("Armory restock cost", () => {
+    beforeEach(() => {
+        vi.stubEnv("VITE_ARMORY_URL", "http://test.local/api/armory");
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({ ok: true, json: async () => sampleItems })
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("charges the escalating price and disables restock when unaffordable", async () => {
+        const { store } = renderWithProviders(<Armory />, {
+            preloadedGame: { coins: 120, filters: [] },
+        });
+        const button = await screen.findByText(`Restock (${ARMORY_RESTOCK_BASE_COST})`);
+        fireEvent.click(button);
+        await waitFor(() =>
+            expect(store.getState().game.coins).toBe(120 - ARMORY_RESTOCK_BASE_COST)
+        );
+        const next = ARMORY_RESTOCK_BASE_COST * ARMORY_RESTOCK_GROWTH;
+        expect(await screen.findByText(`Restock (${next})`)).toBeDisabled();
     });
 });
