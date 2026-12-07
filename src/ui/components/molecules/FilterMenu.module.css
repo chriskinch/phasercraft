@@ -1,0 +1,79 @@
+.menu {
+    position: relative;
+}
+
+/* Overlays the screen below the button; scrolls when the options run long
+   (phone landscape is short). */
+.panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    max-width: 22em;
+    max-height: min(16em, 60vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.4em;
+    background: #f4e4c1;
+    border: 3px solid #222;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+.options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 2.2em;
+    padding: 0.1em 0.5em;
+    border: 2px solid transparent;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.08);
+    font: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+
+.on {
+    border-color: #2a9d2a;
+    background: rgba(0, 255, 0, 0.25);
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+}
+
+.icon img {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+}
+
+.empty {
+    margin: 0;
+    font-size: 0.85em;
+}
+
+.clear {
+    display: block;
+    margin: 0.4em 0 0 auto;
+    padding: 0.1em 0.6em;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.85em;
+    text-decoration: underline;
+    cursor: pointer;
+}

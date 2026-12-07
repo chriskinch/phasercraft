@@ -128,4 +128,49 @@ describe("Bestiary template", () => {
 
         expect(details().queryByRole("list", { name: "Scroll schools" })).toBeNull();
     });
+
+    it("filters to entries seen dropping every selected item and school", () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: {
+                bestiary: {
+                    imp: { kills: 2, seenDrops: ["scrap", "sealed:fire"] },
+                    orc: { kills: 1, seenDrops: ["scrap", "orc-tooth"] },
+                    "miniboss:orc": { kills: 1, seenDrops: ["orc-tooth"] },
+                },
+            },
+        });
+
+        fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+        const panel = within(screen.getByRole("group", { name: "Filters" }));
+        // Only what was seen: no unseen drop (cloth) is offered.
+        expect(panel.queryByRole("button", { name: /cloth/i })).toBeNull();
+
+        fireEvent.click(panel.getByRole("button", { name: /scrap/i }));
+        expect(
+            creatures()
+                .getAllByRole("button")
+                .map((b) => b.getAttribute("aria-label"))
+        ).toEqual(["Imp", "Orc"]);
+        expect(screen.queryByRole("list", { name: "Minibosses" })).toBeNull();
+
+        fireEvent.click(panel.getByRole("button", { name: "Fire scroll" }));
+        expect(
+            creatures()
+                .getAllByRole("button")
+                .map((b) => b.getAttribute("aria-label"))
+        ).toEqual(["Imp"]);
+        expect(screen.getByRole("button", { name: "Filter (2)" })).toBeInTheDocument();
+
+        fireEvent.click(panel.getByRole("button", { name: /orc tooth/i }));
+        expect(screen.getByText("No creatures match")).toBeInTheDocument();
+
+        fireEvent.click(panel.getByRole("button", { name: "Clear" }));
+        expect(creatures().getAllByRole("button")).toHaveLength(Object.keys(enemyTypes).length);
+    });
+
+    it("offers nothing to filter by on a fresh save", () => {
+        renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
+        fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+        expect(screen.getByText("Slay creatures to filter by their drops")).toBeInTheDocument();
+    });
 });

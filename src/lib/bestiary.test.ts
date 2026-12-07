@@ -10,6 +10,8 @@ import {
     entryBiomes,
     entryDrops,
     HIDDEN_DROPS,
+    sealedSchool,
+    seenFilterKeys,
     entryName,
     entryScrollSchools,
     entrySpecies,
@@ -171,5 +173,23 @@ describe("entry scroll schools (#1063)", () => {
             { school: "frost", revealed: false },
             { school: "earth", revealed: true },
         ]);
+    });
+});
+
+describe("bestiary filter keys", () => {
+    it("lists only seen keys: schools in school order, then drops, never hidden ones", () => {
+        expect(seenFilterKeys({})).toEqual([]);
+        expect(
+            seenFilterKeys({
+                imp: { kills: 1, seenDrops: ["coin", "sealed:fire", "bone"] },
+                "miniboss:orc": { kills: 1, seenDrops: ["sealed:arcane", "bone", "special"] },
+            })
+        ).toEqual(["sealed:arcane", "sealed:fire", "bone", "special"]);
+    });
+
+    it("reads a school from a sealed key", () => {
+        expect(sealedSchool("sealed:frost")).toBe("frost");
+        expect(sealedSchool("sealed:nope")).toBeNull();
+        expect(sealedSchool("bone")).toBeNull();
     });
 });

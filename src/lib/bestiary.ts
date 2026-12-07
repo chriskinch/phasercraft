@@ -2,6 +2,7 @@ import enemyTypes from "@config/enemies.json";
 import { BIOME_IDS, BIOMES } from "@/scenes/biomes/biomes";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { promoteToMiniboss } from "@config/area";
+import { BASE_SCHOOLS } from "@/config/classes";
 import type { SchoolType } from "@/config/classes";
 import { speciesScrollSchools } from "@/lib/sealedScrolls";
 import { COMPONENT_DEFS, specialById } from "@/types/game";
@@ -159,3 +160,21 @@ export interface LootSource {
     // The loot-table entry that rolled it.
     drop: string;
 }
+
+// Bestiary filter keys the player has seen anywhere (seenDrops names: drops and
+// `sealed:<school>`), schools first in BASE_SCHOOLS order, then drops in
+// first-seen order. Only seen ones, so filtering never spoils a locked entry.
+export const seenFilterKeys = (bestiary: Bestiary): string[] => {
+    const seen = new Set(
+        [...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].flatMap((id) => bestiary[id]?.seenDrops ?? [])
+    );
+    const schools = BASE_SCHOOLS.map(sealedDrop).filter((key) => seen.has(key));
+    const drops = [...seen].filter((key) => !key.startsWith("sealed:") && !HIDDEN_DROPS.has(key));
+    return [...schools, ...drops];
+};
+
+// The school a `sealed:<school>` key names, else null.
+export const sealedSchool = (key: string): SchoolType | null => {
+    const school = key.startsWith("sealed:") ? key.slice("sealed:".length) : "";
+    return (BASE_SCHOOLS as readonly string[]).includes(school) ? (school as SchoolType) : null;
+};

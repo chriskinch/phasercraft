@@ -1,18 +1,11 @@
-/* Sort | filter (sized to its 2 button columns so it never touches the
-   stock) | stock indent | fixed actions column (Equipment's width). */
+/* Sort + filter | stock indent | fixed actions column (Equipment's width). */
 .armoryContainer {
     --actions-col: calc(6.5em + 1.5rem);
     display: grid;
-    grid-template-columns: 90px max-content minmax(0, 1fr) var(--actions-col);
+    grid-template-columns: minmax(90px, max-content) minmax(0, 1fr) var(--actions-col);
     grid-gap: 1em;
     height: 100%;
     grid-template-rows: minmax(0, 1fr);
-}
-
-.filterGrid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 0.5em;
 }
 
 /* The stock sits in the indent, like the other shops' item grids. */
