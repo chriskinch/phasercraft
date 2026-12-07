@@ -133,7 +133,7 @@ const Armory: React.FC = () => {
                             }}
                         />
                         <Button
-                            text={`Restock (${restockPrice})`}
+                            text="Restock"
                             disabled={restocking || coins < restockPrice}
                             onClick={() => {
                                 if (restocking || coins < restockPrice) return;
@@ -145,6 +145,11 @@ const Armory: React.FC = () => {
                                     .finally(() => setRestocking(false));
                             }}
                         />
+                        {/* Cost under the button: the escalating price outgrows the
+                            fixed-width column if it sits in the label. */}
+                        <span className={styles.restockCost} data-testid="restock-cost">
+                            Cost {restockPrice}
+                        </span>
                     </section>
                 </div>
             </div>
