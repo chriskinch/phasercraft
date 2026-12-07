@@ -119,6 +119,22 @@
     image-rendering: pixelated;
 }
 
+/* A seen drop with no one sprite (the random special): a "?" tile in the
+   specials' purple. */
+.mysteryIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid #6a22b0;
+    border-radius: 4px;
+    background: rgba(106, 34, 176, 0.15);
+    color: #6a22b0;
+    font-size: 1.1em;
+    line-height: 1;
+}
+
 /* Scroll schools (#1063): a badge per revealed school, "?" until looted. */
 .schools {
     display: flex;

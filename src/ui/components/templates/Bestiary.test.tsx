@@ -86,6 +86,18 @@ describe("Bestiary template", () => {
         expect(details().queryByText("Schematic")).toBeNull();
     });
 
+    it('shows a "?" tile for a looted random special, which has no one sprite', () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: { bestiary: { boar: { kills: 1, seenDrops: ["special"] } } },
+        });
+
+        fireEvent.click(creatures().getByRole("button", { name: "Boar" }));
+
+        const special = details().getByText("Special item").closest("li") as HTMLElement;
+        expect(within(special).getByTestId("mystery-icon")).toHaveTextContent("?");
+        expect(details().getAllByTestId("mystery-icon")).toHaveLength(1);
+    });
+
     it('lists a species\' scroll schools, each "?" until a seal of it is looted', () => {
         renderWithProviders(<Bestiary />, {
             preloadedGame: {
