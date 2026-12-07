@@ -7,6 +7,7 @@ import type { PlayerStats } from "@/types/game";
 import type { EffectValue, StatusEffect } from "./StatusEffects";
 import type Player from "@entities/Player/Player";
 import { PASSIVE_INPUT_PATHS, withPassiveStats } from "@/lib/passives";
+import { withLevelStats } from "@/lib/levelStats";
 
 /**
  * Live stat deltas of `boon`: each reads the spell's current value (a level
@@ -49,6 +50,16 @@ class Boons {
                 "base_stats",
                 () => {
                     // With no boon up, the reducer has already re-derived game.stats.
+                    if (this.effects.some({ id: "boon" })) this.calculate();
+                },
+                { init: false }
+            )
+        );
+        // A level change re-derives stats in the reducer (level gains) without boons.
+        this.subscriptions.push(
+            mapStateToData(
+                "level.currentLevel",
+                () => {
                     if (this.effects.some({ id: "boon" })) this.calculate();
                 },
                 { init: false }
@@ -127,7 +138,11 @@ class Boons {
         for (const [key, delta] of Object.entries(deltas)) {
             stats[key] = (stats[key] as number) + delta;
         }
-        store.dispatch(setStats(withPassiveStats(stats as unknown as PlayerStats, game)));
+        const leveled = withLevelStats(
+            stats as unknown as PlayerStats,
+            game.level?.currentLevel ?? 1
+        );
+        store.dispatch(setStats(withPassiveStats(leveled, game)));
         this.mirror();
     }
 

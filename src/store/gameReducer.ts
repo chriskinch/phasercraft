@@ -79,6 +79,7 @@ import {
 import { attuneOutcome, attuneStatus } from "@/lib/passiveAttune";
 import { nextPassivePity } from "@/lib/passiveDrops";
 import { withPassiveStats } from "@/lib/passives";
+import { withLevelStats } from "@/lib/levelStats";
 import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
@@ -979,10 +980,14 @@ const takePassiveScrolls = (
     else delete scrolls[id];
 };
 
-// Gear changed: the final stats are the base (class + gear) with the active
-// passives applied. A live Player's Boons re-adds any active boon on top
-// (it follows base_stats) and re-derives on passive / loadout changes.
-const syncStats = (state: GameState) => (state.stats = withPassiveStats(state.base_stats, state));
+// The base (class + gear) plus the level's flat gains, before boons/passives.
+const leveledBase = (state: GameState) =>
+    withLevelStats(state.base_stats, state.level?.currentLevel ?? 1);
+
+// Gear changed: the final stats are the base (class + gear + level gains) with
+// the active passives applied. A live Player's Boons re-adds any active boon on
+// top (it follows base_stats and level) and re-derives on passive / loadout changes.
+const syncStats = (state: GameState) => (state.stats = withPassiveStats(leveledBase(state), state));
 
 // Base stats were (re)set or loaded: re-derive every base key of game.stats
 // (base + active passives), keeping stats-only keys. Boons are transient, so
@@ -990,7 +995,7 @@ const syncStats = (state: GameState) => (state.stats = withPassiveStats(state.ba
 // base_stats). Unseeded stats stay empty; the Player seeds them.
 const deriveStats = (state: GameState): void => {
     if (isEmpty(state.base_stats)) return;
-    state.stats = { ...state.stats, ...withPassiveStats(state.base_stats, state) };
+    state.stats = { ...state.stats, ...withPassiveStats(leveledBase(state), state) };
 };
 
 // Add one component of `type` to the stacks: fill an existing non-full stack of
@@ -1677,7 +1682,10 @@ export const gameReducer = createReducer(initState, (builder) => {
             }
         )
         .addCase(setLevel, (state, action: PayloadAction<{ level: Level }>) => {
-            return { ...state, ...action.payload };
+            const changed = state.level?.currentLevel !== action.payload.level.currentLevel;
+            state.level = action.payload.level;
+            // Level gains are part of the derived stats (withLevelStats).
+            if (changed) deriveStats(state);
         })
         .addCase(godModeLearnAllPassives, (state) => {
             if (!state.character) return;
@@ -1692,6 +1700,7 @@ export const gameReducer = createReducer(initState, (builder) => {
             );
             state.xp = xpToReachLevel(currentLevel);
             state.level = { currentLevel, xpRemaining: 0, toNextLevel: xpForLevel(currentLevel) };
+            deriveStats(state);
             // A lower level can re-lock passive slots: refit the loadout as on load.
             const fitted = fitPassiveLoadout(state.passiveLoadout, currentLevel);
             if (fitted.some((id, i) => id !== state.passiveLoadout[i])) {
