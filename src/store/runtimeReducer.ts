@@ -25,6 +25,9 @@ export interface RuntimeState {
     // (its purple "New" pill). Session-only by design: not saved, so a reload
     // clears it.
     newPassives: PassiveType[];
+    // Passive picker "Show all": also lists in-school passives not yet
+    // learned. Session-only like newPassives: a reload resets it.
+    passiveShowAll: boolean;
 }
 
 const initialState: RuntimeState = {
@@ -32,6 +35,7 @@ const initialState: RuntimeState = {
     poiPrompt: null,
     poiRequest: null,
     newPassives: [],
+    passiveShowAll: false,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -61,6 +65,9 @@ const runtime = createSlice({
         clearNewPassives(state) {
             state.newPassives = [];
         },
+        setPassiveShowAll(state, { payload }: PayloadAction<boolean>) {
+            state.passiveShowAll = payload;
+        },
     },
 });
 
@@ -72,5 +79,6 @@ export const {
     markPassivesNew,
     markPassiveSeen,
     clearNewPassives,
+    setPassiveShowAll,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

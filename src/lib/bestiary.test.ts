@@ -11,12 +11,15 @@ import {
     entryDrops,
     HIDDEN_DROPS,
     entryName,
+    entryScrollSchools,
     entrySpecies,
     isBestiaryId,
     migrateBestiary,
     minibossId,
     revealedSources,
+    sealedDrop,
 } from "./bestiary";
+import { speciesScrollSchools } from "./sealedScrolls";
 
 describe("bestiary species (#636)", () => {
     it("lists every species in enemies.json exactly once", () => {
@@ -131,5 +134,42 @@ describe("migrateBestiary", () => {
             fungant: { kills: 2, seenDrops: ["coin"] },
             "miniboss:orc": { kills: 1, seenDrops: ["soul-prism"] },
         });
+    });
+});
+
+describe("entry scroll schools (#1063)", () => {
+    it("names a sealed drop by its school", () => {
+        expect(sealedDrop("fire")).toBe("sealed:fire");
+    });
+
+    it("lists the species' schools, all unrevealed on a fresh entry", () => {
+        expect(entryScrollSchools("imp", undefined)).toEqual(
+            speciesScrollSchools("imp").map((school) => ({ school, revealed: false }))
+        );
+        expect(entryScrollSchools("imp", { kills: 1, seenDrops: [] })).toEqual([
+            { school: "fire", revealed: false },
+            { school: "arcane", revealed: false },
+        ]);
+    });
+
+    it("reveals a school once its seal was looted from the entry", () => {
+        expect(
+            entryScrollSchools("imp", {
+                kills: 2,
+                seenDrops: ["coin", "sealed:arcane", "sealed:frost", "scroll"],
+            })
+        ).toEqual([
+            { school: "fire", revealed: false },
+            { school: "arcane", revealed: true },
+        ]);
+    });
+
+    it("gives a miniboss its species' schools, revealed from its own entry", () => {
+        expect(
+            entryScrollSchools(minibossId("troll"), { kills: 1, seenDrops: ["sealed:earth"] })
+        ).toEqual([
+            { school: "frost", revealed: false },
+            { school: "earth", revealed: true },
+        ]);
     });
 });

@@ -45,4 +45,5 @@ do or decide; questions last.
   reads via `mapStateToData`, writes via actions.
 - UI: atomic design; keep path aliases in `tsconfig.json` and `vitest.config.ts` in sync.
 - Tests next to code (`foo.test.ts`); mock Phaser at the entity seam.
-- Test and screenshot on flagship mobile, **landscape**.
+- Test and screenshot on flagship mobile, **landscape**. Screenshots are your internal
+  check: share before/after in the session; PRs need not embed them.

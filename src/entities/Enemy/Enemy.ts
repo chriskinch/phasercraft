@@ -27,7 +27,8 @@ import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import Coin from "@entities/Loot/Coin";
 import Special from "@entities/Loot/Special";
-import Scroll from "@entities/Loot/Scroll";
+import SealedScroll from "@entities/Loot/SealedScroll";
+import { isSpecies } from "@/lib/bestiary";
 import PassiveScroll from "@entities/Loot/PassiveScroll";
 import { dropSchematic } from "@entities/Loot/Schematic";
 import Crafting from "@entities/Loot/Crafting";
@@ -977,8 +978,14 @@ class Enemy extends GameObjects.Container {
                     return new Special(at);
                 case "soul-prism":
                     return new Special({ ...at, id: "soul-prism" });
+                // A sealed scroll of one of the species' schools (#1061); a
+                // boss's is always one of the player's schools.
                 case "scroll":
-                    return new Scroll(at);
+                    return new SealedScroll({
+                        ...at,
+                        species: isSpecies(this.key) ? this.key : undefined,
+                        boss: this.boss,
+                    });
                 // Tier rolled at this enemy's difficulty; bosses roll epic+ (#894).
                 case "passive":
                     return new PassiveScroll({

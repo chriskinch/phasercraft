@@ -14,6 +14,7 @@ import {
     passiveLearnToast,
     passiveSchool,
     passiveScrollKey,
+    passiveShownInPicker,
     passiveScrollStacks,
     passiveScrollStatus,
     passiveSlotLevel,
@@ -274,5 +275,36 @@ describe("passiveLearnToast", () => {
         expect(passiveLearnToast(["Brawn", null, null, null, null], 20, "Kindling")).toBe(
             "Learned Kindling — equipped in passive slot 2"
         );
+    });
+});
+
+describe("passiveShownInPicker", () => {
+    const learnedMage = {
+        ...mage,
+        learnedPassives: ["Brawn", "Kindling", "Radiance"] as PassiveType[],
+    };
+    const shown = (id: PassiveType, showAll = false, ctx = learnedMage) =>
+        passiveShownInPicker(id, ctx, showAll);
+
+    it("shows learned universal and in-school passives, whatever is equipped", () => {
+        expect(shown("Brawn")).toBe(true);
+        expect(shown("Kindling")).toBe(true);
+    });
+
+    it("never shows off-school passives, learned or not", () => {
+        expect(shown("Radiance")).toBe(false);
+        expect(shown("Radiance", true)).toBe(false);
+    });
+
+    it("shows unlearned in-school passives only with showAll", () => {
+        expect(shown("Explosive")).toBe(false);
+        expect(shown("Explosive", true)).toBe(true);
+        expect(shown("Vigor")).toBe(false);
+        expect(shown("Vigor", true)).toBe(true);
+    });
+
+    it("always shows equipped passives", () => {
+        const ctx = { ...learnedMage, passiveLoadout: ["Radiance", null, null, null, null] };
+        expect(shown("Radiance", false, ctx as typeof learnedMage)).toBe(true);
     });
 });

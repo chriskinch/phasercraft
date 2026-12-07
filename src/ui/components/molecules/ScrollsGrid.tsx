@@ -2,6 +2,7 @@ import React from "react";
 import { useSelector } from "react-redux";
 import ScrollIcon from "@components/ScrollIcon";
 import PassiveScrollIcon from "@components/PassiveScrollIcon";
+import SealedScrollIcon from "@components/SealedScrollIcon";
 import ScrollTooltip from "./ScrollTooltip";
 import PaginationControls from "@components/PaginationControls";
 import { usePagination, useMeasuredPageSize } from "@ui/hooks/usePagination";
@@ -11,6 +12,8 @@ import { scrollStacks, scrollStatus } from "@/lib/scrollStatus";
 import type { ScrollStackView, ScrollStatus } from "@/lib/scrollStatus";
 import { passiveScrollStacks, passiveScrollStatus } from "@/lib/passiveStatus";
 import type { PassiveScrollStackView, PassiveScrollStatus } from "@/lib/passiveStatus";
+import { sealName, sealStacks } from "@/lib/sealStatus";
+import type { SealStackView } from "@/lib/sealStatus";
 import { NEW_PIP_IMAGE } from "@helpers/passiveScrollSprites";
 import type { RootState } from "@store";
 import { ICON_TILE, ICON_TILE_GAP } from "@ui/themes";
@@ -34,12 +37,18 @@ interface ScrollsGridProps {
     // Rewrites a passive tile's Learn status (the Arcanum passes its Merge hint);
     // its `state` still drives the greyed school badge and the new pip.
     passiveStatusFor?: (status: PassiveScrollStatus, passive: PassiveType) => PassiveScrollStatus;
+    // Also list sealed scrolls (#1062), between the spell and passive scrolls
+    // (Equipment Scrolls tab).
+    sealed?: boolean;
 }
 
-type Stack = ({ kind: "spell" } & ScrollStackView) | ({ kind: "passive" } & PassiveScrollStackView);
+type Stack =
+    | ({ kind: "spell" } & ScrollStackView)
+    | ({ kind: "sealed" } & SealStackView)
+    | ({ kind: "passive" } & PassiveScrollStackView);
 
 // The inventory's Scrolls tab: one tile per spell + level held, then one per
-// passive held, each with a count badge and a tooltip carrying the readability
+// sealed school held (own schools first), then one per passive held, each with a count badge and a tooltip carrying the readability
 // hint. A passive not yet learned gets a gold sparkle pip.
 const ScrollsGrid: React.FC<ScrollsGridProps> = ({
     selectedKey,
@@ -47,9 +56,11 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
     statusFor,
     passives = false,
     passiveStatusFor,
+    sealed = false,
 }) => {
     const {
         scrolls,
+        sealedScrolls,
         passiveScrolls,
         character,
         ascension,
@@ -62,6 +73,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
     } = useSelector(
         (state: RootState) => ({
             scrolls: state.game.scrolls,
+            sealedScrolls: state.game.sealedScrolls,
             passiveScrolls: state.game.passiveScrolls,
             character: state.game.character,
             ascension: state.game.ascension,
@@ -74,6 +86,7 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
         }),
         (a, b) =>
             a.scrolls === b.scrolls &&
+            a.sealedScrolls === b.sealedScrolls &&
             a.passiveScrolls === b.passiveScrolls &&
             a.character === b.character &&
             a.ascension === b.ascension &&
@@ -86,6 +99,12 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
     );
     const stacks: Stack[] = [
         ...scrollStacks(scrolls).map((s) => ({ kind: "spell" as const, ...s })),
+        ...(sealed
+            ? sealStacks(sealedScrolls, character, ascension).map((s) => ({
+                  kind: "sealed" as const,
+                  ...s,
+              }))
+            : []),
         ...(passives
             ? passiveScrollStacks(passiveScrolls).map((s) => ({ kind: "passive" as const, ...s }))
             : []),
@@ -127,6 +146,26 @@ const ScrollsGrid: React.FC<ScrollsGridProps> = ({
                     const place = col < mid ? "top-start" : col > mid ? "top-end" : "top";
                     const isSelected = key === selectedKey;
                     const tooltipId = `scroll-${key}`;
+                    if (stack.kind === "sealed") {
+                        const { school } = stack;
+                        return (
+                            <React.Fragment key={key}>
+                                <ScrollTooltip id={tooltipId} sealed={school} place={place} />
+                                <button
+                                    type="button"
+                                    data-tooltip-id={tooltipId}
+                                    className={styles.slot}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    aria-pressed={isSelected}
+                                    aria-label={`${sealName(school)} ×${count}`}
+                                    onClick={() => onSelect(key)}
+                                >
+                                    <SealedScrollIcon school={school} selected={isSelected} />
+                                    <span className={styles.badge}>{count}</span>
+                                </button>
+                            </React.Fragment>
+                        );
+                    }
                     if (stack.kind === "passive") {
                         const { passive } = stack;
                         const learnStatus = passiveScrollStatus(

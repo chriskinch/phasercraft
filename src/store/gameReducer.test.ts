@@ -99,6 +99,7 @@ const stockedMerchant = () => ({
     mode: "buy" as const,
     partsWindow: STOCKED_WINDOW,
     partsDelta: { scrap: 50, cloth: 50, ichor: 50, bone: 50 },
+    specialsBought: [],
     gearStock: [],
 });
 
@@ -495,6 +496,7 @@ describe("gameReducer", () => {
                     mode: "buy" as const,
                     partsWindow: STOCKED_WINDOW,
                     partsDelta: { scrap: -base },
+                    specialsBought: [],
                     gearStock: [],
                 },
             };
@@ -818,6 +820,7 @@ describe("gameReducer", () => {
                     mode: "buy" as const,
                     partsWindow: STOCKED_WINDOW,
                     partsDelta: { scrap: 4 },
+                    specialsBought: [],
                     gearStock: [],
                 },
             };
@@ -887,6 +890,7 @@ describe("gameReducer", () => {
                     mode: "sell" as const,
                     partsWindow: 42,
                     partsDelta: { scrap: 9 },
+                    specialsBought: ["void-pearl"],
                     gearStock: [item],
                 },
             };
@@ -894,6 +898,7 @@ describe("gameReducer", () => {
             const next = gameReducer(withStock, loadGame(withStock));
             expect(next.merchant.mode).toBe("buy");
             expect(next.merchant.partsDelta).toEqual({});
+            expect(next.merchant.specialsBought).toEqual([]);
             expect(next.merchant.gearStock).toEqual([]);
         });
 
