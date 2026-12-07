@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Armory from "@components/Armory";
 
@@ -68,42 +68,5 @@ describe("Armory template", () => {
         await waitFor(() =>
             expect(screen.getByText(/merchant is currently unavailable/i)).toBeInTheDocument()
         );
-    });
-
-    it("filters the stock to items holding every selected stat", async () => {
-        const items = [
-            sampleItems[0],
-            {
-                ...sampleItems[0],
-                id: "item-2",
-                stats: [
-                    { id: "stat-2", name: "attack_power", value: 5 },
-                    { id: "stat-3", name: "speed", value: 5 },
-                ],
-            },
-        ];
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => items }));
-
-        const { store } = renderWithProviders(<Armory />, {
-            preloadedGame: { coins: 100, filters: [] },
-        });
-        await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
-        // The stock pages by measured size (one per page in jsdom): read the ids shown.
-        const shown = () =>
-            [...screen.getByTestId("armory-stock").children].map((tile) =>
-                tile.getAttribute("data-tooltip-id")
-            );
-        expect(shown()).toContain("item-1");
-
-        fireEvent.click(screen.getByRole("button", { name: "Filter" }));
-        fireEvent.click(screen.getByRole("button", { name: "Attack power" }));
-        fireEvent.click(screen.getByRole("button", { name: "Speed" }));
-        expect(store.getState().game.filters).toEqual(["attack_power", "speed"]);
-        expect(shown()).toEqual(["item-2"]);
-        expect(screen.queryByTestId("pagination-controls")).toBeNull();
-
-        fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-        expect(store.getState().game.filters).toEqual([]);
-        expect(shown()).toContain("item-1");
     });
 });

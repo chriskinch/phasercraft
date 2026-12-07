@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 
 import Button from "@components/Button";
-import FilterMenu from "@components/FilterMenu";
-import type { FilterOption } from "@components/FilterMenu";
 import Stock from "@components/Stock";
 import { PagerSlotContext } from "@components/PaginationControls";
 import theme from "@ui/themes.module.css";
@@ -11,26 +9,10 @@ import { buyLoot, toggleFilter } from "@store/gameReducer";
 import { sortBy } from "@ui/operations/helpers";
 import { useArmory } from "@ui/hooks/useArmory";
 import { matchesAll } from "@/lib/filter";
-import { PASSIVE_STAT_LABELS } from "@/lib/passiveText";
 import type { RootState } from "@store";
 import styles from "./Armory.module.css";
 
 type SortKey = "qualitySort" | "pool";
-
-// The stats armory gear rolls, as filter options.
-const FILTER_OPTIONS: FilterOption[] = (
-    [
-        "attack_power",
-        "magic_power",
-        "attack_speed",
-        "critical_chance",
-        "health_max",
-        "health_regen_rate",
-        "health_regen_value",
-        "defence",
-        "speed",
-    ] as const
-).map((key) => ({ key, label: PASSIVE_STAT_LABELS[key] }));
 
 const Armory: React.FC = () => {
     const dispatch = useDispatch();
@@ -56,6 +38,8 @@ const Armory: React.FC = () => {
     );
     const visible = sortKey ? sortBy(filtered, { key: sortKey, order: "desc" }) : filtered;
 
+    const filterOn = (filter: string) => activeFilters.includes(filter);
+
     return (
         <PagerSlotContext.Provider value={pagerSlot}>
             <div className={styles.armoryContainer}>
@@ -63,12 +47,56 @@ const Armory: React.FC = () => {
                     <h3>Sort</h3>
                     <Button text="Quality" onClick={() => setSortKey("qualitySort")} />
                     <Button text="Stats" onClick={() => setSortKey("pool")} />
-                    <FilterMenu
-                        options={FILTER_OPTIONS}
-                        selected={activeFilters}
-                        onToggle={(key) => dispatch(toggleFilter(key))}
-                        onClear={() => dispatch(toggleFilter(""))}
-                    />
+                </section>
+                <section>
+                    <h3>Filter</h3>
+                    <div className={styles.filterGrid}>
+                        <Button
+                            text="AP"
+                            on={filterOn("attack_power")}
+                            onClick={() => dispatch(toggleFilter("attack_power"))}
+                        />
+                        <Button
+                            text="MP"
+                            on={filterOn("magic_power")}
+                            onClick={() => dispatch(toggleFilter("magic_power"))}
+                        />
+                        <Button
+                            text="AS"
+                            on={filterOn("attack_speed")}
+                            onClick={() => dispatch(toggleFilter("attack_speed"))}
+                        />
+                        <Button
+                            text="CC"
+                            on={filterOn("critical_chance")}
+                            onClick={() => dispatch(toggleFilter("critical_chance"))}
+                        />
+                        <Button
+                            text="HM"
+                            on={filterOn("health_max")}
+                            onClick={() => dispatch(toggleFilter("health_max"))}
+                        />
+                        <Button
+                            text="HR"
+                            on={filterOn("health_regen_rate")}
+                            onClick={() => dispatch(toggleFilter("health_regen_rate"))}
+                        />
+                        <Button
+                            text="HV"
+                            on={filterOn("health_regen_value")}
+                            onClick={() => dispatch(toggleFilter("health_regen_value"))}
+                        />
+                        <Button
+                            text="DF"
+                            on={filterOn("defence")}
+                            onClick={() => dispatch(toggleFilter("defence"))}
+                        />
+                        <Button
+                            text="SP"
+                            on={filterOn("speed")}
+                            onClick={() => dispatch(toggleFilter("speed"))}
+                        />
+                    </div>
                 </section>
                 <section className={`${theme.pixelEmboss} ${styles.stockSection}`}>
                     <Stock items={visible} />
