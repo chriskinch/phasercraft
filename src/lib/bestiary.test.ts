@@ -11,11 +11,14 @@ import {
     entryDrops,
     HIDDEN_DROPS,
     sealedSchool,
-    seenFilterKeys,
+    BESTIARY_BIOMES,
+    BESTIARY_FILTER_KEYS,
+    entryFilterKeys,
     entryName,
     entryScrollSchools,
     entrySpecies,
     isBestiaryId,
+    isMiniboss,
     migrateBestiary,
     minibossId,
     revealedSources,
@@ -177,14 +180,28 @@ describe("entry scroll schools (#1063)", () => {
 });
 
 describe("bestiary filter keys", () => {
-    it("lists only seen keys: schools in school order, then drops, never hidden ones", () => {
-        expect(seenFilterKeys({})).toEqual([]);
-        expect(
-            seenFilterKeys({
-                imp: { kills: 1, seenDrops: ["coin", "sealed:fire", "bone"] },
-                "miniboss:orc": { kills: 1, seenDrops: ["sealed:arcane", "bone", "special"] },
-            })
-        ).toEqual(["sealed:arcane", "sealed:fire", "bone", "special"]);
+    it("gives an entry's schools then drops, seen or not", () => {
+        expect(entryFilterKeys("imp")).toEqual([
+            ...speciesScrollSchools("imp").map((school) => `sealed:${school}`),
+            ...entryDrops("imp"),
+        ]);
+    });
+
+    it("lists every key once, schools first, never hidden drops", () => {
+        expect(new Set(BESTIARY_FILTER_KEYS).size).toBe(BESTIARY_FILTER_KEYS.length);
+        const firstDrop = BESTIARY_FILTER_KEYS.findIndex((key) => !key.startsWith("sealed:"));
+        expect(BESTIARY_FILTER_KEYS.slice(firstDrop).some((k) => k.startsWith("sealed:"))).toBe(
+            false
+        );
+        expect(BESTIARY_FILTER_KEYS.some((key) => HIDDEN_DROPS.has(key))).toBe(false);
+        expect(BESTIARY_FILTER_KEYS).toContain("orc-tooth");
+    });
+
+    it("groups each biome's creatures then their minibosses", () => {
+        const forest = BESTIARY_BIOMES.find(({ biome }) => biome === "forest")!;
+        expect(forest.ids).toContain("imp");
+        expect(forest.ids).toContain("miniboss:imp");
+        expect(forest.ids.findIndex(isMiniboss)).toBe(forest.ids.length / 2);
     });
 
     it("reads a school from a sealed key", () => {

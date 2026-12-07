@@ -161,17 +161,27 @@ export interface LootSource {
     drop: string;
 }
 
-// Bestiary filter keys the player has seen anywhere (seenDrops names: drops and
-// `sealed:<school>`), schools first in BASE_SCHOOLS order, then drops in
-// first-seen order. Only seen ones, so filtering never spoils a locked entry.
-export const seenFilterKeys = (bestiary: Bestiary): string[] => {
-    const seen = new Set(
-        [...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].flatMap((id) => bestiary[id]?.seenDrops ?? [])
-    );
-    const schools = BASE_SCHOOLS.map(sealedDrop).filter((key) => seen.has(key));
-    const drops = [...seen].filter((key) => !key.startsWith("sealed:") && !HIDDEN_DROPS.has(key));
-    return [...schools, ...drops];
-};
+// An entry's filter keys (seenDrops names): its scroll schools as
+// `sealed:<school>`, then its drops. What it can hold, seen or not.
+export const entryFilterKeys = (id: BestiaryId): string[] => [
+    ...speciesScrollSchools(entrySpecies(id)).map(sealedDrop),
+    ...entryDrops(id),
+];
+
+// Every bestiary filter key: schools in BASE_SCHOOLS order, then drops in the
+// order the entries list them, each once.
+export const BESTIARY_FILTER_KEYS: string[] = (() => {
+    const keys = new Set([...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].flatMap(entryFilterKeys));
+    const schools = BASE_SCHOOLS.map(sealedDrop).filter((key) => keys.has(key));
+    return [...schools, ...[...keys].filter((key) => !key.startsWith("sealed:"))];
+})();
+
+// Each biome's entries: its creatures, then their minibosses. A creature that
+// lives in several biomes is listed under each.
+export const BESTIARY_BIOMES: { biome: BiomeId; ids: BestiaryId[] }[] = BIOME_IDS.map((biome) => ({
+    biome,
+    ids: [...BIOMES[biome].enemies, ...BIOMES[biome].enemies.map(minibossId)],
+}));
 
 // The school a `sealed:<school>` key names, else null.
 export const sealedSchool = (key: string): SchoolType | null => {
