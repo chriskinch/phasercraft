@@ -90,6 +90,13 @@ import {
     type SealOffers,
     type SealStock,
 } from "@/lib/sealedScrolls";
+import {
+    afterRestock,
+    freshArmoryRestock,
+    migrateArmoryRestock,
+    restockCost,
+    type ArmoryRestockState,
+} from "@/lib/armoryRestock";
 import { withPassiveStats } from "@/lib/passives";
 import { withLevelStats } from "@/lib/levelStats";
 import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
@@ -198,6 +205,9 @@ export interface GameState {
     debugSpawnRequest: DebugSpawnRequest | null;
     playerPosition: { x: number; y: number };
     merchant: MerchantState;
+    // Armory restocks paid for in the current price period. Persisted, so a
+    // reload doesn't reset the escalating cost (src/lib/armoryRestock.ts).
+    armoryRestock: ArmoryRestockState;
     // Which Arcanum tab is showing. Ephemeral UI state (reset on load), in the
     // store for the same reason as `merchant.mode`: the tabs render in the header.
     arcanumTab: ArcanumTab;
@@ -570,6 +580,7 @@ const initState: GameState = {
     debugSpawnRequest: null,
     playerPosition: { x: 400, y: 300 },
     merchant: freshMerchant(),
+    armoryRestock: freshArmoryRestock(),
     arcanumTab: "merge",
     playerBanes: [],
     playerBoons: [],
@@ -703,6 +714,12 @@ export const addLoot = createAction("ADD_LOOT", (id: string) => ({
 
 export const addXP = createAction("ADD_XP", (value: number) => ({
     payload: { value },
+}));
+
+// Pay for an armory restock at `now` (ms since epoch). Does nothing if the
+// player can't afford it; the caller restocks only when coins went down.
+export const payArmoryRestock = createAction("PAY_ARMORY_RESTOCK", (now: number) => ({
+    payload: { now },
 }));
 
 export const buyLoot = createAction("BUY_LOOT", (loot: LootItem) => ({
@@ -1170,6 +1187,14 @@ const craftedItem = (recipe: Recipe, special?: SpecialItem): LootItem => {
 
 export const gameReducer = createReducer(initState, (builder) => {
     builder
+        .addCase(payArmoryRestock, (state, action: PayloadAction<{ now: number }>) => {
+            const { now } = action.payload;
+            const restock = state.armoryRestock ?? freshArmoryRestock();
+            const cost = restockCost(restock, now);
+            if (state.coins < cost) return;
+            state.coins -= cost;
+            state.armoryRestock = afterRestock(restock, now);
+        })
         .addCase(addCoins, (state, action: PayloadAction<{ value: number }>) => {
             state.coins += action.payload.value;
         })
@@ -1466,6 +1491,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 // Ephemeral shop stock — loading a save is a reset, so the
                 // Merchant starts fresh rather than restoring any saved stock.
                 merchant: freshMerchant(),
+                // Saves written before restock costs start fresh.
+                armoryRestock: migrateArmoryRestock(loaded.armoryRestock),
                 arcanumTab: "merge",
                 // Transient: banes belong to the run that applied them.
                 playerBanes: [],

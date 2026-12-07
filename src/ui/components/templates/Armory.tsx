@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 
 import Button from "@components/Button";
 import Stock from "@components/Stock";
 import { PagerSlotContext } from "@components/PaginationControls";
 import theme from "@ui/themes.module.css";
-import { buyLoot, toggleFilter } from "@store/gameReducer";
+import { buyLoot, payArmoryRestock, toggleFilter } from "@store/gameReducer";
+import { freshArmoryRestock, restockCost, restockResetIn } from "@/lib/armoryRestock";
 import { sortBy } from "@ui/operations/helpers";
 import { useArmory } from "@ui/hooks/useArmory";
 import type { RootState } from "@store";
@@ -18,9 +19,23 @@ const Armory: React.FC = () => {
     const coins = useSelector((state: RootState) => state.game.coins);
     const filters = useSelector((state: RootState) => state.game.filters);
     const selected = useSelector((state: RootState) => state.game.selected);
+    const restockState = useSelector(
+        (state: RootState) => state.game.armoryRestock ?? freshArmoryRestock()
+    );
     const { items, status, buy, restockStore } = useArmory();
     const [sortKey, setSortKey] = useState<SortKey | null>(null);
     const [pagerSlot, setPagerSlot] = useState<HTMLDivElement | null>(null);
+    // One restock at a time; it is charged only once the merchant restocks.
+    const [restocking, setRestocking] = useState(false);
+    // Re-render when the escalated price resets, so an open Armory shows the base.
+    const [, setResetTick] = useState(0);
+    const { count: restockCount, since: restockSince } = restockState;
+    useEffect(() => {
+        const wait = restockResetIn({ count: restockCount, since: restockSince }, Date.now());
+        if (!wait) return;
+        const timer = setTimeout(() => setResetTick((n) => n + 1), wait);
+        return () => clearTimeout(timer);
+    }, [restockCount, restockSince]);
 
     if (status === "loading") return <div>Loading...</div>;
     if (status === "unavailable") return <div>The merchant is currently unavailable.</div>;
@@ -37,6 +52,9 @@ const Armory: React.FC = () => {
     const visible = sortKey ? sortBy(filtered, { key: sortKey, order: "desc" }) : filtered;
 
     const filterOn = (filter: string) => activeFilters.includes(filter);
+    // Wall-clock price; re-read on every render (coins, restocks and the reset re-render).
+    // eslint-disable-next-line react-hooks/purity -- the price follows the clock
+    const restockPrice = restockCost(restockState, Date.now());
 
     return (
         <PagerSlotContext.Provider value={pagerSlot}>
@@ -114,7 +132,19 @@ const Armory: React.FC = () => {
                                 }
                             }}
                         />
-                        <Button text="Restock" onClick={() => void restockStore(45)} />
+                        <Button
+                            text={`Restock (${restockPrice})`}
+                            disabled={restocking || coins < restockPrice}
+                            onClick={() => {
+                                if (restocking || coins < restockPrice) return;
+                                const now = Date.now();
+                                setRestocking(true);
+                                restockStore(45)
+                                    .then(() => dispatch(payArmoryRestock(now)))
+                                    .catch(() => undefined) // failed restock: nothing charged
+                                    .finally(() => setRestocking(false));
+                            }}
+                        />
                     </section>
                 </div>
             </div>
