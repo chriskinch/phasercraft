@@ -653,6 +653,8 @@ describe("spell previews with effect bonuses", () => {
         expect(row(trap, "Bleed")).toBeCloseTo(
             row(spellPreview("SnareTrap", 1, stats), "Bleed")! * 1.2
         );
+        // Consecration's zone: 15 s / 1 s at +15% = 17.25 → 18 s.
+        expect(row(preview("Consecration", "Patience"), "Lasts")).toBe(18);
         // Entangle's HoT: 4 × 1 s at +15% = 4.6 → 5 ticks.
         expect(preview("Entangle", "Patience").notes[0]).toContain("for 5 seconds");
         expect(entangleHotTicks(1, 15)).toBe(5);

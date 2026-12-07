@@ -15,6 +15,7 @@ import Immolate from "./Immolate";
 import Faith from "./Faith";
 import Invocation from "./Invocation";
 import Entangle from "./Entangle";
+import Consecration from "./Consecration";
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
@@ -154,6 +155,17 @@ describe("effect duration (Lingering Arts, Patience)", () => {
         expect([faith(), entangle()]).toEqual([10, 4]);
         setup(["LingeringArts"]);
         expect([faith(), entangle()]).toEqual([12, 5]);
+    });
+
+    it("extends Consecration's zone in whole ticks: 15 s / 1 s at +8% → 17 s", () => {
+        const zone = () => {
+            const spell = make(Consecration, "Consecration");
+            spell.applyLevel();
+            return spell.lifespan;
+        };
+        expect(zone()).toBe(15);
+        setup(["LingeringArts"]);
+        expect(zone()).toBe(17);
     });
 
     it("extends a per-second boon and its channel in whole ticks: Invocation 5 s at +8% → 5.5 s", () => {
