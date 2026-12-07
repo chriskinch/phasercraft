@@ -41,7 +41,7 @@ export const GEAR_TIERS: readonly GearTier[] = [
 ];
 
 // Armory pool bands and prices (api/armory/_lib/generateItem.ts): mid-band pool.
-const GEAR_POOL: Record<GearTier, number> = {
+export const GEAR_POOL: Record<GearTier, number> = {
     none: 0,
     common: 22.5,
     fine: 37.5,
@@ -94,6 +94,8 @@ export interface SimOptions {
     gearAvailability: Record<GearTier, number>;
     /** Optional flat stats gained per level (none in the game today). */
     perLevel: { attack_power: number; health_max: number; defence: number };
+    /** Stat pool per slot of each gear tier (armory mid-band by default). */
+    gearPool: Record<GearTier, number>;
 }
 
 export const DEFAULT_SIM_OPTIONS: SimOptions = {
@@ -111,6 +113,7 @@ export const DEFAULT_SIM_OPTIONS: SimOptions = {
     healthBudget: 0.5,
     gearAvailability: { none: 0, common: 1, fine: 1, rare: 1.5, epic: 3, legendary: 10 },
     perLevel: { attack_power: 0, health_max: 0, defence: 0 },
+    gearPool: GEAR_POOL,
 };
 
 export interface PlayerPower {
@@ -123,7 +126,7 @@ export interface PlayerPower {
 /** The player's effective combat numbers at `level` wearing a full `gear` set. */
 export function playerPower(level: number, gear: GearTier, o: SimOptions): PlayerPower {
     const base = CHARACTER_BASE_STATS[o.playerClass];
-    const pool = GEAR_POOL[gear] * SLOTS;
+    const pool = o.gearPool[gear] * SLOTS;
     const gained = level - 1;
     const attackPower =
         base.attack_power + (pool * o.gearSplit.offence) / 2 + o.perLevel.attack_power * gained;
