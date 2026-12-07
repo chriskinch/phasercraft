@@ -73,7 +73,8 @@ const POOL = (Object.entries(SCROLL_DROP_WEIGHTS) as [SpellType, number][]).filt
 const COMBO_SCHOOLS = new Set<AnySchool>(ASCENDED_SCHOOLS);
 
 // The spell a dropped scroll is for: `roll` in [0, 1) walks the pool, each spell
-// taking a share of the range in proportion to its weight.
+// taking a share of the range in proportion to its weight. Enemies drop sealed
+// scrolls instead (#1061); this stays for god mode, debug and tests.
 export const rollScrollSpell = (
     character: PlayerName | null,
     ascension: Ascension | null,

@@ -1,0 +1,96 @@
+/* Seals | offer | fixed action column (the Arcanum's --actions-col). */
+.container {
+    display: grid;
+    gap: 0.5rem 1rem;
+    height: 100%;
+    --actions-col: calc(6.5em + 1.5rem);
+    --tile: 56px;
+    --tile-gap: 6px;
+    grid-template-columns: min-content minmax(0, 1fr) var(--actions-col);
+    grid-template-rows: minmax(0, 1fr);
+    /* "act" is the area the shared Arcanum actions column places itself in. */
+    grid-template-areas: "seals body act";
+}
+
+/* Two columns of seal tiles (6 schools → 3 rows fit a landscape phone). */
+.seals {
+    grid-area: seals;
+    display: grid;
+    grid-template-columns: repeat(2, var(--tile));
+    grid-auto-rows: var(--tile);
+    gap: var(--tile-gap);
+    align-content: start;
+    padding: 6px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.body {
+    grid-area: body;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 0;
+}
+
+.heading {
+    margin: 0;
+    color: #4d5d66;
+}
+
+/* One column per offered spell; each card scrolls inside its cell. */
+.offer {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--offer-cols, 3), minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.5rem;
+}
+
+.choice {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    min-height: 0;
+    /* Sized to its card, capped at the cell, so the pick ring hugs the card. */
+    align-self: start;
+    max-height: 100%;
+    box-sizing: border-box;
+    padding: 3px;
+    border-radius: 6px;
+    outline: 3px solid transparent;
+    cursor: pointer;
+}
+
+/* A single-spell offer: one card, not stretched across the whole row. */
+.single {
+    grid-template-columns: minmax(0, 22rem);
+}
+
+/* The card takes the cell's height left over by the hint and scrolls inside. */
+.choice > section {
+    flex: 0 1 auto;
+    align-self: stretch;
+    max-height: none;
+}
+
+.selected {
+    outline-color: red;
+}
+
+.hint {
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+.readable {
+    color: #7a3fc4;
+}
+
+.blocked {
+    color: #b91c1c;
+}

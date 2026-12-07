@@ -8,6 +8,7 @@ import {
     sellScroll,
     readPassiveScroll,
     sellPassiveScroll,
+    sellSealedScroll,
     learnSchematic,
     sellSchematic,
 } from "@store/gameReducer";
@@ -35,6 +36,7 @@ import {
 } from "@/types/game";
 import { learnToast, scrollStacks, scrollStatus } from "@/lib/scrollStatus";
 import { passiveLearnToast, passiveScrollStacks, passiveScrollStatus } from "@/lib/passiveStatus";
+import { sealStacks } from "@/lib/sealStatus";
 import type { RootState } from "@store";
 import theme from "@ui/themes.module.css";
 import styles from "./Equipment.module.css";
@@ -67,6 +69,7 @@ const Equipment: React.FC = () => {
         inventory,
         components,
         scrolls,
+        sealedScrolls,
         learnedSpells,
         abilityLoadout,
         passiveScrolls,
@@ -115,6 +118,10 @@ const Equipment: React.FC = () => {
     // A selected passive scroll (#893), resolved the same way.
     const passiveScroll =
         passiveScrollStacks(passiveScrolls).find((s) => s.key === selectedScrollKey) ?? null;
+    // A selected sealed scroll (#1062): sold here, opened only at the Arcanum.
+    const seal =
+        sealStacks(sealedScrolls, character, ascension).find((s) => s.key === selectedScrollKey) ??
+        null;
     const status = scroll
         ? scrollStatus(abilities, scroll.spell, scroll.level)
         : passiveScroll
@@ -156,6 +163,7 @@ const Equipment: React.FC = () => {
             // One at a time (spec).
             if (scroll) dispatch(sellScroll(scroll.spell, scroll.level, 1));
             else if (passiveScroll) dispatch(sellPassiveScroll(passiveScroll.passive, 1));
+            else if (seal) dispatch(sellSealedScroll(seal.school, 1));
             return;
         }
         if (onParts) {
@@ -205,6 +213,7 @@ const Equipment: React.FC = () => {
                                     selectedKey={selectedScrollKey}
                                     onSelect={setSelectedScrollKey}
                                     passives
+                                    sealed
                                 />
                             ) : (
                                 <GearGrid />
@@ -221,6 +230,10 @@ const Equipment: React.FC = () => {
                             <SellValuePopup
                                 value={PASSIVE_SELL_VALUE[PASSIVE_DEFS[passiveScroll.passive].tier]}
                             />
+                        )}
+                        {onScrolls && seal && inTown && (
+                            // A seal sells for an L1 scroll's value (spec decision).
+                            <SellValuePopup value={SCROLL_SELL_VALUE[1]} />
                         )}
                         {onSchematics && schematic && inTown && (
                             <SellValuePopup value={schematicSellValue(schematic)} />
@@ -250,7 +263,8 @@ const Equipment: React.FC = () => {
                                 />
                             </div>
                         )}
-                        {onScrolls && (
+                        {/* A seal has no Learn: it is opened at the Arcanum. */}
+                        {onScrolls && !seal && (
                             // Disabled (grey) whenever the read would be refused; the
                             // tooltip's hint line says why.
                             <Button
@@ -275,7 +289,7 @@ const Equipment: React.FC = () => {
                                 disabled={
                                     onSpecial ||
                                     (onParts && !stack) ||
-                                    (onScrolls && !scroll && !passiveScroll) ||
+                                    (onScrolls && !scroll && !passiveScroll && !seal) ||
                                     (onSchematics && !schematic)
                                 }
                                 onClick={sell}

@@ -392,18 +392,18 @@ reduction · `CCR` CC reduction.
 
 ### Rare (2 stats, or stat + utility)
 
-| Id           | Name          | Stats                                            |
-| ------------ | ------------- | ------------------------------------------------ |
-| BattleTrance | Battle Trance | +10% AP, +6% AS                                  |
-| ArcaneFlow   | Arcane Flow   | +10% MP, 6% CDR                                  |
-| IronWill     | Iron Will     | +10% Def, +15% CCR                               |
-| VampiricEdge | Vampiric Edge | +8% AP, 3% lifesteal                             |
-| AegisLore    | Aegis Lore    | +15% shield strength, +8% HP                     |
-| Sanctity     | Sanctity      | +15% healing done, +10% HP regen                 |
-| Patience     | Patience      | +15% effect duration (boons, DoTs, CC you apply) |
-| Spite        | Spite         | 10% thorns, 5% DR                                |
-| DeepReserves | Deep Reserves | +10% resource max, +10% resource regen           |
-| Assassin     | Assassin      | +5 Crit, +20% crit damage                        |
+| Id           | Name          | Stats                                                     |
+| ------------ | ------------- | --------------------------------------------------------- |
+| BattleTrance | Battle Trance | +10% AP, +6% AS                                           |
+| ArcaneFlow   | Arcane Flow   | +10% MP, 6% CDR                                           |
+| IronWill     | Iron Will     | +10% Def, +15% CCR                                        |
+| VampiricEdge | Vampiric Edge | +8% AP, 3% lifesteal                                      |
+| AegisLore    | Aegis Lore    | +15% shield strength, +8% HP                              |
+| Sanctity     | Sanctity      | +15% healing done, +10% HP regen                          |
+| Patience     | Patience      | +15% effect duration (boons, DoTs, CC, Consecration zone) |
+| Spite        | Spite         | 10% thorns, 5% DR                                         |
+| DeepReserves | Deep Reserves | +10% resource max, +10% resource regen                    |
+| Assassin     | Assassin      | +5 Crit, +20% crit damage                                 |
 
 ### Epic (rare-level stats + school augment) — 2 per base school
 

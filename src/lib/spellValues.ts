@@ -724,7 +724,9 @@ export function spellPreview(
             "Lasts",
             spell === "SnareTrap" || spell === "Miasma" || spell === "GlassSpire"
                 ? scale(def.lifespan, "lifespan")
-                : def.lifespan,
+                : spell === "Consecration"
+                  ? extend(def.lifespan, SPELL_VALUES.Consecration.interval)
+                  : def.lifespan,
             "s"
         );
     if (spell === "SanguinePact") {

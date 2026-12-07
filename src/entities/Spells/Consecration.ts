@@ -1,6 +1,7 @@
 import { CONSECRATION_RADIUS, SPELL_VALUES } from "@/lib/spellValues";
 import { consecrationRadius } from "@/lib/augments";
 import { playerAugments } from "@helpers/playerAugments";
+import { playerEffectDuration } from "@helpers/playerEffectBonuses";
 import Spell from "./Spell";
 import { healFromSpell } from "./spellHealAugments";
 import { applyPassiveBurn } from "./spellHitAugments";
@@ -34,6 +35,19 @@ class Consecration extends Spell {
         this.range = CONSECRATION_RADIUS;
         this.cap = 5;
         this.lifespan = SPELL_VALUES.Consecration.lifespan;
+        this.applyLevel();
+    }
+
+    // The zone's lifespan takes the effect-duration bonus in whole ticks;
+    // re-derived live (watchEffectDurations).
+    applyLevel(): void {
+        this.lifespan = playerEffectDuration(
+            this.spellType,
+            SPELL_VALUES.Consecration.lifespan,
+            this.level,
+            SPELL_VALUES.Consecration.interval,
+            "lifespan"
+        );
     }
 
     // Sanctified Ground / Hallowed Trail (read live at cast): the zone's radius.

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import CreaturePortrait from "@components/CreaturePortrait";
+import SchoolBadge from "@components/SchoolBadge";
 import {
     BESTIARY_MINIBOSSES,
     BESTIARY_SPECIES,
@@ -9,6 +10,7 @@ import {
     entryBiomes,
     entryDrops,
     entryName,
+    entryScrollSchools,
     entrySpecies,
     isMiniboss,
 } from "@/lib/bestiary";
@@ -24,7 +26,8 @@ const SECTIONS: { label: string; ids: BestiaryId[] }[] = [
 
 // The bestiary (#636): every creature, and every creature's miniboss as its own
 // entry, as a silhouette until its first kill; then its name, biomes, kill
-// count and each drop the player has picked up from it, bar coins and gems.
+// count, its scroll schools ("?" until a seal of that school is looted from it)
+// and each drop the player has picked up from it, bar coins and gems.
 const Bestiary: React.FC = () => {
     const bestiary = useSelector((state: RootState) => state.game.bestiary);
     const [picked, setPicked] = useState<BestiaryId>(BESTIARY_SPECIES[0]!);
@@ -76,6 +79,27 @@ const Bestiary: React.FC = () => {
                 <p className={styles.line}>
                     {known ? `Slain: ${entry?.kills ?? 0}` : "Not yet slain"}
                 </p>
+                {known && (
+                    <div className={styles.schools}>
+                        <span>Scrolls:</span>
+                        <ul aria-label="Scroll schools">
+                            {entryScrollSchools(picked, entry).map(({ school, revealed }) => (
+                                <li key={school} data-revealed={revealed}>
+                                    {revealed ? (
+                                        <SchoolBadge school={school} />
+                                    ) : (
+                                        <span
+                                            className={styles.unknownSchool}
+                                            aria-label="Unknown school"
+                                        >
+                                            ?
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
                 {known && (
                     <ul className={styles.drops} aria-label="Drops">
                         {entryDrops(picked).map((drop) => {

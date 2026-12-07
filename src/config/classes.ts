@@ -5,6 +5,15 @@ export type ClassType = "warrior" | "cleric" | "mage" | "occultist" | "ranger";
 export type CombatType = "melee" | "ranged" | "healer";
 // The six base spell schools. Every spell belongs to one (SpellDef.school).
 export type SchoolType = "arcane" | "fire" | "light" | "frost" | "earth" | "dark";
+// Every base school, in SchoolType order.
+export const BASE_SCHOOLS: readonly SchoolType[] = [
+    "arcane",
+    "fire",
+    "light",
+    "frost",
+    "earth",
+    "dark",
+];
 // The 15 ascended classes, each named by a pair of base classes (ascended_classes).
 export type AscendedClass =
     | "knight"

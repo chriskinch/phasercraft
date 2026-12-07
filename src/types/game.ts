@@ -690,6 +690,9 @@ export interface EnemyConfig extends EnemyAttributes {
     // which creatures spawn where, and is the mob level schematic drops weight by.
     tier: number;
     coin_multiplier: number;
+    // The base schools this species' sealed scrolls come from (1–2;
+    // docs/specs/scroll-discovery.md). A miniboss uses its species' schools.
+    scroll_schools: SchoolType[];
     loot_table: LootTable;
     aggro_radius?: number;
     // Draws the whole creature — body, hitbox, HUD — this many times over
@@ -1318,6 +1321,23 @@ export const SPECIAL_DROP_POOL: SpecialItem[] = SPECIAL_ITEMS.filter((s) => s.id
 
 // Soul Prism drop rate, same units: minibosses only, 0.25%.
 export const SOUL_PRISM_DROP_RATE = { miniboss: 0.25 } as const;
+
+// --- Merchant specials ----------------------------------------------------------
+// Each restock window, every special in SPECIAL_DROP_POOL independently has a
+// MERCHANT_SPECIAL_CHANCE% chance to be on sale (one of each), so a window can
+// stock none, one or several. Same stateless hash trick as the Parts stock;
+// what was bought is tracked in the session-lived merchant state and forgotten
+// when the window rolls over. Placeholder balance values — tune in review.
+export const MERCHANT_SPECIAL_CHANCE = 5; // percent, per special per window
+export const SPECIAL_BUY_MULTIPLIER = 5;
+export const specialBuyPrice = (special: SpecialItem): number =>
+    special.cost * SPECIAL_BUY_MULTIPLIER;
+
+// The specials on sale in `window` (ids, in SPECIAL_ITEMS order).
+export const merchantSpecialStock = (window: number): string[] =>
+    SPECIAL_DROP_POOL.filter(
+        (s) => fnv1a(`${window}:special:${s.id}`) % 100 < MERCHANT_SPECIAL_CHANCE
+    ).map((s) => s.id);
 
 // --- Spell metadata (Abilities, Stage 1) --------------------------------------
 // Every spell the game can build. Defined here as a plain string-literal union
