@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { ARMORY_RESTOCK_BASE_COST, ARMORY_RESTOCK_GROWTH } from "@/lib/armoryRestock";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+    ARMORY_RESTOCK_BASE_COST,
+    ARMORY_RESTOCK_GROWTH,
+    ARMORY_RESTOCK_RESET_MS,
+} from "@/lib/armoryRestock";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Armory from "@components/Armory";
 
@@ -82,9 +86,26 @@ describe("Armory restock cost", () => {
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.unstubAllEnvs();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    it("drops back to the base price when the reset passes while open", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const now = Date.now();
+        const escalated = ARMORY_RESTOCK_BASE_COST * ARMORY_RESTOCK_GROWTH;
+        renderWithProviders(<Armory />, {
+            preloadedGame: {
+                coins: ARMORY_RESTOCK_BASE_COST,
+                filters: [],
+                armoryRestock: { count: 1, since: now - ARMORY_RESTOCK_RESET_MS + 1000 },
+            },
+        });
+        expect(await screen.findByText(`Restock (${escalated})`)).toBeDisabled();
+        act(() => vi.advanceTimersByTime(1000));
+        expect(await screen.findByText(`Restock (${ARMORY_RESTOCK_BASE_COST})`)).toBeEnabled();
     });
 
     it("charges the escalating price and disables restock when unaffordable", async () => {
