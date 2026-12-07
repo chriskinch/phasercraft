@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Boons from "./Boons";
 import type { StatusEffect } from "./StatusEffects";
 import { fakeClock } from "@entities/Effects/testEffects";
@@ -12,6 +12,13 @@ import {
 } from "@store/gameReducer";
 import type { GameState } from "@store/gameReducer";
 import type { PassiveType, SpellType } from "@/types/game";
+
+// These fixtures sit at Lv 50 to open every passive slot; level stat gains are
+// covered in gameReducer.levelStats.test.ts, so keep them out of the numbers here.
+vi.mock("@/lib/levelStats", () => ({
+    LEVEL_STAT_GAINS: {},
+    withLevelStats: <T>(stats: T) => stats,
+}));
 
 // Passives F2 (docs/specs/passives.md → Rules, Live changes): game.stats is base
 // + gear + boons, then the active passives' % of that total. Learning or

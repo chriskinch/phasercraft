@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { act, renderHook } from "@testing-library/react";
@@ -9,6 +9,13 @@ import type { PassiveType, SpellType } from "@/types/game";
 import Boons from "@entities/UI/Boons";
 import { fakeClock } from "@entities/Effects/testEffects";
 import { useSpellPreview } from "./useSpellPreview";
+
+// These fixtures sit at Lv 50 to open every passive slot; level stat gains are
+// covered in gameReducer.levelStats.test.ts, so keep them out of the numbers here.
+vi.mock("@/lib/levelStats", () => ({
+    LEVEL_STAT_GAINS: {},
+    withLevelStats: <T,>(stats: T) => stats,
+}));
 
 // Passives F7 (docs/specs/passives.md → Rules): the ability card, scroll
 // tooltip and Arcanum estimates include the resolved passives, live. The town
