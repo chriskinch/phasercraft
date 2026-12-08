@@ -7,6 +7,23 @@
     height: 100%;
 }
 
+/* The filter above the creature grid; only the grid scrolls, so the filter
+   panel can overlay it unclipped. */
+.browse {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4em;
+}
+
+.toolbar {
+    flex: none;
+    width: max-content;
+    min-width: 7em;
+}
+
 .lists {
     flex: 1 1 auto;
     min-height: 0;
@@ -17,6 +34,12 @@
 .heading {
     margin: 0 0 0.25em;
     font-size: 1em;
+}
+
+.hint {
+    margin: 0;
+    font-size: 0.85em;
+    opacity: 0.6;
 }
 
 .lists section + section .heading {

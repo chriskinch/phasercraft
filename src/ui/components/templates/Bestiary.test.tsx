@@ -4,25 +4,32 @@ import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Bestiary from "@components/Bestiary";
 import enemyTypes from "@config/enemies.json";
 import { HIDDEN_DROPS } from "@/lib/bestiary";
+import { BIOME_IDS, BIOMES } from "@/scenes/biomes/biomes";
 
 // The bestiary screen (#636): silhouettes until the first kill, then the
 // species' name, kills and its drops — each "???" until picked up from it.
 
-const creatures = () => within(screen.getByRole("list", { name: "Creatures" }));
-const minibosses = () => within(screen.getByRole("list", { name: "Minibosses" }));
+const list = () => within(screen.getByRole("region", { name: "Creature list" }));
+// A creature can live in several biomes: its first tile.
+const tile = (name: string) => list().getAllByRole("button", { name })[0]!;
+const shown = () =>
+    list()
+        .queryAllByRole("button")
+        .map((b) => b.getAttribute("aria-label"));
+// Tiles per biome: its creatures and their minibosses.
+const listed = BIOME_IDS.reduce((n, biome) => n + BIOMES[biome].enemies.length, 0);
 const details = () => within(screen.getByRole("region", { name: "Creature details" }));
 
 describe("Bestiary template", () => {
     it("shows every species as an unknown silhouette on a fresh save", () => {
         renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
 
-        const tiles = creatures().getAllByRole("button", { name: "Unknown creature" });
-        expect(tiles).toHaveLength(Object.keys(enemyTypes).length);
-        expect(minibosses().getAllByRole("button", { name: "Unknown miniboss" })).toHaveLength(
-            Object.keys(enemyTypes).length
-        );
+        expect(list().getAllByRole("button", { name: "Unknown creature" })).toHaveLength(listed);
+        expect(list().getAllByRole("button", { name: "Unknown miniboss" })).toHaveLength(listed);
+        for (const biome of BIOME_IDS)
+            expect(list().getByRole("heading", { name: BIOMES[biome].name })).toBeInTheDocument();
         expect(
-            creatures()
+            list()
                 .getAllByTestId("creature-portrait")
                 .every((p) => p.dataset.silhouette === "true")
         ).toBe(true);
@@ -36,7 +43,7 @@ describe("Bestiary template", () => {
             preloadedGame: { bestiary: { imp: { kills: 3, seenDrops: [] } } },
         });
 
-        fireEvent.click(creatures().getByRole("button", { name: "Imp" }));
+        fireEvent.click(tile("Imp"));
 
         expect(details().getByRole("heading", { name: "Imp" })).toBeInTheDocument();
         expect(details().getByText("Forest, Desert")).toBeInTheDocument();
@@ -51,8 +58,8 @@ describe("Bestiary template", () => {
             },
         });
 
-        expect(creatures().queryByRole("button", { name: "Orc" })).toBeNull();
-        fireEvent.click(minibosses().getByRole("button", { name: "Orc Miniboss" }));
+        expect(list().queryByRole("button", { name: "Orc" })).toBeNull();
+        fireEvent.click(tile("Orc Miniboss"));
 
         expect(details().getByRole("heading", { name: "Orc Miniboss" })).toBeInTheDocument();
         expect(details().getByText("Slain: 1")).toBeInTheDocument();
@@ -71,7 +78,7 @@ describe("Bestiary template", () => {
             },
         });
 
-        fireEvent.click(creatures().getByRole("button", { name: "Fungant" }));
+        fireEvent.click(tile("Fungant"));
 
         const drops = within(details().getByRole("list", { name: "Drops" })).getAllByRole(
             "listitem"
@@ -93,7 +100,7 @@ describe("Bestiary template", () => {
             },
         });
 
-        fireEvent.click(creatures().getByRole("button", { name: "Imp" }));
+        fireEvent.click(tile("Imp"));
 
         const schools = within(details().getByRole("list", { name: "Scroll schools" }))
             .getAllByRole("listitem")
@@ -115,7 +122,7 @@ describe("Bestiary template", () => {
             },
         });
 
-        fireEvent.click(minibosses().getByRole("button", { name: "Troll Miniboss" }));
+        fireEvent.click(tile("Troll Miniboss"));
 
         const items = within(details().getByRole("list", { name: "Scroll schools" })).getAllByRole(
             "listitem"
@@ -127,5 +134,65 @@ describe("Bestiary template", () => {
         renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
 
         expect(details().queryByRole("list", { name: "Scroll schools" })).toBeNull();
+    });
+
+    it("filters to entries seen dropping every selected item and school", () => {
+        renderWithProviders(<Bestiary />, {
+            preloadedGame: {
+                bestiary: {
+                    imp: { kills: 2, seenDrops: ["scrap", "sealed:fire"] },
+                    orc: { kills: 1, seenDrops: ["scrap", "orc-tooth"] },
+                    "miniboss:orc": { kills: 1, seenDrops: ["orc-tooth"] },
+                },
+            },
+        });
+
+        fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+        // Full pane: the lists give way to every option, seen or not.
+        expect(screen.queryByRole("region", { name: "Creature list" })).toBeNull();
+        const panel = within(screen.getByRole("region", { name: "Filters" }));
+        expect(panel.getByRole("button", { name: /cloth/i })).toBeInTheDocument();
+
+        fireEvent.click(panel.getByRole("button", { name: /scrap/i }));
+        fireEvent.click(panel.getByRole("button", { name: "Fire scroll" }));
+        fireEvent.click(panel.getByRole("button", { name: "Apply" }));
+
+        expect(new Set(shown())).toEqual(new Set(["Imp"]));
+        expect(screen.getByRole("button", { name: "Filter (2)" })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Filter (2)" }));
+        fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+        fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+        expect(shown()).toHaveLength(listed * 2);
+    });
+
+    it("hints at the biome of an unseen drop without showing its holder", () => {
+        renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+        fireEvent.click(screen.getByRole("button", { name: /orc tooth/i }));
+        fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+        const orcBiomes = BIOME_IDS.filter((biome) =>
+            (BIOMES[biome].enemies as string[]).includes("orc")
+        );
+        expect(
+            list()
+                .getAllByRole("heading")
+                .map((h) => h.textContent)
+        ).toEqual(orcBiomes.map((biome) => BIOMES[biome].name));
+        expect(shown()).toEqual([]);
+        expect(list().getAllByText("Not yet found here")).toHaveLength(orcBiomes.length);
+    });
+
+    it("cancels without changing the filter", () => {
+        renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
+
+        fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+        fireEvent.click(screen.getByRole("button", { name: /orc tooth/i }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+        expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+        expect(shown()).toHaveLength(listed * 2);
     });
 });
