@@ -964,7 +964,8 @@ describe("Enemy.scaleToDifficulty", () => {
         expect(enemy.stats).toMatchObject({ damage: 60, health_max: 200, health_value: 200 });
         expect(enemy.xp).toBe(20);
         expect(enemy.coin_multiplier).toBe(2);
-        expect(enemy.level).toBe(5);
+        // An above-average threat: √(200 × 60 / 0.98) vs the forest's 46.
+        expect(enemy.level).toBe(8);
     });
 
     it("scales health and damage, starting at full health", () => {
@@ -985,9 +986,9 @@ describe("Enemy.scaleToDifficulty", () => {
         expect(scaled(6).coin_multiplier).toBe(12);
     });
 
-    it("shows its level as difficulty × 5", () => {
-        expect(scaled(2.34).level).toBe(12);
-        expect(scaled(6).level).toBe(30);
+    it("shows its level as difficulty × 5 × its species threat factor", () => {
+        expect(scaled(2.34).level).toBe(18);
+        expect(scaled(6).level).toBe(47);
     });
 });
 

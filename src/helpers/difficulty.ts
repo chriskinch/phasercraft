@@ -5,9 +5,15 @@
 import type { Point } from "./spawnGeometry";
 import type { WalkabilityGrid } from "./walkability";
 
-// The displayed level is the multiplier × this, rounded: forest start Lv 5,
-// tundra's far edge Lv 30.
+// The displayed level is the multiplier × this × the species' threat factor
+// (speciesLevelFactor), rounded: an average forest creature is Lv 5 at the
+// forest start and Lv 15 at its far edge.
 export const LEVEL_PER_MULTIPLIER = 5;
+
+// Threat (speciesPower) of an average forest creature: the geometric mean over
+// the forest pool, which reads as threat factor 1. Kept in step with
+// enemies.json by difficulty.test.ts.
+export const REFERENCE_SPECIES_POWER = 46;
 
 /**
  * Straight-line distance, in world px, from `start` to the centre of the
@@ -70,9 +76,41 @@ export function difficultyAt(
     };
 }
 
-/** The level shown on an enemy's health bar. */
-export function difficultyLevel(multiplier: number): number {
-    return Math.round(multiplier * LEVEL_PER_MULTIPLIER);
+export interface SpeciesThreatStats {
+    health_max: number;
+    damage: number;
+    // Seconds between attacks.
+    attack_speed: number;
+}
+
+/**
+ * A species' threat before difficulty: √(max health × damage per second),
+ * the geometric mean of how long it lasts and how hard it hits.
+ */
+export function speciesPower({ health_max, damage, attack_speed }: SpeciesThreatStats): number {
+    if (attack_speed <= 0) return 0;
+    return Math.sqrt((health_max * damage) / attack_speed);
+}
+
+/**
+ * How much a species' threat moves its level: √ of its power against the
+ * forest average, so a creature twice as dangerous reads ~1.4× the level and
+ * the label stays readable across the roster.
+ */
+export function speciesLevelFactor(stats: SpeciesThreatStats): number {
+    return Math.sqrt(speciesPower(stats) / REFERENCE_SPECIES_POWER);
+}
+
+/**
+ * The level shown on an enemy's health bar: difficulty × its species' threat
+ * factor (pass the factor, or the unscaled stats), never below 1.
+ */
+export function difficultyLevel(
+    multiplier: number,
+    species: number | SpeciesThreatStats = 1
+): number {
+    const factor = typeof species === "number" ? species : speciesLevelFactor(species);
+    return Math.max(1, Math.round(multiplier * LEVEL_PER_MULTIPLIER * factor));
 }
 
 /**
