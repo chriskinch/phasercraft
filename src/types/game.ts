@@ -908,14 +908,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "scrappers-blade",
         materials: { scrap: 15, bone: 5 },
-        coins: 10,
+        coins: 50,
         result: {
             name: "Scrapper's Blade",
             category: ITEM_CATEGORIES.SWORD,
             set: EQUIPMENT_SLOTS.WEAPON,
             icon: "sword_7",
             quality: "fine",
-            cost: 15,
+            cost: 80,
             stats: [
                 { name: STAT_NAMES.ATTACK_POWER, value: 35 },
                 { name: STAT_NAMES.CRITICAL_CHANCE, value: 15 },
@@ -925,14 +925,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "padded-jerkin",
         materials: { cloth: 12, scrap: 8 },
-        coins: 10,
+        coins: 50,
         result: {
             name: "Padded Jerkin",
             category: ITEM_CATEGORIES.ARMOR,
             set: EQUIPMENT_SLOTS.BODY,
             icon: "armor_12",
             quality: "fine",
-            cost: 15,
+            cost: 80,
             stats: [
                 { name: STAT_NAMES.DEFENCE, value: 30 },
                 { name: STAT_NAMES.HEALTH_MAX, value: 20 },
@@ -942,14 +942,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "bonecap-helm",
         materials: { bone: 18, cloth: 6 },
-        coins: 10,
+        coins: 50,
         result: {
             name: "Bonecap Helm",
             category: ITEM_CATEGORIES.HELMET,
             set: EQUIPMENT_SLOTS.HELM,
             icon: "helmet_9",
             quality: "fine",
-            cost: 15,
+            cost: 80,
             stats: [
                 { name: STAT_NAMES.DEFENCE, value: 25 },
                 { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 25 },
@@ -959,14 +959,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "ichorbound-amulet",
         materials: { ichor: 10, cloth: 15 },
-        coins: 30,
+        coins: 225,
         result: {
             name: "Ichorbound Amulet",
             category: ITEM_CATEGORIES.AMULET,
             set: EQUIPMENT_SLOTS.AMULET,
             icon: "amulet_2",
             quality: "rare",
-            cost: 40,
+            cost: 300,
             stats: [
                 { name: STAT_NAMES.MAGIC_POWER, value: 45 },
                 { name: STAT_NAMES.HEALTH_REGEN_RATE, value: 20 },
@@ -977,14 +977,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "marrow-greatsword",
         materials: { bone: 30, scrap: 20 },
-        coins: 30,
+        coins: 225,
         result: {
             name: "Marrow Greatsword",
             category: ITEM_CATEGORIES.SWORD,
             set: EQUIPMENT_SLOTS.WEAPON,
             icon: "sword_18",
             quality: "rare",
-            cost: 40,
+            cost: 300,
             stats: [
                 { name: STAT_NAMES.ATTACK_POWER, value: 50 },
                 { name: STAT_NAMES.ATTACK_SPEED, value: 30 },
@@ -994,14 +994,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "ichor-forged-plate",
         materials: { ichor: 25, cloth: 30, scrap: 20 },
-        coins: 80,
+        coins: 1000,
         result: {
             name: "Ichor-Forged Plate",
             category: ITEM_CATEGORIES.ARMOR,
             set: EQUIPMENT_SLOTS.BODY,
             icon: "armor_23",
             quality: "epic",
-            cost: 90,
+            cost: 1200,
             stats: [
                 { name: STAT_NAMES.DEFENCE, value: 60 },
                 { name: STAT_NAMES.HEALTH_MAX, value: 50 },
@@ -1015,14 +1015,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "spore-cap-hood",
         materials: { "spore-cap": 6, "gnome-cap": 4, cloth: 8 },
-        coins: 10,
+        coins: 50,
         result: {
             name: "Spore-Cap Hood",
             category: ITEM_CATEGORIES.HELMET,
             set: EQUIPMENT_SLOTS.HELM,
             icon: "helmet_14",
             quality: "fine",
-            cost: 15,
+            cost: 80,
             stats: [
                 { name: STAT_NAMES.DEFENCE, value: 25 },
                 { name: STAT_NAMES.HEALTH_REGEN_VALUE, value: 25 },
@@ -1032,14 +1032,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "tuskbreaker-axe",
         materials: { "boar-tusk": 5, "bandit-sash": 3, scrap: 10 },
-        coins: 10,
+        coins: 50,
         result: {
             name: "Tuskbreaker Axe",
             category: ITEM_CATEGORIES.AXE,
             set: EQUIPMENT_SLOTS.WEAPON,
             icon: "axe_5",
             quality: "fine",
-            cost: 15,
+            cost: 80,
             stats: [
                 { name: STAT_NAMES.ATTACK_POWER, value: 35 },
                 { name: STAT_NAMES.CRITICAL_CHANCE, value: 15 },
@@ -1049,14 +1049,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "fae-dust-charm",
         materials: { "fairy-dust": 5, "gnome-cap": 3, cloth: 6 },
-        coins: 10,
+        coins: 50,
         result: {
             name: "Fae-Dust Charm",
             category: ITEM_CATEGORIES.AMULET,
             set: EQUIPMENT_SLOTS.AMULET,
             icon: "amulet_1",
             quality: "fine",
-            cost: 15,
+            cost: 80,
             stats: [
                 { name: STAT_NAMES.MAGIC_POWER, value: 30 },
                 { name: STAT_NAMES.SPEED, value: 20 },
@@ -1066,14 +1066,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "mycelium-mantle",
         materials: { "mycelium-heart": 3, "spore-cap": 6, cloth: 15 },
-        coins: 30,
+        coins: 225,
         result: {
             name: "Mycelium Mantle",
             category: ITEM_CATEGORIES.ARMOR,
             set: EQUIPMENT_SLOTS.BODY,
             icon: "armor_5",
             quality: "rare",
-            cost: 40,
+            cost: 300,
             stats: [
                 { name: STAT_NAMES.DEFENCE, value: 40 },
                 { name: STAT_NAMES.HEALTH_MAX, value: 25 },
@@ -1084,14 +1084,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "frostfang-blade",
         materials: { "ice-shuriken": 4, "orc-tooth": 4, scrap: 15 },
-        coins: 30,
+        coins: 225,
         result: {
             name: "Frostfang Blade",
             category: ITEM_CATEGORIES.SWORD,
             set: EQUIPMENT_SLOTS.WEAPON,
             icon: "sword_12",
             quality: "rare",
-            cost: 40,
+            cost: 300,
             stats: [
                 { name: STAT_NAMES.ATTACK_POWER, value: 45 },
                 { name: STAT_NAMES.ATTACK_SPEED, value: 20 },
@@ -1102,14 +1102,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "bog-eye-pendant",
         materials: { "bog-eye": 3, "gel-core": 3, ichor: 8 },
-        coins: 30,
+        coins: 225,
         result: {
             name: "Bog-Eye Pendant",
             category: ITEM_CATEGORIES.AMULET,
             set: EQUIPMENT_SLOTS.AMULET,
             icon: "amulet_3",
             quality: "rare",
-            cost: 40,
+            cost: 300,
             stats: [
                 { name: STAT_NAMES.MAGIC_POWER, value: 50 },
                 { name: STAT_NAMES.HEALTH_REGEN_RATE, value: 30 },
@@ -1119,14 +1119,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "trollhide-cuirass",
         materials: { "troll-hide": 4, "dino-scale": 3, "orc-tooth": 4, scrap: 20 },
-        coins: 80,
+        coins: 1000,
         result: {
             name: "Trollhide Cuirass",
             category: ITEM_CATEGORIES.ARMOR,
             set: EQUIPMENT_SLOTS.BODY,
             icon: "armor_20",
             quality: "epic",
-            cost: 90,
+            cost: 1200,
             stats: [
                 { name: STAT_NAMES.DEFENCE, value: 60 },
                 { name: STAT_NAMES.HEALTH_MAX, value: 50 },
@@ -1137,14 +1137,14 @@ export const RECIPES: Recipe[] = [
     {
         id: "hexbone-staff",
         materials: { "rune-shard": 3, "grave-dust": 2, "devil-tail": 3, ichor: 10 },
-        coins: 80,
+        coins: 1000,
         result: {
             name: "Hexbone Staff",
             category: ITEM_CATEGORIES.STAFF,
             set: EQUIPMENT_SLOTS.WEAPON,
             icon: "staff_2",
             quality: "epic",
-            cost: 90,
+            cost: 1200,
             stats: [
                 { name: STAT_NAMES.MAGIC_POWER, value: 70 },
                 { name: STAT_NAMES.CRITICAL_CHANCE, value: 30 },

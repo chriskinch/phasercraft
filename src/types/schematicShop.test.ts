@@ -43,7 +43,7 @@ describe("schematic shop stock", () => {
     });
 
     it("prices a schematic at 5x its recipe's craft coins", () => {
-        expect(schematicPrice(recipeById("frostfang-blade")!)).toBe(150);
-        expect(schematicPrice(recipeById("hexbone-staff")!)).toBe(400);
+        expect(schematicPrice(recipeById("frostfang-blade")!)).toBe(1125);
+        expect(schematicPrice(recipeById("hexbone-staff")!)).toBe(5000);
     });
 });

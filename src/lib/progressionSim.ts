@@ -51,11 +51,11 @@ export const GEAR_POOL: Record<GearTier, number> = {
 };
 const GEAR_COST: Record<GearTier, number> = {
     none: 0,
-    common: 5,
-    fine: 15,
-    rare: 40,
-    epic: 90,
-    legendary: 200,
+    common: 20,
+    fine: 80,
+    rare: 300,
+    epic: 1200,
+    legendary: 5000,
 };
 // Four equipment slots (EQUIPMENT_SLOTS).
 const SLOTS = 4;

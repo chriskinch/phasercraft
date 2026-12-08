@@ -2,7 +2,8 @@
 // (the legacy AWS armory) with NO algorithm changes, so the new Vercel armory
 // produces structurally identical items. Only the seams changed: the input type
 // is the hand-written `ItemInput` (instead of `json-schema-to-ts`), constants
-// are imported locally, and the stray debug `console.log` was dropped.
+// are imported locally, and the stray debug `console.log` was dropped. Prices
+// were raised from the legacy 5/15/40/90/200 (maintainer, 2026-12-08).
 
 import { randomUUID } from "node:crypto";
 import { findKey, random, sample, sampleSize } from "lodash";
@@ -32,31 +33,31 @@ const getQualityMap = (): QualityMap => ({
         keys: getRandomStatNames(random(1, 2)),
         pool: random(15, 30),
         qualitySort: 1,
-        cost: 5,
+        cost: 20,
     },
     fine: {
         keys: getRandomStatNames(random(1, 3)),
         pool: random(25, 50),
         qualitySort: 2,
-        cost: 15,
+        cost: 80,
     },
     rare: {
         keys: getRandomStatNames(random(2, 3)),
         pool: random(40, 80),
         qualitySort: 3,
-        cost: 40,
+        cost: 300,
     },
     epic: {
         keys: getRandomStatNames(random(2, 3)),
         pool: random(65, 130),
         qualitySort: 4,
-        cost: 90,
+        cost: 1200,
     },
     legendary: {
         keys: getRandomStatNames(random(3, 4)),
         pool: random(110, 220),
         qualitySort: 5,
-        cost: 200,
+        cost: 5000,
     },
 });
 
