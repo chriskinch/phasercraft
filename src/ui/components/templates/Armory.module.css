@@ -43,3 +43,12 @@
 .actionsSection button {
     box-sizing: border-box;
 }
+
+/* The restock price, under its button (as Merchant's restock timer). Small and
+   wrap-friendly so a large price never overflows the fixed actions column. */
+.restockCost {
+    font-size: 0.85rem;
+    text-align: center;
+    color: #a5b4c1;
+    overflow-wrap: anywhere;
+}
