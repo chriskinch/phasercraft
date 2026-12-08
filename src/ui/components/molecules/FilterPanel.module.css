@@ -1,0 +1,66 @@
+/* Fills its parent: the options scroll, the actions stay in view. */
+.panel {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.options {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.3em;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 2.2em;
+    padding: 0.1em 0.5em;
+    border: 2px solid transparent;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.08);
+    font: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+
+.on {
+    border-color: #2a9d2a;
+    background: rgba(0, 255, 0, 0.25);
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+}
+
+.icon img {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+}
+
+.actions {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5em;
+}
+
+.actions > button {
+    width: auto;
+    margin-bottom: 0.25rem;
+}

@@ -38,7 +38,14 @@ describe("generateItem", () => {
         expect(item.category).toBe("sword");
         expect(item.quality).toBe("legendary");
         expect(item.qualitySort).toBe(5);
-        expect(item.cost).toBe(200);
+        expect(item.cost).toBe(5000);
+    });
+
+    it("prices each quality (maintainer, 2026-12-08)", () => {
+        const prices = (["common", "fine", "rare", "epic", "legendary"] as const).map(
+            (quality) => generateItem({ quality }).cost
+        );
+        expect(prices).toEqual([20, 80, 300, 1200, 5000]);
     });
 
     it("rejects an unknown quality override", () => {

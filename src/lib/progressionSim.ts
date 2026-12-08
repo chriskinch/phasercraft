@@ -15,6 +15,7 @@ import {
     SPAWN_CONFIG_WEIGHTS,
 } from "@config/area";
 import { difficultyLevel, difficultyMultiplier, speciesLevelFactor } from "@helpers/difficulty";
+import { LEVEL_STAT_GAINS } from "@/lib/levelStats";
 import { speciesWeights } from "@helpers/speciesWeighting";
 import { BIOMES, BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
 import { CHARACTER_BASE_STATS } from "@/types/game";
@@ -51,11 +52,11 @@ export const GEAR_POOL: Record<GearTier, number> = {
 };
 const GEAR_COST: Record<GearTier, number> = {
     none: 0,
-    common: 5,
-    fine: 15,
-    rare: 40,
-    epic: 90,
-    legendary: 200,
+    common: 20,
+    fine: 80,
+    rare: 300,
+    epic: 1200,
+    legendary: 5000,
 };
 // Four equipment slots (EQUIPMENT_SLOTS).
 const SLOTS = 4;
@@ -92,7 +93,7 @@ export interface SimOptions {
      * rolls, so most of the cost is waiting and rerolling).
      */
     gearAvailability: Record<GearTier, number>;
-    /** Optional flat stats gained per level (none in the game today). */
+    /** Flat stats gained per level (the game's LEVEL_STAT_GAINS; magic power rides on spellShare). */
     perLevel: { attack_power: number; health_max: number; defence: number };
     /** Stat pool per slot of each gear tier (armory mid-band by default). */
     gearPool: Record<GearTier, number>;
@@ -112,7 +113,11 @@ export const DEFAULT_SIM_OPTIONS: SimOptions = {
     travelSeconds: 6,
     healthBudget: 0.5,
     gearAvailability: { none: 0, common: 1, fine: 1, rare: 1.5, epic: 3, legendary: 10 },
-    perLevel: { attack_power: 0, health_max: 0, defence: 0 },
+    perLevel: {
+        attack_power: LEVEL_STAT_GAINS.attack_power,
+        health_max: LEVEL_STAT_GAINS.health_max,
+        defence: LEVEL_STAT_GAINS.defence,
+    },
     gearPool: GEAR_POOL,
 };
 

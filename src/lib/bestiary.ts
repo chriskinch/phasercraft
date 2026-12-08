@@ -2,6 +2,7 @@ import enemyTypes from "@config/enemies.json";
 import { BIOME_IDS, BIOMES } from "@/scenes/biomes/biomes";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { promoteToMiniboss } from "@config/area";
+import { BASE_SCHOOLS } from "@/config/classes";
 import type { SchoolType } from "@/config/classes";
 import { speciesScrollSchools } from "@/lib/sealedScrolls";
 import { COMPONENT_DEFS, specialById } from "@/types/game";
@@ -159,3 +160,31 @@ export interface LootSource {
     // The loot-table entry that rolled it.
     drop: string;
 }
+
+// An entry's filter keys (seenDrops names): its scroll schools as
+// `sealed:<school>`, then its drops. What it can hold, seen or not.
+export const entryFilterKeys = (id: BestiaryId): string[] => [
+    ...speciesScrollSchools(entrySpecies(id)).map(sealedDrop),
+    ...entryDrops(id),
+];
+
+// Every bestiary filter key: schools in BASE_SCHOOLS order, then drops in the
+// order the entries list them, each once.
+export const BESTIARY_FILTER_KEYS: string[] = (() => {
+    const keys = new Set([...BESTIARY_SPECIES, ...BESTIARY_MINIBOSSES].flatMap(entryFilterKeys));
+    const schools = BASE_SCHOOLS.map(sealedDrop).filter((key) => keys.has(key));
+    return [...schools, ...[...keys].filter((key) => !key.startsWith("sealed:"))];
+})();
+
+// Each biome's entries: its creatures, then their minibosses. A creature that
+// lives in several biomes is listed under each.
+export const BESTIARY_BIOMES: { biome: BiomeId; ids: BestiaryId[] }[] = BIOME_IDS.map((biome) => ({
+    biome,
+    ids: [...BIOMES[biome].enemies, ...BIOMES[biome].enemies.map(minibossId)],
+}));
+
+// The school a `sealed:<school>` key names, else null.
+export const sealedSchool = (key: string): SchoolType | null => {
+    const school = key.startsWith("sealed:") ? key.slice("sealed:".length) : "";
+    return (BASE_SCHOOLS as readonly string[]).includes(school) ? (school as SchoolType) : null;
+};
