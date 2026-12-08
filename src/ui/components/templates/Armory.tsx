@@ -121,6 +121,10 @@ const Armory: React.FC = () => {
                 <div className={styles.actionsColumn}>
                     <div ref={setPagerSlot} className={styles.pagerSlot} />
                     <section className={styles.actionsSection}>
+                        {/* Price on its own line: 4–5 digit prices crop inside the button. */}
+                        <span className={styles.restockPrice} data-testid="restock-price">
+                            Restock costs {restockPrice}
+                        </span>
                         <Button
                             text="Buy"
                             onClick={() => {
@@ -133,7 +137,7 @@ const Armory: React.FC = () => {
                             }}
                         />
                         <Button
-                            text={`Restock (${restockPrice})`}
+                            text="Restock"
                             disabled={restocking || coins < restockPrice}
                             onClick={() => {
                                 if (restocking || coins < restockPrice) return;

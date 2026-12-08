@@ -43,3 +43,11 @@
 .actionsSection button {
     box-sizing: border-box;
 }
+
+/* Muted like the Merchant's restock timer; wraps rather than crops. */
+.restockPrice {
+    font-size: 0.85rem;
+    text-align: center;
+    color: #a5b4c1;
+    margin-bottom: 0.25rem;
+}

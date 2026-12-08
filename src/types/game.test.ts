@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import {
+    RECIPES,
     COMPONENT_DEFS,
     COMPONENT_TYPES,
     MERCHANT_RESTOCK_MS,
@@ -85,5 +86,11 @@ describe("merchantSpecialStock", () => {
         // Several can share a window; most windows stock none.
         expect(rolls.some((r) => r.length >= 2)).toBe(true);
         expect(rolls.filter((r) => r.length === 0).length / N).toBeGreaterThan(0.5);
+    });
+});
+
+describe("recipe prices (maintainer, 2026-12-08)", () => {
+    it("never sells back for more than the craft costs in coins", () => {
+        for (const r of RECIPES) expect(Math.round(r.result.cost / 3)).toBeLessThan(r.coins);
     });
 });
