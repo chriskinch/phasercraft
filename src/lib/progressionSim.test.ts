@@ -9,6 +9,7 @@ import {
     zoneAt,
 } from "./progressionSim";
 import { MAX_PLAYER_LEVEL } from "./playerLevel";
+import { LEVEL_STAT_GAINS } from "./levelStats";
 
 describe("progressionSim", () => {
     const o = DEFAULT_SIM_OPTIONS;
@@ -25,6 +26,14 @@ describe("progressionSim", () => {
         const legendary = playerPower(1, "legendary", o);
         expect(legendary.dps).toBeGreaterThan(none.dps);
         expect(legendary.health).toBeGreaterThan(none.health);
+    });
+
+    it("grows with level like the game (LEVEL_STAT_GAINS)", () => {
+        const lv1 = playerPower(1, "none", o);
+        const lv50 = playerPower(50, "none", o);
+        expect(lv50.health - lv1.health).toBe(LEVEL_STAT_GAINS.health_max * 49);
+        expect(lv50.defence - lv1.defence).toBe(LEVEL_STAT_GAINS.defence * 49);
+        expect(lv50.dps).toBeGreaterThan(lv1.dps);
     });
 
     it("takes more damage further out", () => {
