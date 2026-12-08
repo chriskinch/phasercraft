@@ -52,7 +52,6 @@ describe("Armory template", () => {
         await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
         // Ready state renders the merchant controls and the loaded item.
         expect(screen.getByText("Restock")).toBeInTheDocument();
-        expect(screen.getByTestId("restock-price")).toHaveTextContent(/^Restock costs \d+$/);
         expect(screen.getAllByAltText("Loot!").length).toBeGreaterThan(0);
     });
 
@@ -104,12 +103,10 @@ describe("Armory restock cost", () => {
                 armoryRestock: { count: 1, since: now - ARMORY_RESTOCK_RESET_MS + 1000 },
             },
         });
-        expect(await screen.findByText(`Restock costs ${escalated}`)).toBeInTheDocument();
+        expect(await screen.findByText(`Cost ${escalated}`)).toBeInTheDocument();
         expect(screen.getByText("Restock")).toBeDisabled();
         act(() => vi.advanceTimersByTime(1000));
-        expect(
-            await screen.findByText(`Restock costs ${ARMORY_RESTOCK_BASE_COST}`)
-        ).toBeInTheDocument();
+        expect(await screen.findByText(`Cost ${ARMORY_RESTOCK_BASE_COST}`)).toBeInTheDocument();
         expect(screen.getByText("Restock")).toBeEnabled();
     });
 
@@ -117,27 +114,27 @@ describe("Armory restock cost", () => {
         const { store } = renderWithProviders(<Armory />, {
             preloadedGame: { coins: 120, filters: [] },
         });
-        await screen.findByText(`Restock costs ${ARMORY_RESTOCK_BASE_COST}`);
+        await screen.findByText(`Cost ${ARMORY_RESTOCK_BASE_COST}`);
         const button = screen.getByText("Restock");
         fireEvent.click(button);
         await waitFor(() =>
             expect(store.getState().game.coins).toBe(120 - ARMORY_RESTOCK_BASE_COST)
         );
         const next = ARMORY_RESTOCK_BASE_COST * ARMORY_RESTOCK_GROWTH;
-        expect(await screen.findByText(`Restock costs ${next}`)).toBeInTheDocument();
-        expect(screen.getByText("Restock")).toBeDisabled();
+        expect(await screen.findByText(`Cost ${next}`)).toBeInTheDocument();
+        expect(button).toBeDisabled();
     });
 
     it("charges nothing when the restock fails", async () => {
         const { store } = renderWithProviders(<Armory />, {
             preloadedGame: { coins: 120, filters: [] },
         });
-        await screen.findByText(`Restock costs ${ARMORY_RESTOCK_BASE_COST}`);
+        await screen.findByText(`Cost ${ARMORY_RESTOCK_BASE_COST}`);
         const button = screen.getByText("Restock");
         vi.mocked(fetch).mockRejectedValue(new Error("network down"));
         fireEvent.click(button);
         await waitFor(() => expect(button).toBeEnabled());
         expect(store.getState().game.coins).toBe(120);
-        expect(screen.getByText(`Restock costs ${ARMORY_RESTOCK_BASE_COST}`)).toBeInTheDocument();
+        expect(screen.getByText(`Cost ${ARMORY_RESTOCK_BASE_COST}`)).toBeInTheDocument();
     });
 });

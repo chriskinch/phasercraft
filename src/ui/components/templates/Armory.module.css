@@ -44,10 +44,11 @@
     box-sizing: border-box;
 }
 
-/* Muted like the Merchant's restock timer; wraps rather than crops. */
-.restockPrice {
+/* The restock price, under its button (as Merchant's restock timer). Small and
+   wrap-friendly so a large price never overflows the fixed actions column. */
+.restockCost {
     font-size: 0.85rem;
     text-align: center;
     color: #a5b4c1;
-    margin-bottom: 0.25rem;
+    overflow-wrap: anywhere;
 }

@@ -9,6 +9,7 @@ import { buyLoot, payArmoryRestock, toggleFilter } from "@store/gameReducer";
 import { freshArmoryRestock, restockCost, restockResetIn } from "@/lib/armoryRestock";
 import { sortBy } from "@ui/operations/helpers";
 import { useArmory } from "@ui/hooks/useArmory";
+import { matchesAll } from "@/lib/filter";
 import type { RootState } from "@store";
 import styles from "./Armory.module.css";
 
@@ -44,11 +45,12 @@ const Armory: React.FC = () => {
     // client-side derivations now. Filtering keeps items whose stats include every
     // selected stat name (mirrors the old gateway filter).
     const activeFilters = filters ?? [];
-    const filtered = activeFilters.length
-        ? items.filter((item) =>
-              activeFilters.every((name) => item.stats.some((stat) => stat.name === name))
-          )
-        : items;
+    const filtered = items.filter((item) =>
+        matchesAll(
+            activeFilters,
+            item.stats.map((stat) => stat.name)
+        )
+    );
     const visible = sortKey ? sortBy(filtered, { key: sortKey, order: "desc" }) : filtered;
 
     const filterOn = (filter: string) => activeFilters.includes(filter);
@@ -121,10 +123,6 @@ const Armory: React.FC = () => {
                 <div className={styles.actionsColumn}>
                     <div ref={setPagerSlot} className={styles.pagerSlot} />
                     <section className={styles.actionsSection}>
-                        {/* Price on its own line: 4–5 digit prices crop inside the button. */}
-                        <span className={styles.restockPrice} data-testid="restock-price">
-                            Restock costs {restockPrice}
-                        </span>
                         <Button
                             text="Buy"
                             onClick={() => {
@@ -149,6 +147,11 @@ const Armory: React.FC = () => {
                                     .finally(() => setRestocking(false));
                             }}
                         />
+                        {/* Cost under the button: the escalating price outgrows the
+                            fixed-width column if it sits in the label. */}
+                        <span className={styles.restockCost} data-testid="restock-cost">
+                            Cost {restockPrice}
+                        </span>
                     </section>
                 </div>
             </div>
