@@ -12,7 +12,7 @@ on the next run.
 1. **Zone**: every biome sampled at 5% distance steps → expected enemy health,
    DPS, XP (health / 10), coins, encounter size.
 2. **Player**: class base stats + a full four-slot gear set at one quality's
-   mid pool. Levels add nothing (as in the game) unless `perLevel` is set.
+   mid pool, plus the game's flat per-level gains (`LEVEL_STAT_GAINS`).
 3. **Encounter**: enemies killed one at a time; damage taken is mitigated like
    `mitigateIncoming`, less regen; then rest to full. A zone is _safe_ if an
    average encounter costs at most `healthBudget` of max health.
