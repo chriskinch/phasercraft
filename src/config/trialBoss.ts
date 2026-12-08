@@ -11,7 +11,8 @@ export const TRIAL_BOSS = {
     texture: "ascension-boss",
     scale: 2,
     // Stat multiplier, applied like distance difficulty (applyDifficulty):
-    // health and damage × difficulty. 10 shows as "Lv 50" on the health bar.
+    // health and damage × difficulty. 10 shows as "Lv 47" on the health bar
+    // (difficultyLevel: 10 × 5 × its species threat factor, ~0.93).
     difficulty: 10,
     // Base stats before `difficulty`: 8,000 HP, 40 per hit.
     health_max: 800,

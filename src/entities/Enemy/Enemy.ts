@@ -691,7 +691,7 @@ class Enemy extends GameObjects.Container {
      */
     scaleToDifficulty(stats: EnemyStats, coin_multiplier: number, difficulty: number): void {
         this.difficulty = difficulty;
-        this.level = difficultyLevel(difficulty);
+        this.level = difficultyLevel(difficulty, stats);
         this.coin_multiplier = coin_multiplier * difficulty;
         this.base_stats = applyDifficulty(stats, difficulty);
         this.stats = { ...this.base_stats };

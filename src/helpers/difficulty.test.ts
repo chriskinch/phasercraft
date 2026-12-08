@@ -7,7 +7,12 @@ import {
     difficultyMultiplier,
     distanceFraction,
     maxSpawnableDistance,
+    REFERENCE_SPECIES_POWER,
+    speciesLevelFactor,
+    speciesPower,
 } from "./difficulty";
+import enemies from "@config/enemies.json";
+import { BIOMES } from "@/scenes/biomes/biomes";
 import type { WalkabilityGrid } from "./walkability";
 
 // A 4x3 grid of 10 px tiles; `open` lists the spawnable tiles as [x, y].
@@ -72,12 +77,66 @@ describe("difficultyMultiplier", () => {
     });
 });
 
+const SPECIES = enemies as unknown as Record<
+    string,
+    { health_max: number; damage: number; attack_speed: number }
+>;
+const levelOf = (id: string, multiplier: number) => difficultyLevel(multiplier, SPECIES[id]!);
+
 describe("difficultyLevel", () => {
-    it("is the multiplier × 5, rounded: forest start 5 to tundra edge 30", () => {
+    it("is the multiplier × 5, rounded, for an average-threat species", () => {
         expect(difficultyLevel(1)).toBe(5);
         expect(difficultyLevel(1.5)).toBe(8);
         expect(difficultyLevel(2.34)).toBe(12);
         expect(difficultyLevel(6)).toBe(30);
+    });
+
+    it("scales by the species' threat factor, never below 1", () => {
+        expect(difficultyLevel(2, 1.5)).toBe(15);
+        expect(difficultyLevel(1, 0.01)).toBe(1);
+        expect(difficultyLevel(1, { health_max: 1, damage: 1, attack_speed: 1 })).toBe(1);
+    });
+
+    it.each([
+        ["fairy", 1, 4],
+        ["fungiant", 3, 21],
+        ["imp", 1.5, 7],
+        ["dinosaur", 1.5, 15],
+        ["dinosaur", 4.5, 45],
+        ["frost-ninja", 2, 13],
+        ["troll", 2, 24],
+        ["troll", 6, 72],
+    ])("labels %s at difficulty %s as Lv %s", (id, multiplier, expected) => {
+        expect(levelOf(id, multiplier)).toBe(expected);
+    });
+
+    it("reads a desert-start brute as more dangerous than a weak forest-edge one", () => {
+        expect(levelOf("dinosaur", 1.5)).toBeGreaterThan(levelOf("fairy", 3));
+    });
+});
+
+describe("speciesPower", () => {
+    it("is √(max health × damage per second)", () => {
+        expect(speciesPower({ health_max: 100, damage: 50, attack_speed: 2 })).toBe(50);
+    });
+
+    it("is 0 for a species that never attacks", () => {
+        expect(speciesPower({ health_max: 100, damage: 50, attack_speed: 0 })).toBe(0);
+    });
+
+    it("references the forest pool's geometric mean", () => {
+        const pool = BIOMES.forest.enemies.map((id) => speciesPower(SPECIES[id]!));
+        const geoMean = Math.exp(pool.reduce((s, p) => s + Math.log(p), 0) / pool.length);
+        expect(Math.abs(geoMean - REFERENCE_SPECIES_POWER)).toBeLessThan(1);
+    });
+});
+
+describe("speciesLevelFactor", () => {
+    it("is 1 at the reference power and √ of the ratio elsewhere", () => {
+        const at = (power: number) =>
+            speciesLevelFactor({ health_max: power, damage: power, attack_speed: 1 });
+        expect(at(REFERENCE_SPECIES_POWER)).toBeCloseTo(1);
+        expect(at(REFERENCE_SPECIES_POWER * 4)).toBeCloseTo(2);
     });
 });
 

@@ -14,7 +14,7 @@ import {
     PACK_WEIGHT_AT_EDGE,
     SPAWN_CONFIG_WEIGHTS,
 } from "@config/area";
-import { difficultyLevel, difficultyMultiplier } from "@helpers/difficulty";
+import { difficultyLevel, difficultyMultiplier, speciesLevelFactor } from "@helpers/difficulty";
 import { speciesWeights } from "@helpers/speciesWeighting";
 import { BIOMES, BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
 import { CHARACTER_BASE_STATS } from "@/types/game";
@@ -185,7 +185,7 @@ export function zoneAt(biome: SimOptions["biomes"][number], fraction: number, o:
         biome: biome.id,
         fraction,
         multiplier,
-        enemyLevel: difficultyLevel(multiplier),
+        enemyLevel: difficultyLevel(multiplier, mean(speciesLevelFactor)),
         health,
         dps: mean((r) => r.damage / r.attack_speed) * multiplier,
         xp: health / 10,
