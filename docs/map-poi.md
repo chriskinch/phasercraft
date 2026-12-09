@@ -17,7 +17,7 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 | Pad         | Soil clearing `POI_MARGIN` (2) tiles wider than the POI on every side (10×10 → 14×14), corners rounded (`POI_PAD_RADIUS` 2). Soil is the biome's path tile, so the grass edge is the path autotile. Water dried 2 corners beyond. Props cleared. |
 | Trail       | Every POI gets a trail from its pad's south edge, pulled toward the map centre, stopping where it joins an existing path.                                                                                                                        |
 | Size        | Any size; the forest cave is 10×10.                                                                                                                                                                                                              |
-| Placement   | Explicit top-left tile `x, y` in the biome's `pois` table. Forest cave at 278,276: the far corner from `player-start`, where distance scaling makes mobs toughest.                                                                               |
+| Placement   | Explicit top-left tile `x, y` in the biome's `pois` table. Forest cave at 178,176: the far corner from `player-start`, where distance scaling makes mobs toughest.                                                                               |
 | Spawns      | No change: the pad is ordinary walkable land.                                                                                                                                                                                                    |
 | Behaviour   | POI zones are authored now and wired when their feature lands. `dungeon-entrance` is inert; the arch mouth collides.                                                                                                                             |
 | Boss        | The dungeon boss is separate from the exploration miniboss (Phase 15). It lives only in the dungeon; killing it fires the dormant area-cleared hook.                                                                                             |
@@ -100,7 +100,7 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 
 ## Forest cave entrance (reference)
 
-10×10 at forest tile 278,276. Plateau ridge across rows 0–4 with the stone arch at
+10×10 at forest tile 178,176. Plateau ridge across rows 0–4 with the stone arch at
 cols 4–6, rows 2–4. Stone apron rows 5–6. Lit braziers (`caveObjects_` 112, animated
 112–115) at cols 3 and 7. Brown and orange mushrooms (23/12, 24/13). Big rock (35–36 /
 46–47), small rocks (48, 49). Skulls on `skulls_`, made by padding the 6×6

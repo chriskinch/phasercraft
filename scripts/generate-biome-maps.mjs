@@ -52,8 +52,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const WIDTH = 300;
-const HEIGHT = 300;
+const WIDTH = 200;
+const HEIGHT = 200;
 const TILE = 16;
 
 // ── corner masks ──────────────────────────────────────────────────────────────
@@ -248,10 +248,10 @@ const BIOMES = {
         backgroundcolor: "#4a7c3f",
         // Fraction of the map that is water, and how blobby it is. Lower
         // `scale` = larger, smoother bodies.
-        water: { coverage: 0.14, scale: 26 },
+        water: { coverage: 0.14, scale: 17 },
         // Lattice spacing of the grove field — roughly the width of a stand of
         // trees, in tiles.
-        groveScale: 34,
+        groveScale: 23,
         // Number of wandering trails stamped across the map.
         trails: 6,
         // Chance per free tile. Vegetation is the biome's signature, so the
@@ -271,7 +271,7 @@ const BIOMES = {
         // Hand-authored areas stamped in after generation (see `applyPois`).
         // x/y is the POI's top-left tile. The cave sits in the far corner from
         // the start, where distance scaling makes the forest toughest.
-        pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 278, y: 276 }],
+        pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 }],
     },
     desert: {
         seed: 0x5eed_de,
@@ -280,11 +280,11 @@ const BIOMES = {
         backgroundcolor: "#d9c06a",
         // Oases: a handful of large, distinct pools rather than a rash of
         // puddles, so the lattice is coarse and the coverage low.
-        water: { coverage: 0.03, scale: 42 },
+        water: { coverage: 0.03, scale: 28 },
         // Cacti bunch tightly around the wet spots they grow in.
-        groveScale: 22,
+        groveScale: 15,
         // The most travelled biome — caravan routes criss-cross it.
-        trails: 8,
+        trails: 6,
         density: { vegetation: 0.028, rock: 0.018, deco: 0.05, boulder: 0.0016 },
         vegetation: [
             [13, 25],
@@ -300,9 +300,9 @@ const BIOMES = {
         prefix: "tundra",
         backgroundcolor: "#e8eef2",
         // Frozen lakes: broad and flat.
-        water: { coverage: 0.17, scale: 30 },
+        water: { coverage: 0.17, scale: 20 },
         // Conifers grow in thick belts with bare snowfield between them.
-        groveScale: 44,
+        groveScale: 29,
         // The least travelled biome.
         trails: 4,
         density: { vegetation: 0.05, rock: 0.018, deco: 0.045, boulder: 0.001 },
