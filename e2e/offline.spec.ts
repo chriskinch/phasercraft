@@ -39,8 +39,8 @@ test("all biomes are available offline without a prior visit", async ({ page, co
     expect(maps).toEqual(
         ["forest", "desert", "tundra"].map((biome) => ({
             biome,
-            width: 300,
-            height: 300,
+            width: 200,
+            height: 200,
             type: "map",
         }))
     );
