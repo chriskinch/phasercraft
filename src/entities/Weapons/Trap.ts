@@ -9,7 +9,6 @@ class Trap extends GameObjects.Sprite {
     public spawned?: boolean;
     public lifespanTimer?: Time.TimerEvent;
     public enemyCollider?: Physics.Arcade.Collider;
-    public playerCollider?: Physics.Arcade.Collider;
 
     constructor(scene: Scene, x: number, y: number, lifespan: number) {
         super(scene, x, y - 20, "snare-trap");
@@ -27,8 +26,8 @@ class Trap extends GameObjects.Sprite {
 
         // Armed from the moment it is laid, as an overlap: a collider made the
         // trap wait out the drop-in bounce, and its separation let enemies
-        // shove the trap (Arcade still moves an immovable circle that is
-        // pushable).
+        // shove the trap. Nothing collides with it, so nothing can move it
+        // and it never blocks the player.
         this.enemyCollider = scene.physics.add.overlap(
             (scene as GameSceneLike).active_enemies,
             this,
@@ -36,8 +35,6 @@ class Trap extends GameObjects.Sprite {
             undefined,
             this
         );
-
-        this.on("trap:spawned", this.spawnedHandler, this);
 
         this.lifespanTimer = this.scene.time.delayedCall(
             lifespan * 1000,
@@ -48,8 +45,8 @@ class Trap extends GameObjects.Sprite {
             this
         );
 
-        // Lifecycle: the lifespan timer and the two colliders outlive a plain
-        // destroy (the trap's own "trap:spawned" listener is removed by Phaser).
+        // Lifecycle: the lifespan timer and the enemy overlap outlive a plain
+        // destroy.
         // Release them when the trap is destroyed (on collide, expiry, or
         // shutdown) so stale colliders don't accumulate during a run.
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
@@ -65,23 +62,9 @@ class Trap extends GameObjects.Sprite {
         }
     }
 
-    // Settled: pin it in place. dropIn makes it immovable; pushable must go too,
-    // or circle separation still nudges it when the player walks into it.
-    spawnedHandler(): void {
-        this.body.pushable = false;
-        this.playerCollider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).player,
-            this,
-            undefined,
-            undefined,
-            this
-        );
-    }
-
     cleanup(): void {
         if (this.lifespanTimer) this.lifespanTimer.remove();
         if (this.enemyCollider) this.scene.physics.world.removeCollider(this.enemyCollider);
-        if (this.playerCollider) this.scene.physics.world.removeCollider(this.playerCollider);
     }
 }
 
