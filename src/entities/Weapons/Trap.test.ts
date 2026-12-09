@@ -73,10 +73,11 @@ describe("Trap.collide", () => {
         expect(trap.destroy).not.toHaveBeenCalled();
     });
 
-    it("does not destroy itself when the player touches it", () => {
+    it("on settling, blocks the player without springing and cannot be pushed", () => {
         const trap = Object.create(Trap.prototype) as Trap;
         const player = {};
         const collider = vi.fn();
+        trap.body = { pushable: true } as unknown as Trap["body"];
         trap.scene = {
             physics: { add: { collider } },
             player,
@@ -85,7 +86,10 @@ describe("Trap.collide", () => {
 
         trap.spawnedHandler();
 
-        expect(collider).toHaveBeenCalledTimes(2);
-        expect(collider.mock.calls[1]![2]).toBeUndefined();
+        // Enemies are an overlap armed at lay time, not a settle-time collider.
+        expect(collider).toHaveBeenCalledTimes(1);
+        expect(collider.mock.calls[0]![0]).toBe(player);
+        expect(collider.mock.calls[0]![2]).toBeUndefined();
+        expect(trap.body.pushable).toBe(false);
     });
 });

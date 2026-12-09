@@ -25,6 +25,18 @@ class Trap extends GameObjects.Sprite {
 
         dropIn("trap", this, y + 20, { gravity: 500, bounce: 0.4 });
 
+        // Armed from the moment it is laid, as an overlap: a collider made the
+        // trap wait out the drop-in bounce, and its separation let enemies
+        // shove the trap (Arcade still moves an immovable circle that is
+        // pushable).
+        this.enemyCollider = scene.physics.add.overlap(
+            (scene as GameSceneLike).active_enemies,
+            this,
+            this.collide,
+            undefined,
+            this
+        );
+
         this.on("trap:spawned", this.spawnedHandler, this);
 
         this.lifespanTimer = this.scene.time.delayedCall(
@@ -43,7 +55,7 @@ class Trap extends GameObjects.Sprite {
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
     }
 
-    // Arcade collide callback against `active_enemies`, so the object is an
+    // Arcade overlap callback against `active_enemies`, so the object is an
     // Enemy. Only a spawned enemy springs the trap. This used to read an
     // Enemy `spawned` flag that became `state` long ago, so it never fired.
     collide(target: ArcadeCollisionObject): void {
@@ -53,14 +65,10 @@ class Trap extends GameObjects.Sprite {
         }
     }
 
+    // Settled: pin it in place. dropIn makes it immovable; pushable must go too,
+    // or circle separation still nudges it when the player walks into it.
     spawnedHandler(): void {
-        this.enemyCollider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).active_enemies,
-            this,
-            this.collide,
-            undefined,
-            this
-        );
+        this.body.pushable = false;
         this.playerCollider = this.scene.physics.add.collider(
             (this.scene as GameSceneLike).player,
             this,
