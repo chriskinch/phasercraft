@@ -70,6 +70,7 @@ describe("Settings template", () => {
                 debug: true,
                 spawnDebugOverlay: true,
                 minibossDebugReadout: true,
+                coordinatesReadout: true,
                 starterItems: true,
                 startLocation: "combat",
                 liveCapOverride: 2,
@@ -126,6 +127,17 @@ describe("Settings template", () => {
 
             expect(readSettings().minibossDebugReadout).toBe(true);
             expect(toggleFor("Miniboss chance")).toHaveTextContent("On");
+        });
+
+        it("shows the coordinates readout only while Debug mode is on, and persists it", () => {
+            renderWithProviders(<Settings />);
+            expect(screen.queryByText("Coordinates")).toBeNull();
+
+            fireEvent.click(toggleFor("Debug mode"));
+            fireEvent.click(toggleFor("Coordinates"));
+
+            expect(readSettings().coordinatesReadout).toBe(true);
+            expect(toggleFor("Coordinates")).toHaveTextContent("On");
         });
 
         it("toggles and persists Starter items", () => {

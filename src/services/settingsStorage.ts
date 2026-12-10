@@ -33,6 +33,8 @@ export interface Settings {
     spawnDebugOverlay: boolean;
     // On-screen miniboss odds (#594). Only read while `debug` is on.
     minibossDebugReadout: boolean;
+    // Player world position, top-centre of the HUD. Only read while `debug` is on.
+    coordinatesReadout: boolean;
     // Spawn tuning for the enemy spawner (#456), independent of `debug` (but,
     // like every setting except sfxVolume, behind God mode).
     // Each number is 0 for "use the default", so these stay flat fields the
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
     startLocation: "default",
     spawnDebugOverlay: false,
     minibossDebugReadout: false,
+    coordinatesReadout: false,
     spawnRadiusOverride: 0,
     liveCapOverride: 0,
     despawnDelaySeconds: 0,
@@ -77,6 +80,7 @@ export function withGodModeGate(settings: Settings): Settings {
         debug: DEFAULT_SETTINGS.debug,
         spawnDebugOverlay: DEFAULT_SETTINGS.spawnDebugOverlay,
         minibossDebugReadout: DEFAULT_SETTINGS.minibossDebugReadout,
+        coordinatesReadout: DEFAULT_SETTINGS.coordinatesReadout,
         starterItems: DEFAULT_SETTINGS.starterItems,
         allPassives: DEFAULT_SETTINGS.allPassives,
         startLocation: DEFAULT_SETTINGS.startLocation,

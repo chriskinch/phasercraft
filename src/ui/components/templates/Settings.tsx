@@ -350,6 +350,7 @@ const Settings: React.FC = () => {
                 | "showErrors"
                 | "spawnDebugOverlay"
                 | "minibossDebugReadout"
+                | "coordinatesReadout"
                 | "starterItems"
         ) =>
         () =>
@@ -474,6 +475,14 @@ const Settings: React.FC = () => {
                                 "Miniboss chance",
                                 settings.minibossDebugReadout,
                                 toggle("minibossDebugReadout"),
+                                undefined,
+                                `${styles.row} ${styles.nested}`
+                            )}
+                        {settings.debug &&
+                            toggleRow(
+                                "Coordinates",
+                                settings.coordinatesReadout,
+                                toggle("coordinatesReadout"),
                                 undefined,
                                 `${styles.row} ${styles.nested}`
                             )}
