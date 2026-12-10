@@ -21,6 +21,9 @@ interface AppUpdates {
 
 const AppUpdatesContext = createContext<AppUpdates | null>(null);
 
+// How long Reload waits for the new worker to take control before reloading anyway.
+export const RELOAD_TIMEOUT_MS = 10_000;
+
 // One registration owns both the automatic banner and the manual Settings check.
 export const AppUpdatesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const {
@@ -34,51 +37,59 @@ export const AppUpdatesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const [status, setStatus] = useState<CheckStatus>("idle");
     const [installingWorker, setInstallingWorker] = useState<ServiceWorker | null>(null);
     const checking = useRef(false);
-    const reloadListener = useRef<(() => void) | null>(null);
+    // Detaches a pending Reload's listeners and timer; null when none is pending.
+    const pendingReload = useRef<(() => void) | null>(null);
 
-    useEffect(
-        () => () => {
-            if (reloadListener.current) {
-                navigator.serviceWorker?.removeEventListener(
-                    "controllerchange",
-                    reloadListener.current
-                );
-            }
-        },
-        []
-    );
+    useEffect(() => () => pendingReload.current?.(), []);
 
     const reload = async () => {
-        if (reloadListener.current) return;
-        if (!navigator.serviceWorker) {
+        if (pendingReload.current) return;
+        const sw = navigator.serviceWorker;
+        if (!sw) {
             await updateServiceWorker();
             return;
         }
-        const onControllerChange = () => {
-            reloadListener.current = null;
+        // Claim the click before the first await so a double tap is ignored.
+        pendingReload.current = () => {};
+        let registration: ServiceWorkerRegistration | undefined;
+        try {
+            registration = await sw.getRegistration(import.meta.env.BASE_URL);
+        } catch {
+            pendingReload.current = null;
+            setStatus("error");
+            return;
+        }
+        const waiting = registration?.waiting;
+        if (!waiting) {
+            // Another tab may have activated it before the player clicked Reload.
+            pendingReload.current = null;
+            location.reload();
+            return;
+        }
+        // Every path ends in a reload, so the button can never go dead: the new
+        // worker takes control (controllerchange / activated), a newer build
+        // supersedes it (redundant: the reloaded page prompts for that one), or
+        // activation stalls behind the old worker's in-flight requests (timeout).
+        const finish = () => {
+            pendingReload.current?.();
             location.reload();
         };
-        reloadListener.current = onControllerChange;
-        navigator.serviceWorker?.addEventListener("controllerchange", onControllerChange, {
-            once: true,
-        });
-        try {
-            const registration = await navigator.serviceWorker.getRegistration(
-                import.meta.env.BASE_URL
-            );
-            if (!registration?.waiting) {
-                // Another tab may have activated it before the player clicked Reload.
-                navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-                reloadListener.current = null;
-                location.reload();
-                return;
-            }
-            await updateServiceWorker();
-        } catch {
-            navigator.serviceWorker?.removeEventListener("controllerchange", onControllerChange);
-            reloadListener.current = null;
-            setStatus("error");
-        }
+        const onStateChange = () => {
+            if (waiting.state === "activated" || waiting.state === "redundant") finish();
+        };
+        const timer = window.setTimeout(finish, RELOAD_TIMEOUT_MS);
+        sw.addEventListener("controllerchange", finish);
+        waiting.addEventListener("statechange", onStateChange);
+        pendingReload.current = () => {
+            pendingReload.current = null;
+            window.clearTimeout(timer);
+            sw.removeEventListener("controllerchange", finish);
+            waiting.removeEventListener("statechange", onStateChange);
+        };
+        // Message the waiting worker directly: Workbox's messageSkipWaiting()
+        // silently does nothing until its own register() call has resolved.
+        waiting.postMessage({ type: "SKIP_WAITING" });
+        onStateChange();
     };
 
     useEffect(() => {
