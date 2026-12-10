@@ -7,7 +7,7 @@ import styles from "./UpdateBanner.module.css";
 // PWA update prompt. With `registerType: "prompt"` (vite.config.ts) a new build
 // installs its service worker and then *waits* — nothing changes under the
 // player until they act. `needRefresh` flips once that worker is waiting;
-// `updateServiceWorker()` activates it and reloads the page.
+// Reload (AppUpdatesProvider) activates it and reloads the page.
 //
 // Reloading mid-run would drop unsaved progress, so the choice is the player's.
 // Dismissal is deliberately not persisted (unlike the install banner): it hides

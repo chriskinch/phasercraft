@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Settings from "@components/Settings";
 import UpdateBanner from "@components/UpdateBanner";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
-import { useAppUpdates } from "@ui/AppUpdates";
+import { RELOAD_TIMEOUT_MS, useAppUpdates } from "@ui/AppUpdates";
 
-const reload = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const updateServiceWorker = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock("virtual:pwa-register/react", async () => {
     const { useState } = await import("react");
     return {
@@ -13,7 +13,7 @@ vi.mock("virtual:pwa-register/react", async () => {
             return {
                 needRefresh: useState(false),
                 offlineReady: useState(false),
-                updateServiceWorker: reload,
+                updateServiceWorker,
             };
         },
     };
@@ -68,7 +68,7 @@ describe("manual update checks", () => {
         );
         expect(getRegistration).toHaveBeenCalledWith(import.meta.env.BASE_URL);
         expect(update).toHaveBeenCalledTimes(1);
-        expect(reload).not.toHaveBeenCalled();
+        expect(updateServiceWorker).not.toHaveBeenCalled();
     });
 
     it("prevents duplicate checks while a request is pending", async () => {
@@ -89,61 +89,133 @@ describe("manual update checks", () => {
         expect(update).toHaveBeenCalledTimes(1);
     });
 
-    it("shows a waiting update, restores it after dismissal, and reloads only on request", async () => {
-        registration.waiting = {} as ServiceWorker;
-        renderUpdates();
+    const waitingWorker = () =>
+        Object.assign(new EventTarget(), { state: "installed", postMessage: vi.fn() });
+
+    const openBanner = async (worker: ReturnType<typeof waitingWorker>) => {
+        registration.waiting = worker as unknown as ServiceWorker;
+        const reloadPage = vi.fn();
+        vi.stubGlobal("location", { reload: reloadPage });
+        const view = renderUpdates();
         fireEvent.click(checkButton());
         await screen.findByTestId("update-banner");
-        expect(reload).not.toHaveBeenCalled();
+        return { reloadPage, view };
+    };
+    const clickReload = () => fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+
+    it("shows a waiting update, restores it after dismissal, and activates only on request", async () => {
+        const worker = waitingWorker();
+        const { reloadPage } = await openBanner(worker);
+        expect(worker.postMessage).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "Dismiss update banner" }));
         expect(screen.queryByTestId("update-banner")).toBeNull();
         expect(screen.getByTestId("update-status")).toHaveTextContent("idle");
         fireEvent.click(checkButton());
         await screen.findByTestId("update-banner");
-        fireEvent.click(screen.getByRole("button", { name: "Reload" }));
-        await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+        clickReload();
+        await waitFor(() =>
+            expect(worker.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" })
+        );
+        expect(reloadPage).not.toHaveBeenCalled();
+        navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+        expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores repeat taps while activation is pending", async () => {
+        const worker = waitingWorker();
+        await openBanner(worker);
+        clickReload();
+        clickReload();
+        await waitFor(() => expect(worker.postMessage).toHaveBeenCalledTimes(1));
+        clickReload();
+        await act(async () => {});
+        expect(worker.postMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["activated", "redundant"])(
+        "reloads when the waiting worker becomes %s without a controllerchange",
+        async (state) => {
+            const worker = waitingWorker();
+            const { reloadPage } = await openBanner(worker);
+            clickReload();
+            await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+            worker.state = state;
+            worker.dispatchEvent(new Event("statechange"));
+            expect(reloadPage).toHaveBeenCalledTimes(1);
+            // Listeners are released, so a late controllerchange cannot reload twice.
+            navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+            expect(reloadPage).toHaveBeenCalledTimes(1);
+        }
+    );
+
+    it("reloads anyway if activation stalls", async () => {
+        const worker = waitingWorker();
+        const { reloadPage } = await openBanner(worker);
+        vi.useFakeTimers();
+        try {
+            clickReload();
+            // Flush the registration lookup without advancing the fake clock.
+            await act(async () => {});
+            expect(worker.postMessage).toHaveBeenCalled();
+            vi.advanceTimersByTime(RELOAD_TIMEOUT_MS - 1);
+            expect(reloadPage).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(reloadPage).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("reloads when another tab has already activated the update", async () => {
-        registration.waiting = {} as ServiceWorker;
-        const reloadPage = vi.fn();
-        vi.stubGlobal("location", { reload: reloadPage });
-        renderUpdates();
-        fireEvent.click(checkButton());
-        await screen.findByTestId("update-banner");
+        const worker = waitingWorker();
+        const { reloadPage } = await openBanner(worker);
         registration.waiting = null;
-        fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+        clickReload();
         await waitFor(() => expect(reloadPage).toHaveBeenCalledTimes(1));
-        expect(reload).not.toHaveBeenCalled();
+        expect(worker.postMessage).not.toHaveBeenCalled();
     });
 
-    it("allows retry and removes the listener if activation fails", async () => {
-        registration.waiting = {} as ServiceWorker;
-        reload.mockRejectedValueOnce(new Error("Activation failed"));
-        const removeListener = vi.spyOn(navigator.serviceWorker, "removeEventListener");
-        renderUpdates();
-        fireEvent.click(checkButton());
-        await screen.findByTestId("update-banner");
-        fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    it("reports a failed lookup and allows retry", async () => {
+        const worker = waitingWorker();
+        await openBanner(worker);
+        getRegistration.mockRejectedValueOnce(new Error("Lookup failed"));
+        clickReload();
         await waitFor(() => expect(screen.getByTestId("update-status")).toHaveTextContent("error"));
-        expect(removeListener).toHaveBeenCalledWith("controllerchange", expect.any(Function));
-        fireEvent.click(screen.getByRole("button", { name: "Reload" }));
-        await waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
+        clickReload();
+        await waitFor(() => expect(worker.postMessage).toHaveBeenCalledTimes(1));
     });
 
-    it("removes a pending reload listener when the UI unmounts", async () => {
-        registration.waiting = {} as ServiceWorker;
+    it("cancels a reload whose registration lookup outlives the UI", async () => {
+        const worker = waitingWorker();
         const addListener = vi.spyOn(navigator.serviceWorker, "addEventListener");
+        const { reloadPage, view } = await openBanner(worker);
+        let resolveLookup!: (value: typeof registration) => void;
+        getRegistration.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveLookup = resolve;
+                })
+        );
+        clickReload();
+        view.unmount();
+        await act(async () => resolveLookup(registration));
+        expect(worker.postMessage).not.toHaveBeenCalled();
+        expect(addListener).not.toHaveBeenCalledWith("controllerchange", expect.any(Function));
+        expect(reloadPage).not.toHaveBeenCalled();
+    });
+
+    it("removes a pending reload's listeners when the UI unmounts", async () => {
+        const worker = waitingWorker();
         const removeListener = vi.spyOn(navigator.serviceWorker, "removeEventListener");
-        const { unmount } = renderUpdates();
-        fireEvent.click(checkButton());
-        await screen.findByTestId("update-banner");
-        fireEvent.click(screen.getByRole("button", { name: "Reload" }));
-        expect(addListener).toHaveBeenCalledWith("controllerchange", expect.any(Function), {
-            once: true,
-        });
-        unmount();
+        const removeWorkerListener = vi.spyOn(worker, "removeEventListener");
+        const { reloadPage, view } = await openBanner(worker);
+        clickReload();
+        await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+        view.unmount();
         expect(removeListener).toHaveBeenCalledWith("controllerchange", expect.any(Function));
+        expect(removeWorkerListener).toHaveBeenCalledWith("statechange", expect.any(Function));
+        navigator.serviceWorker.dispatchEvent(new Event("controllerchange"));
+        expect(reloadPage).not.toHaveBeenCalled();
     });
 
     it("does not report up to date while the worker is still installing", async () => {
@@ -155,7 +227,7 @@ describe("manual update checks", () => {
         await waitFor(() =>
             expect(screen.getByTestId("update-status")).toHaveTextContent("downloading")
         );
-        expect(reload).not.toHaveBeenCalled();
+        expect(updateServiceWorker).not.toHaveBeenCalled();
     });
 
     it("reports an installation failure and removes the worker listener", async () => {
