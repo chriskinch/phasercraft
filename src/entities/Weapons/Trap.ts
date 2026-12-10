@@ -9,7 +9,6 @@ class Trap extends GameObjects.Sprite {
     public spawned?: boolean;
     public lifespanTimer?: Time.TimerEvent;
     public enemyCollider?: Physics.Arcade.Collider;
-    public playerCollider?: Physics.Arcade.Collider;
 
     constructor(scene: Scene, x: number, y: number, lifespan: number) {
         super(scene, x, y - 20, "snare-trap");
@@ -25,7 +24,11 @@ class Trap extends GameObjects.Sprite {
 
         dropIn("trap", this, y + 20, { gravity: 500, bounce: 0.4 });
 
-        this.on("trap:spawned", this.spawnedHandler, this);
+        // Armed on first touching the ground (not after the bounce settles),
+        // as an overlap: a collider's separation let enemies shove the trap.
+        // Nothing collides with it, so nothing moves it and it never blocks
+        // the player.
+        this.once("trap:landed", this.arm, this);
 
         this.lifespanTimer = this.scene.time.delayedCall(
             lifespan * 1000,
@@ -36,14 +39,24 @@ class Trap extends GameObjects.Sprite {
             this
         );
 
-        // Lifecycle: the lifespan timer and the two colliders outlive a plain
-        // destroy (the trap's own "trap:spawned" listener is removed by Phaser).
+        // Lifecycle: the lifespan timer and the enemy overlap outlive a plain
+        // destroy.
         // Release them when the trap is destroyed (on collide, expiry, or
         // shutdown) so stale colliders don't accumulate during a run.
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
     }
 
-    // Arcade collide callback against `active_enemies`, so the object is an
+    arm(): void {
+        this.enemyCollider = this.scene.physics.add.overlap(
+            (this.scene as GameSceneLike).active_enemies,
+            this,
+            this.collide,
+            undefined,
+            this
+        );
+    }
+
+    // Arcade overlap callback against `active_enemies`, so the object is an
     // Enemy. Only a spawned enemy springs the trap. This used to read an
     // Enemy `spawned` flag that became `state` long ago, so it never fired.
     collide(target: ArcadeCollisionObject): void {
@@ -53,27 +66,9 @@ class Trap extends GameObjects.Sprite {
         }
     }
 
-    spawnedHandler(): void {
-        this.enemyCollider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).active_enemies,
-            this,
-            this.collide,
-            undefined,
-            this
-        );
-        this.playerCollider = this.scene.physics.add.collider(
-            (this.scene as GameSceneLike).player,
-            this,
-            undefined,
-            undefined,
-            this
-        );
-    }
-
     cleanup(): void {
         if (this.lifespanTimer) this.lifespanTimer.remove();
         if (this.enemyCollider) this.scene.physics.world.removeCollider(this.enemyCollider);
-        if (this.playerCollider) this.scene.physics.world.removeCollider(this.playerCollider);
     }
 }
 

@@ -31,6 +31,7 @@ export function dropIn(
     // released from the (reused) scene emitter afterwards.
     const events = scene.events;
     let released = false;
+    let landed = false;
 
     const release = () => {
         if (released) return;
@@ -47,6 +48,12 @@ export function dropIn(
         // earlier in the same "update" (e.g. by its lifespan timer, which the
         // scene clock fires from an earlier listener) is still called here.
         if (released) return;
+        // First ground contact, before the bounce settles.
+        if (!landed && item.body.touching.down) {
+            landed = true;
+            item.emit(`${name}:landed`);
+            if (released) return;
+        }
         if (item.body.touching.down && item.body.wasTouching.down) {
             item.body.immovable = immovable;
             item.body.setVelocity(0);
