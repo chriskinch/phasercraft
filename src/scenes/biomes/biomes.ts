@@ -60,6 +60,8 @@ export const CAVE_TILESETS = [
     { name: "caveObjects_", image: "caveObjects" },
     { name: "caveStructures_ [fountainPortalBridge]", image: "caveStructures" },
     { name: "skulls_", image: "poiSkulls" },
+    { name: "wells", image: "poiWells" },
+    { name: "forestVillageObjects_", image: "forestVillageObjects" },
 ];
 
 function biomeMap(id: BiomeId, poiTilesets: BiomeMap["tilesets"] = []): BiomeMap {
