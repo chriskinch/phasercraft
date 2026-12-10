@@ -185,6 +185,25 @@ describe("manual update checks", () => {
         await waitFor(() => expect(worker.postMessage).toHaveBeenCalledTimes(1));
     });
 
+    it("cancels a reload whose registration lookup outlives the UI", async () => {
+        const worker = waitingWorker();
+        const addListener = vi.spyOn(navigator.serviceWorker, "addEventListener");
+        const { reloadPage, view } = await openBanner(worker);
+        let resolveLookup!: (value: typeof registration) => void;
+        getRegistration.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveLookup = resolve;
+                })
+        );
+        clickReload();
+        view.unmount();
+        await act(async () => resolveLookup(registration));
+        expect(worker.postMessage).not.toHaveBeenCalled();
+        expect(addListener).not.toHaveBeenCalledWith("controllerchange", expect.any(Function));
+        expect(reloadPage).not.toHaveBeenCalled();
+    });
+
     it("removes a pending reload's listeners when the UI unmounts", async () => {
         const worker = waitingWorker();
         const removeListener = vi.spyOn(navigator.serviceWorker, "removeEventListener");

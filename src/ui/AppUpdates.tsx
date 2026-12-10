@@ -49,16 +49,24 @@ export const AppUpdatesProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             await updateServiceWorker();
             return;
         }
-        // Claim the click before the first await so a double tap is ignored.
-        pendingReload.current = () => {};
+        // Claim the click before the first await so a double tap is ignored; an
+        // unmount during the lookup cancels it.
+        let cancelled = false;
+        const cancelLookup = () => {
+            cancelled = true;
+            pendingReload.current = null;
+        };
+        pendingReload.current = cancelLookup;
         let registration: ServiceWorkerRegistration | undefined;
         try {
             registration = await sw.getRegistration(import.meta.env.BASE_URL);
         } catch {
+            if (cancelled) return;
             pendingReload.current = null;
             setStatus("error");
             return;
         }
+        if (cancelled) return;
         const waiting = registration?.waiting;
         if (!waiting) {
             // Another tab may have activated it before the player clicked Reload.
