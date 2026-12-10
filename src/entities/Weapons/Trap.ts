@@ -24,17 +24,11 @@ class Trap extends GameObjects.Sprite {
 
         dropIn("trap", this, y + 20, { gravity: 500, bounce: 0.4 });
 
-        // Armed from the moment it is laid, as an overlap: a collider made the
-        // trap wait out the drop-in bounce, and its separation let enemies
-        // shove the trap. Nothing collides with it, so nothing can move it
-        // and it never blocks the player.
-        this.enemyCollider = scene.physics.add.overlap(
-            (scene as GameSceneLike).active_enemies,
-            this,
-            this.collide,
-            undefined,
-            this
-        );
+        // Armed on first touching the ground (not after the bounce settles),
+        // as an overlap: a collider's separation let enemies shove the trap.
+        // Nothing collides with it, so nothing moves it and it never blocks
+        // the player.
+        this.once("trap:landed", this.arm, this);
 
         this.lifespanTimer = this.scene.time.delayedCall(
             lifespan * 1000,
@@ -50,6 +44,16 @@ class Trap extends GameObjects.Sprite {
         // Release them when the trap is destroyed (on collide, expiry, or
         // shutdown) so stale colliders don't accumulate during a run.
         this.once(GameObjects.Events.DESTROY, this.cleanup, this);
+    }
+
+    arm(): void {
+        this.enemyCollider = this.scene.physics.add.overlap(
+            (this.scene as GameSceneLike).active_enemies,
+            this,
+            this.collide,
+            undefined,
+            this
+        );
     }
 
     // Arcade overlap callback against `active_enemies`, so the object is an

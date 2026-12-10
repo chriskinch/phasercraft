@@ -86,6 +86,32 @@ describe("dropIn", () => {
         expect(sceneEvents.listenerCount("update")).toBe(0);
     });
 
+    it("emits <name>:landed once, on first ground contact, before settling", () => {
+        const { sceneEvents, item } = setup();
+        const onLanded = vi.fn();
+        const onSpawned = vi.fn();
+        item.on("trap:landed", onLanded);
+        item.on("trap:spawned", onSpawned);
+
+        sceneEvents.emit("update");
+        expect(onLanded).not.toHaveBeenCalled();
+
+        // First bounce: touching this step only.
+        item.body!.touching.down = true;
+        sceneEvents.emit("update");
+        expect(onLanded).toHaveBeenCalledTimes(1);
+        expect(onSpawned).not.toHaveBeenCalled();
+
+        // In the air, then settled.
+        item.body!.touching.down = false;
+        sceneEvents.emit("update");
+        item.body!.touching.down = true;
+        item.body!.wasTouching.down = true;
+        sceneEvents.emit("update");
+        expect(onLanded).toHaveBeenCalledTimes(1);
+        expect(onSpawned).toHaveBeenCalledTimes(1);
+    });
+
     it("does not throw on the next scene update after the item is destroyed mid-drop", () => {
         const { sceneEvents, spawnStop, collider, removeCollider, destroy } = setup();
 
