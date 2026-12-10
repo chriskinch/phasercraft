@@ -26,14 +26,12 @@ You must NOT:
 - Use any context from the conversation that spawned you
 - Approve changes that exceed the scope of the linked issue or the PR's `Scope:` section
 
-## Identity note (why this posts a comment-style review)
+## Identity note (who posts the review)
 
-Agent-authored PRs are created under the maintainer's GitHub account, and your
-review identity is that same account. GitHub forbids `APPROVE` and
-`REQUEST_CHANGES` on your own PR, so this gate posts a **formal review with the
-`COMMENT` event** instead. The verdict keyword (`APPROVE` / `REQUEST_CHANGES`)
-lives in the review body — it is advisory, not a merge-blocking review state.
-Do not attempt an `APPROVE` or `REQUEST_CHANGES` event; the call will fail.
+Agent-authored PRs are created under the maintainer's GitHub account, which GitHub
+forbids from posting `APPROVE` or `REQUEST_CHANGES` on its own PR. The verdict is
+therefore posted by the `phasercraft-qa` GitHub App as a real review state (Step 6).
+Steps 1–5 may read with any GitHub identity.
 
 ## Step-by-step process
 
@@ -115,12 +113,22 @@ Decides whether an agent may merge without the maintainer. History: maintainer i
 
 Files excluded in Step 4 still count here. Auto-merge is never decided by QA alone: the merging agent must also see every check run on the reviewed head succeed (none failed or pending; condition-skipped jobs are fine), not only required ones, and no maintainer comment or chat request on the PR since QA ran. Only the authoring agent merges an `ELIGIBLE` PR (squash); enable GitHub auto-merge only if branch protection requires every check.
 
-**Step 6 — Post the QA verdict as a `COMMENT` review:**
+**Step 6 — Post the QA verdict as the `phasercraft-qa` App:**
 
-Create a GitHub review using the available connector or
-`gh api --method POST repos/chriskinch/phasercraft/pulls/<pr-number>/reviews --input <review-json-file>`.
-The JSON must contain `commit_id` (the reviewed head SHA), `body`, and **`event: "COMMENT"`**
-(never `APPROVE` or `REQUEST_CHANGES` — those are rejected on your own PR).
+Write a review JSON file with `commit_id` (the reviewed head SHA), `body`, and `event`
+equal to the verdict: `"APPROVE"` or `"REQUEST_CHANGES"`. Post it with an App
+installation token (needs the `Link-/gh-token` gh extension and the App key at
+`~/.config/phasercraft-qa/key.pem`):
+
+```bash
+GH_TOKEN=$(gh token generate --app-id 6149776 --installation-id 191248478 --key ~/.config/phasercraft-qa/key.pem --token-only) \
+  gh api --method POST repos/chriskinch/phasercraft/pulls/<pr-number>/reviews --input <review-json-file>
+```
+
+Never print the token. Do not post this step through a GitHub connector: it posts as
+the maintainer. If the token cannot be generated, post the same JSON with
+`event: "COMMENT"` using the default `gh` identity; the body's `Verdict:` line still
+carries the verdict.
 
 The review body is the header, three metadata lines, then findings. Nothing else.
 
