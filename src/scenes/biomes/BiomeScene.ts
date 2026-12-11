@@ -8,10 +8,12 @@ import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Minion from "@entities/Minion/Minion";
 import type { MinionHost, MinionSpawnOptions } from "@entities/Enemy/abilities/types";
-import UI from "@entities/UI/HUD";
+import UI, { HUD_ROW_Y } from "@entities/UI/HUD";
+import { getHudInsets } from "@helpers/safeArea";
 import Allies from "@entities/Minion/Allies";
 import { playerAugments } from "@helpers/playerAugments";
 import MinibossRoar from "@entities/UI/MinibossRoar";
+import Minimap from "@entities/UI/Minimap";
 import enemyTypes from "@config/enemies.json";
 import type { EnemyType } from "@/types/game";
 import {
@@ -70,6 +72,9 @@ function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
 // their parent, at most; tries this many points before standing on the parent.
 const MINION_SPAWN_RADIUS = 40;
 const MINION_SPAWN_ATTEMPTS = 6;
+// The minimap frame's top, below the top safe-area inset: just under the coin
+// purse, which is centred on HUD_ROW_Y.
+const MINIMAP_TOP = HUD_ROW_Y + 16;
 
 // How many times over a regular creature is drawn (`scale` in enemies.json).
 function speciesScale(id: EnemyType): number {
@@ -122,6 +127,9 @@ export default class BiomeScene extends Scene implements MinionHost {
     // shutdown() alongside the travel subscription.
     private debug_spawn_subscription?: () => void;
     private UI!: UI;
+    // Fog-of-war minimap under the coin purse; rebuilt per create(), released
+    // (and its reveals saved to the store) in shutdown().
+    private minimap?: Minimap;
     // The biome tilemap and the layers the player collides with. Both are
     // rebuilt on every create(); the colliders are released in shutdown().
     private map!: Phaser.Tilemaps.Tilemap;
@@ -201,6 +209,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         // re-fitted (with the HUD re-aligned) on resize or inset changes.
         const safe_zone = addSafeZone(this, scene_padding, () => {
             this.UI.layout();
+            this.layoutMinimap();
             if (this.area_cleared_ui) Display.Align.In.Center(this.area_cleared_ui, this.zone);
             this.miniboss_readout?.layout(this.zone);
         });
@@ -280,6 +289,7 @@ export default class BiomeScene extends Scene implements MinionHost {
                 ),
         });
         this.cameras.main.startFollow(this.player);
+        this.createMinimap();
 
         this.setAreaClearedUI();
         this.startArea();
@@ -316,6 +326,28 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         // Resume physics if we load the scene post game over.
         this.physics.resume();
+    }
+
+    // Needs the map (its terrain and POIs) and the safe zone it lays out in.
+    private createMinimap(): void {
+        this.minimap?.cleanup();
+        const { scale, propLayers } = this.biome.map;
+        this.minimap = new Minimap(this, {
+            biome: this.biome.id,
+            map: this.map,
+            scale,
+            terrainLayer: "terrain",
+            pathLayer: "paths",
+            propLayers,
+        });
+        this.minimap.setDepth(this.depth_group.UI);
+        this.layoutMinimap();
+    }
+
+    // Right-aligned with the coin purse, just under it.
+    private layoutMinimap(): void {
+        if (!this.minimap || !this.zone) return;
+        this.minimap.place(Display.Bounds.GetRight(this.zone), getHudInsets().top + MINIMAP_TOP);
     }
 
     /**
@@ -727,6 +759,12 @@ export default class BiomeScene extends Scene implements MinionHost {
         if (this.player.alive) this.player.update(mouse, this.cursors, time, delta);
         // Despawn clocks advance on the scene's own delta, so they stop with it.
         if (!this.game_over) this.director.update(delta);
+        this.minimap?.update({
+            x: this.player.x,
+            y: this.player.y,
+            velocity: this.player.body?.velocity ?? { x: 0, y: 0 },
+            view: this.cameras.main.worldView,
+        });
         this.spawn_overlay?.draw(this.player);
         this.miniboss_readout?.draw();
 
@@ -1136,6 +1174,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         // override every move tap (#768). First, so a later throw can't skip it.
         this.selected = null;
         this.release_safe_zone?.();
+        this.minimap?.cleanup();
+        this.minimap = undefined;
         if (this.UI && this.UI.cleanup) {
             this.UI.cleanup();
         }
