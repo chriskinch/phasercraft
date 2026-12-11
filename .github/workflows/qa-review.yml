@@ -1,0 +1,92 @@
+# Independent QA review (docs/qa-review.md), posted as the phasercraft-qa App.
+# Runs after CI succeeds on a ready (non-draft) PR, so every new head of a
+# ready PR gets one review. Drafts are skipped (CI skips them too).
+# A newer CI success on the same PR cancels an in-flight review, and a head
+# that already has a [QA] review from the App (e.g. a CI re-run) is skipped.
+#
+# Secrets:
+#   QA_APP_PRIVATE_KEY      - full .pem of the phasercraft-qa App
+#   CLAUDE_CODE_OAUTH_TOKEN - from `claude setup-token` (runs on the subscription)
+#
+# workflow_run always runs this file from main with main's checkout, so a PR
+# cannot change the reviewer or its procedure. Fork PRs are skipped (no
+# pull_requests entry on the run; the action also refuses them by default).
+name: QA review
+
+on:
+    workflow_run:
+        workflows: ["CI"]
+        types: [completed]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: qa-review-${{ github.event.workflow_run.pull_requests[0].number || github.run_id }}
+    cancel-in-progress: true
+
+jobs:
+    qa:
+        if: >-
+            github.event.workflow_run.conclusion == 'success' &&
+            github.event.workflow_run.event == 'pull_request' &&
+            github.event.workflow_run.pull_requests[0] != null
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Check the PR still needs QA
+              id: gate
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+                  SHA: ${{ github.event.workflow_run.head_sha }}
+              run: |
+                  pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+                  run=true
+                  if [ "$(jq -r .state <<<"$pr")" != open ] || [ "$(jq -r .draft <<<"$pr")" = true ]; then
+                      echo "Closed or draft; skipping."; run=false
+                  elif [ "$(jq -r .head.sha <<<"$pr")" != "$SHA" ]; then
+                      echo "Head moved on; its own CI run will trigger QA."; run=false
+                  fi
+                  if [ "$run" = true ]; then
+                      files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
+                      if ! grep -qvE '(\.md$|\.(test|spec)\.|^e2e/)' <<<"$files"; then
+                          echo "Docs/tests only; QA skipped per docs/qa-review.md."; run=false
+                      fi
+                  fi
+                  if [ "$run" = true ]; then
+                      done=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews?per_page=100" --paginate \
+                          --jq "[.[] | select(.commit_id == \"$SHA\" and .user.login == \"phasercraft-qa[bot]\" and (.body | startswith(\"[QA]\")))] | length")
+                      if [ "$done" != 0 ]; then echo "Head already reviewed; skipping."; run=false; fi
+                  fi
+                  echo "run=$run" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/checkout@v4
+              if: steps.gate.outputs.run == 'true'
+
+            - name: phasercraft-qa App token
+              id: app
+              if: steps.gate.outputs.run == 'true'
+              uses: actions/create-github-app-token@v2
+              with:
+                  app-id: 6149776
+                  private-key: ${{ secrets.QA_APP_PRIVATE_KEY }}
+
+            - name: QA review
+              if: steps.gate.outputs.run == 'true'
+              uses: anthropics/claude-code-action@v1
+              env:
+                  GH_TOKEN: ${{ steps.app.outputs.token }}
+              with:
+                  claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+                  github_token: ${{ steps.app.outputs.token }}
+                  prompt: |
+                      Follow docs/qa-review.md exactly for PR #${{ github.event.workflow_run.pull_requests[0].number }}
+                      in ${{ github.repository }}, replacing <pr-number> with that number.
+                      Review head ${{ github.event.workflow_run.head_sha }}; its CI is green.
+                      Use `gh api` (REST) for every GitHub read and write. GH_TOKEN is already
+                      the phasercraft-qa App installation token, so in Step 6 post with plain
+                      `gh api` and `event` set to the verdict; do not run `gh token generate`.
+                      Never print the token. Do not edit files, commit or push.
+                  claude_args: >-
+                      --allowedTools "Bash(gh api:*),Bash(jq:*),Read,Write,Glob,Grep"
