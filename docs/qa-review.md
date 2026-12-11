@@ -5,6 +5,9 @@ for review (agent PRs open as drafts; CI skips drafts) and its CI is green. Use 
 fresh reviewer with no authoring conversation history; pass only this procedure and
 the PR number. Tool names are examples: an equivalent GitHub connector is acceptable.
 
+`.github/workflows/qa-review.yml` runs this automatically after CI succeeds on each
+new head of a ready PR. Run it by hand only if that workflow posted no `[QA]` review.
+
 **Skip QA** when every changed file is docs (`*.md`) or tests (`*.test.*`, `*.spec.*`,
 `e2e/**`). Tests-only PRs: the authoring agent squash-merges once every check run on
 the head succeeds (no maintainer comment or chat request pending). Docs or mixed
@@ -124,6 +127,8 @@ installation token (needs the `Link-/gh-token` gh extension and the App key at
 GH_TOKEN=$(gh token generate --app-id 6149776 --installation-id 191248478 --key ~/.config/phasercraft-qa/key.pem --token-only) \
   gh api --method POST repos/chriskinch/phasercraft/pulls/<pr-number>/reviews --input <review-json-file>
 ```
+
+In the QA workflow, `GH_TOKEN` is already the App token: post with plain `gh api`.
 
 Never print the token. Do not post this step through a GitHub connector: it posts as
 the maintainer. If the token cannot be generated, post the same JSON with
