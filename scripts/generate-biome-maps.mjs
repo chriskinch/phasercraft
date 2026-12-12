@@ -271,7 +271,10 @@ const BIOMES = {
         // Hand-authored areas stamped in after generation (see `applyPois`).
         // x/y is the POI's top-left tile. The cave sits in the far corner from
         // the start, where distance scaling makes the forest toughest.
-        pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 }],
+        pois: [
+            { file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 },
+            { file: "assets/maps/poi/forest-mosswater-shrine.tmj", x: 108, y: 72 },
+        ],
     },
     desert: {
         seed: 0x5eed_de,
