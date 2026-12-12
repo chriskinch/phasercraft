@@ -73,6 +73,7 @@ jobs:
                   private-key: ${{ secrets.QA_APP_PRIVATE_KEY }}
 
             - name: QA review
+              id: claude
               if: steps.gate.outputs.run == 'true'
               uses: anthropics/claude-code-action@v1
               env:
@@ -80,6 +81,9 @@ jobs:
               with:
                   claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
                   github_token: ${{ steps.app.outputs.token }}
+                  # TEMP: diagnosing the failing run; prints the whole session to
+                  # the public log. Remove once QA runs.
+                  show_full_output: true
                   prompt: |
                       Follow docs/qa-review.md exactly for PR #${{ github.event.workflow_run.pull_requests[0].number }}
                       in ${{ github.repository }}, replacing <pr-number> with that number.
@@ -90,3 +94,13 @@ jobs:
                       Never print the token. Do not edit files, commit or push.
                   claude_args: >-
                       --allowedTools "Bash(gh api:*),Bash(jq:*),Read,Write,Glob,Grep"
+
+            # The action hides Claude's output; on failure print only the final
+            # result text (the error message, e.g. an auth or usage-limit error).
+            - name: Show QA error
+              if: failure() && steps.claude.outputs.execution_file != ''
+              env:
+                  FILE: ${{ steps.claude.outputs.execution_file }}
+              run: |
+                  jq -r '(if type == "array" then .[] else . end)
+                      | select(.type == "result") | .result // "(no result text)"' "$FILE"
