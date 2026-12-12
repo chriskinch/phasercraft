@@ -8,6 +8,8 @@ import { FONTS, pixelFontSize } from "@config/fonts";
 import StatusIcons, { STATUS_ICON_SIZE, baneIcons, boonIcons } from "./StatusIcons";
 import type { ActiveBane, ActiveBoon } from "./baneDefs";
 import { getHudInsets } from "@helpers/safeArea";
+import { readSettings } from "@services/settingsStorage";
+import CoordinatesReadout from "./CoordinatesReadout";
 
 // The coin readout: plain white bitmap text, right-aligned to the container's
 // origin (the zone's top-right corner), with its icon placed just left of it.
@@ -44,6 +46,8 @@ class UI extends GameObjects.Container {
     // Status rows (#639): buffs first, debuffs below.
     public boons?: StatusIcons<ActiveBoon>;
     public banes?: StatusIcons<ActiveBane>;
+    // Debug player position, top-centre on the coin row; absent unless enabled.
+    public coordinates?: CoordinatesReadout;
     public save_slot: string;
     public key_handlers: Record<string, () => void>;
 
@@ -70,6 +74,12 @@ class UI extends GameObjects.Container {
 
         if (showSpellFrames) this.setSpellFrames();
         if (showCoinCount) this.setCoinCount();
+        // Read once per HUD build, so a change applies on the next area entry.
+        const settings = readSettings();
+        if (settings.debug && settings.coordinatesReadout) {
+            this.coordinates = new CoordinatesReadout(scene, () => (scene as GameSceneLike).player);
+            this.add(this.coordinates.label);
+        }
         this.boons = boonIcons(scene);
         this.banes = baneIcons(scene);
         this.add([this.boons, this.banes]);
@@ -133,6 +143,7 @@ class UI extends GameObjects.Container {
         // Coin purse top-right, in line with the XP bar; the buff and debuff
         // rows own the top-left, lined up with the XP bar's left edge.
         this.coins?.setPosition(right, getHudInsets().top + HUD_ROW_Y);
+        this.coordinates?.label.setPosition((left + right) / 2, getHudInsets().top + HUD_ROW_Y);
         const edge = getHudInsets().left + HUD_EDGE;
         this.boons?.setPosition(edge, top + STATUS_ICON_SIZE / 2);
         this.banes?.setPosition(edge, top + STATUS_ICON_SIZE * 1.5 + 3);
@@ -240,6 +251,7 @@ class UI extends GameObjects.Container {
         this.subscriptions = [];
         this.boons?.cleanup();
         this.banes?.cleanup();
+        this.coordinates?.cleanup();
 
         // Remove exactly the keyboard listeners registered in the constructor.
         // The scene calls cleanup() from its shutdown(), but on a scene restart
