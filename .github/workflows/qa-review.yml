@@ -73,6 +73,7 @@ jobs:
                   private-key: ${{ secrets.QA_APP_PRIVATE_KEY }}
 
             - name: QA review
+              id: claude
               if: steps.gate.outputs.run == 'true'
               uses: anthropics/claude-code-action@v1
               env:
@@ -90,3 +91,13 @@ jobs:
                       Never print the token. Do not edit files, commit or push.
                   claude_args: >-
                       --allowedTools "Bash(gh api:*),Bash(jq:*),Read,Write,Glob,Grep"
+
+            # The action hides Claude's output; on failure print only the final
+            # result text (the error message, e.g. an auth or usage-limit error).
+            - name: Show QA error
+              if: failure() && steps.claude.outputs.execution_file != ''
+              env:
+                  FILE: ${{ steps.claude.outputs.execution_file }}
+              run: |
+                  jq -r '(if type == "array" then .[] else . end)
+                      | select(.type == "result") | .result // "(no result text)"' "$FILE"
