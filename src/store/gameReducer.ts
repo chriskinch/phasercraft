@@ -204,6 +204,9 @@ export interface GameState {
     trialRequest: PlayerName | null;
     debugSpawnRequest: DebugSpawnRequest | null;
     playerPosition: { x: number; y: number };
+    // Minimap fog of war per biome: base64 bitset of revealed chunks
+    // (src/lib/exploredMap.ts). Persisted; a new game starts with none.
+    explored: Partial<Record<BiomeId, string>>;
     merchant: MerchantState;
     // Armory restocks paid for in the current price period. Persisted, so a
     // reload doesn't reset the escalating cost (src/lib/armoryRestock.ts).
@@ -579,6 +582,7 @@ const initState: GameState = {
     trialRequest: null,
     debugSpawnRequest: null,
     playerPosition: { x: 400, y: 300 },
+    explored: {},
     merchant: freshMerchant(),
     armoryRestock: freshArmoryRestock(),
     arcanumTab: "merge",
@@ -856,6 +860,10 @@ export const setPlayerBoons = createAction("SET_PLAYER_BOONS", (boons: ActiveBoo
 
 export const setPlayerStacks = createAction("SET_PLAYER_STACKS", (stacks: ActiveStack[]) => ({
     payload: { stacks },
+}));
+
+export const setExplored = createAction("SET_EXPLORED", (biome: BiomeId, data: string) => ({
+    payload: { biome, data },
 }));
 
 export const setCurrentArea = createAction("SET_CURRENT_AREA", (area: string) => ({
@@ -1481,6 +1489,8 @@ export const gameReducer = createReducer(initState, (builder) => {
                 recipes: loaded.recipes ?? [...INITIAL_RECIPES],
                 // Saves written before special items (Step 4d) own none.
                 specials: loaded.specials ?? {},
+                // Saves written before the minimap have explored nothing.
+                explored: loaded.explored ?? {},
                 // Saves written before held schematics own none; bad entries drop.
                 schematics: migrateSchematics(loaded.schematics),
                 // Transient: a request captured mid-save would teleport the
@@ -1534,7 +1544,7 @@ export const gameReducer = createReducer(initState, (builder) => {
             // A new game also starts not ascended.
             const fresh =
                 state.character !== character
-                    ? { ...seedAbilities(character), ascension: null }
+                    ? { ...seedAbilities(character), ascension: null, explored: {} }
                     : {};
             return { ...state, showUi: false, ...action.payload, ...fresh };
         })
@@ -1966,6 +1976,9 @@ export const gameReducer = createReducer(initState, (builder) => {
         })
         .addCase(setPlayerBoons, (state, action: PayloadAction<{ boons: ActiveBoon[] }>) => {
             state.playerBoons = action.payload.boons;
+        })
+        .addCase(setExplored, (state, action: PayloadAction<{ biome: BiomeId; data: string }>) => {
+            state.explored[action.payload.biome] = action.payload.data;
         })
         .addCase(setCurrentArea, (state, action: PayloadAction<{ area: string }>) => {
             state.currentArea = action.payload.area;
