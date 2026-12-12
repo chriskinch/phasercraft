@@ -408,7 +408,6 @@ export default class LoadScene extends Scene {
         ] as const) {
             this.load.image(key, `tilesets/cave_/${file}`);
         }
-        this.load.image("poiWells", "tilesets/forestVillage/wells.png");
 
         // The same resource sheets again, as spritesheets. BiomeScene draws a
         // handful of prop tiles as individual sprites so they can sort against

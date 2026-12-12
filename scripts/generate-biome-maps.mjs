@@ -273,7 +273,7 @@ const BIOMES = {
         // the start, where distance scaling makes the forest toughest.
         pois: [
             { file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 },
-            { file: "assets/maps/poi/forest-wayfarers-well.tmj", x: 108, y: 72 },
+            { file: "assets/maps/poi/forest-mosswater-shrine.tmj", x: 108, y: 72 },
         ],
     },
     desert: {
