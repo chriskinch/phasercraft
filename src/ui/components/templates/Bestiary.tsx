@@ -169,7 +169,19 @@ const Bestiary: React.FC = () => {
                             return (
                                 <li key={drop} className={styles.drop} data-seen={seen}>
                                     <span className={styles.dropIcon}>
-                                        {icon ? <img src={icon} alt="" /> : seen ? "" : "?"}
+                                        {icon ? (
+                                            <img src={icon} alt="" />
+                                        ) : seen ? (
+                                            // The random special has no one sprite.
+                                            <span
+                                                className={styles.mysteryIcon}
+                                                data-testid="mystery-icon"
+                                            >
+                                                ?
+                                            </span>
+                                        ) : (
+                                            "?"
+                                        )}
                                     </span>
                                     {seen ? dropName(drop) : "???"}
                                 </li>
