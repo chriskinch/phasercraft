@@ -94,8 +94,6 @@ const CREATURES: Creature[] = [
     { ...creature("gnome", "forestSprites_ v1.2/gnome_.png", 24), ...plain(0, 1, 5) },
     { ...creature("boar", "forestSprites_ v1.2/boar_.png", 28), ...plain(0, 1, 5) },
     { ...creature("fairy", "forestSprites_ v1.2/fFairy_.png", 24), ...plain(0, 1, 5) },
-    // The Fairy Ring's leader (#1100): idle, walk, an attack row, hit, death.
-    { ...creature("fairy-queen", "forestSprites_ v1.2/fairyQueen_.png", 24), ...plain(0, 1, 4) },
     {
         ...creature("fungiant", "forestSprites_ v1.2/fungiant_.png", 28),
         spawn: row(0, 4),
@@ -158,6 +156,9 @@ const CREATURES: Creature[] = [
     },
     { ...creature("hexer", "dungeonSprites_ v1.5/warlock_.png", 24), ...plain(0, 1, 4) },
     { ...creature("bonecaller", "dungeonSprites_ v1.5/necromancer_.png", 24), ...plain(0, 1, 4) },
+    // POI-only species (#1107), appended so existing creatures keep their atlas frames.
+    // Fairy Ring leader (#1100): idle, walk, an attack row, hit, death.
+    { ...creature("fairy-queen", "forestSprites_ v1.2/fairyQueen_.png", 24), ...plain(0, 1, 4) },
 ];
 
 function creature(id: string, sheet: string, cell: number | [number, number]) {
