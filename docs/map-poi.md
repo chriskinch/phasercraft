@@ -23,6 +23,27 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
 | Boss        | The dungeon boss is separate from the exploration miniboss (Phase 15). It lives only in the dungeon; killing it fires the dormant area-cleared hook.                                                                                             |
 | Scope       | One POI per PR. Desert/tundra POIs come later, following this doc.                                                                                                                                                                               |
 
+## Organic POIs (`pad: false`, 2026-12-13)
+
+Forest POIs (standing stones, ruins, fairy ring…) sit on the biome's own ground, with no
+cleared pad or trail (epic #1107). Mark one with `pad: false` in the biome's `pois`
+table:
+
+```js
+pois: [{ file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad: false }];
+```
+
+- **No pad, no trail, no water changes.** Grass, paths and water stay as generated;
+  only cells the POI paints overwrite them. Place it on dry land.
+- **Props cleared under the footprint only**, plus the other half of any tree or
+  boulder split across its edge, so no half trees. Ground decoration under the footprint
+  goes too.
+- **Isolation holds:** nothing outside the footprint (and those split props) changes, and
+  padded POIs' pads and trails stay byte-identical (`scripts/generateBiomeMaps.test.ts`).
+- Author on grass: paint the base with the biome's ground or leave it empty; skip the soil
+  fill from step 2 of the checklist. Ground decals go on `terrain props` (on `structure`
+  where a path crosses, see Gotchas).
+
 ## Anatomy of a POI `.tmj`
 
 `assets/maps/poi/<biome>-<name>.tmj`. Not served; the generator reads it.
@@ -86,14 +107,15 @@ boss (`assets/maps/poi/forest-cave-entrance.tmj`).
    object-layer names above. Paint the base with the biome's soil (`<biome>Path_` 28) so
    it previews as it will look in game.
 3. **Place.** Add `{ file, x, y }` to the biome's `pois` in
-   `scripts/generate-biome-maps.mjs`. Keep the pad (POI + 2) at least 8 tiles from the
-   map edge and clear of the entrance block.
+   `scripts/generate-biome-maps.mjs` (`pad: false` for an organic POI). Keep the pad
+   (POI + 2; just the POI with `pad: false`) at least 8 tiles from the map edge and clear
+   of the entrance block.
 4. **Runtime.** Add each new tileset `{ name, image }` to the biome's `biomeMap(…)`
    call in `src/scenes/biomes/biomes.ts`, and load the image under that key in
    `LoadScene.loadBiomeTilesets`. `biomeMaps.test.ts` fails if the `.tmj` and
    `biomes.ts` disagree.
 5. **Generate:** `npm run maps:biomes <biome>`. Diff the `.tmj`: changes must stay
-   inside the pad and trail.
+   inside the pad and trail (the footprint with `pad: false`).
 6. **Verify** in game on mobile landscape (God mode → Start location **Cave** drops you at
    the forest cave's `dungeon-entrance`; `findPoiStart` works for any POI zone name): collision, depth sorting behind/in front of
    props, animation. Describe the visual change in the PR (PR template Visual evidence section); screenshots optional.
