@@ -2,6 +2,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { BIOMES, BIOME_IDS } from "./biomes";
+import enemyTypes from "@config/enemies.json";
+import { readAnchors } from "./anchorPacks";
 
 interface MapData {
     tilesets: {
@@ -9,7 +11,11 @@ interface MapData {
         firstgid: number;
         tiles?: { id: number; properties?: { name: string }[] }[];
     }[];
-    layers: { name: string; data?: number[]; objects?: { name: string }[] }[];
+    layers: {
+        name: string;
+        data?: number[];
+        objects?: { id?: number; name: string; properties?: unknown }[];
+    }[];
 }
 
 const readMap = (id: string): MapData =>
@@ -58,6 +64,24 @@ describe("shipped biome maps", () => {
                 const names = tile.properties?.map((p) => p.name) ?? [];
                 if (names.includes("solidCorners"))
                     expect(names, `${set.name}:${tile.id}`).toContain("ground");
+            }
+        }
+    });
+
+    // Anchor packs (#1096): every anchor names real species, and none of them
+    // spawn at random: anchor species are POI-only.
+    it.each(BIOME_IDS)("%s anchors name known, POI-only species", (id) => {
+        const objects = readMap(id).layers.find((layer) => layer.name === "POI")?.objects ?? [];
+        const authored = objects.filter((object) => object.name === "anchor");
+        const anchors = readAnchors(authored, {
+            scale: 1,
+            tileSize: 16,
+            isSpecies: (s): s is string => s in enemyTypes,
+        });
+        expect(anchors).toHaveLength(authored.length);
+        for (const anchor of anchors) {
+            for (const species of [...anchor.species, ...(anchor.leader ? [anchor.leader] : [])]) {
+                expect(BIOMES[id].enemies as string[]).not.toContain(species);
             }
         }
     });

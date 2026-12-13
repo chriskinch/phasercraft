@@ -84,7 +84,16 @@ interface SceneUnderTest {
     updatePropOverlays(): void;
     sortCharactersByFeet(): void;
     add: { sprite: ReturnType<typeof vi.fn> };
-    map: { tileWidth: number; tileHeight: number; width?: number; height?: number };
+    map: {
+        tileWidth: number;
+        tileHeight: number;
+        width?: number;
+        height?: number;
+        getObjectLayer?: ReturnType<typeof vi.fn>;
+    };
+    anchor_packs?: { update(): void; isTriggered(id: number): boolean };
+    spawnAnchorPack(anchor: object, members: object[]): unknown[];
+    enemyFootprint: (id: string, miniboss: boolean) => { width: number; height: number };
     scale: { width: number; height: number };
     enemies: {
         runChildUpdate: boolean;
@@ -139,6 +148,7 @@ function makeScene(overrides: Partial<SceneUnderTest> = {}): {
     scene.map_colliders = [];
     scene.collision_layers = [];
     scene.prop_layers = [];
+    scene.map = { tileWidth: 16, tileHeight: 16, getObjectLayer: vi.fn(() => null) };
     scene.add = { sprite: vi.fn() };
     scene.enemies = { runChildUpdate: true, getChildren: vi.fn(() => []) };
     scene.UI = { cleanup: vi.fn() };
@@ -1374,5 +1384,95 @@ describe("BiomeScene.findPoiStart (God-mode cave start)", () => {
         expect(makePoiScene().findPoiStart(undefined)).toBeNull();
         expect(makePoiScene().findPoiStart("nowhere")).toBeNull();
         expect(makePoiScene(false).findPoiStart("dungeon-entrance")).toBeNull();
+    });
+});
+
+describe("BiomeScene anchor packs (#1096)", () => {
+    const openGrid = (): WalkabilityGrid => ({
+        width: 40,
+        height: 40,
+        tileWidth: 32,
+        tileHeight: 32,
+        spawnable: new Uint8Array(40 * 40).fill(1),
+    });
+    // One anchor at map px (320, 320): world px (640, 640) at the biomes' 2x.
+    const anchorScene = (props: { name: string; value: unknown }[] = []) => {
+        const { scene } = makeScene({ spawn_grid: openGrid() });
+        scene.map.getObjectLayer = vi.fn(() => ({
+            objects: [
+                {
+                    id: 7,
+                    name: "anchor",
+                    x: 320,
+                    y: 320,
+                    properties: [
+                        { name: "species", value: "satyr" },
+                        { name: "count", value: 3 },
+                        ...props,
+                    ],
+                },
+            ],
+        }));
+        scene.textures = { getFrame: vi.fn(() => ({ width: 24, height: 32 })) };
+        let n = 0;
+        scene.spawnEnemy = vi.fn(() => ({ id: n++ }));
+        scene.spawnMiniboss = vi.fn(() => ({ id: n++, miniboss: true }));
+        scene.startArea();
+        return scene;
+    };
+
+    it("reads the map's anchors on area entry and spawns the pack once in reach", () => {
+        const scene = anchorScene();
+        scene.player = { ...scene.player, x: 0, y: 0 };
+        scene.anchor_packs!.update();
+        expect(scene.spawnEnemy).not.toHaveBeenCalled();
+
+        // 10 tiles × 16px × 2 = 320 world px.
+        scene.player = { ...scene.player, x: 640, y: 330 };
+        scene.anchor_packs!.update();
+        scene.anchor_packs!.update();
+
+        expect(scene.spawnEnemy).toHaveBeenCalledTimes(3);
+        for (const [id, at, difficulty] of scene.spawnEnemy.mock.calls) {
+            expect(id).toBe("satyr");
+            expect(Math.hypot(at.x - 640, at.y - 640)).toBeLessThan(100);
+            expect(difficulty).toBe(scene.difficultyAt({ x: 640, y: 640 }));
+        }
+    });
+
+    it("spawns a boosted member as a miniboss, with its roar", () => {
+        const scene = anchorScene([{ name: "minibossBoost", value: 1 }]);
+        scene.player = { ...scene.player, x: 640, y: 640 };
+        scene.anchor_packs!.update();
+
+        expect(scene.spawnMiniboss).toHaveBeenCalledTimes(1);
+        expect(scene.spawnEnemy).toHaveBeenCalledTimes(2);
+        expect(scene.events.emit).toHaveBeenCalledWith(
+            "miniboss:spawned",
+            expect.objectContaining({ miniboss: true })
+        );
+    });
+
+    it("clears the anchor once every member dies, and not on other deaths", () => {
+        const scene = anchorScene([{ name: "count", value: 1 }]);
+        scene.player = { ...scene.player, x: 640, y: 640 };
+        scene.anchor_packs!.update();
+        const [member] = scene.spawnEnemy.mock.results.map((r) => r.value as object);
+
+        scene.onEnemyDead({});
+        expect(scene.events.emit).not.toHaveBeenCalledWith("anchor:cleared", expect.anything());
+        scene.onEnemyDead(member!);
+        expect(scene.events.emit).toHaveBeenCalledWith(
+            "anchor:cleared",
+            expect.objectContaining({ id: 7 })
+        );
+    });
+
+    it("spawns nothing once the game is over", () => {
+        const scene = anchorScene();
+        scene.player = { ...scene.player, x: 640, y: 640 };
+        scene.gameOver();
+        scene.anchor_packs!.update();
+        expect(scene.spawnEnemy).not.toHaveBeenCalled();
     });
 });
