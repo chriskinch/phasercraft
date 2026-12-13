@@ -659,6 +659,17 @@ export interface OnHitAbilityDef {
     durationMs?: number;
     magnitude?: number;
 }
+//
+// steal (#1099): the first of the enemy's attacks to land on the player takes
+// `fraction` of the player's coins (rounded down; at least 1, at most `max`,
+// never more than they hold). The thief then flees, kiting at `distance` px,
+// and drops the stolen coins when killed (not when it despawns).
+export interface StealAbilityDef {
+    kind: "steal";
+    fraction: number;
+    max: number;
+    distance: number;
+}
 export type AbilityDef =
     | EnrageAbilityDef
     | HasteAbilityDef
@@ -668,7 +679,8 @@ export type AbilityDef =
     | SplitAbilityDef
     | AuraAbilityDef
     | DeathBlastAbilityDef
-    | OnHitAbilityDef;
+    | OnHitAbilityDef
+    | StealAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";

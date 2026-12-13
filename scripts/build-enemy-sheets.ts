@@ -156,8 +156,9 @@ const CREATURES: Creature[] = [
     },
     { ...creature("hexer", "dungeonSprites_ v1.5/warlock_.png", 24), ...plain(0, 1, 4) },
     { ...creature("bonecaller", "dungeonSprites_ v1.5/necromancer_.png", 24), ...plain(0, 1, 4) },
-    // Forest POI-only (#1098), same row layout as the boar's sheet. Appended so
-    // the earlier creatures keep their atlas frames.
+    // Forest POIs (#1107): appended so earlier creatures keep their atlas frames.
+    { ...creature("thief", "forestSprites_ v1.2/thief_.png", 24), ...plain(0, 1, 5) },
+    // Forest POI-only (#1098), same row layout as the boar's sheet.
     { ...creature("golem", "forestSprites_ v1.2/golem_.png", 28), ...plain(0, 1, 5) },
     { ...creature("ogre", "forestSprites_ v1.2/ogre_.png", 28), ...plain(0, 1, 5) },
 ];

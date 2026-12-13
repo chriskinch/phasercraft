@@ -90,6 +90,11 @@
             "idle": 4,
             "death": 4
         },
+        "thief": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
         "golem": {
             "walk": 4,
             "idle": 4,
