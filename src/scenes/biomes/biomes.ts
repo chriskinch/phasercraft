@@ -108,7 +108,7 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
             "fairy",
             "fungiant",
         ],
-        poiEnemies: ["thief"],
+        poiEnemies: ["thief", "golem", "ogre"],
     },
     desert: {
         id: "desert",
