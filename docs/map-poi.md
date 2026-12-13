@@ -63,6 +63,20 @@ pois: [{ file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad:
   embeds them (Phaser can't read external tilesets), appending each new sheet once with
   a fresh firstgid.
 
+### Chests (`POI` layer)
+
+- `chest`: a chest placed every run. Custom prop `size`: `small` (default) or `large`.
+  The object's top-left is the top-left of the chest's **base** row; the lid draws one
+  tile above. Small is 1 tile wide, large 2. Art: the biome's `[resources]` sheet
+  (small 61/73 → open 62/74; large 63–64/75–76 → open 65–66/77–78).
+- `chest-spot`: a bonus small chest, rolled per run. Custom prop `chance` (float,
+  default `0.25`).
+- In game: the base row collides; standing within a tile shows the **Open** button;
+  opening is once per run (opened chests stay open until the area is left). Loot spills
+  through the kill drop pipeline (`src/entities/Loot/dropLoot.ts`), rolled as a random
+  creature of the biome at the chest's distance difficulty: small = that creature's
+  table, large = its miniboss's (pinned special). See `src/lib/chestLoot.ts`.
+
 ### Anchor packs (#1096)
 
 An `anchor` object (point or rectangle) on the POI's `POI` layer spawns a fixed pack

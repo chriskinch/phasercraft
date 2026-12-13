@@ -25,14 +25,7 @@ import { attachAbilities, releaseAbilities } from "./abilities/registry";
 import type { AbilityHandle } from "./abilities/types";
 import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
 import { FONTS, pixelFontSize } from "@config/fonts";
-import Coin from "@entities/Loot/Coin";
-import Special from "@entities/Loot/Special";
-import SealedScroll from "@entities/Loot/SealedScroll";
-import { isSpecies } from "@/lib/bestiary";
-import PassiveScroll from "@entities/Loot/PassiveScroll";
-import { dropSchematic } from "@entities/Loot/Schematic";
-import Crafting from "@entities/Loot/Crafting";
-import Gem from "@entities/Loot/Gem";
+import { dropLoot } from "@entities/Loot/dropLoot";
 import Effects, { isTicking } from "@entities/Effects/Effects";
 import type { ActiveEffect } from "@entities/Effects/Effects";
 import Banes, { isSlowEffect } from "@entities/UI/Banes";
@@ -48,7 +41,6 @@ import type {
     TargetType,
     EntityWithVector,
 } from "@/types/game";
-import { specialById } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import MovementPath from "@entities/MovementPath";
 import type Minion from "@entities/Minion/Minion";
@@ -945,61 +937,16 @@ class Enemy extends GameObjects.Container {
     dropLoot(): void {
         if (this.minion || !this.loot_table) return;
 
-        const loot = this.loot_table
-            .map((item) => {
-                const whole = Math.floor(item.rate / 100);
-                const isChance = (item.rate % 100) / 100 > Math.random();
-
-                const isBonus = Math.random() < 0.25 && (whole > 0 || isChance);
-                const bonus = Math.round(Math.random() * item.bonus);
-
-                const drop = whole + (isChance ? 1 : 0) + (isBonus ? bonus : 0);
-
-                return Array(drop).fill(item.name);
-            })
-            .flat();
-
-        const coin_multiplier = this.coin_multiplier ?? 1;
-
-        loot.forEach((name) => {
-            const at = {
-                scene: this.scene,
-                x: this.x,
-                y: this.y,
-                source: { entry: this.bestiaryId(), drop: name },
-            };
-            switch (name) {
-                case "coin":
-                    return new Coin({ ...at, coin_multiplier });
-                case "gem":
-                    return new Gem({ ...at, coin_multiplier });
-                // Explicit cases: `default` routes any other name to Crafting.
-                case "special":
-                    return new Special(at);
-                case "soul-prism":
-                    return new Special({ ...at, id: "soul-prism" });
-                // A sealed scroll of one of the species' schools (#1061); a
-                // boss's is always one of the player's schools.
-                case "scroll":
-                    return new SealedScroll({
-                        ...at,
-                        species: isSpecies(this.key) ? this.key : undefined,
-                        boss: this.boss,
-                    });
-                // Tier rolled at this enemy's difficulty; bosses roll epic+ (#894).
-                case "passive":
-                    return new PassiveScroll({
-                        ...at,
-                        difficulty: this.difficulty ?? 1,
-                        boss: this.boss,
-                    });
-                case "schematic":
-                    return dropSchematic({ ...at, tier: this.tier, coin_multiplier });
-                default:
-                    // A special named outright (#635): a summoner's own biome special.
-                    if (specialById(name)) return new Special({ ...at, id: name });
-                    return new Crafting({ ...at, key: name });
-            }
+        dropLoot(this.loot_table, {
+            scene: this.scene,
+            x: this.x,
+            y: this.y,
+            entry: this.bestiaryId(),
+            species: this.key,
+            boss: this.boss,
+            difficulty: this.difficulty ?? 1,
+            tier: this.tier,
+            coin_multiplier: this.coin_multiplier ?? 1,
         });
     }
 

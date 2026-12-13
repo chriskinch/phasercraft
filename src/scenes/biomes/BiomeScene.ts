@@ -66,6 +66,8 @@ import { throwError } from "rxjs";
 import { addSafeZone } from "@/scenes/safeZone";
 import { sortCharacter } from "@helpers/worldDepth";
 import WorldPropDepth from "@scenes/WorldPropDepth";
+import ChestField from "./ChestField";
+import { readChests } from "@/lib/chestLoot";
 
 function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
     if (enemy.active) sortCharacter(enemy as Enemy);
@@ -165,6 +167,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     // re-open it straight away. Plain geometry: nothing to release.
     private exit_zones: Geom.Rectangle[] = [];
     private in_exit: boolean = false;
+    // This run's chests (#1097), from the map's `POI` layer.
+    private chests?: ChestField;
 
     constructor() {
         super({ key: "BiomeScene" });
@@ -296,6 +300,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         });
         this.cameras.main.startFollow(this.player);
         this.createMinimap();
+        this.createChests();
 
         this.setAreaClearedUI();
         this.startArea();
@@ -735,6 +740,31 @@ export default class BiomeScene extends Scene implements MinionHost {
             }
         }
         return spawned;
+    }
+
+    /**
+     * This run's chests (#1097): every `chest` on the map's `POI` layer, plus
+     * each `chest-spot` that rolls its bonus chest. They block the player and
+     * enemies like the map does; opening one is ChestField's job.
+     */
+    private createChests(): void {
+        const objects = this.map.getObjectLayer("POI")?.objects ?? [];
+        const scale = this.biome.map.scale;
+        const texture = this.biome.map.propsTextures[`${this.biome.id}_ [resources]`];
+        if (!texture) return;
+        this.chests = new ChestField({
+            scene: this,
+            placements: readChests(objects, scale),
+            texture,
+            tileSize: this.map.tileWidth * scale,
+            player: () => this.player,
+            collide: (body) => [
+                this.physics.add.collider(this.player, body),
+                this.physics.add.collider(this.enemies, body),
+            ],
+            difficultyAt: (point) => this.difficultyAt(point),
+            pool: this.biome.enemies,
+        });
     }
 
     /**
@@ -1299,6 +1329,8 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         this.prop_depth?.cleanup();
         this.prop_depth = undefined;
+        this.chests?.cleanup();
+        this.chests = undefined;
         this.prop_layers = [];
 
         // Release the travel-request subscription.
