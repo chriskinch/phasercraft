@@ -25,6 +25,7 @@ const ROSTER = [
     "gnome",
     "boar",
     "fairy",
+    "fairy-queen",
     "fungiant",
     "golem",
     "ogre",

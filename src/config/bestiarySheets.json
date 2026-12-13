@@ -104,6 +104,11 @@
             "walk": 4,
             "idle": 4,
             "death": 4
+        },
+        "fairy-queen": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
         }
     }
 }

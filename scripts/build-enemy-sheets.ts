@@ -161,6 +161,8 @@ const CREATURES: Creature[] = [
     // Forest POI-only (#1098), same row layout as the boar's sheet.
     { ...creature("golem", "forestSprites_ v1.2/golem_.png", 28), ...plain(0, 1, 5) },
     { ...creature("ogre", "forestSprites_ v1.2/ogre_.png", 28), ...plain(0, 1, 5) },
+    // Fairy Ring leader (#1100): idle, walk, an attack row, hit, death.
+    { ...creature("fairy-queen", "forestSprites_ v1.2/fairyQueen_.png", 24), ...plain(0, 1, 4) },
 ];
 
 function creature(id: string, sheet: string, cell: number | [number, number]) {
