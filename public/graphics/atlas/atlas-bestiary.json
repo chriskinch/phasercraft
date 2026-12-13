@@ -314,6 +314,27 @@
                 "w": 192,
                 "h": 224
             }
+        },
+        {
+            "filename": "thief",
+            "frame": {
+                "x": 0,
+                "y": 1120,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
         }
     ],
     "meta": {
@@ -321,7 +342,7 @@
         "format": "RGBA8888",
         "size": {
             "w": 576,
-            "h": 1120
+            "h": 1344
         },
         "scale": 1
     }

@@ -48,6 +48,8 @@ export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     aura: (def) => ({ ...def, radius: scaleMinibossRadius(def.radius) }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
     onHit: (def) => ({ ...def }),
+    // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
+    steal: (def) => ({ ...def }),
 };
 
 /** A promoted copy of `def`, scaled by its kind's scaler. Never mutates `def`. */
@@ -189,6 +191,14 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
             errors.push(
                 "onHit.magnitude must be at most 1 for stat banes (a fraction of the stat)"
             );
+        return errors;
+    },
+    steal: (def) => {
+        const errors: string[] = [];
+        if (!isFiniteNumber(def.fraction) || def.fraction <= 0 || def.fraction > 1)
+            errors.push("steal.fraction must be a number in (0, 1]");
+        if (!isPositiveInteger(def.max)) errors.push("steal.max must be a positive integer");
+        if (!isPositive(def.distance)) errors.push("steal.distance must be a positive number");
         return errors;
     },
 };
