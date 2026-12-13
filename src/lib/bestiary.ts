@@ -1,5 +1,5 @@
 import enemyTypes from "@config/enemies.json";
-import { BIOME_IDS, BIOMES } from "@/scenes/biomes/biomes";
+import { BIOME_IDS, BIOMES, biomeSpecies } from "@/scenes/biomes/biomes";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { promoteToMiniboss } from "@config/area";
 import { BASE_SCHOOLS } from "@/config/classes";
@@ -41,8 +41,9 @@ export const entrySpecies = (id: BestiaryId): EnemyType =>
     isMiniboss(id) ? (id.slice(MINIBOSS_PREFIX.length) as EnemyType) : id;
 
 // Every species, in the order the biomes list them (forest → tundra), each once.
+// POI-only species follow their biome's spawn pool.
 export const BESTIARY_SPECIES: EnemyType[] = [
-    ...new Set(BIOME_IDS.flatMap((id) => BIOMES[id].enemies)),
+    ...new Set(BIOME_IDS.flatMap((id) => biomeSpecies(BIOMES[id]))),
 ];
 // Any species of a biome can be promoted into its miniboss.
 export const BESTIARY_MINIBOSSES: MinibossId[] = BESTIARY_SPECIES.map(minibossId);
@@ -57,7 +58,7 @@ export const entryName = (id: string): string => {
 };
 
 export const entryBiomes = (id: BestiaryId): BiomeId[] =>
-    BIOME_IDS.filter((biome) => BIOMES[biome].enemies.includes(entrySpecies(id)));
+    BIOME_IDS.filter((biome) => biomeSpecies(BIOMES[biome]).includes(entrySpecies(id)));
 
 const lootNames = (id: BestiaryId): string[] =>
     (isMiniboss(id)
@@ -178,10 +179,10 @@ export const BESTIARY_FILTER_KEYS: string[] = (() => {
 
 // Each biome's entries: its creatures, then their minibosses. A creature that
 // lives in several biomes is listed under each.
-export const BESTIARY_BIOMES: { biome: BiomeId; ids: BestiaryId[] }[] = BIOME_IDS.map((biome) => ({
-    biome,
-    ids: [...BIOMES[biome].enemies, ...BIOMES[biome].enemies.map(minibossId)],
-}));
+export const BESTIARY_BIOMES: { biome: BiomeId; ids: BestiaryId[] }[] = BIOME_IDS.map((biome) => {
+    const species = biomeSpecies(BIOMES[biome]);
+    return { biome, ids: [...species, ...species.map(minibossId)] };
+});
 
 // The school a `sealed:<school>` key names, else null.
 export const sealedSchool = (key: string): SchoolType | null => {

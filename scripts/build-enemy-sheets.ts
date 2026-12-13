@@ -101,6 +101,7 @@ const CREATURES: Creature[] = [
         walk: row(2, 4),
         death: row(6, 4),
     },
+    { ...creature("thief", "forestSprites_ v1.2/thief_.png", 24), ...plain(0, 1, 5) },
     // Desert
     {
         ...creature("bandit", "desertSprites_ [version 1.0]/bandit_.png", 32),

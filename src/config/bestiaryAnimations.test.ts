@@ -26,6 +26,7 @@ const ROSTER = [
     "boar",
     "fairy",
     "fungiant",
+    "thief",
     "bandit",
     "orc",
     "bog-horror",

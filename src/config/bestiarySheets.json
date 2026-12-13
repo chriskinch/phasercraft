@@ -31,6 +31,11 @@
             "death": 4,
             "spawn": 4
         },
+        "thief": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
         "bandit": {
             "walk": 8,
             "idle": 4,
