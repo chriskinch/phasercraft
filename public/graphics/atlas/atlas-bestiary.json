@@ -316,9 +316,30 @@
             }
         },
         {
-            "filename": "fairy-queen",
+            "filename": "thief",
             "frame": {
                 "x": 0,
+                "y": 1120,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "fairy-queen",
+            "frame": {
+                "x": 192,
                 "y": 1120,
                 "w": 192,
                 "h": 224

@@ -37,6 +37,7 @@ const ROSTER = [
     "troll",
     "hexer",
     "bonecaller",
+    "thief",
 ];
 
 const ROWS = 7;
