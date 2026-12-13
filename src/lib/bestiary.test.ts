@@ -25,6 +25,7 @@ import {
     sealedDrop,
 } from "./bestiary";
 import { speciesScrollSchools } from "./sealedScrolls";
+import { BIOMES } from "@/scenes/biomes/biomes";
 
 describe("bestiary species (#636)", () => {
     it("lists every species in enemies.json exactly once", () => {
@@ -39,6 +40,17 @@ describe("bestiary species (#636)", () => {
     it("lists every biome a species spawns in", () => {
         expect(entryBiomes("imp")).toEqual(["forest", "desert"]);
         expect(entryBiomes("troll")).toEqual(["tundra"]);
+    });
+
+    // POI-only species (#1107) spawn from POI anchors, never the random pool,
+    // but still get a bestiary entry under their biome.
+    it("lists the POI-only Fairy Queen under the forest, outside its spawn pool", () => {
+        expect(BIOMES.forest.enemies).not.toContain("fairy-queen");
+        expect(entryBiomes("fairy-queen")).toEqual(["forest"]);
+        expect(entryName("fairy-queen")).toBe("Fairy Queen");
+        const forest = BESTIARY_BIOMES.find(({ biome }) => biome === "forest")!.ids;
+        expect(forest).toContain("fairy-queen");
+        expect(forest).toContain(minibossId("fairy-queen"));
     });
 
     it("lists a species' drops in loot-table order, bar coins and gems", () => {

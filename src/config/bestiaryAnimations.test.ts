@@ -25,7 +25,10 @@ const ROSTER = [
     "gnome",
     "boar",
     "fairy",
+    "fairy-queen",
     "fungiant",
+    "golem",
+    "ogre",
     "bandit",
     "orc",
     "bog-horror",
@@ -36,6 +39,7 @@ const ROSTER = [
     "troll",
     "hexer",
     "bonecaller",
+    "thief",
 ];
 
 const ROWS = 7;
