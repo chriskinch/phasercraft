@@ -1146,6 +1146,65 @@
             }
         ]
     },
+    "golem": {
+        "type": "Melee",
+        "tier": 3,
+        "damage": 50,
+        "speed": 25,
+        "range": 40,
+        "attack_speed": 0.8,
+        "health_max": 320,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2,
+        "scroll_schools": ["earth", "arcane"],
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 60,
+                "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "schematic",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            },
+            {
+                "name": "passive",
+                "rate": 3,
+                "bonus": 0
+            }
+        ]
+    },
     "hexer": {
         "type": "Ranged",
         "tier": 5,
@@ -1246,6 +1305,65 @@
             {
                 "name": "gem",
                 "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "scrap",
+                "rate": 30,
+                "bonus": 1
+            },
+            {
+                "name": "cloth",
+                "rate": 35,
+                "bonus": 1
+            },
+            {
+                "name": "ichor",
+                "rate": 10,
+                "bonus": 0
+            },
+            {
+                "name": "special",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "schematic",
+                "rate": 1,
+                "bonus": 0
+            },
+            {
+                "name": "scroll",
+                "rate": 5,
+                "bonus": 0
+            },
+            {
+                "name": "passive",
+                "rate": 3,
+                "bonus": 0
+            }
+        ]
+    },
+    "ogre": {
+        "type": "Melee",
+        "tier": 3,
+        "damage": 110,
+        "speed": 40,
+        "range": 40,
+        "attack_speed": 0.7,
+        "health_max": 220,
+        "health_regen_rate": 0,
+        "coin_multiplier": 2,
+        "scroll_schools": ["earth", "fire"],
+        "loot_table": [
+            {
+                "name": "coin",
+                "rate": 120,
+                "bonus": 2
+            },
+            {
+                "name": "gem",
+                "rate": 60,
                 "bonus": 1
             },
             {
