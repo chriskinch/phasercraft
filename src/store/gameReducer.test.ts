@@ -24,6 +24,7 @@ import {
     componentTotal,
     missingMaterials,
     loadGame,
+    setExplored,
     requestTravel,
     clearTravelRequest,
     requestDebugSpawn,
@@ -159,6 +160,26 @@ describe("gameReducer", () => {
         expect(over.xp).toBe(MAX_PLAYER_XP);
         const under = gameReducer(initial, loadGame({ ...initial, xp: 1234 }));
         expect(under.xp).toBe(1234);
+    });
+
+    it("setExplored stores a biome's minimap; old saves load with none", () => {
+        const initial = gameReducer(undefined, { type: "@@INIT" });
+        expect(initial.explored).toEqual({});
+        const next = gameReducer(initial, setExplored("forest", "AAE="));
+        expect(next.explored).toEqual({ forest: "AAE=" });
+        const { explored: _omit, ...oldSave } = next;
+        expect(gameReducer(next, loadGame(oldSave)).explored).toEqual({});
+        expect(gameReducer(initial, loadGame(next)).explored).toEqual({ forest: "AAE=" });
+    });
+
+    it("a new character starts with an unexplored minimap", () => {
+        const initial = gameReducer(undefined, { type: "@@INIT" });
+        const played = gameReducer(
+            gameReducer(initial, selectCharacter("Mage")),
+            setExplored("forest", "AAE=")
+        );
+        expect(gameReducer(played, selectCharacter("Mage")).explored).toEqual({ forest: "AAE=" });
+        expect(gameReducer(played, selectCharacter("Cleric")).explored).toEqual({});
     });
 
     it("toggleFilter adds, removes, and resets filters", () => {
