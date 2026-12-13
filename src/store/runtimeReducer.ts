@@ -1,8 +1,8 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
 
-// Label on a town POI's action button (#771).
-export type PoiActionLabel = "Enter" | "Travel";
+// Label on a POI's action button: town POIs (#771), biome chests (#1097).
+export type PoiActionLabel = "Enter" | "Travel" | "Open";
 
 // The POI action button the town scene wants shown: which POI, its label and
 // where to draw it, in CSS px from the top-left of the game canvas (centred
@@ -17,7 +17,8 @@ export interface PoiPrompt {
 // Scene-owned UI state. saveStorage persists only the game slice.
 export interface RuntimeState {
     abilityStates: Partial<Record<SpellType, SlotState>>;
-    // Published by TownScene while the player stands on a usable POI.
+    // Published by TownScene while the player stands on a usable POI, and by
+    // BiomeScene beside a closed chest.
     poiPrompt: PoiPrompt | null;
     // Written by the React button on tap; TownScene acts on it and clears it.
     poiRequest: string | null;
