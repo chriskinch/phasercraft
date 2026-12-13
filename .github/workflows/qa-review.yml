@@ -53,7 +53,7 @@ jobs:
                   fi
                   if [ "$run" = true ]; then
                       files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
-                      if ! grep -qvE '(\.(test|spec)\.|^e2e/)' <<<"$files"; then
+                      if ! grep -qvE '(\.(test|spec)\.[cm]?[jt]sx?$|^e2e/.*\.[cm]?[jt]sx?$)' <<<"$files"; then
                           echo "Tests only; approving without review per docs/qa-review.md."; run=false; approve=true
                       elif ! grep -qvE '(\.md$|\.(test|spec)\.|^e2e/)' <<<"$files"; then
                           echo "Docs/tests only; QA skipped per docs/qa-review.md."; run=false
