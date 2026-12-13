@@ -17,6 +17,7 @@ import Minimap from "@entities/UI/Minimap";
 import enemyTypes from "@config/enemies.json";
 import type { EnemyType } from "@/types/game";
 import {
+    CLUSTER_BASE_RADIUS,
     DISTANCE_MAX_MULTIPLIER,
     MINIBOSS_PINNED_LOOT,
     promoteToMiniboss,
@@ -30,6 +31,8 @@ import { resolveBiome, type BiomeDefinition } from "./biomes";
 import SpawnDirector, { type SpawnHost } from "./SpawnDirector";
 import SpawnDebugOverlay from "./SpawnDebugOverlay";
 import MinibossChanceReadout from "./MinibossChanceReadout";
+import AnchorPacks, { readAnchors, type AnchorPack, type PackMember } from "./anchorPacks";
+import { clusterRadius, sampleInDisc } from "@helpers/spawnConfig";
 import { buildWalkability, isFootprintSpawnable, type WalkabilityGrid } from "@helpers/walkability";
 import {
     SHORE_ART_SIZE,
@@ -110,6 +113,9 @@ export default class BiomeScene extends Scene implements MinionHost {
     // on game over and shutdown.
     private director!: SpawnDirector<Enemy, EnemyType>;
     private spawn_timer?: Phaser.Time.TimerEvent;
+    // POI anchor packs (#1096), rebuilt with the director each area entry, so
+    // a cleared pack stays cleared for the run and returns on the next one.
+    private anchor_packs?: AnchorPacks<Enemy, EnemyType>;
     // Debug-only drawing of the director's state; absent unless Debug mode and
     // its spawn overlay toggle are both on. Rebuilt per area, released on shutdown.
     private spawn_overlay?: SpawnDebugOverlay<Enemy>;
@@ -670,6 +676,67 @@ export default class BiomeScene extends Scene implements MinionHost {
             );
     }
 
+    // The map's POI anchors (#1096) in world px. Anchor species are POI-only:
+    // they are never in the biome's pool (`enemy_pool`).
+    private readAnchorPacks(): AnchorPack<EnemyType>[] {
+        const objects = this.map.getObjectLayer("POI")?.objects ?? [];
+        return readAnchors(objects, {
+            scale: this.biome.map.scale,
+            tileSize: this.map.tileWidth,
+            isSpecies: (id): id is EnemyType => id in enemyTypes,
+        });
+    }
+
+    /**
+     * Spawns a triggered anchor's pack around its centre, at the centre's
+     * difficulty: each member on open land clear of the others, within a few
+     * tries, else it is dropped. Outside the spawn director, like debug spawns:
+     * they count towards neither the live cap nor its miniboss, and never
+     * despawn, so a pack walked away from is still there (and still cleared
+     * once killed). A boosted member comes on as a miniboss, with its roar.
+     */
+    private spawnAnchorPack(
+        anchor: AnchorPack<EnemyType>,
+        members: PackMember<EnemyType>[]
+    ): Enemy[] {
+        if (this.game_over) return [];
+        const difficulty = this.difficultyAt(anchor.centre);
+        const spread = clusterRadius(members.length, CLUSTER_BASE_RADIUS);
+        const placed: { x: number; y: number; width: number; height: number }[] = [];
+        const spawned: Enemy[] = [];
+        for (const member of members) {
+            const size = this.enemyFootprint(member.id, member.miniboss);
+            for (let t = 0; t < MINION_SPAWN_ATTEMPTS; t++) {
+                const point = sampleInDisc(anchor.centre, spread, Math.random);
+                const rect = {
+                    x: point.x - size.width / 2,
+                    y: point.y - size.height / 2,
+                    ...size,
+                };
+                const clear =
+                    isFootprintSpawnable(this.spawn_grid, rect) &&
+                    !placed.some(
+                        (p) =>
+                            rect.x < p.x + p.width &&
+                            p.x < rect.x + rect.width &&
+                            rect.y < p.y + p.height &&
+                            p.y < rect.y + rect.height
+                    );
+                if (!clear) continue;
+                placed.push(rect);
+                if (member.miniboss) {
+                    const miniboss = this.spawnMiniboss(member.id, point, difficulty);
+                    this.events.emit("miniboss:spawned", miniboss);
+                    spawned.push(miniboss);
+                } else {
+                    spawned.push(this.spawnEnemy(member.id, point, difficulty));
+                }
+                break;
+            }
+        }
+        return spawned;
+    }
+
     /**
      * Walking back out through the entrance gateway asks to return to town —
      * the same confirmation the HUD's return button opens, so what happens next
@@ -758,7 +825,10 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         if (this.player.alive) this.player.update(mouse, this.cursors, time, delta);
         // Despawn clocks advance on the scene's own delta, so they stop with it.
-        if (!this.game_over) this.director.update(delta);
+        if (!this.game_over) {
+            this.director.update(delta);
+            this.anchor_packs?.update();
+        }
         this.minimap?.update({
             x: this.player.x,
             y: this.player.y,
@@ -800,6 +870,12 @@ export default class BiomeScene extends Scene implements MinionHost {
         const settings = readSettings();
         const tuning = resolveAreaTuning(settings);
         this.director = new SpawnDirector(tuning, this.spawnHost());
+        this.anchor_packs = new AnchorPacks(this.readAnchorPacks(), {
+            playerPosition: () => ({ x: this.player.x, y: this.player.y }),
+            spawnPack: (anchor, members) => this.spawnAnchorPack(anchor, members),
+            onCleared: (anchor) => this.events.emit("anchor:cleared", anchor),
+            random: Math.random,
+        });
 
         this.spawn_overlay?.cleanup();
         this.spawn_overlay =
@@ -823,6 +899,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     onEnemyDead(enemy: Enemy): void {
         if (this.game_over) return;
         this.director.onEnemyDead(enemy);
+        this.anchor_packs?.onEnemyDead(enemy);
     }
 
     /**
@@ -913,6 +990,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         // Stop spawning, despawning and counting while the transition runs.
         this.events.off("enemy:dead", this.onEnemyDead, this);
         this.director.stop();
+        this.anchor_packs?.stop();
         this.removeSpawnTimer();
         this.physics.pause();
         this.enemies.runChildUpdate = false;
@@ -1194,6 +1272,7 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         this.removeAreaClearedTimer();
         this.removeSpawnTimer();
+        this.anchor_packs = undefined;
         this.spawn_overlay?.cleanup();
         this.spawn_overlay = undefined;
         this.miniboss_readout?.cleanup();

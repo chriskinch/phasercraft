@@ -63,6 +63,24 @@ pois: [{ file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad:
   embeds them (Phaser can't read external tilesets), appending each new sheet once with
   a fresh firstgid.
 
+### Anchor packs (#1096)
+
+An `anchor` object (point or rectangle) on the POI's `POI` layer spawns a fixed pack
+around its centre the first time the player comes within `radius`. Killed members
+stay dead for the run (area entry); the pack never despawns. Custom properties:
+
+| Property        | Type   | Effect                                                                         |
+| --------------- | ------ | ------------------------------------------------------------------------------ |
+| `species`       | string | Comma-separated ids; members cycle through them (`count` 4 of `a,b`: a b a b). |
+| `count`         | int    | Pack size, 1 or more.                                                          |
+| `radius`        | float  | Trigger distance in tiles. Default 10.                                         |
+| `minibossBoost` | float  | 0-1 chance the first member comes on as a miniboss. Default 0.                 |
+| `leader`        | string | Optional extra member (e.g. `fairy-queen`).                                    |
+| `leaderChance`  | float  | 0-1 chance per run the leader joins. Default 0.                                |
+
+Anchor species are POI-only: never in the biome's `enemies` pool (`biomeMaps.test.ts`).
+The scene emits `anchor:cleared` with the anchor once its last member dies.
+
 ### Tile properties (on the `.tsj`)
 
 | Property          | Effect                                                                                                                                                                                                        |
