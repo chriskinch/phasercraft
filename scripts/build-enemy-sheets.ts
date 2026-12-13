@@ -94,6 +94,8 @@ const CREATURES: Creature[] = [
     { ...creature("gnome", "forestSprites_ v1.2/gnome_.png", 24), ...plain(0, 1, 5) },
     { ...creature("boar", "forestSprites_ v1.2/boar_.png", 28), ...plain(0, 1, 5) },
     { ...creature("fairy", "forestSprites_ v1.2/fFairy_.png", 24), ...plain(0, 1, 5) },
+    // The Fairy Ring's leader (#1100): idle, walk, an attack row, hit, death.
+    { ...creature("fairy-queen", "forestSprites_ v1.2/fairyQueen_.png", 24), ...plain(0, 1, 4) },
     {
         ...creature("fungiant", "forestSprites_ v1.2/fungiant_.png", 28),
         spawn: row(0, 4),
