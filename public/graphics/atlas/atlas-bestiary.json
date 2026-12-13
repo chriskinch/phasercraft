@@ -106,7 +106,7 @@
             }
         },
         {
-            "filename": "golem",
+            "filename": "bandit",
             "frame": {
                 "x": 384,
                 "y": 224,
@@ -127,51 +127,9 @@
             }
         },
         {
-            "filename": "ogre",
-            "frame": {
-                "x": 0,
-                "y": 448,
-                "w": 192,
-                "h": 224
-            },
-            "rotated": false,
-            "trimmed": false,
-            "spriteSourceSize": {
-                "x": 0,
-                "y": 0,
-                "w": 192,
-                "h": 224
-            },
-            "sourceSize": {
-                "w": 192,
-                "h": 224
-            }
-        },
-        {
-            "filename": "bandit",
-            "frame": {
-                "x": 192,
-                "y": 448,
-                "w": 192,
-                "h": 224
-            },
-            "rotated": false,
-            "trimmed": false,
-            "spriteSourceSize": {
-                "x": 0,
-                "y": 0,
-                "w": 192,
-                "h": 224
-            },
-            "sourceSize": {
-                "w": 192,
-                "h": 224
-            }
-        },
-        {
             "filename": "orc",
             "frame": {
-                "x": 384,
+                "x": 0,
                 "y": 448,
                 "w": 192,
                 "h": 224
@@ -192,8 +150,8 @@
         {
             "filename": "bog-horror",
             "frame": {
-                "x": 0,
-                "y": 672,
+                "x": 192,
+                "y": 448,
                 "w": 192,
                 "h": 224
             },
@@ -213,8 +171,8 @@
         {
             "filename": "devil",
             "frame": {
-                "x": 192,
-                "y": 672,
+                "x": 384,
+                "y": 448,
                 "w": 192,
                 "h": 224
             },
@@ -234,7 +192,7 @@
         {
             "filename": "dinosaur",
             "frame": {
-                "x": 384,
+                "x": 0,
                 "y": 672,
                 "w": 192,
                 "h": 224
@@ -255,8 +213,8 @@
         {
             "filename": "frost-ninja",
             "frame": {
-                "x": 0,
-                "y": 896,
+                "x": 192,
+                "y": 672,
                 "w": 192,
                 "h": 224
             },
@@ -276,8 +234,8 @@
         {
             "filename": "gel-slime",
             "frame": {
-                "x": 192,
-                "y": 896,
+                "x": 384,
+                "y": 672,
                 "w": 192,
                 "h": 224
             },
@@ -297,7 +255,7 @@
         {
             "filename": "troll",
             "frame": {
-                "x": 384,
+                "x": 0,
                 "y": 896,
                 "w": 192,
                 "h": 224
@@ -318,6 +276,48 @@
         {
             "filename": "hexer",
             "frame": {
+                "x": 192,
+                "y": 896,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "bonecaller",
+            "frame": {
+                "x": 384,
+                "y": 896,
+                "w": 192,
+                "h": 224
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 192,
+                "h": 224
+            },
+            "sourceSize": {
+                "w": 192,
+                "h": 224
+            }
+        },
+        {
+            "filename": "golem",
+            "frame": {
                 "x": 0,
                 "y": 1120,
                 "w": 192,
@@ -337,7 +337,7 @@
             }
         },
         {
-            "filename": "bonecaller",
+            "filename": "ogre",
             "frame": {
                 "x": 192,
                 "y": 1120,

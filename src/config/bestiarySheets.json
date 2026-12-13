@@ -31,16 +31,6 @@
             "death": 4,
             "spawn": 4
         },
-        "golem": {
-            "walk": 4,
-            "idle": 4,
-            "death": 4
-        },
-        "ogre": {
-            "walk": 4,
-            "idle": 4,
-            "death": 4
-        },
         "bandit": {
             "walk": 8,
             "idle": 4,
@@ -96,6 +86,16 @@
             "death": 4
         },
         "bonecaller": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "golem": {
+            "walk": 4,
+            "idle": 4,
+            "death": 4
+        },
+        "ogre": {
             "walk": 4,
             "idle": 4,
             "death": 4
