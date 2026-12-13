@@ -101,6 +101,9 @@ const CREATURES: Creature[] = [
         walk: row(2, 4),
         death: row(6, 4),
     },
+    // Forest POI-only (#1098): same row layout as the boar's sheet.
+    { ...creature("golem", "forestSprites_ v1.2/golem_.png", 28), ...plain(0, 1, 5) },
+    { ...creature("ogre", "forestSprites_ v1.2/ogre_.png", 28), ...plain(0, 1, 5) },
     // Desert
     {
         ...creature("bandit", "desertSprites_ [version 1.0]/bandit_.png", 32),

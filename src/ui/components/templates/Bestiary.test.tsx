@@ -4,7 +4,7 @@ import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Bestiary from "@components/Bestiary";
 import enemyTypes from "@config/enemies.json";
 import { HIDDEN_DROPS } from "@/lib/bestiary";
-import { BIOME_IDS, BIOMES } from "@/scenes/biomes/biomes";
+import { BIOME_IDS, BIOMES, biomeSpecies } from "@/scenes/biomes/biomes";
 
 // The bestiary screen (#636): silhouettes until the first kill, then the
 // species' name, kills and its drops — each "???" until picked up from it.
@@ -17,7 +17,7 @@ const shown = () =>
         .queryAllByRole("button")
         .map((b) => b.getAttribute("aria-label"));
 // Tiles per biome: its creatures and their minibosses.
-const listed = BIOME_IDS.reduce((n, biome) => n + BIOMES[biome].enemies.length, 0);
+const listed = BIOME_IDS.reduce((n, biome) => n + biomeSpecies(BIOMES[biome]).length, 0);
 const details = () => within(screen.getByRole("region", { name: "Creature details" }));
 
 describe("Bestiary template", () => {
@@ -98,7 +98,7 @@ describe("Bestiary template", () => {
             preloadedGame: { bestiary: { boar: { kills: 1, seenDrops: ["special"] } } },
         });
 
-        fireEvent.click(creatures().getByRole("button", { name: "Boar" }));
+        fireEvent.click(tile("Boar"));
 
         const special = details().getByText("Special item").closest("li") as HTMLElement;
         expect(within(special).getByTestId("mystery-icon")).toHaveTextContent("?");

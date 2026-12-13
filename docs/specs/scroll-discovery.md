@@ -83,6 +83,8 @@ themed, so they are places to farm particular schools.
 | boar        | forest         | earth, fire   |
 | fairy       | forest         | frost, arcane |
 | fungiant    | forest         | earth, fire   |
+| golem       | forest (POI)   | earth, arcane |
+| ogre        | forest (POI)   | earth, fire   |
 | satyr       | desert, tundra | earth, light  |
 | egbert      | desert, tundra | light         |
 | bandit      | desert         | arcane        |
@@ -96,6 +98,9 @@ themed, so they are places to farm particular schools.
 | troll       | tundra         | frost, earth  |
 | hexer       | tundra         | arcane, dark  |
 | bonecaller  | tundra         | dark          |
+
+POI-only species (#1098) sit outside the random pool, so they are left out of
+the balance count.
 
 Coverage: forest has all 6 schools (3 slots each), desert has all but frost, and
 tundra has all but fire.
