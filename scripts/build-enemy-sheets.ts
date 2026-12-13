@@ -101,7 +101,6 @@ const CREATURES: Creature[] = [
         walk: row(2, 4),
         death: row(6, 4),
     },
-    { ...creature("thief", "forestSprites_ v1.2/thief_.png", 24), ...plain(0, 1, 5) },
     // Desert
     {
         ...creature("bandit", "desertSprites_ [version 1.0]/bandit_.png", 32),
@@ -157,6 +156,8 @@ const CREATURES: Creature[] = [
     },
     { ...creature("hexer", "dungeonSprites_ v1.5/warlock_.png", 24), ...plain(0, 1, 4) },
     { ...creature("bonecaller", "dungeonSprites_ v1.5/necromancer_.png", 24), ...plain(0, 1, 4) },
+    // Forest POIs (#1107): appended so earlier creatures keep their atlas frames.
+    { ...creature("thief", "forestSprites_ v1.2/thief_.png", 24), ...plain(0, 1, 5) },
 ];
 
 function creature(id: string, sheet: string, cell: number | [number, number]) {
