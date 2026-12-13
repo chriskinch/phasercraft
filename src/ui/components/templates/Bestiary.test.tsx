@@ -98,7 +98,7 @@ describe("Bestiary template", () => {
             preloadedGame: { bestiary: { boar: { kills: 1, seenDrops: ["special"] } } },
         });
 
-        fireEvent.click(tile("Boar"));
+        fireEvent.click(creatures().getByRole("button", { name: "Boar" }));
 
         const special = details().getByText("Special item").closest("li") as HTMLElement;
         expect(within(special).getByTestId("mystery-icon")).toHaveTextContent("?");
