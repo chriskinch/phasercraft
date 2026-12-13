@@ -240,7 +240,7 @@ function solidPropsFor({ vegetation, scatter }) {
     return [...vegetation.map(([, base]) => base), ...scatter, ...BOULDER.bottom, SIGN];
 }
 
-const BIOMES = {
+export const BIOMES = {
     forest: {
         seed: 0x5eed_f0,
         dir: "forest_",
@@ -269,8 +269,10 @@ const BIOMES = {
         // own base.
         scatter: [40, 52, 41, 53, 42, 54, 37, 49],
         // Hand-authored areas stamped in after generation (see `applyPois`).
-        // x/y is the POI's top-left tile. The cave sits in the far corner from
-        // the start, where distance scaling makes the forest toughest.
+        // x/y is the POI's top-left tile; `pad: false` stamps it on the
+        // biome's ground with no soil pad or trail. The cave sits in the far
+        // corner from the start, where distance scaling makes the forest
+        // toughest.
         pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 }],
     },
     desert: {
@@ -772,6 +774,11 @@ function generate(name, biome) {
  * path autotile's) `POI_MARGIN` tiles wider than itself on every side, kept
  * dry and clear of props, and a trail from its south edge winding back to the
  * nearest existing path.
+ *
+ * An organic POI (`pad: false` in the `pois` table) gets neither: it sits on
+ * the biome's own ground. Only the props under its footprint are cleared (plus
+ * the other half of any tree or boulder split across its edge), and no water
+ * or path is touched, so every tile outside it is unchanged.
  */
 const POI_MARGIN = 2;
 // Corner radius of the pad, in tiles — the path autotile rounds the rest.
@@ -835,11 +842,23 @@ function applyPois(name, biome, layers) {
     const pois = (biome.pois ?? []).map((poi) => ({ ...poi, map: readPoi(poi.file) }));
     if (!pois.length) return pois;
 
+    // Organic POIs: clear the props under the footprint and nothing else.
+    for (const { x, y, map, pad } of pois) {
+        if (pad !== false) continue;
+        for (let ty = y; ty < y + map.height; ty++) {
+            for (let tx = x; tx < x + map.width; tx++) clearProp(biome, layers, tx, ty);
+        }
+    }
+
+    // Padded POIs keep their own rng stream, so organic ones never shift it.
+    const padded = pois.filter(({ pad }) => pad !== false);
+    if (!padded.length) return pois;
+
     const random = rng(biome.seed ^ 0x9015);
     const { water, path, terrain, paths } = layers;
     const before = { water: water.slice(), path: path.slice() };
 
-    for (const { x, y, map } of pois) {
+    for (const { x, y, map } of padded) {
         const left = x - POI_MARGIN;
         const top = y - POI_MARGIN;
         const right = x + map.width + POI_MARGIN;
@@ -876,7 +895,7 @@ function applyPois(name, biome, layers) {
     // Trails: out of the pad's south edge below the door, pulled towards the
     // map's centre (where the entrance road ends), stopping once they join a
     // path that was already there.
-    for (const { x, y, map } of pois) {
+    for (const { x, y, map } of padded) {
         let cx = x + map.width / 2;
         let cy = y + map.height + POI_MARGIN;
         // South-west: out past the door, then the pull bends it home.
@@ -1151,7 +1170,7 @@ function stampPois(map, pois) {
     }
 }
 
-function build(name, biome) {
+export function build(name, biome) {
     const layers = generate(name, biome);
     const pois = applyPois(name, biome, layers);
     const map = {
@@ -1248,8 +1267,10 @@ function build(name, biome) {
     return map;
 }
 
-const requested = process.argv.slice(2);
-const names = requested.length ? requested : Object.keys(BIOMES);
+// Run as a script; imported (by tests), only the exports above are used.
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const requested = isMain ? process.argv.slice(2) : [];
+const names = !isMain ? [] : requested.length ? requested : Object.keys(BIOMES);
 
 for (const name of names) {
     const biome = BIOMES[name];
