@@ -273,7 +273,10 @@ export const BIOMES = {
         // biome's ground with no soil pad or trail. The cave sits in the far
         // corner from the start, where distance scaling makes the forest
         // toughest.
-        pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 }],
+        pois: [
+            { file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 },
+            { file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad: false },
+        ],
     },
     desert: {
         seed: 0x5eed_de,
