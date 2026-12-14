@@ -1397,6 +1397,13 @@ describe("BiomeScene anchor packs (#1096)", () => {
     });
     // One anchor at map px (320, 320): world px (640, 640) at the biomes' 2x.
     const anchorScene = (props: { name: string; value: unknown }[] = []) => {
+        // Members are scattered with Math.random and dropped after a few
+        // overlapping tries, so pin it: a 3× miniboss can crowd out a member.
+        let seed = 0x1101;
+        vi.spyOn(Math, "random").mockImplementation(() => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 2 ** 32;
+        });
         const { scene } = makeScene({ spawn_grid: openGrid() });
         scene.map.getObjectLayer = vi.fn(() => ({
             objects: [
