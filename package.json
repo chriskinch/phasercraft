@@ -100,7 +100,8 @@
         "vitest": "^4.1.11"
     },
     "simple-git-hooks": {
-        "pre-commit": "npx lint-staged"
+        "pre-commit": "npx lint-staged",
+        "pre-push": "npm run -s typecheck && npm run -s lint && npx vitest run --changed origin/main --passWithNoTests"
     },
     "lint-staged": {
         "*.{ts,tsx,js,jsx,mjs}": [
