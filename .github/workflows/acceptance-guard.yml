@@ -1,0 +1,55 @@
+# Acceptance tests in `e2e/acceptance/` are the maintainer-owned spec: a PR that
+# changes them needs the `spec-approved` label, added by the maintainer after
+# reading the change. Agents never add it (AGENTS.md).
+#
+# pull_request_target runs this file from main, so a PR cannot change the guard.
+# It only reads the PR's file list and labels via the API; it never checks out
+# PR code. A push that touches acceptance files after approval removes the label,
+# so each change to the spec is approved on its own.
+name: Acceptance guard
+
+on:
+    pull_request_target:
+        types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+    contents: read
+    pull-requests: write
+
+concurrency:
+    group: acceptance-guard-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    acceptance-guard:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        env:
+            GH_TOKEN: ${{ github.token }}
+            PR: ${{ github.event.pull_request.number }}
+            ACTION: ${{ github.event.action }}
+            BEFORE: ${{ github.event.before }}
+            AFTER: ${{ github.event.after }}
+        steps:
+            - name: Check acceptance test changes
+              run: |
+                  touched() { grep -E '^e2e/acceptance/' || true; }
+                  files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+                      --jq '.[] | .filename, (.previous_filename // empty)' | touched)
+                  if [ -z "$files" ]; then echo "No acceptance test changes."; exit 0; fi
+                  echo "Acceptance test changes:"; echo "$files"
+                  approved=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '[.[] | select(.name == "spec-approved")] | length')
+                  if [ "$approved" != 0 ] && [ "$ACTION" = synchronize ] && [ -n "$BEFORE" ]; then
+                      pushed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" \
+                          --jq '.files[]? | .filename, (.previous_filename // empty)' | touched)
+                      if [ -n "$pushed" ]; then
+                          echo "New push changed acceptance tests after approval; removing spec-approved."
+                          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/spec-approved" > /dev/null
+                          approved=0
+                      fi
+                  fi
+                  if [ "$approved" = 0 ]; then
+                      echo "::error::This PR changes e2e/acceptance/ (the maintainer-owned spec). The maintainer must review and add the spec-approved label."
+                      exit 1
+                  fi
+                  echo "spec-approved: acceptance test changes approved."
