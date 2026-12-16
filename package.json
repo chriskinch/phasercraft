@@ -39,6 +39,7 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "prepare": "simple-git-hooks",
+        "postinstall": "npm run -s enemies:build",
         "armory:smoke": "tsx scripts/armory-smoke.ts",
         "seals:sim": "npx --yes tsx scripts/sim-seal-drops.ts",
         "maps:biomes": "node scripts/generate-biome-maps.mjs",
