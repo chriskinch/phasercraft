@@ -31,6 +31,8 @@ do or decide; questions last.
 - Once ready and CI is green, run [docs/qa-review.md](docs/qa-review.md) with a
   fresh reviewer (skip for docs/tests-only PRs). Request maintainer review only
   after `Verdict: APPROVE`; merge only per its Step 5b, never on red/pending checks.
+- `e2e/acceptance/` is the maintainer's executable spec: never edit it or add the
+  `spec-approved` label; build PRs make its tests pass. Propose spec changes in chat.
 - Watch your PR's events until merged/closed. Never poll (no sleep loops or timers);
   if you can't subscribe, report state once.
 - Orientation questions: `graphify query|path|explain` before grepping
