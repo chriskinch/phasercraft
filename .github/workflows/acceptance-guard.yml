@@ -2,14 +2,16 @@
 # changes them needs the `spec-approved` label, added by the maintainer after
 # reading the change. Agents never add it (AGENTS.md).
 #
-# pull_request_target runs this file from main, so a PR cannot change the guard.
+# Runs on `pull_request` (GitHub blocks `pull_request_target` on public repos by
+# default), so a PR runs its own copy of this file. A PR that edits this file is
+# therefore treated like an acceptance change and also needs `spec-approved`.
 # It only reads the PR's file list and labels via the API; it never checks out
-# PR code. A push that touches acceptance files after approval removes the label,
+# PR code. A push that touches guarded files after approval removes the label,
 # so each change to the spec is approved on its own.
 name: Acceptance guard
 
 on:
-    pull_request_target:
+    pull_request:
         types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions:
@@ -33,7 +35,7 @@ jobs:
         steps:
             - name: Check acceptance test changes
               run: |
-                  touched() { grep -E '^e2e/acceptance/' || true; }
+                  touched() { grep -E '^(e2e/acceptance/|\.github/workflows/acceptance-guard\.yml$)' || true; }
                   files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
                       --jq '.[] | .filename, (.previous_filename // empty)' | touched)
                   if [ -z "$files" ]; then echo "No acceptance test changes."; exit 0; fi
@@ -49,7 +51,7 @@ jobs:
                       fi
                   fi
                   if [ "$approved" = 0 ]; then
-                      echo "::error::This PR changes e2e/acceptance/ (the maintainer-owned spec). The maintainer must review and add the spec-approved label."
+                      echo "::error::This PR changes e2e/acceptance/ or this guard (maintainer-owned). The maintainer must review and add the spec-approved label."
                       exit 1
                   fi
                   echo "spec-approved: acceptance test changes approved."
