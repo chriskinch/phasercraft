@@ -106,7 +106,7 @@ Decides whether an agent may merge without the maintainer. History: maintainer i
 
 - **Tier A — no user-facing change.** Tests; types; comments; refactors/renames with identical runtime behavior; dev-only tooling not shipped in the bundle (perf harness, scripts, test helpers); non-normative docs edits (typos, links, checkboxes, status). Prove "identical behavior" from the diff: no changed literal, condition, ordering, timing, default, or rendered output.
 - **Tier B — exactly-asked objective change.** A verbatim `Requested:` quote of the maintainer's words in the PR body (required even when an issue is linked — agent-filed issues share the maintainer's account) states the exact behavior, and the PR implements only that: a crash/error fix, or a behavior the request fully specifies including any values. A regression test covers it. Nothing in it is a taste call.
-- **Tier S — spec-covered change.** The linked issue's acceptance scenarios are already merged in `e2e/acceptance/` (maintainer-approved via `spec-approved`); this PR does not touch that folder; those tests fail on the base and pass on this head; and every user-visible value the PR picks is fixed by those scenarios. Anything outside what the scenarios pin down follows the rules below.
+- **Tier S — spec-covered change.** The linked issue's acceptance scenarios are already merged in `e2e/acceptance/` (maintainer-approved via `spec-approved`); this PR does not touch that folder; those tests fail on the base and pass on this head; and every user-visible value the PR picks (stats included) is fixed by those scenarios or by the spec's agreed Decisions. Anything outside what the scenarios pin down follows the rules below.
 
 `NEEDS MAINTAINER` if any changed file or line:
 
