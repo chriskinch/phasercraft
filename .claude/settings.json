@@ -1,4 +1,7 @@
 {
+    "permissions": {
+        "deny": ["Edit(/e2e/acceptance/**)", "Edit(/.claude/settings.json)"]
+    },
     "extraKnownMarketplaces": {
         "chriskinch": {
             "source": {

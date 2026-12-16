@@ -106,12 +106,13 @@ Decides whether an agent may merge without the maintainer. History: maintainer i
 
 - **Tier A — no user-facing change.** Tests; types; comments; refactors/renames with identical runtime behavior; dev-only tooling not shipped in the bundle (perf harness, scripts, test helpers); non-normative docs edits (typos, links, checkboxes, status). Prove "identical behavior" from the diff: no changed literal, condition, ordering, timing, default, or rendered output.
 - **Tier B — exactly-asked objective change.** A verbatim `Requested:` quote of the maintainer's words in the PR body (required even when an issue is linked — agent-filed issues share the maintainer's account) states the exact behavior, and the PR implements only that: a crash/error fix, or a behavior the request fully specifies including any values. A regression test covers it. Nothing in it is a taste call.
+- **Tier S — spec-covered change.** The linked issue's acceptance scenarios are already merged in `e2e/acceptance/` (maintainer-approved via `spec-approved`); this PR does not touch that folder; those tests fail on the base and pass on this head; and every user-visible value the PR picks (stats included) is fixed by those scenarios or by the spec's agreed Decisions. Anything outside what the scenarios pin down follows the rules below.
 
 `NEEDS MAINTAINER` if any changed file or line:
 
-- picks a user-visible value, visual, layout, copy, sound, timing or feel that the maintainer's words did not fix (spell/enemy/loot numbers, `SPELL_DEFS`/`SPELL_RECIPES`, `src/config/**` values, CSS, sprites/atlases/audio under `assets/`/`public/`, UI text);
+- picks a user-visible value, visual, layout, copy, sound, timing or feel that the maintainer's words or approved acceptance scenarios did not fix (spell/enemy/loot numbers, `SPELL_DEFS`/`SPELL_RECIPES`, `src/config/**` values, CSS, sprites/atlases/audio under `assets/`/`public/`, UI text);
 - fixes or adds anything whose correctness can only be confirmed by looking or playing (rendering, layout, viewport/safe area, input/touch, camera, animation, audio);
-- touches save format or persisted state shape, settings defaults, `api/**`, `vercel.json`, deploy/env config, dependencies (`package.json` or any lockfile), CI (`.github/**`), agent policy (`AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.codex/**`, `docs/qa-review.md`), or normative docs (specs, roadmap decisions, balance records);
+- touches save format or persisted state shape, settings defaults, `api/**`, `vercel.json`, deploy/env config, dependencies (`package.json` or any lockfile), CI (`.github/**`), agent policy (`AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.codex/**`, `docs/qa-review.md`), acceptance specs (`e2e/acceptance/**`), or normative docs (specs, roadmap decisions, balance records);
 - has a `Needs you:` line, any earlier REQUEST_CHANGES on scope/behavior, or scope contract with no maintainer-authored request (agent-written `Scope:` with no `Requested:` quote can only reach Tier A);
 - carries a `perf-visual` or `perf-tolerance` label (declared look/AI-timing change).
 
@@ -142,7 +143,7 @@ The review body is the header, three metadata lines, then findings. Nothing else
 [QA] PR #<pr-number> reviewed against scope contract.
 Verdict: APPROVE | REQUEST_CHANGES
 Scope: #N | PR body · Reviewed: <short sha> · Excluded: <count> generated
-Auto-merge: ELIGIBLE (Tier A|B) | NEEDS MAINTAINER — <one reason: file + rule>
+Auto-merge: ELIGIBLE (Tier A|B|S) | NEEDS MAINTAINER — <one reason: file + rule>
 1. path:line — problem → fix
 ```
 
