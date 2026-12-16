@@ -143,7 +143,7 @@ The review body is the header, three metadata lines, then findings. Nothing else
 [QA] PR #<pr-number> reviewed against scope contract.
 Verdict: APPROVE | REQUEST_CHANGES
 Scope: #N | PR body · Reviewed: <short sha> · Excluded: <count> generated
-Auto-merge: ELIGIBLE (Tier A|B) | NEEDS MAINTAINER — <one reason: file + rule>
+Auto-merge: ELIGIBLE (Tier A|B|S) | NEEDS MAINTAINER — <one reason: file + rule>
 1. path:line — problem → fix
 ```
 
