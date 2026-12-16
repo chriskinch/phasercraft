@@ -1,6 +1,10 @@
 {
     "permissions": {
-        "deny": ["Edit(/e2e/acceptance/**)", "Edit(/.claude/settings.json)"]
+        "deny": [
+            "Edit(/e2e/acceptance/**)",
+            "Edit(/.claude/settings.json)",
+            "Edit(/.github/workflows/acceptance-guard.yml)"
+        ]
     },
     "extraKnownMarketplaces": {
         "chriskinch": {
