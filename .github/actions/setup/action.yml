@@ -20,3 +20,9 @@ runs:
           if: steps.nm.outputs.cache-hit != 'true'
           shell: bash
           run: npm ci
+        - name: Build generated assets
+          # Gitignored outputs (bestiary atlas + manifest). npm ci runs this via
+          # postinstall, but a node_modules cache hit skips npm ci.
+          if: steps.nm.outputs.cache-hit == 'true'
+          shell: bash
+          run: npm run -s enemies:build
