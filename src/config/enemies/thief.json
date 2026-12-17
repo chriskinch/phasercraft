@@ -1,0 +1,67 @@
+{
+    "type": "Melee",
+    "tier": 2,
+    "damage": 30,
+    "speed": 90,
+    "range": 40,
+    "attack_speed": 1,
+    "health_max": 60,
+    "health_regen_rate": 0,
+    "coin_multiplier": 1.5,
+    "scroll_schools": ["arcane", "dark"],
+    "loot_table": [
+        {
+            "name": "coin",
+            "rate": 80,
+            "bonus": 3
+        },
+        {
+            "name": "gem",
+            "rate": 30,
+            "bonus": 1
+        },
+        {
+            "name": "scrap",
+            "rate": 30,
+            "bonus": 1
+        },
+        {
+            "name": "cloth",
+            "rate": 40,
+            "bonus": 1
+        },
+        {
+            "name": "ichor",
+            "rate": 10,
+            "bonus": 0
+        },
+        {
+            "name": "special",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "schematic",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "scroll",
+            "rate": 5,
+            "bonus": 0
+        },
+        {
+            "name": "passive",
+            "rate": 3,
+            "bonus": 0
+        }
+    ],
+    "abilities": [
+        {
+            "kind": "steal",
+            "fraction": 0.1,
+            "max": 50,
+            "distance": 200
+        }
+    ]
+}

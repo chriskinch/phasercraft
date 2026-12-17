@@ -59,7 +59,7 @@ type Extra = "spawn" | "attack" | "cast";
 const EXTRAS: Extra[] = ["spawn", "attack", "cast"];
 
 interface Creature {
-    /** Enemy id: texture key, animation key prefix and `enemies.json` key. */
+    /** Enemy id: texture key, animation key prefix and `config/enemies/` key. */
     id: string;
     sheet: string;
     /** Source cell size. */

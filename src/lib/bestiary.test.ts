@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { promoteToMiniboss } from "@config/area";
 import {
     BESTIARY_MINIBOSSES,
@@ -28,7 +28,7 @@ import { speciesScrollSchools } from "./sealedScrolls";
 import { BIOMES } from "@/scenes/biomes/biomes";
 
 describe("bestiary species (#636)", () => {
-    it("lists every species in enemies.json exactly once", () => {
+    it("lists every species in config/enemies/ exactly once", () => {
         expect([...BESTIARY_SPECIES].sort()).toEqual(Object.keys(enemyTypes).sort());
     });
 

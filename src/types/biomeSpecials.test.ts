@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import {
     BIOME_SPECIAL_DROP_RATE,
     BIOME_SPECIAL_SOURCES,
