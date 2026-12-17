@@ -28,7 +28,7 @@ do or decide; questions last.
 - Open PRs as drafts; fill the PR template. `format:check` and `build` must pass
   locally before marking ready.
 - Once ready and CI is green, run [docs/qa-review.md](docs/qa-review.md) with a
-  fresh reviewer (skip for tests-only PRs). Request maintainer review only
+  fresh reviewer. Request maintainer review only
   after `Verdict: APPROVE`; merge only per its Step 5b, never on red/pending checks.
 - `e2e/acceptance/` is the maintainer's executable spec: never edit it or add the
   `spec-approved` label; build PRs make its tests pass. Propose spec changes in chat.
