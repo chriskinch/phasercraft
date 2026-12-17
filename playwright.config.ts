@@ -37,16 +37,26 @@ export default defineConfig({
         {
             name: "smoke",
             use: { ...devices["Desktop Chrome"] },
+            // Acceptance specs land failing before their build PR; they run in
+            // their own project, per PR, only for the issues it names.
+            testIgnore: /acceptance\//,
+        },
+        {
+            name: "acceptance",
+            testDir: "./e2e/acceptance",
+            use: { ...devices["Desktop Chrome"] },
         },
         // Nightly-only extra browser coverage. The smoke job runs `--project=smoke`
         // so these never execute on PRs; the nightly job runs all projects.
         {
             name: "firefox",
             use: { ...devices["Desktop Firefox"] },
+            testIgnore: /acceptance\//,
         },
         {
             name: "webkit",
             use: { ...devices["Desktop Safari"] },
+            testIgnore: /acceptance\//,
         },
     ],
     // Serve the static export. `serve` is a devDependency so CI is deterministic
