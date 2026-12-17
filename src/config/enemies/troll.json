@@ -1,0 +1,65 @@
+{
+    "type": "Melee",
+    "tier": 4,
+    "damage": 140,
+    "speed": 30,
+    "range": 40,
+    "attack_speed": 0.8,
+    "health_max": 400,
+    "health_regen_rate": 1,
+    "health_regen_value": 8,
+    "coin_multiplier": 2.5,
+    "scroll_schools": ["frost", "earth"],
+    "loot_table": [
+        {
+            "name": "coin",
+            "rate": 220,
+            "bonus": 2
+        },
+        {
+            "name": "gem",
+            "rate": 75,
+            "bonus": 1
+        },
+        {
+            "name": "troll-hide",
+            "rate": 50,
+            "bonus": 0
+        },
+        {
+            "name": "scrap",
+            "rate": 30,
+            "bonus": 1
+        },
+        {
+            "name": "cloth",
+            "rate": 35,
+            "bonus": 1
+        },
+        {
+            "name": "ichor",
+            "rate": 10,
+            "bonus": 0
+        },
+        {
+            "name": "special",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "schematic",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "scroll",
+            "rate": 5,
+            "bonus": 0
+        },
+        {
+            "name": "passive",
+            "rate": 3,
+            "bonus": 0
+        }
+    ]
+}

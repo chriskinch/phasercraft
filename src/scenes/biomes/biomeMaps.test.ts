@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { BIOMES, BIOME_IDS } from "./biomes";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { readAnchors } from "./anchorPacks";
 
 interface MapData {

@@ -1,4 +1,4 @@
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { MINIBOSS_PINNED_LOOT, MINIBOSS_SCALING, promoteToMiniboss } from "@config/area";
 import { boostLootTable } from "@/lib/lootRarity";
 import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";

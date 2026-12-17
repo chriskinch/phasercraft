@@ -1,6 +1,6 @@
 import { Scenes } from "phaser";
 import Spell from "./Spell";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { spriteScale } from "@config/creatureSize";
 import { levelFactor } from "@/lib/levelScaling";
 import { SPELL_VALUES, graveBurstDamage, raiseUndeadArmy } from "@/lib/spellValues";

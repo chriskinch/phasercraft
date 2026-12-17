@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import Button from "@components/Button";
 import { useAppUpdates } from "@ui/AppUpdates";
 import { DEFAULT_AREA_TUNING } from "@config/area";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { spawnRadius } from "@helpers/spawnGeometry";
 import {
     STARTER_ITEMS,
@@ -160,7 +160,7 @@ const SpawnOverrideRow: React.FC<SpawnOverrideRowProps> = ({
     );
 };
 
-// Every species the game can spawn: each creature defined in enemies.json, so
+// Every species the game can spawn: each creature defined in config/enemies/, so
 // the list grows as species are added there.
 const DEBUG_SPAWN_SPECIES = Object.keys(enemyTypes) as EnemyType[];
 
