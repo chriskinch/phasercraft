@@ -56,4 +56,4 @@ jobs:
               run: npm run build
             - name: Run acceptance scenarios
               if: steps.pick.outputs.grep
-              run: npx playwright test e2e/acceptance --project=smoke --grep "${{ steps.pick.outputs.grep }}"
+              run: npx playwright test --project=acceptance --grep "${{ steps.pick.outputs.grep }}"
