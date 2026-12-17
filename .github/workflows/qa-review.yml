@@ -3,9 +3,9 @@
 # ready PR gets one review. Drafts are skipped (CI skips them too).
 # A newer CI success on the same PR cancels an in-flight review, and a head
 # that already has a [QA] review from the App (e.g. a CI re-run) is skipped.
-# Docs/tests-only PRs get no Claude review: the App approves them directly so
-# the ruleset's one required approval is met (docs/qa-review.md "Skip QA").
-# Tests-only may auto-merge; anything with docs still needs the maintainer.
+# Tests-only PRs get no Claude review: the App approves them directly so the
+# ruleset's one required approval is met (docs/qa-review.md "Skip QA").
+# Docs PRs get a normal review, so non-normative edits can auto-merge (Tier A).
 #
 # Secrets:
 #   QA_APP_PRIVATE_KEY      - full .pem of the phasercraft-qa App
@@ -47,7 +47,6 @@ jobs:
                   pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
                   run=true
                   approve=false
-                  kind=""
                   if [ "$(jq -r .state <<<"$pr")" != open ] || [ "$(jq -r .draft <<<"$pr")" = true ]; then
                       echo "Closed or draft; skipping."; run=false
                   elif [ "$(jq -r .head.sha <<<"$pr")" != "$SHA" ]; then
@@ -56,9 +55,7 @@ jobs:
                   if [ "$run" = true ]; then
                       files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
                       if ! grep -qvE '(\.(test|spec)\.[cm]?[jt]sx?$|^e2e/.*\.[cm]?[jt]sx?$)' <<<"$files"; then
-                          echo "Tests only; approving without review per docs/qa-review.md."; run=false; approve=true; kind=tests
-                      elif ! grep -qvE '(\.md$|\.(test|spec)\.|^e2e/)' <<<"$files"; then
-                          echo "Docs/tests only; approving without review per docs/qa-review.md."; run=false; approve=true; kind=docs
+                          echo "Tests only; approving without review per docs/qa-review.md."; run=false; approve=true
                       fi
                   fi
                   if [ "$run" = true ] || [ "$approve" = true ]; then
@@ -68,7 +65,6 @@ jobs:
                   fi
                   echo "run=$run" >> "$GITHUB_OUTPUT"
                   echo "approve=$approve" >> "$GITHUB_OUTPUT"
-                  echo "kind=$kind" >> "$GITHUB_OUTPUT"
 
             - uses: actions/checkout@v4
               if: steps.gate.outputs.run == 'true'
@@ -81,19 +77,14 @@ jobs:
                   app-id: 6149776
                   private-key: ${{ secrets.QA_APP_PRIVATE_KEY }}
 
-            - name: Approve docs/tests-only PR
+            - name: Approve tests-only PR
               if: steps.gate.outputs.approve == 'true'
               env:
                   GH_TOKEN: ${{ steps.app.outputs.token }}
                   PR: ${{ github.event.workflow_run.pull_requests[0].number }}
                   SHA: ${{ github.event.workflow_run.head_sha }}
-                  KIND: ${{ steps.gate.outputs.kind }}
               run: |
-                  if [ "$KIND" = tests ]; then
-                      body="[QA] Tests-only PR: approved without review per docs/qa-review.md (Skip QA). Auto-merge: ELIGIBLE once every check run succeeds."
-                  else
-                      body="[QA] Docs/tests-only PR: approved without review per docs/qa-review.md (Skip QA). Auto-merge: NEEDS MAINTAINER (docs change)."
-                  fi
+                  body="[QA] Tests-only PR: approved without review per docs/qa-review.md (Skip QA). Auto-merge: ELIGIBLE once every check run succeeds."
                   gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" -f commit_id="$SHA" -f event=APPROVE -f body="$body" \
                       --jq '.state'
 
