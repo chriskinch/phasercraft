@@ -1,0 +1,59 @@
+# Runs the acceptance scenarios (e2e/acceptance/) for the issues a PR names.
+#
+# Scenarios are tagged with their issue (`@1101`). A build PR runs only the
+# scenarios of the issues in its title or body, so specs for unbuilt issues
+# don't fail it. Spec PRs (which change e2e/acceptance/) skip: their scenarios
+# are expected to fail until built. A PR naming no specced issue passes.
+name: Acceptance
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: acceptance-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    acceptance:
+        if: ${{ !github.event.pull_request.draft }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Pick scenarios
+              id: pick
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+                  TITLE: ${{ github.event.pull_request.title }}
+                  BODY: ${{ github.event.pull_request.body }}
+              run: |
+                  if gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' | grep -q '^e2e/acceptance/'; then
+                      echo "Spec PR: scenarios are expected to fail until built. Skipping."; exit 0
+                  fi
+                  tags=$(printf '%s\n%s\n' "$TITLE" "$BODY" | grep -oE '#[0-9]+' | sort -u \
+                      | while read -r t; do grep -rqF "\"@${t#\#}\"" e2e/acceptance && echo "@${t#\#}"; done | paste -sd'|')
+                  if [ -z "$tags" ]; then echo "No specced issue named. Nothing to run."; exit 0; fi
+                  echo "Running scenarios: $tags"
+                  echo "grep=$tags" >> "$GITHUB_OUTPUT"
+            - name: Setup Node.js environment
+              if: steps.pick.outputs.grep
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: ".nvmrc"
+                  cache: "npm"
+            - if: steps.pick.outputs.grep
+              run: npm ci
+            - if: steps.pick.outputs.grep
+              uses: ./.github/actions/playwright
+            - name: Build static export
+              if: steps.pick.outputs.grep
+              run: npm run build
+            - name: Run acceptance scenarios
+              if: steps.pick.outputs.grep
+              run: npx playwright test --project=acceptance --grep "${{ steps.pick.outputs.grep }}"

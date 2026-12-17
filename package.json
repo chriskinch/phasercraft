@@ -39,6 +39,7 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "prepare": "simple-git-hooks",
+        "postinstall": "npm run -s enemies:build",
         "armory:smoke": "tsx scripts/armory-smoke.ts",
         "seals:sim": "npx --yes tsx scripts/sim-seal-drops.ts",
         "maps:biomes": "node scripts/generate-biome-maps.mjs",
@@ -100,7 +101,8 @@
         "vitest": "^4.1.11"
     },
     "simple-git-hooks": {
-        "pre-commit": "npx lint-staged"
+        "pre-commit": "npx lint-staged",
+        "pre-push": "npm run -s typecheck && npm run -s lint && npx vitest run --changed origin/main --passWithNoTests"
     },
     "lint-staged": {
         "*.{ts,tsx,js,jsx,mjs}": [
