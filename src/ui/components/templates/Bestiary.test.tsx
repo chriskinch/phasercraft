@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import Bestiary from "@components/Bestiary";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { HIDDEN_DROPS } from "@/lib/bestiary";
 import { BIOME_IDS, BIOMES, biomeSpecies } from "@/scenes/biomes/biomes";
 

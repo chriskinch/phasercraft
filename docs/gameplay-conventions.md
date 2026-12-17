@@ -7,7 +7,7 @@ Ask the maintainer about balance choices.
   sprite larger (`sprite_scale`, grown up from its feet), never by `scale`, which
   grows its body, hitbox, health bar and level label too — those stay the same for
   every creature. Bestiary art defaults to `BESTIARY_SPRITE_SCALE` (2×,
-  `src/config/creatureSize.ts`); set `sprite_scale` in `enemies.json` only to
+  `src/config/creatureSize.ts`); set `sprite_scale` in the species file under `src/config/enemies/` only to
   override it, and say so in the issue. `creatureSize.test.ts` enforces this; check
   it on the mobile-landscape screenshot.
 - **Ability resource balance:** follow [resource balance spec](specs/resource-balance.md).

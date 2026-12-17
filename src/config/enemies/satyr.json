@@ -1,0 +1,59 @@
+{
+    "type": "Melee",
+    "tier": 4,
+    "damage": 120,
+    "speed": 40,
+    "range": 40,
+    "attack_speed": 1,
+    "health_max": 150,
+    "health_regen_rate": 0,
+    "coin_multiplier": 2.5,
+    "scroll_schools": ["earth", "light"],
+    "loot_table": [
+        {
+            "name": "coin",
+            "rate": 220,
+            "bonus": 2
+        },
+        {
+            "name": "gem",
+            "rate": 75,
+            "bonus": 1
+        },
+        {
+            "name": "scrap",
+            "rate": 30,
+            "bonus": 1
+        },
+        {
+            "name": "cloth",
+            "rate": 35,
+            "bonus": 1
+        },
+        {
+            "name": "ichor",
+            "rate": 10,
+            "bonus": 0
+        },
+        {
+            "name": "special",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "schematic",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "scroll",
+            "rate": 5,
+            "bonus": 0
+        },
+        {
+            "name": "passive",
+            "rate": 3,
+            "bonus": 0
+        }
+    ]
+}
