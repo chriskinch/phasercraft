@@ -281,6 +281,12 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
     scene.removeSpawnTimer();
     liveEnemies(scene).forEach((enemy) => enemy.despawn());
 
+    // Reseed once create() is done, so the replay's rolls start from the seed
+    // whatever the map drew while building (a chest spot rolls whether its
+    // chest appears). Otherwise adding a POI shifts every later roll and the
+    // replay diverges even though nothing near the fight changed.
+    installSeededRandom(options.seed);
+
     scene.events.on("enemy:attack", onAttack);
     scene.events.on("enemy:dead", onDead);
     spawnAround(scene, options.enemies);
