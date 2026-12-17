@@ -2,7 +2,7 @@ import type { Scene, GameObjects, Math as PhaserMath, Types, Physics, Tilemaps }
 import type Player from "@entities/Player/Player";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { AnySchool, SchoolType } from "@/config/classes";
-import type enemySpecies from "@config/enemies.json";
+import type enemySpecies from "@config/enemies";
 import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
 import type { EpicAugmentId, LegendaryAugmentId } from "./augments";
 
@@ -551,15 +551,15 @@ export interface ResourceStats {
     missing?: number;
 }
 
-// Derived from the species keys in enemies.json, so adding a species is data
+// Derived from the species keys in config/enemies/, so adding a species is data
 // + art only (#622): no type edit needed.
 export type EnemyType = keyof typeof enemySpecies;
-// Spritesheet keys of enemies that are not species in enemies.json: the
+// Spritesheet keys of enemies that are not species in config/enemies/: the
 // ascension trial boss (docs/specs/ascension.md), built by TrialScene.
 export type BossKey = "ascension-boss";
 
 // Data-driven enemy abilities (#622), declared per species as `abilities` in
-// enemies.json and attached on spawn by the registry in
+// config/enemies/ and attached on spawn by the registry in
 // @entities/Enemy/abilities. A discriminated union by `kind`: each new kind
 // adds its interface here, a handler to the registry, a validator and a
 // miniboss scaler (src/config/enemyAbilities.ts) — the mapped types there fail

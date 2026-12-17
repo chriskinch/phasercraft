@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS, writeSettings } from "@services/settingsStorage";
 import { BIOMES, BIOME_IDS, DEFAULT_BIOME, resolveBiome } from "./biomes";
 import store from "@store";
 import { clearDebugSpawnRequest } from "@store/gameReducer";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import type { EnemyConfig } from "@/types/game";
 
 // The area loop: a SpawnDirector (tested on its own in SpawnDirector.test.ts)

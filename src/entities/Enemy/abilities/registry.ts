@@ -40,7 +40,7 @@ function attachOne<K extends AbilityKind>(
 /**
  * Attaches each of `defs` to `enemy` through its kind's handler and returns the
  * handles, for `Enemy.cleanup()` to release. Kinds are validated against the
- * registry by the enemies.json config test, so an unknown kind is a data bug.
+ * registry by the config/enemies/ config test, so an unknown kind is a data bug.
  */
 export function attachAbilities(
     enemy: Enemy,

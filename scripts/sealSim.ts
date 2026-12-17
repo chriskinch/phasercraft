@@ -2,7 +2,7 @@
 // nothing in src/ imports this, so it never reaches the bundle. Pure; every
 // roll takes an injected RNG.
 
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { BASE_SCHOOLS, type Ascension, type SchoolType } from "@/config/classes";
 import { speciesWeights, weightedPick } from "@helpers/speciesWeighting";
 import {
