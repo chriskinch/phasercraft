@@ -1,4 +1,13 @@
 {
+    "permissions": {
+        "deny": [
+            "Edit(/.claude/settings.json)",
+            "Edit(/.github/workflows/acceptance-guard.yml)",
+            "Bash(git push --no-verify*)",
+            "Bash(git push * --no-verify*)",
+            "Bash(SKIP_SIMPLE_GIT_HOOKS*)"
+        ]
+    },
     "extraKnownMarketplaces": {
         "chriskinch": {
             "source": {

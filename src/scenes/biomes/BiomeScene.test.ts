@@ -1388,6 +1388,17 @@ describe("BiomeScene.findPoiStart (God-mode cave start)", () => {
 });
 
 describe("BiomeScene anchor packs (#1096)", () => {
+    // Members are placed at random spots in a small disc and dropped after a
+    // few overlapping tries; with Math.random that loses one about 3% of runs
+    // (more with a 3x miniboss). A fixed seed makes every placement repeatable.
+    beforeEach(() => {
+        let state = 42; // Park–Miller.
+        vi.spyOn(Math, "random").mockImplementation(() => {
+            state = (state * 16807) % 2147483647;
+            return (state - 1) / 2147483646;
+        });
+    });
+
     const openGrid = (): WalkabilityGrid => ({
         width: 40,
         height: 40,
