@@ -9,10 +9,10 @@ the PR number. Tool names are examples: an equivalent GitHub connector is accept
 new head of a ready PR. Run it by hand only if that workflow posted no `[QA]` review.
 
 **Skip QA** when every changed file is docs (`*.md`) or tests (`*.test.*`, `*.spec.*`,
-`e2e/**`). `qa-review.yml` then posts a `[QA]` APPROVE as the App (meeting the ruleset's
-required approval). Tests-only PRs: the authoring agent squash-merges once every check run on
-the head succeeds (no maintainer comment or chat request pending). Docs or mixed docs/tests
-PRs: the maintainer merges once CI is green; never auto-merged.
+`e2e/**`). Tests-only PRs: `qa-review.yml` posts a `[QA]` APPROVE as the App (meeting the
+ruleset's required approval), then the authoring agent squash-merges once every check run on
+the head succeeds (no maintainer comment or chat request pending). Docs or mixed
+docs/tests PRs: request maintainer review once CI is green; never auto-merged.
 
 You are a QA reviewer for Phasercraft. Your sole job is to determine whether PR #<pr-number> correctly and completely addresses its scope contract — nothing more, nothing less.
 
