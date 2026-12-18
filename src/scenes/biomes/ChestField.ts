@@ -3,7 +3,8 @@ import type { Physics, Scene } from "phaser";
 import store from "@store";
 import mapStateToData from "@helpers/mapStateToData";
 import { clearPoiRequest, setPoiPrompt, type PoiPrompt } from "@store/runtimeReducer";
-import Chest from "@entities/Chest/Chest";
+import Chest, { type ChestBase } from "@entities/Chest/Chest";
+import type { ShoreGrid } from "@helpers/shoreCollision";
 import { dropLoot } from "@entities/Loot/dropLoot";
 import { chestLoot, chestSpecies, type ChestPlacement } from "@/lib/chestLoot";
 import type { EnemyType } from "@/types/game";
@@ -27,12 +28,36 @@ export interface ChestFieldOptions {
     // World px per map tile.
     tileSize: number;
     player: () => ChestFieldPlayer;
-    // Registers a collider of the chest's body with the player and enemies.
-    collide: (body: Phaser.GameObjects.Zone) => Physics.Arcade.Collider[];
+    // Blocks every chest's base row for the player and enemies (see
+    // `chestGrid`). Called once, with all the area's chests.
+    collide: (bases: readonly ChestBase[]) => Physics.Arcade.Collider[];
     difficultyAt: (point: { x: number; y: number }) => number;
     // The area's creatures: a chest rolls its loot as one of them.
     pool: readonly EnemyType[];
     random?: () => number;
+}
+
+/**
+ * The map cells, `cols` × `rows` of `tileSize` world px, that chest bases
+ * cover: BiomeScene turns them into a hidden colliding tile layer.
+ */
+export function chestGrid(
+    bases: readonly ChestBase[],
+    tileSize: number,
+    cols: number,
+    rows: number
+): ShoreGrid {
+    const cells = new Array<boolean>(cols * rows).fill(false);
+    for (const { x, y, width, height } of bases) {
+        const x0 = Math.max(0, Math.floor(x / tileSize));
+        const y0 = Math.max(0, Math.floor(y / tileSize));
+        const x1 = Math.min(cols, Math.ceil((x + width) / tileSize));
+        const y1 = Math.min(rows, Math.ceil((y + height) / tileSize));
+        for (let cy = y0; cy < y1; cy++) {
+            for (let cx = x0; cx < x1; cx++) cells[cy * cols + cx] = true;
+        }
+    }
+    return { cols, rows, cells };
 }
 
 /**
@@ -55,8 +80,11 @@ class ChestField {
         this.chests = placements.map(
             (placement) => new Chest({ scene, ...placement, texture, tileSize })
         );
-        this.colliders = this.chests.flatMap((chest) => options.collide(chest.body));
-        if (!this.chests.length) return;
+        if (!this.chests.length) {
+            this.colliders = [];
+            return;
+        }
+        this.colliders = options.collide(this.chests.map((chest) => chest.base));
 
         this.unsubscribe = mapStateToData(
             "poiRequest",
