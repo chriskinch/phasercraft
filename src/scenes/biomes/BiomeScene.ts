@@ -66,7 +66,8 @@ import { throwError } from "rxjs";
 import { addSafeZone } from "@/scenes/safeZone";
 import { sortCharacter } from "@helpers/worldDepth";
 import WorldPropDepth from "@scenes/WorldPropDepth";
-import ChestField from "./ChestField";
+import ChestField, { chestGrid } from "./ChestField";
+import type { ChestBase } from "@entities/Chest/Chest";
 import { readChests } from "@/lib/chestLoot";
 
 function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
@@ -148,6 +149,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     private shore?: Phaser.Tilemaps.TilemapLayer;
     // The same for cliff edges, from their `solidCorners` masks. See buildCliffEdges().
     private cliff_edges?: Phaser.Tilemaps.TilemapLayer;
+    // Hidden solid cells under this run's chest bases (createChests).
+    private chest_blocks?: Phaser.Tilemaps.TilemapLayer;
     // Enemies bump off each other. One collider for the whole group, set up
     // per area; enemies used to add a fresh one each as they spawned.
     private enemy_collider?: Phaser.Physics.Arcade.Collider;
@@ -294,7 +297,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             augments: playerAugments,
             // The same layers that stop the player and enemies (setupMapCollisions).
             obstacles: () =>
-                [...this.collision_layers, this.shore, this.cliff_edges].filter(
+                [...this.collision_layers, this.shore, this.cliff_edges, this.chest_blocks].filter(
                     (layer): layer is Phaser.Tilemaps.TilemapLayer => layer !== undefined
                 ),
         });
@@ -653,6 +656,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     private isOpenAt(x: number, y: number): boolean {
         if (this.shore?.getTileAtWorldXY(x, y)?.collides) return false;
         if (this.cliff_edges?.getTileAtWorldXY(x, y)?.collides) return false;
+        if (this.chest_blocks?.getTileAtWorldXY(x, y)?.collides) return false;
         return this.collision_layers.every((layer) => {
             const tile = layer.getTileAtWorldXY(x, y);
             return !tile?.collides;
@@ -758,13 +762,30 @@ export default class BiomeScene extends Scene implements MinionHost {
             texture,
             tileSize: this.map.tileWidth * scale,
             player: () => this.player,
-            collide: (body) => [
-                this.physics.add.collider(this.player, body),
-                this.physics.add.collider(this.enemies, body),
-            ],
+            collide: (bases) => this.blockChests(bases),
             difficultyAt: (point) => this.difficultyAt(point),
             pool: this.biome.enemies,
         });
+    }
+
+    /**
+     * Makes the chests' base rows solid for the player and enemies: a hidden
+     * tile layer, like the shore's, since Arcade never separates two
+     * immovable bodies and the player's body is immovable.
+     */
+    private blockChests(bases: readonly ChestBase[]): Phaser.Physics.Arcade.Collider[] {
+        const { width, height, tileWidth } = this.map;
+        const tile = tileWidth * this.biome.map.scale;
+        this.chest_blocks = this.hiddenCollisionLayer(
+            "chests",
+            chestGrid(bases, tile, width, height),
+            tileWidth,
+            0
+        );
+        return [
+            this.physics.add.collider(this.player, this.chest_blocks),
+            this.physics.add.collider(this.enemies, this.chest_blocks),
+        ];
     }
 
     /**
@@ -1326,6 +1347,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.collision_layers = [];
         this.shore = undefined;
         this.cliff_edges = undefined;
+        this.chest_blocks = undefined;
 
         this.prop_depth?.cleanup();
         this.prop_depth = undefined;
