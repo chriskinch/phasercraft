@@ -11,7 +11,7 @@ import {
     speciesLevelFactor,
     speciesPower,
 } from "./difficulty";
-import enemies from "@config/enemies.json";
+import enemies from "@config/enemies";
 import { BIOMES } from "@/scenes/biomes/biomes";
 import type { WalkabilityGrid } from "./walkability";
 

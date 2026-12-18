@@ -14,7 +14,7 @@ import Allies from "@entities/Minion/Allies";
 import { playerAugments } from "@helpers/playerAugments";
 import MinibossRoar from "@entities/UI/MinibossRoar";
 import Minimap from "@entities/UI/Minimap";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import type { EnemyType } from "@/types/game";
 import {
     CLUSTER_BASE_RADIUS,
@@ -81,7 +81,7 @@ const MINION_SPAWN_ATTEMPTS = 6;
 // purse, which is centred on HUD_ROW_Y.
 const MINIMAP_TOP = HUD_ROW_Y + 16;
 
-// How many times over a regular creature is drawn (`scale` in enemies.json).
+// How many times over a regular creature is drawn (`scale` in config/enemies/).
 function speciesScale(id: EnemyType): number {
     return (enemyTypes[id] as EnemyConfig).scale ?? 1;
 }

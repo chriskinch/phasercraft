@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { BIOMES } from "@/scenes/biomes/biomes";
 import { spriteScale } from "./creatureSize";
 import { MONSTER_PART_SOURCES, type EnemyConfig, type EnemyType } from "@/types/game";
 
 // Bestiary waves (#631–#633): each shipped new species drops its signature
-// part and spawns in its biome. Species not yet in enemies.json are skipped,
+// part and spawns in its biome. Species not yet in config/enemies/ are skipped,
 // so the later waves extend this by adding data only.
 const shipped = Object.entries(MONSTER_PART_SOURCES).filter(([, { species }]) =>
     Object.hasOwn(enemyTypes, species)

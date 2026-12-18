@@ -1,4 +1,4 @@
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { BASE_SCHOOLS, schoolParents, type Ascension, type SchoolType } from "@/config/classes";
 import { SCROLL_MERGE_COUNT, SPELL_DEFS, SPELL_TYPES } from "@/types/game";
 import type { EnemyConfig, EnemyType, SpellLevel, SpellType } from "@/types/game";
