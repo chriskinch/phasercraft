@@ -33,7 +33,7 @@ export interface Settings {
     spawnDebugOverlay: boolean;
     // On-screen miniboss odds (#594). Only read while `debug` is on.
     minibossDebugReadout: boolean;
-    // Player world position, top-centre of the HUD. Only read while `debug` is on.
+    // Player world position, top-centre of the HUD. Independent of `debug`.
     coordinatesReadout: boolean;
     // Spawn tuning for the enemy spawner (#456), independent of `debug` (but,
     // like every setting except sfxVolume, behind God mode).

@@ -71,7 +71,7 @@ describe("readAnchors", () => {
         ]);
     });
 
-    it("defaults the radius to 10 tiles and the chances to 0", () => {
+    it("defaults the POI's reach to 10 tiles and the chances to 0", () => {
         const [a] = readAnchors(
             [
                 {
@@ -162,24 +162,40 @@ describe("rollPack", () => {
 });
 
 describe("AnchorPacks", () => {
+    // Sight 400 + the anchor's 320 radius: the pack comes on within 720 px.
+    const SIGHT = 400;
+    type E = { n: number };
     const make = (anchors: AnchorPack[], random = rolls()) => {
         const player = { x: 0, y: 0 };
         let n = 0;
-        const host: AnchorHost<{ n: number }> = {
+        const despawners = new Map<E, () => void>();
+        const host: AnchorHost<E> = {
             playerPosition: () => player,
-            spawnPack: vi.fn((_a, members) => members.map(() => ({ n: n++ }))),
+            sightRadius: () => SIGHT,
+            spawnPack: vi.fn<AnchorHost<E>["spawnPack"]>((_a, members, onDespawn) =>
+                members.map((member) => {
+                    const enemy = { n: n++ };
+                    despawners.set(enemy, () => onDespawn(enemy));
+                    return { enemy, member };
+                })
+            ),
             onCleared: vi.fn(),
             random,
         };
-        return { packs: new AnchorPacks(anchors, host), host, player };
+        const spawned = (call = 0) =>
+            vi.mocked(host.spawnPack).mock.results[call]!.value as { enemy: E }[];
+        const despawn = (enemy: E) => despawners.get(enemy)!();
+        return { packs: new AnchorPacks(anchors, host), host, player, spawned, despawn };
     };
 
-    it("triggers once, the first time the player comes within the radius", () => {
+    it("triggers once the POI is about to come into view, and only once", () => {
         const { packs, host, player } = make([anchor()]);
+        Object.assign(player, { x: 1000, y: 279 }); // 721 px out.
         packs.update();
         expect(host.spawnPack).not.toHaveBeenCalled();
+        expect(packs.reach(anchor())).toBe(SIGHT + 320);
 
-        Object.assign(player, { x: 1000, y: 681 });
+        Object.assign(player, { x: 1000, y: 280 });
         packs.update();
         packs.update();
         Object.assign(player, { x: 0, y: 0 });
@@ -192,20 +208,67 @@ describe("AnchorPacks", () => {
     });
 
     it("never respawns a cleared pack", () => {
-        const { packs, host, player } = make([anchor({ count: 2 })]);
+        const { packs, host, player, spawned } = make([anchor({ count: 2 })]);
         Object.assign(player, { x: 1000, y: 1000 });
         packs.update();
-        const members = vi.mocked(host.spawnPack).mock.results[0]!.value as { n: number }[];
+        const [a, b] = spawned().map((s) => s.enemy);
 
-        packs.onEnemyDead(members[0]!);
+        packs.onEnemyDead(a!);
         expect(packs.isCleared(1)).toBe(false);
         packs.onEnemyDead({ n: 99 });
-        packs.onEnemyDead(members[1]!);
+        packs.onEnemyDead(b!);
         expect(packs.isCleared(1)).toBe(true);
         expect(host.onCleared).toHaveBeenCalledTimes(1);
 
+        Object.assign(player, { x: 0, y: 0 });
+        packs.update();
+        Object.assign(player, { x: 1000, y: 1000 });
         packs.update();
         expect(host.spawnPack).toHaveBeenCalledTimes(1);
+    });
+
+    it("brings despawned members back on the next approach, not before", () => {
+        const { packs, host, player, spawned, despawn } = make([
+            anchor({ count: 3, minibossBoost: 1 }),
+        ]);
+        // The boost roll hits once; a respawn never re-rolls.
+        vi.mocked(host.random).mockReturnValueOnce(0);
+        Object.assign(player, { x: 1000, y: 1000 });
+        packs.update();
+        const [boss, kept, gone] = spawned().map((s) => s.enemy);
+
+        despawn(boss!);
+        despawn(gone!);
+        packs.update();
+        expect(host.spawnPack).toHaveBeenCalledTimes(1);
+
+        // Leave the POI's reach, then come back.
+        Object.assign(player, { x: 0, y: 0 });
+        packs.update();
+        expect(host.spawnPack).toHaveBeenCalledTimes(1);
+        Object.assign(player, { x: 1000, y: 1000 });
+        packs.update();
+        expect(host.spawnPack).toHaveBeenCalledTimes(2);
+        const back = vi.mocked(host.spawnPack).mock.calls[1]![1];
+        expect(back).toEqual([
+            { id: "ogre", miniboss: true, leader: false },
+            { id: "ogre", miniboss: false, leader: false },
+        ]);
+
+        // The pack clears once the kept member and both returners die.
+        packs.onEnemyDead(kept!);
+        spawned(1).forEach(({ enemy }) => packs.onEnemyDead(enemy));
+        expect(packs.isCleared(1)).toBe(true);
+    });
+
+    it("does not clear while a despawned member waits to come back", () => {
+        const { packs, player, spawned, despawn } = make([anchor({ count: 2 })]);
+        Object.assign(player, { x: 1000, y: 1000 });
+        packs.update();
+        const [a, b] = spawned().map((s) => s.enemy);
+        despawn(a!);
+        packs.onEnemyDead(b!);
+        expect(packs.isCleared(1)).toBe(false);
     });
 
     it("rolls the leader through the host's random", () => {

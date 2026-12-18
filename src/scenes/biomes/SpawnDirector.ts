@@ -96,6 +96,17 @@ interface Tracked {
     height: number;
     // How long, in ms, the enemy has been continuously beyond the radius.
     beyond: number;
+    // Whether it counts towards the live cap (POI anchor packs do not).
+    counted: boolean;
+    // Called once the director despawns it.
+    onDespawn?: () => void;
+}
+
+export interface AdoptOptions {
+    // Counts towards the live cap. Default true.
+    counted?: boolean;
+    // Called after the director despawns the enemy (not on death).
+    onDespawn?: () => void;
 }
 
 export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = string> {
@@ -141,7 +152,7 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
     get regularsAlive(): number {
         let count = 0;
         this.tracked.forEach((t) => {
-            if (!t.miniboss) count++;
+            if (!t.miniboss && t.counted) count++;
         });
         return count;
     }
@@ -243,19 +254,28 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
         });
 
         expired.forEach((enemy) => {
+            const { onDespawn } = this.tracked.get(enemy)!; // expired is drawn from tracked.
             this.forget(enemy);
             enemy.despawn();
+            onDespawn?.();
         });
     }
 
     /**
      * Tracks an enemy spawned outside the director (a summoned minion or split
      * child, #628) as a regular: it counts towards the live cap and despawns
-     * when left behind, like any other. A no-op once stopped.
+     * when left behind, like any other. `counted: false` (POI anchor packs)
+     * leaves it out of the live cap but still despawns it, then calls
+     * `onDespawn`. A no-op once stopped.
      */
-    adopt(enemy: E, size: { width: number; height: number }, difficulty: number): void {
+    adopt(
+        enemy: E,
+        size: { width: number; height: number },
+        difficulty: number,
+        { counted = true, onDespawn }: AdoptOptions = {}
+    ): void {
         if (this.stopped) return;
-        this.track(enemy, false, size, difficulty);
+        this.track(enemy, false, size, difficulty, counted, onDespawn);
     }
 
     /**
@@ -463,9 +483,18 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
         enemy: E,
         miniboss: boolean,
         size: { width: number; height: number },
-        difficulty: number
+        difficulty: number,
+        counted = true,
+        onDespawn?: () => void
     ): void {
-        this.tracked.set(enemy, { miniboss, difficulty, ...size, beyond: 0 });
+        this.tracked.set(enemy, {
+            miniboss,
+            difficulty,
+            ...size,
+            beyond: 0,
+            counted,
+            ...(onDespawn ? { onDespawn } : {}),
+        });
     }
 
     private forget(enemy: E): void {
