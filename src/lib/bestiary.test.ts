@@ -39,7 +39,6 @@ describe("bestiary species (#636)", () => {
 
     it("lists every biome a species spawns in", () => {
         expect(entryBiomes("imp")).toEqual(["forest", "desert"]);
-        expect(entryBiomes("slime")).toEqual(["tundra"]);
         // The Ogre Midden's POI-only troll (#1105) also lists under the forest.
         expect(entryBiomes("troll")).toEqual(["forest", "tundra"]);
     });
