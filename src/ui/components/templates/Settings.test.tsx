@@ -129,11 +129,10 @@ describe("Settings template", () => {
             expect(toggleFor("Miniboss chance")).toHaveTextContent("On");
         });
 
-        it("shows the coordinates readout only while Debug mode is on, and persists it", () => {
+        it("shows the coordinates readout without Debug mode, and persists it", () => {
             renderWithProviders(<Settings />);
-            expect(screen.queryByText("Coordinates")).toBeNull();
+            expect(toggleFor("Debug mode")).toHaveTextContent("Off");
 
-            fireEvent.click(toggleFor("Debug mode"));
             fireEvent.click(toggleFor("Coordinates"));
 
             expect(readSettings().coordinatesReadout).toBe(true);
