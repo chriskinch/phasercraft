@@ -18,6 +18,14 @@ export const CHEST_FRAMES: Record<ChestSize, { closed: number[][]; open: number[
     },
 };
 
+/** A chest's base row in world px: what blocks movement. */
+export interface ChestBase {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
 export interface ChestOptions {
     scene: Scene;
     id: string;
@@ -33,16 +41,17 @@ export interface ChestOptions {
 
 /**
  * A chest (#1097): its lid and base drawn from the resources sheet, sorted by
- * its base like any standing prop, and a static body over the base row that
- * the player and enemies collide with. `open()` swaps to the open frames once;
- * BiomeScene decides when and spills the loot.
+ * its base like any standing prop. The base row blocks the player and enemies,
+ * but as tiles BiomeScene marks solid, not a body of its own: Arcade never
+ * separates two immovable bodies, and the player's body is immovable, so a
+ * static body here let the player walk straight through. `open()` swaps to the
+ * open frames once; BiomeScene decides when and spills the loot.
  */
 class Chest {
     readonly id: string;
     readonly size: ChestSize;
     // The base row in world px: the collision footprint.
-    readonly base: { x: number; y: number; width: number; height: number };
-    readonly body: GameObjects.Zone;
+    readonly base: ChestBase;
     private readonly tiles: GameObjects.Image[];
     private _opened = false;
     private released = false;
@@ -64,8 +73,6 @@ class Chest {
                     .setDepth(depth)
             )
         );
-        this.body = scene.add.zone(x + width / 2, y + tileSize / 2, width, tileSize);
-        scene.physics.add.existing(this.body, true);
     }
 
     get opened(): boolean {
@@ -85,12 +92,11 @@ class Chest {
         return { x: this.base.x + this.base.width / 2, y: this.base.y + this.base.height };
     }
 
-    /** Idempotent: destroys its images and body. */
+    /** Idempotent: destroys its images. */
     cleanup(): void {
         if (this.released) return;
         this.released = true;
         this.tiles.forEach((tile) => tile.destroy());
-        this.body.destroy();
     }
 }
 
