@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { MINIBOSS_SCALING, promoteToMiniboss } from "@config/area";
 import { SPECIAL_DROP_RATE, type EnemyConfig } from "@/types/game";
 import {

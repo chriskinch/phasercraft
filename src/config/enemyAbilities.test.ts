@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { promoteToMiniboss } from "./area";
 import {
     ABILITY_VALIDATORS,
@@ -45,7 +45,7 @@ const onHit: AbilityDef = {
     magnitude: 0.3,
 };
 
-describe("enemies.json abilities", () => {
+describe("config/enemies/ abilities", () => {
     const species = Object.entries(enemyTypes) as [EnemyType, { abilities?: unknown }][];
 
     it.each(species)("%s declares only valid abilities", (_id, config) => {

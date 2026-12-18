@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { BIOMES } from "@/scenes/biomes/biomes";
 import { BESTIARY_SPECIES, entryBiomes } from "@/lib/bestiary";
 import { BESTIARY_CREATURES } from "./bestiaryAnimations";

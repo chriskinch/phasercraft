@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { rangedCirclingRadius } from "./Ranged";
 
 // Ranged enemies back away inside their circling radius; if that radius is at
@@ -14,7 +14,7 @@ describe("rangedCirclingRadius", () => {
         }
     });
 
-    it("tracks attack range for every Ranged enemy in enemies.json", () => {
+    it("tracks attack range for every Ranged enemy in config/enemies/", () => {
         const ranged = Object.entries(enemyTypes).filter(([, e]) => e.type === "Ranged");
         expect(ranged.length).toBeGreaterThan(0);
         for (const [, e] of ranged) {

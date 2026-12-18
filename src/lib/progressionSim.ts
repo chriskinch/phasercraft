@@ -6,7 +6,7 @@
 // docs/progression.md. Everything marked ASSUMPTION is a knob in
 // `DEFAULT_SIM_OPTIONS` to calibrate against real play.
 
-import enemies from "@config/enemies.json";
+import enemies from "@config/enemies";
 import {
     DISTANCE_MAX_MULTIPLIER,
     GROUP_SIZE,

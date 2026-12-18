@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { MINIBOSS_PINNED_LOOT, promoteToMiniboss } from "@config/area";
 import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";
 import { MONSTER_PART_SOURCES, MONSTER_PART_TYPES } from "@/types/game";

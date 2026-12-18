@@ -15,7 +15,7 @@ import {
 // within `radius` of the boss when full, then starts charging again.
 // Telegraphed by a ground ring at the blast radius that fills as it charges
 // (flashing in the last `warning_ms`) and a charge bar over the boss.
-// Not an enemies.json ability kind: it is the trial boss's alone.
+// Not a config/enemies/ ability kind: it is the trial boss's alone.
 
 // Shared textures, drawn once per game by a throwaway Graphics (as aura/deathBlast).
 export const NUKE_RING_TEXTURE = "trial-nuke-ring";

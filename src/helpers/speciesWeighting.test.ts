@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import type { EnemyConfig } from "@/types/game";
 import { speciesWeights, strongestOverWeakest, weightedPick } from "./speciesWeighting";
 

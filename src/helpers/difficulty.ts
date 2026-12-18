@@ -12,7 +12,7 @@ export const LEVEL_PER_MULTIPLIER = 5;
 
 // Threat (speciesPower) of an average forest creature: the geometric mean over
 // the forest pool, which reads as threat factor 1. Kept in step with
-// enemies.json by difficulty.test.ts.
+// config/enemies/ by difficulty.test.ts.
 export const REFERENCE_SPECIES_POWER = 46;
 
 /**
