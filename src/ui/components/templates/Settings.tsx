@@ -481,8 +481,7 @@ const Settings: React.FC = () => {
                         {toggleRow(
                             "Coordinates",
                             settings.coordinatesReadout,
-                            toggle("coordinatesReadout"),
-                            "Player position, top of the screen."
+                            toggle("coordinatesReadout")
                         )}
                         <DebugSpawnPicker />
                         {toggleRow(
