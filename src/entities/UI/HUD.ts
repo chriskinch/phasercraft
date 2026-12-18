@@ -74,12 +74,7 @@ class UI extends GameObjects.Container {
 
         if (showSpellFrames) this.setSpellFrames();
         if (showCoinCount) this.setCoinCount();
-        // Read once per HUD build, so a change applies on the next area entry.
-        const settings = readSettings();
-        if (settings.coordinatesReadout) {
-            this.coordinates = new CoordinatesReadout(scene, () => (scene as GameSceneLike).player);
-            this.add(this.coordinates.label);
-        }
+        this.setCoordinatesReadout(scene);
         this.boons = boonIcons(scene);
         this.banes = baneIcons(scene);
         this.add([this.boons, this.banes]);
@@ -163,6 +158,14 @@ class UI extends GameObjects.Container {
             this.add(frame);
             this.frames.push(frame);
         }
+    }
+
+    // Player position readout, independent of Debug mode. Settings are read
+    // once per HUD build, so a change applies on the next area entry.
+    setCoordinatesReadout(scene: Scene): void {
+        if (!readSettings().coordinatesReadout) return;
+        this.coordinates = new CoordinatesReadout(scene, () => (scene as GameSceneLike).player);
+        this.add(this.coordinates.label);
     }
 
     setCoinCount(): void {
