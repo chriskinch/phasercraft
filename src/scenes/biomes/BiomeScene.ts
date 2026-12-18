@@ -695,20 +695,22 @@ export default class BiomeScene extends Scene implements MinionHost {
     /**
      * Spawns a triggered anchor's pack around its centre, at the centre's
      * difficulty: each member on open land clear of the others, within a few
-     * tries, else it is dropped. Outside the spawn director, like debug spawns:
-     * they count towards neither the live cap nor its miniboss, and never
-     * despawn, so a pack walked away from is still there (and still cleared
-     * once killed). A boosted member comes on as a miniboss, with its roar.
+     * tries, else it is dropped. The pack keeps within the POI's reach, so it
+     * is off screen like the POI itself. Each member goes to the director out
+     * of its live cap: it despawns when left behind like any regular, and
+     * `onDespawn` hands it back to its anchor. A boosted member comes on as a
+     * miniboss, with its roar.
      */
     private spawnAnchorPack(
         anchor: AnchorPack<EnemyType>,
-        members: PackMember<EnemyType>[]
-    ): Enemy[] {
+        members: PackMember<EnemyType>[],
+        onDespawn: (enemy: Enemy) => void
+    ): { enemy: Enemy; member: PackMember<EnemyType> }[] {
         if (this.game_over) return [];
         const difficulty = this.difficultyAt(anchor.centre);
-        const spread = clusterRadius(members.length, CLUSTER_BASE_RADIUS);
+        const spread = Math.min(clusterRadius(members.length, CLUSTER_BASE_RADIUS), anchor.radius);
         const placed: { x: number; y: number; width: number; height: number }[] = [];
-        const spawned: Enemy[] = [];
+        const spawned: { enemy: Enemy; member: PackMember<EnemyType> }[] = [];
         for (const member of members) {
             const size = this.enemyFootprint(member.id, member.miniboss);
             for (let t = 0; t < MINION_SPAWN_ATTEMPTS; t++) {
@@ -729,13 +731,18 @@ export default class BiomeScene extends Scene implements MinionHost {
                     );
                 if (!clear) continue;
                 placed.push(rect);
+                let enemy: Enemy;
                 if (member.miniboss) {
-                    const miniboss = this.spawnMiniboss(member.id, point, difficulty);
-                    this.events.emit("miniboss:spawned", miniboss);
-                    spawned.push(miniboss);
+                    enemy = this.spawnMiniboss(member.id, point, difficulty);
+                    this.events.emit("miniboss:spawned", enemy);
                 } else {
-                    spawned.push(this.spawnEnemy(member.id, point, difficulty));
+                    enemy = this.spawnEnemy(member.id, point, difficulty);
                 }
+                this.director.adopt(enemy, size, difficulty, {
+                    counted: false,
+                    onDespawn: () => onDespawn(enemy),
+                });
+                spawned.push({ enemy, member });
                 break;
             }
         }
@@ -902,7 +909,9 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.director = new SpawnDirector(tuning, this.spawnHost());
         this.anchor_packs = new AnchorPacks(this.readAnchorPacks(), {
             playerPosition: () => ({ x: this.player.x, y: this.player.y }),
-            spawnPack: (anchor, members) => this.spawnAnchorPack(anchor, members),
+            sightRadius: () => this.director.radius(),
+            spawnPack: (anchor, members, onDespawn) =>
+                this.spawnAnchorPack(anchor, members, onDespawn),
             onCleared: (anchor) => this.events.emit("anchor:cleared", anchor),
             random: Math.random,
         });
