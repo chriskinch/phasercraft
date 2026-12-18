@@ -1,0 +1,59 @@
+// One file per species in ./enemies/, so parallel PRs adding or tuning
+// different creatures touch different files. Keys stay in alphabetical order.
+import babyGhoul from "./enemies/baby-ghoul.json";
+import bandit from "./enemies/bandit.json";
+import boar from "./enemies/boar.json";
+import bogHorror from "./enemies/bog-horror.json";
+import bonecaller from "./enemies/bonecaller.json";
+import devil from "./enemies/devil.json";
+import dinosaur from "./enemies/dinosaur.json";
+import egbert from "./enemies/egbert.json";
+import fairy from "./enemies/fairy.json";
+import fairyQueen from "./enemies/fairy-queen.json";
+import frostNinja from "./enemies/frost-ninja.json";
+import fungant from "./enemies/fungant.json";
+import fungiant from "./enemies/fungiant.json";
+import gelSlime from "./enemies/gel-slime.json";
+import ghoul from "./enemies/ghoul.json";
+import gnome from "./enemies/gnome.json";
+import golem from "./enemies/golem.json";
+import hexer from "./enemies/hexer.json";
+import imp from "./enemies/imp.json";
+import ogre from "./enemies/ogre.json";
+import orc from "./enemies/orc.json";
+import satyr from "./enemies/satyr.json";
+import skeleton from "./enemies/skeleton.json";
+import slime from "./enemies/slime.json";
+import thief from "./enemies/thief.json";
+import troll from "./enemies/troll.json";
+
+const enemies = {
+    "baby-ghoul": babyGhoul,
+    bandit: bandit,
+    boar: boar,
+    "bog-horror": bogHorror,
+    bonecaller: bonecaller,
+    devil: devil,
+    dinosaur: dinosaur,
+    egbert: egbert,
+    fairy: fairy,
+    "fairy-queen": fairyQueen,
+    "frost-ninja": frostNinja,
+    fungant: fungant,
+    fungiant: fungiant,
+    "gel-slime": gelSlime,
+    ghoul: ghoul,
+    gnome: gnome,
+    golem: golem,
+    hexer: hexer,
+    imp: imp,
+    ogre: ogre,
+    orc: orc,
+    satyr: satyr,
+    skeleton: skeleton,
+    slime: slime,
+    thief: thief,
+    troll: troll,
+};
+
+export default enemies;

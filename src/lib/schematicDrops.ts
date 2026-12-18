@@ -9,7 +9,7 @@ import type { Recipe } from "@/types/game";
 // per kill x 100" units: 1% from a regular mob, exactly one from a miniboss.
 export const SCHEMATIC_DROP_RATE = { mob: 1, miniboss: 100 } as const;
 
-// Species tiers run 1–6 (`tier` in enemies.json, #598); a dropper outside that
+// Species tiers run 1–6 (`tier` in config/enemies/, #598); a dropper outside that
 // range rolls as the nearest end.
 export const SCHEMATIC_TIER_RANGE = { min: 1, max: 6 } as const;
 
