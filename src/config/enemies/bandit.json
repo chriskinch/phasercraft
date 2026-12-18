@@ -1,0 +1,74 @@
+{
+    "type": "Melee",
+    "tier": 2,
+    "damage": 55,
+    "speed": 75,
+    "range": 40,
+    "attack_speed": 2,
+    "health_max": 90,
+    "health_regen_rate": 0,
+    "coin_multiplier": 1.5,
+    "scroll_schools": ["arcane"],
+    "loot_table": [
+        {
+            "name": "coin",
+            "rate": 55,
+            "bonus": 2
+        },
+        {
+            "name": "gem",
+            "rate": 45,
+            "bonus": 1
+        },
+        {
+            "name": "bandit-sash",
+            "rate": 35,
+            "bonus": 0
+        },
+        {
+            "name": "scrap",
+            "rate": 30,
+            "bonus": 1
+        },
+        {
+            "name": "cloth",
+            "rate": 35,
+            "bonus": 1
+        },
+        {
+            "name": "ichor",
+            "rate": 10,
+            "bonus": 0
+        },
+        {
+            "name": "special",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "schematic",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "scroll",
+            "rate": 5,
+            "bonus": 0
+        },
+        {
+            "name": "passive",
+            "rate": 3,
+            "bonus": 0
+        }
+    ],
+    "abilities": [
+        {
+            "kind": "onHit",
+            "bane": "weaken",
+            "chance": 1,
+            "durationMs": 2000,
+            "magnitude": 0.2,
+            "every": 5
+        }
+    ]
+}

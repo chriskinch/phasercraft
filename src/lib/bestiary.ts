@@ -1,4 +1,4 @@
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { BIOME_IDS, BIOMES, biomeSpecies } from "@/scenes/biomes/biomes";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { promoteToMiniboss } from "@config/area";

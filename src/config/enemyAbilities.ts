@@ -1,9 +1,9 @@
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import type { AbilityDef, AbilityKind, AbilityOf } from "@/types/game";
 import { BANE_DEFS, BANE_KINDS, type BaneKind } from "@entities/UI/baneDefs";
 
 // Pure data side of the enemy ability framework (#622): per-kind validation of
-// the `abilities` entries in enemies.json, and how promotion to miniboss scales
+// the `abilities` entries in config/enemies/, and how promotion to miniboss scales
 // each kind's params. The Phaser side (attach/release) is the registry in
 // @entities/Enemy/abilities. Both are mapped over `AbilityKind`, so a new kind
 // in the `AbilityDef` union does not compile until it has an entry in each.
@@ -81,11 +81,11 @@ const isPositive = (value: unknown): value is number => isFiniteNumber(value) &&
 const isPositiveInteger = (value: unknown): value is number =>
     isFiniteNumber(value) && Number.isInteger(value) && value > 0;
 
-// Minions are spawned by species id, so it must name a creature in enemies.json.
+// Minions are spawned by species id, so it must name a creature in config/enemies/.
 const speciesErrors = (kind: string, species: unknown): string[] =>
     typeof species === "string" && Object.prototype.hasOwnProperty.call(enemyTypes, species)
         ? []
-        : [`${kind}.species must be a species in enemies.json`];
+        : [`${kind}.species must be a species in config/enemies/`];
 const isBaneKind = (value: unknown): value is BaneKind =>
     (BANE_KINDS as readonly unknown[]).includes(value);
 
@@ -222,7 +222,7 @@ export const isAbilityKind = (kind: unknown): kind is AbilityKind =>
     typeof kind === "string" && Object.prototype.hasOwnProperty.call(ABILITY_VALIDATORS, kind);
 
 /**
- * Problems with one raw `abilities` entry (as read from enemies.json, where
+ * Problems with one raw `abilities` entry (as read from config/enemies/, where
  * JSON typing widens `kind` to string); empty when it is a valid AbilityDef.
  */
 export function validateAbility(def: unknown): string[] {

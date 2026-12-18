@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { readAnchors, rollPack } from "./anchorPacks";
 
 // Fairy Ring POI (#1103): fairies anchor the ring and the Fairy Queen leads
