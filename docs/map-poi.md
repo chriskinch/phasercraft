@@ -97,7 +97,9 @@ despawned member respawns on the next approach. Killed members stay dead for the
 | `leader`        | string | Optional extra member (e.g. `fairy-queen`).                                              |
 | `leaderChance`  | float  | 0-1 chance per run the leader joins. Default 0.                                          |
 
-Anchor species are POI-only: never in the biome's `enemies` pool (`biomeMaps.test.ts`).
+Anchor species must belong to the biome (`biomeSpecies`). New POI-only species go in
+`poiEnemies`, never the `enemies` pool; a pool species (fairies, fungants) may still fill
+or lead a pack (`biomeMaps.test.ts`).
 The scene emits `anchor:cleared` with the anchor once its last member dies.
 
 ### Tile properties (on the `.tsj`)
