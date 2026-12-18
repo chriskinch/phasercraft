@@ -582,6 +582,19 @@ describe("SpawnDirector.adopt", () => {
         expect(director.regularsAlive).toBe(0);
     });
 
+    it("keeps an uncounted enemy out of the live cap but despawns it, then calls back", () => {
+        const { director, player } = makeDirector({ despawnDelayMs: 1000 });
+        const onDespawn = vi.fn();
+        const pack = new FakeEnemy(player.x, player.y, "pack");
+        director.adopt(pack, size, 1, { counted: false, onDespawn });
+        expect(director.regularsAlive).toBe(0);
+
+        player.x += 3000;
+        director.update(1000);
+        expect(pack.despawn).toHaveBeenCalledTimes(1);
+        expect(onDespawn).toHaveBeenCalledTimes(1);
+    });
+
     it("adopts nothing once stopped", () => {
         const { director } = makeDirector();
         director.stop();
