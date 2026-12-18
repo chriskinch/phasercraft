@@ -71,7 +71,9 @@ pois: [{ file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad:
   (small 61/73 → open 62/74; large 63–64/75–76 → open 65–66/77–78).
 - `chest-spot`: a bonus small chest, rolled per run. Custom prop `chance` (float,
   default `0.25`).
-- In game: the base row collides; standing within a tile shows the **Open** button;
+- In game: the base row blocks the player and enemies (hidden solid tiles, not a body:
+  Arcade never separates two immovable bodies, and the player's is immovable); standing
+  within a tile shows the **Open** button;
   opening is once per run (opened chests stay open until the area is left). Loot spills
   through the kill drop pipeline (`src/entities/Loot/dropLoot.ts`), rolled as a random
   creature of the biome at the chest's distance difficulty: small = that creature's
@@ -119,6 +121,10 @@ The scene emits `anchor:cleared` with the anchor once its last member dies.
   `collides`, `sortBase` or `ground: true`. Flat walkable art there (stone apron, skulls)
   without `ground` sorts as a standing prop and draws over feet. `biomeMaps.test.ts`
   enforces this.
+- **Small mushrooms are walk-over ground** (Chris, 2026-12-18): never `collides`, and
+  always drawn behind characters. `caveObjects_` 17–20, 28–31, 41–42, 52–53 carry
+  `ground: true`; on other sheets put them on `terrain props` or give them `ground`.
+  Large mushrooms (cap + stalk) stay standing props.
 - Standing props: put the base on `structure` (with `collides`) and the upper piece on
   `structure props` with `sortBase`.
 - The fantasy cave arch is 3 wide, so it can't be exactly centred in an even-width POI.
