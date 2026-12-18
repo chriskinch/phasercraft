@@ -478,14 +478,11 @@ const Settings: React.FC = () => {
                                 undefined,
                                 `${styles.row} ${styles.nested}`
                             )}
-                        {settings.debug &&
-                            toggleRow(
-                                "Coordinates",
-                                settings.coordinatesReadout,
-                                toggle("coordinatesReadout"),
-                                undefined,
-                                `${styles.row} ${styles.nested}`
-                            )}
+                        {toggleRow(
+                            "Coordinates",
+                            settings.coordinatesReadout,
+                            toggle("coordinatesReadout")
+                        )}
                         <DebugSpawnPicker />
                         {toggleRow(
                             "Starter items",
