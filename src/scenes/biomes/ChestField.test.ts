@@ -118,7 +118,7 @@ describe("ChestField", () => {
         expect(images.map((tile) => tile.frame)).toEqual(CHEST_FRAMES.small.open.flat());
         expect(dropLoot).toHaveBeenCalledTimes(1);
         const [table, context] = vi.mocked(dropLoot).mock.calls[0]!;
-        expect(table).toEqual(chestLoot("small", "boar", 2).loot_table);
+        expect(table).toEqual(chestLoot("small", "boar", 2, () => 0.5).loot_table);
         expect(context).toMatchObject({ x: 116, y: 132, boss: false, difficulty: 2 });
         expect(store.getState().runtime.poiRequest).toBeNull();
         expect(store.getState().runtime.poiPrompt).toBeNull();
@@ -137,7 +137,7 @@ describe("ChestField", () => {
         field.open(field.chests[0]!);
 
         const [table, context] = vi.mocked(dropLoot).mock.calls[0]!;
-        expect(table).toEqual(chestLoot("large", "boar", 2).loot_table);
+        expect(table).toEqual(chestLoot("large", "boar", 2, () => 0.5).loot_table);
         expect(context).toMatchObject({ boss: true });
         field.cleanup();
     });

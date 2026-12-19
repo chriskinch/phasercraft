@@ -77,7 +77,9 @@ pois: [{ file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad:
   opening is once per run (opened chests stay open until the area is left). Loot spills
   through the kill drop pipeline (`src/entities/Loot/dropLoot.ts`), rolled as a random
   creature of the biome at the chest's distance difficulty: small = that creature's
-  table, large = its miniboss's (pinned special). See `src/lib/chestLoot.ts`.
+  table ×5 with coins worth ×3 plus one guaranteed scroll, passive, schematic or special;
+  large = its miniboss's ×2 (two of each one-off, 2% Soul Prism). Tuned by `CHEST_LOOT` in
+  `src/lib/chestLoot.ts`.
 
 ### Anchor packs (#1096)
 

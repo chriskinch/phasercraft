@@ -123,7 +123,7 @@ class ChestField {
         const { difficultyAt, pool, random = Math.random, scene } = this.options;
         const at = chest.lootPoint;
         const difficulty = difficultyAt(at);
-        const loot = chestLoot(chest.size, chestSpecies(pool, random), difficulty);
+        const loot = chestLoot(chest.size, chestSpecies(pool, random), difficulty, random);
         dropLoot(
             loot.loot_table,
             {
