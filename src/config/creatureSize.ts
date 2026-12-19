@@ -7,7 +7,8 @@ import { BESTIARY_CREATURES } from "./bestiaryAnimations";
 // hitbox, health bar or level label, which every creature shares. The baked
 // bestiary art (#621) fills only the lower half of its 24×32 cell, so every
 // bestiary creature draws at BESTIARY_SPRITE_SCALE unless config/enemies/ sets
-// its own `sprite_scale`. Legacy creatures draw at 1. Enforced by
+// its own `sprite_scale` (whole numbers only, so pixel edges stay sharp:
+// gel-slime and golem use 3). Legacy creatures draw at 1. Enforced by
 // creatureSize.test.ts.
 export const BESTIARY_SPRITE_SCALE = 2;
 
