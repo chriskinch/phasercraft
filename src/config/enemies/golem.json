@@ -7,6 +7,7 @@
     "attack_speed": 0.8,
     "health_max": 320,
     "health_regen_rate": 0,
+    "sprite_scale": 3,
     "coin_multiplier": 2,
     "scroll_schools": ["earth", "arcane"],
     "loot_table": [

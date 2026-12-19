@@ -276,6 +276,7 @@ export const BIOMES = {
         pois: [
             { file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 },
             { file: "assets/maps/poi/forest-fallen-keep.tmj", x: 105, y: 90, pad: false },
+            { file: "assets/maps/poi/forest-standing-stones.tmj", x: 138, y: 53, pad: false },
             { file: "assets/maps/poi/forest-mushroom-grove.tmj", x: 45, y: 125, pad: false },
             { file: "assets/maps/poi/forest-fairy-ring.tmj", x: 73, y: 43, pad: false },
             { file: "assets/maps/poi/forest-ogre-midden.tmj", x: 149, y: 154, pad: false },

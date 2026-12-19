@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { Events } from "phaser";
 import Enemy from "@entities/Enemy/Enemy";
-import { kiteCircling } from "@entities/Enemy/kite";
 import type { StealAbilityDef } from "@/types/game";
 import { attachSteal, splitCoins, stealAmount, type Purse, type StealEffects } from "./steal";
 
@@ -9,16 +8,22 @@ import { attachSteal, splitCoins, stealAmount, type Purse, type StealEffects } f
 // scene is a real emitter (Enemy.attack() emits "enemy:attack" there) carrying
 // a stub player. The purse and the scene side effects are injected.
 
-const steal: StealAbilityDef = { kind: "steal", fraction: 0.1, max: 50, distance: 200 };
+const steal: StealAbilityDef = {
+    kind: "steal",
+    fraction: 0.1,
+    max: 50,
+    count: 3,
+    cooldown: 3,
+    distance: 400,
+};
 
-function makeEnemy(scene: { events: Events.EventEmitter; player: unknown }) {
+function makeEnemy(scene: { events: Events.EventEmitter; player: unknown; time: { now: number } }) {
     const enemy = Object.create(Enemy.prototype) as Enemy;
     const emitter = new Events.EventEmitter();
     Object.assign(enemy, {
         alive: true,
         scene,
-        circling_radius: 50,
-        kite: null,
+        retreat_distance: null,
         on: emitter.on.bind(emitter),
         once: emitter.once.bind(emitter),
         off: emitter.off.bind(emitter),
@@ -30,7 +35,8 @@ function makeEnemy(scene: { events: Events.EventEmitter; player: unknown }) {
 function setup(coins = 100) {
     const events = new Events.EventEmitter();
     const player = { alive: true };
-    const scene = { events, player };
+    const time = { now: 0 };
+    const scene = { events, player, time };
     const enemy = makeEnemy(scene);
     const other = makeEnemy(scene);
     const wallet = { coins };
@@ -44,7 +50,10 @@ function setup(coins = 100) {
     const handle = attachSteal(enemy, steal, purse, effects);
     const hit = (by: Enemy = enemy) => events.emit("enemy:attack", 30, "melee", by);
     const die = () => enemy.emit("enemy:dead", enemy);
-    return { events, player, enemy, other, wallet, purse, effects, handle, hit, die };
+    const wait = (s: number) => {
+        time.now += s * 1000;
+    };
+    return { events, player, wait, enemy, other, wallet, purse, effects, handle, hit, die };
 }
 
 describe("stealAmount", () => {
@@ -78,7 +87,7 @@ describe("splitCoins", () => {
 });
 
 describe("steal", () => {
-    it("takes coins on this enemy's first landed hit, then flees", () => {
+    it("takes coins on this enemy's landed hit and keeps fighting", () => {
         const { wallet, purse, effects, enemy, hit } = setup(100);
 
         hit();
@@ -86,34 +95,49 @@ describe("steal", () => {
         expect(purse.take).toHaveBeenCalledWith(10);
         expect(wallet.coins).toBe(90);
         expect(effects.stolen).toHaveBeenCalledWith(enemy, 10);
-        expect(enemy.kite).toBe(kiteCircling);
-        expect(enemy.circling_radius).toBe(200);
+        expect(enemy.retreat_distance).toBeNull();
     });
 
-    it("steals only once", () => {
-        const { purse, hit } = setup(100);
+    it("waits out the cooldown between steals", () => {
+        const { purse, hit, wait } = setup(100);
 
         hit();
+        wait(2.9);
         hit();
-
         expect(purse.take).toHaveBeenCalledTimes(1);
+
+        wait(0.1);
+        hit();
+        expect(purse.take).toHaveBeenCalledTimes(2);
+    });
+
+    it("steals `count` times, then retreats to `distance` and steals no more", () => {
+        const { purse, wallet, enemy, hit, wait } = setup(1000);
+
+        for (let i = 0; i < 4; i++) {
+            hit();
+            wait(3);
+        }
+
+        expect(vi.mocked(purse.take).mock.calls.map(([n]) => n)).toEqual([50, 50, 50]);
+        expect(wallet.coins).toBe(850);
+        expect(enemy.retreat_distance).toBe(400);
     });
 
     it("ignores other enemies' hits", () => {
-        const { purse, other, enemy, hit } = setup(100);
+        const { purse, other, hit } = setup(100);
 
         hit(other);
 
         expect(purse.take).not.toHaveBeenCalled();
-        expect(enemy.kite).toBeNull();
     });
 
-    it("does not steal from, or flee, a broke player; a later hit can", () => {
+    it("takes nothing from a broke player and starts no cooldown", () => {
         const { purse, wallet, enemy, hit } = setup(0);
 
         hit();
         expect(purse.take).not.toHaveBeenCalled();
-        expect(enemy.kite).toBeNull();
+        expect(enemy.retreat_distance).toBeNull();
 
         wallet.coins = 20;
         hit();
@@ -129,14 +153,16 @@ describe("steal", () => {
         expect(purse.take).not.toHaveBeenCalled();
     });
 
-    it("drops the stolen coins when killed", () => {
-        const { effects, enemy, hit, die } = setup(100);
+    it("drops everything it stole when killed", () => {
+        const { effects, enemy, hit, wait, die } = setup(100);
 
-        hit();
+        hit(); // 10
+        wait(3);
+        hit(); // 9
         die();
 
         expect(effects.drop).toHaveBeenCalledTimes(1);
-        expect(effects.drop).toHaveBeenCalledWith(enemy, [2, 2, 2, 2, 2]);
+        expect(effects.drop).toHaveBeenCalledWith(enemy, [4, 4, 4, 4, 3]);
     });
 
     it("drops nothing extra when killed before stealing", () => {
@@ -147,9 +173,12 @@ describe("steal", () => {
         expect(effects.drop).not.toHaveBeenCalled();
     });
 
-    it("cleanup (despawn) keeps the coins, restores circling and is idempotent", () => {
-        const { effects, enemy, handle, hit, die, purse } = setup(100);
-        hit();
+    it("cleanup (despawn) keeps the coins, ends the retreat and is idempotent", () => {
+        const { effects, enemy, handle, hit, wait, die, purse } = setup(1000);
+        for (let i = 0; i < 3; i++) {
+            hit();
+            wait(3);
+        }
 
         handle.cleanup();
         handle.cleanup();
@@ -157,9 +186,8 @@ describe("steal", () => {
         hit();
 
         expect(effects.drop).not.toHaveBeenCalled();
-        expect(purse.take).toHaveBeenCalledTimes(1);
-        expect(enemy.kite).toBeNull();
-        expect(enemy.circling_radius).toBe(50);
+        expect(purse.take).toHaveBeenCalledTimes(3);
+        expect(enemy.retreat_distance).toBeNull();
     });
 
     it("releases its scene listener on cleanup", () => {

@@ -129,6 +129,70 @@ describe("Enemy path integration", () => {
         enemy.update(48, 16);
         expect(findPath).toHaveBeenCalledOnce();
     });
+
+    it("retreating (#1099): runs from the player to just past the distance, then stops", () => {
+        const enemy = Object.create(Enemy.prototype) as Enemy;
+        const player = { x: 0, y: 0 };
+        const findPath = vi.fn((_from: unknown, goal: { x: number; y: number }) => [goal]);
+        const moveTo = vi.fn();
+        const monster = { idle: vi.fn(), walk: vi.fn(), unfreeze: vi.fn() };
+        const attack = vi.fn();
+        const body = {
+            x: 96,
+            y: -4,
+            width: 8,
+            height: 8,
+            speed: 0,
+            allowDrag: true,
+            maxVelocity: { x: 100 },
+            velocity: { x: 0, y: 0 },
+            updateFromGameObject: vi.fn(),
+            setAcceleration: vi.fn(),
+            setVelocity: vi.fn(),
+        };
+        Object.assign(enemy, {
+            x: 100,
+            y: 0,
+            target: player,
+            state: "spawned",
+            key: "thief",
+            states: { movement: "chasing", attack: "primed" },
+            aggro_radius: 250,
+            attack_radius: 200,
+            caution: 1,
+            retreat_distance: 400,
+            stats: { speed: 100 },
+            health: { update: vi.fn(), getValue: () => 100 },
+            effects: stubEffects(),
+            monster,
+            body,
+            attack,
+            scene: {
+                player,
+                navigation: { findPath },
+                physics: { moveTo, world: { fixedStep: true, fps: 60 } },
+            },
+        });
+
+        enemy.update(0, 16);
+
+        expect(attack).not.toHaveBeenCalled();
+        expect(findPath).toHaveBeenCalledOnce();
+        const goal = findPath.mock.calls[0]![1];
+        expect(goal.x).toBeCloseTo(416);
+        expect(goal.y).toBeCloseTo(0);
+        expect(enemy.states.movement).toBe("chasing");
+
+        // Beyond aggro range it keeps running until clear of the distance.
+        enemy.x = 300;
+        enemy.update(16, 16);
+        expect(enemy.states.movement).toBe("chasing");
+
+        enemy.x = 420;
+        enemy.update(32, 16);
+        expect(enemy.states.movement).toBe("idle");
+        expect(monster.idle).toHaveBeenCalled();
+    });
 });
 
 describe("Enemy.attack", () => {
