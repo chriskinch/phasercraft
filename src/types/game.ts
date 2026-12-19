@@ -660,14 +660,18 @@ export interface OnHitAbilityDef {
     magnitude?: number;
 }
 //
-// steal (#1099): the first of the enemy's attacks to land on the player takes
+// steal (#1099): each of the enemy's attacks to land on the player can take
 // `fraction` of the player's coins (rounded down; at least 1, at most `max`,
-// never more than they hold). The thief then flees, kiting at `distance` px,
-// and drops the stolen coins when killed (not when it despawns).
+// never more than they hold), up to `count` times, at most once every
+// `cooldown` s. After the last steal it flees: it runs from the player until
+// `distance` px away, and again whenever the player closes in. Killed, it drops
+// every coin it stole (not when it despawns).
 export interface StealAbilityDef {
     kind: "steal";
     fraction: number;
     max: number;
+    count: number;
+    cooldown: number;
     distance: number;
 }
 export type AbilityDef =

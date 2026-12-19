@@ -198,6 +198,9 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
         if (!isFiniteNumber(def.fraction) || def.fraction <= 0 || def.fraction > 1)
             errors.push("steal.fraction must be a number in (0, 1]");
         if (!isPositiveInteger(def.max)) errors.push("steal.max must be a positive integer");
+        if (!isPositiveInteger(def.count)) errors.push("steal.count must be a positive integer");
+        if (!isFiniteNumber(def.cooldown) || def.cooldown < 0)
+            errors.push("steal.cooldown must be a non-negative number of seconds");
         if (!isPositive(def.distance)) errors.push("steal.distance must be a positive number");
         return errors;
     },
