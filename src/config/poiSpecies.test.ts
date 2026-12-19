@@ -22,11 +22,18 @@ describe("forest POI species (#1098)", () => {
         expect(entryBiomes(id)).toEqual(["forest"]);
     });
 
-    it.each(POI_SPECIES)("%s is melee, with scroll schools, drawn at double size", (id) => {
+    it.each(POI_SPECIES)("%s is melee, with scroll schools", (id) => {
         const config = enemyTypes[id] as EnemyConfig;
         expect(config.type).toBe("Melee");
         expect(config.scroll_schools?.length).toBeGreaterThan(0);
-        expect(spriteScale(id)).toBe(2);
+    });
+
+    it("draws the ogre at double size", () => {
+        expect(spriteScale("ogre")).toBe(2);
+    });
+
+    it("draws the golem at 3× (next whole-number step up, keeps pixels sharp)", () => {
+        expect(spriteScale("golem")).toBe(3);
     });
 
     it("makes the golem the tank and the ogre the heavy hitter", () => {
