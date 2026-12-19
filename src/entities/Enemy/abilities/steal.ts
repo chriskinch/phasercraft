@@ -61,7 +61,7 @@ const storePurse: Purse = {
     },
 };
 
-const sceneEffects: StealEffects = {
+export const sceneEffects: StealEffects = {
     stolen: (enemy, amount) => {
         const player = (enemy.scene as GameSceneLike).player;
         playSfx("coin");

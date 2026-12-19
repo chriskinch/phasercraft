@@ -2,7 +2,23 @@ import { describe, it, expect, vi } from "vitest";
 import { Events } from "phaser";
 import Enemy from "@entities/Enemy/Enemy";
 import type { StealAbilityDef } from "@/types/game";
-import { attachSteal, splitCoins, stealAmount, type Purse, type StealEffects } from "./steal";
+import CombatText from "@entities/UI/CombatText";
+import {
+    attachSteal,
+    sceneEffects,
+    splitCoins,
+    stealAmount,
+    type Purse,
+    type StealEffects,
+} from "./steal";
+
+vi.mock("@services/sfx", () => ({ playSfx: vi.fn() }));
+vi.mock("@entities/UI/CombatText", () => {
+    const CombatText = vi.fn(function (this: { setTint: unknown }) {
+        this.setTint = vi.fn(() => this);
+    });
+    return { default: CombatText };
+});
 
 // Constructor-free Enemy on the real prototype with its own real emitter; its
 // scene is a real emitter (Enemy.attack() emits "enemy:attack" there) carrying
@@ -197,5 +213,19 @@ describe("steal", () => {
         handle.cleanup();
 
         expect(events.listenerCount("enemy:attack")).toBe(before - 1);
+    });
+});
+
+describe("steal feedback", () => {
+    it("shows the stolen amount as gold '-Ng' just above the player", () => {
+        const scene = { player: { x: 40, y: 100 } };
+        const enemy = { scene } as unknown as Enemy;
+
+        sceneEffects.stolen(enemy, 100);
+
+        const Text = vi.mocked(CombatText);
+        expect(Text).toHaveBeenCalledWith(scene, { x: 40, y: 88, value: "-100g" });
+        const text = Text.mock.instances[0] as unknown as { setTint: ReturnType<typeof vi.fn> };
+        expect(text.setTint).toHaveBeenCalledWith(0xffcc33);
     });
 });
