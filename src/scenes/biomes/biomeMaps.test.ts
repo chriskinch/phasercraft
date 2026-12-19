@@ -44,7 +44,9 @@ describe("shipped biome maps", () => {
         const missing = new Set<string>();
         for (const layer of map.layers) {
             if (!BIOMES.forest.map.propLayers.includes(layer.name)) continue;
-            for (const gid of layer.data ?? []) {
+            for (const raw of layer.data ?? []) {
+                // Mask Tiled's flip bits (a mirrored piece keeps its tile's roles).
+                const gid = raw & 0x1fffffff;
                 const set = poiSets.findLast((s) => s.firstgid <= gid);
                 if (!set) continue;
                 const tile = set.tiles?.find((t) => t.id === gid - set.firstgid);
