@@ -275,6 +275,7 @@ export const BIOMES = {
         // toughest.
         pois: [
             { file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 },
+            { file: "assets/maps/poi/forest-fallen-keep.tmj", x: 105, y: 90, pad: false },
             { file: "assets/maps/poi/forest-mushroom-grove.tmj", x: 45, y: 125, pad: false },
             { file: "assets/maps/poi/forest-fairy-ring.tmj", x: 73, y: 43, pad: false },
             { file: "assets/maps/poi/forest-ogre-midden.tmj", x: 149, y: 154, pad: false },
@@ -1038,10 +1039,39 @@ const FENCE_SOLID = [
     FENCE_CORNER,
 ];
 
+/**
+ * Stone ruin pieces in the same sheet, for POIs (Fallen Keep, #1102). Each
+ * piece's bottom row stands on `structure` and blocks; the rows above it go on
+ * `structure props` and sort on that base row:
+ *   - arch 113-115 / 128-130 / 143,145 (144, the opening, is blank)
+ *   - tower stubs 117,118 / 132,133 / 148 and 131 / 146, pillar 88 / 103
+ *   - wall runs 77-79 / 92-94 and 83-87 / 98-102
+ *   - fallen blocks 107, 122 (one tile each)
+ */
+const RUIN = {
+    solid: [143, 145, 148, 146, 103, 92, 93, 94, 98, 99, 100, 101, 102, 107, 122],
+    sortBase: {
+        113: 2,
+        114: 2,
+        115: 2,
+        117: 2,
+        118: 2,
+        128: 1,
+        129: 1,
+        130: 1,
+        131: 1,
+        132: 1,
+        133: 1,
+    },
+    tops: [88, 77, 78, 79, 83, 84, 85, 86, 87],
+};
+
 // Every tile of a standing prop sorts on its base, in map rows below it.
 const GATE_SORT_BASE = Object.fromEntries([
     ...GATE.sliver.map((id) => [id, 2]),
     ...GATE.beam.map((id) => [id, 1]),
+    ...Object.entries(RUIN.sortBase),
+    ...RUIN.tops.map((id) => [id, 1]),
 ]);
 
 function tilesets(biome) {
@@ -1113,7 +1143,10 @@ function tilesets(biome) {
             spacing: 0,
             tilecount: 180,
             tileheight: 16,
-            tiles: tileProperties({ collides: FENCE_SOLID }, { sortBase: GATE_SORT_BASE }),
+            tiles: tileProperties(
+                { collides: [...FENCE_SOLID, ...RUIN.solid] },
+                { sortBase: GATE_SORT_BASE }
+            ),
             tilewidth: 16,
         },
     ];
