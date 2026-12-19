@@ -91,6 +91,15 @@ describe("spellCostFor / spellCooldownFor", () => {
         const noEnergyCooldown = { ...def, energyCooldown: 0 };
         expect(spellCooldownFor(noEnergyCooldown, "energy", { cooldown_reduction: 6 })).toBe(0);
     });
+
+    it("adds cooldown_add_sec to the base before the % cut (Cyclone)", () => {
+        expect(spellCooldownFor(def, "mana", { cooldown_add_sec: 1 })).toBe(31);
+        expect(
+            spellCooldownFor(def, "mana", { cooldown_add_sec: 1, cooldown_reduction: 10 })
+        ).toBeCloseTo(27.9);
+        const noEnergyCooldown = { ...def, energyCooldown: 0 };
+        expect(spellCooldownFor(noEnergyCooldown, "energy", { cooldown_add_sec: 1 })).toBe(1);
+    });
 });
 
 // Resonance (#907): a school's cost reduction joins the passives' one.

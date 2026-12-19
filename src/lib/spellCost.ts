@@ -16,6 +16,8 @@ export const costResource = (type: string | undefined): keyof SpellCost =>
 export interface SpellCostMods {
     cost_reduction?: number;
     cooldown_reduction?: number;
+    // Flat seconds on the base cooldown, before the % cut (Cyclone).
+    cooldown_add_sec?: number;
 }
 
 // The cost mods of a spell with its school's bonuses (`schoolBonuses`, exact
@@ -66,4 +68,8 @@ export const spellCooldownFor = (
     def: { cooldown: number; energyCooldown?: number },
     resource: string | undefined,
     mods: SpellCostMods = {}
-): number => reducedCooldown(spellCooldown(def, resource ?? "mana"), mods.cooldown_reduction);
+): number =>
+    reducedCooldown(
+        spellCooldown(def, resource ?? "mana") + (mods.cooldown_add_sec ?? 0),
+        mods.cooldown_reduction
+    );
