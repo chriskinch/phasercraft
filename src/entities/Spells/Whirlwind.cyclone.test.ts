@@ -181,7 +181,7 @@ describe("Whirlwind + Cyclone", () => {
     });
 
     it("reads its numbers from AUGMENT_PARAMS", () => {
-        expect(AUGMENT_PARAMS.cyclone).toEqual({ spins: 3, durationSec: 1.5 });
+        expect(AUGMENT_PARAMS.cyclone).toEqual({ spins: 3, durationSec: 1.5, cooldownAddSec: 1 });
         setup();
         const { spell, time } = makeSpell([makeEnemy(50)]);
         spell.effect();

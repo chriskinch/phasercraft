@@ -1,14 +1,18 @@
 import type { Point } from "@helpers/spawnGeometry";
 
 // POI anchor packs (#1096): a POI's `anchor` object on the map's `POI` layer
-// spawns a fixed, themed pack once, the first time the player comes within
-// its radius. Killed members never come back for the rest of the run (one
-// area entry: BiomeScene builds a fresh `AnchorPacks` each time). Pure logic
-// over a host, like the spawn director, so it is tested without Phaser.
+// spawns a fixed, themed pack around it just before the POI can come into view,
+// so the player never sees them appear. Members despawn when left behind like
+// any regular (the director runs that clock) but never count towards its live
+// cap; a despawned member comes back the next time the POI is about to come
+// into view. Killed members never come back for the rest of the run (one area
+// entry: BiomeScene builds a fresh `AnchorPacks` each time). Pure logic over a
+// host, like the spawn director, so it is tested without Phaser.
 
 // The Tiled object name that marks an anchor.
 export const ANCHOR_OBJECT = "anchor";
-// Trigger radius, in map tiles, when the anchor sets none.
+// How far, in map tiles, the POI reaches from its anchor when the anchor sets
+// no `radius`: past half the diagonal of the largest POI (12x9 tiles).
 export const DEFAULT_ANCHOR_RADIUS = 10;
 
 export interface AnchorPack<Id extends string = string> {
@@ -16,7 +20,7 @@ export interface AnchorPack<Id extends string = string> {
     id: number;
     // The object's centre, in world px.
     centre: Point;
-    // Trigger distance from the centre, in world px.
+    // How far the POI (and its pack) reaches from the centre, in world px.
     radius: number;
     // Members cycle through these in order: `count` 4 of `a,b` is a, b, a, b.
     species: Id[];
@@ -146,18 +150,35 @@ export function rollPack<Id extends string>(
 
 export interface AnchorHost<E, Id extends string = string> {
     playerPosition(): Point;
-    // Spawns what it can of the pack around the anchor; returns what came on.
-    spawnPack(anchor: AnchorPack<Id>, members: PackMember<Id>[]): E[];
+    // How far the player can see, in world px: the director's spawn radius,
+    // which is just off screen in every direction.
+    sightRadius(): number;
+    // Spawns what it can of the pack around the anchor; returns each member that
+    // came on with its enemy. The host hands each to the spawn director (out of
+    // the live cap), which calls `onDespawn` if it despawns.
+    spawnPack(
+        anchor: AnchorPack<Id>,
+        members: PackMember<Id>[],
+        onDespawn: (enemy: E) => void
+    ): { enemy: E; member: PackMember<Id> }[];
     // Every member of a triggered pack has died.
     onCleared?(anchor: AnchorPack<Id>): void;
     random(): number;
 }
 
+interface AnchorState<E, Id extends string> {
+    // Members waiting to spawn: the rolled pack, then any that despawned.
+    waiting: PackMember<Id>[];
+    live: Map<E, PackMember<Id>>;
+    // Spawns once the player is within reach; set again once they leave it, so
+    // a pack despawned nearby waits for the next approach rather than popping
+    // back in.
+    armed: boolean;
+}
+
 export default class AnchorPacks<E, Id extends string = string> {
-    private readonly triggered = new Set<number>();
+    private readonly states = new Map<number, AnchorState<E, Id>>();
     private readonly cleared = new Set<number>();
-    // Each live pack member, to the anchor it came from.
-    private readonly alive = new Map<E, AnchorPack<Id>>();
     private stopped = false;
 
     constructor(
@@ -165,8 +186,9 @@ export default class AnchorPacks<E, Id extends string = string> {
         private readonly host: AnchorHost<E, Id>
     ) {}
 
+    // The pack has been rolled (it first came within reach).
     isTriggered(id: number): boolean {
-        return this.triggered.has(id);
+        return this.states.has(id);
     }
 
     isCleared(id: number): boolean {
@@ -178,31 +200,66 @@ export default class AnchorPacks<E, Id extends string = string> {
         this.stopped = true;
     }
 
-    // Triggers each anchor the player has come within reach of for the first time.
+    /**
+     * The distance from the anchor at which its pack comes on: the player's
+     * sight plus the POI's reach, so neither the POI nor any member is in view
+     * when they spawn.
+     */
+    reach(anchor: AnchorPack<Id>): number {
+        return this.host.sightRadius() + anchor.radius;
+    }
+
+    // Spawns the waiting members of each armed anchor the player is about to see.
     update(): void {
         if (this.stopped) return;
         const player = this.host.playerPosition();
         for (const anchor of this.anchors) {
-            if (this.triggered.has(anchor.id)) continue;
+            if (this.cleared.has(anchor.id)) continue;
             const { x, y } = anchor.centre;
-            if (Math.hypot(player.x - x, player.y - y) > anchor.radius) continue;
-            this.triggered.add(anchor.id);
-            const spawned = this.host.spawnPack(
-                anchor,
-                rollPack(anchor, () => this.host.random())
+            const near = Math.hypot(player.x - x, player.y - y) <= this.reach(anchor);
+            let state = this.states.get(anchor.id);
+            if (!near) {
+                if (state) state.armed = true;
+                continue;
+            }
+            if (!state) {
+                state = {
+                    waiting: rollPack(anchor, () => this.host.random()),
+                    live: new Map(),
+                    armed: true,
+                };
+                this.states.set(anchor.id, state);
+            }
+            if (!state.armed || state.waiting.length === 0) continue;
+            state.armed = false;
+            const members = state.waiting;
+            state.waiting = [];
+            const spawned = this.host.spawnPack(anchor, members, (enemy) =>
+                this.onDespawn(anchor, enemy)
             );
-            spawned.forEach((enemy) => this.alive.set(enemy, anchor));
-            if (spawned.length === 0) this.clear(anchor);
+            spawned.forEach(({ enemy, member }) => state.live.set(enemy, member));
+            // Members with no room are dropped for the run.
+            if (state.live.size === 0) this.clear(anchor);
         }
     }
 
     // A pack member died; the last one clears its anchor. Ignores other enemies.
     onEnemyDead(enemy: E): void {
-        const anchor = this.alive.get(enemy);
-        if (!anchor) return;
-        this.alive.delete(enemy);
-        for (const other of this.alive.values()) if (other === anchor) return;
-        this.clear(anchor);
+        for (const anchor of this.anchors) {
+            const state = this.states.get(anchor.id);
+            if (!state?.live.delete(enemy)) continue;
+            if (state.live.size === 0 && state.waiting.length === 0) this.clear(anchor);
+            return;
+        }
+    }
+
+    // The director despawned a member: it waits to come back on the next approach.
+    private onDespawn(anchor: AnchorPack<Id>, enemy: E): void {
+        const state = this.states.get(anchor.id);
+        const member = state?.live.get(enemy);
+        if (!state || !member) return;
+        state.live.delete(enemy);
+        state.waiting.push(member);
     }
 
     private clear(anchor: AnchorPack<Id>): void {

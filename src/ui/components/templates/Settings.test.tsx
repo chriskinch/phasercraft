@@ -4,7 +4,7 @@ import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import { readSettings, writeSettings, DEFAULT_SETTINGS } from "@services/settingsStorage";
 import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { xpToReachLevel } from "@/lib/playerLevel";
 import { selectCharacter } from "@store/gameReducer";
 import { PASSIVE_TYPES } from "@/types/game";
@@ -129,11 +129,10 @@ describe("Settings template", () => {
             expect(toggleFor("Miniboss chance")).toHaveTextContent("On");
         });
 
-        it("shows the coordinates readout only while Debug mode is on, and persists it", () => {
+        it("shows the coordinates readout without Debug mode, and persists it", () => {
             renderWithProviders(<Settings />);
-            expect(screen.queryByText("Coordinates")).toBeNull();
+            expect(toggleFor("Debug mode")).toHaveTextContent("Off");
 
-            fireEvent.click(toggleFor("Debug mode"));
             fireEvent.click(toggleFor("Coordinates"));
 
             expect(readSettings().coordinatesReadout).toBe(true);
@@ -373,7 +372,7 @@ describe("Settings template", () => {
             expect(screen.queryByLabelText("Spawn creature")).toBeNull();
         });
 
-        it("lists every species in enemies.json", () => {
+        it("lists every species in config/enemies/", () => {
             godMode();
             renderWithProviders(<Settings />);
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { BASE_SCHOOLS, type SchoolType } from "@/config/classes";
 import type { EnemyType } from "@/types/game";
 import { BIOMES } from "@/scenes/biomes/biomes";

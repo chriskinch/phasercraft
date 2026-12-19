@@ -22,6 +22,7 @@ import {
     swiftPrayerHealingMultiplier,
     shatterguardAbsorbMultiplier,
     shatterguardBlastDamage,
+    augmentCooldownAddSec,
     focusAfterimage,
     multishotTargetCap,
     reclaimHealBack,
@@ -37,15 +38,54 @@ import type { AugmentId, AugmentParams } from "@/types/augments";
 import { effectStrengthMultiplier } from "./effectBonuses";
 import { NO_EFFECT_BONUSES } from "./effectBonuses";
 import type { EffectBonuses, EffectStrengthKind } from "./effectBonuses";
+import type { DurationTags, SpellValueOptions } from "./spells/shared";
+import Absolution from "./spells/Absolution";
+import AimedShot from "./spells/AimedShot";
+import BattleStomp from "./spells/BattleStomp";
+import BloodFurnace from "./spells/BloodFurnace";
+import Charge from "./spells/Charge";
+import Consecration from "./spells/Consecration";
+import Doom from "./spells/Doom";
+import Rewind from "./spells/Rewind";
+import GlassSpire from "./spells/GlassSpire";
+import EarthShield from "./spells/EarthShield";
+import Enrage from "./spells/Enrage";
+import Enfeeble from "./spells/Enfeeble";
+import Entangle from "./spells/Entangle";
+import Undertow from "./spells/Undertow";
+import Eruption from "./spells/Eruption";
+import Faith from "./spells/Faith";
+import Fireball from "./spells/Fireball";
+import Focus from "./spells/Focus";
+import ForkedBolt from "./spells/ForkedBolt";
+import Frostbolt from "./spells/Frostbolt";
+import GraniteSigil from "./spells/GraniteSigil";
+import SecondDawn from "./spells/SecondDawn";
+import SearingRay from "./spells/SearingRay";
+import Harmony from "./spells/Harmony";
+import Heal from "./spells/Heal";
+import Immolate from "./spells/Immolate";
+import Invocation from "./spells/Invocation";
+import ManaShield from "./spells/ManaShield";
+import Multishot from "./spells/Multishot";
+import PowerInfusion from "./spells/PowerInfusion";
+import Miasma from "./spells/Miasma";
+import Petrify from "./spells/Petrify";
+import Retaliation from "./spells/Retaliation";
+import SanguinePact from "./spells/SanguinePact";
+import RimeAegis from "./spells/RimeAegis";
+import Shatter from "./spells/Shatter";
+import SiphonSoul from "./spells/SiphonSoul";
+import Smite from "./spells/Smite";
+import SnareTrap from "./spells/SnareTrap";
+import SummonBeast from "./spells/SummonBeast";
+import RaiseThrall from "./spells/RaiseThrall";
+import RaiseUndead from "./spells/RaiseUndead";
+import Veilstep from "./spells/Veilstep";
+import Verdict from "./spells/Verdict";
+import Whirlwind from "./spells/Whirlwind";
 
-export interface SpellValueOptions {
-    base: number;
-    key: string;
-    reducer?: (value: number) => number;
-    // A heal or a shield: scaled by the player's healing done / shield
-    // strength (docs/specs/passives.md → Seams). Unset: damage, untouched.
-    kind?: EffectStrengthKind;
-}
+export type { DurationKind, DurationTags, SpellValueOptions } from "./spells/shared";
 
 // Combat keeps critical selection between scaling and reduction. No RNG or
 // rounding here: previews and combat use the same deterministic expression.
@@ -65,31 +105,6 @@ export const scaledSpellValue = (
         effectStrengthMultiplier(kind, bonuses)
     );
 };
-
-const magic = (base: number): SpellValueOptions => ({ base, key: "magic_power" });
-const physical = (base: number): SpellValueOptions => ({ base, key: "attack_power" });
-// Magic-scaled healing and shields, tagged for their effect-strength passive.
-const healing = (base: number): SpellValueOptions => ({ ...magic(base), kind: "healing" });
-const shield = (base: number): SpellValueOptions => ({ ...magic(base), kind: "shield" });
-
-// What a spell's `duration` is (docs/specs/passives.md → Seams): an `effect`
-// it applies (a boon, DoT/HoT or CC), which the effect-duration bonus extends,
-// or a `channel` (the cast's length), a `delayed` hit or a minion's `lifetime`,
-// which it leaves alone. `durationTick`: the interval (s) a ticking effect
-// (DoT, HoT, per-second boon) ticks at, so the bonus keeps whole ticks.
-// `durationCC: "slow"`: the effect is a slow, so its school's slow bonuses
-// (slowDurationPct) extend it too and its speed cut takes slowStrengthPct.
-// `durationCC: "root"`: the effect is a root, so its school's root-duration
-// bonus (rootDurationPct) extends it too.
-// `durationBoon`: the effect is a boon on the player, so its school's
-// boon-duration bonus (boonDurationPct) extends it too.
-export type DurationKind = "effect" | "channel" | "delayed" | "lifetime";
-export interface DurationTags {
-    durationKind?: DurationKind;
-    durationTick?: number;
-    durationCC?: "slow" | "root";
-    durationBoon?: true;
-}
 
 // The slow seam (docs/specs/passives.md → Deep Chill): a slow the player's
 // spell applies, with its school's slow bonuses (`schoolBonuses`, exact school).
@@ -122,263 +137,51 @@ export const boonDurationPct = (bonuses: Partial<SchoolBonuses & EffectBonuses>)
 // L1 effect constants. Subclasses consume these too; do not copy combat
 // literals into a UI-only registry. Unscaled fields intentionally stay at L1.
 export const SPELL_VALUES = {
-    // healing: 1.2x a Heal at L1, +25% per kind of bane cleared; damage ~1.33x a Fireball.
-    Absolution: { healing: healing(180), damage: magic(60), radius: 100, cap: 5, baneBonus: 0.25 },
-    AimedShot: { damage: physical(100), castTime: 1.25 },
-    BattleStomp: { damage: physical(19), cap: 5, duration: 1.5, durationKind: "effect" },
-    BloodFurnace: {
-        duration: 5,
-        durationKind: "effect",
-        durationTick: 0.5,
-        interval: 0.5,
-        hpPerTick: 18,
-        manaPerTick: 18,
-        resourcePerTick: { rage: 7.5, mana: 18, energy: 4 },
-    },
-    Charge: { damage: physical(20), duration: 1, durationKind: "effect" },
-    Consecration: {
-        damage: magic(3),
-        healing: healing(5),
-        damageMultiplier: 0.5,
-        lifespan: 15,
-        interval: 1,
-    },
-    Doom: { damage: magic(180), duration: 6, durationKind: "delayed" },
-    Rewind: {
-        window: 4,
-        maxHealthBonus: 0.25,
-        damageBuff: 0.05,
-        duration: 6,
-        durationKind: "effect",
-        durationBoon: true,
-    },
-    // Provisional payload for #729; confirm alongside the issue's balance budget.
-    GlassSpire: { damage: magic(20), lifespan: 8, range: 250, interval: 1, rootedMultiplier: 1.2 },
-    EarthShield: { damage: magic(10), lifespan: 20, capacity: 8 },
-    Enrage: {
-        duration: 5,
-        durationKind: "effect",
-        durationBoon: true,
-        modifiers: {
-            critical_chance: 10,
-            attack_power: (bs: number) => bs * 0.2,
-            health_regen_value: (bs: number) => bs,
-            health_regen_rate: -0.25,
-        },
-    },
-    Enfeeble: {
-        duration: 10,
-        durationKind: "effect",
-        modifiers: { damage: (bd: number) => -bd * 0.9 },
-    },
-    // hit: fixed by level, never crits; hot: per rooted enemy, per tick, scaled by `power`.
-    Entangle: {
-        hit: magic(10),
-        hot: healing(3),
-        duration: 3,
-        durationKind: "effect",
-        radius: 90,
-        cap: 5,
-        hotTicks: 4,
-        hotInterval: 1,
-    },
-    Undertow: {
-        damage: magic(20),
-        radius: 120,
-        duration: 3,
-        durationKind: "effect",
-        slow: 0.4,
-        steamRadius: 60,
-        pullMs: 400,
-    },
-    Eruption: {
-        damage: magic(60),
-        burn: 5,
-        burnDuration: 2,
-        radius: 80,
-        telegraph: 1.5,
-        cap: 5,
-        controlledMultiplier: 1.25,
-    },
-    Faith: {
-        healing: healing(20),
-        duration: 10,
-        durationKind: "effect",
-        durationTick: 2,
-        interval: 2,
-    },
-    Fireball: { damage: magic(45) },
-    Focus: {
-        duration: 6,
-        durationKind: "effect",
-        durationBoon: true,
-        modifiers: { critical_chance: 15, attack_speed: (bs: number) => bs * -0.25 },
-    },
-    // Each jump keeps `falloff` of the last hit.
-    ForkedBolt: { damage: magic(60), jumps: 2, hopRange: 120, falloff: 0.8 },
-    Frostbolt: {
-        damage: magic(35),
-        duration: 7,
-        durationKind: "effect",
-        durationCC: "slow",
-        modifiers: { speed: (bs: number) => -bs * 0.5 },
-    },
-    GraniteSigil: {
-        duration: 8,
-        durationKind: "effect",
-        durationBoon: true,
-        modifiers: { defence: 500 },
-        slow: 0.15,
-        shieldGainMultiplier: 1.2,
-    },
-    SecondDawn: {
-        duration: 10,
-        durationKind: "effect",
-        durationBoon: true,
-        heal_pct: 0.3,
-        healingPerMagicPower: 0.5,
-        damage: magic(20),
-        radius: 60,
-    },
-    SearingRay: {
-        damage: magic(20),
-        duration: 3,
-        durationKind: "channel",
-        interval: 0.5,
-        maxLength: 230,
-    },
-    Harmony: { duration: 10, durationKind: "effect", durationBoon: true, lifesteal: 0.2 },
-    Heal: { healing: healing(150) },
-    // damage: the small opening hit (scaled by `power`). burn: flat damage per tick (no stat
-    // scaling), scaled by `burnPerTick`; it ticks every `interval` s for `duration` s (scaled by
-    // `duration`), so 200 total at L1. The burn jumps once to the nearest enemy within `jumpRange`
-    // px when its target dies burning; a jumped burn never jumps again.
-    Immolate: {
-        damage: magic(20),
-        burn: 20,
-        duration: 5,
-        durationKind: "effect",
-        durationTick: 0.5,
-        interval: 0.5,
-        jumpRange: 150,
-    },
-    // Restores `resourcePerSecond` in a tick every `interval` s while the channel lasts.
-    Invocation: {
-        duration: 5,
-        durationKind: "effect",
-        durationBoon: true,
-        durationTick: 0.5,
-        interval: 0.5,
-        resourcePerSecond: { rage: 10, mana: 40, energy: 8 },
-    },
-    ManaShield: { shield: shield(130) },
-    Multishot: { damage: physical(30), cap: 3 },
-    PowerInfusion: {
-        duration: 15,
-        durationKind: "effect",
-        durationBoon: true,
-        durationTick: 1,
-        interval: 1,
-        resourcePerSecond: { rage: 1, mana: 2, energy: 1 },
-        modifiers: {
-            critical_chance: 10,
-            attack_power: (bs: number) => bs * 0.2,
-            magic_power: (bs: number) => bs * 0.2,
-            speed: (bs: number) => bs * 0.1,
-        },
-    },
-    // Ground cloud. poisonPerTick: flat poison damage per second (scaled by level, no stat
-    // scaling) from one poison per enemy, refreshed while inside and kept `duration` s after
-    // leaving. dotBonus: extra damage every DoT deals to an enemy inside a cloud.
-    Miasma: {
-        poisonPerTick: 12,
-        duration: 4,
-        durationKind: "effect",
-        durationTick: ENEMY_DOT_DEFS.poison.tick.intervalMs / 1000,
-        lifespan: 6,
-        radius: 90,
-        interval: 0.5,
-        dotBonus: 0.2,
-    },
-    Petrify: { duration: 4, durationKind: "effect" },
-    Retaliation: { duration: 5, durationKind: "effect", durationBoon: true, reflect: 0.5 },
-    // Pays `hpCost` of current health on cast (rounded up, never lethal), then
-    // boosts attack and magic power by `power` of the base stat for `duration` s.
-    // lifesteal: share of all damage dealt (weapon, spell, DoT) healed back while active.
-    SanguinePact: {
-        duration: 10,
-        durationKind: "effect",
-        durationBoon: true,
-        healingReceivedMultiplier: 1.5,
-        hpCost: 0.2,
-        lifesteal: 0.2,
-        modifiers: {
-            attack_power: (bs: number) => bs * 0.4,
-            magic_power: (bs: number) => bs * 0.4,
-        },
-    },
-    // shield: its own pool, added on top of any shield already up (the health-based cap still
-    // applies) and spent first; `duration` is the ward and removes only what is left of its own
-    // pool. slow/attackSlow/slowDuration are the attacker chill (bosses halve it): attackSlow is
-    // a fixed, unscaled cut to the attacker's attack speed (interval x 1 / (1 - attackSlow)).
-    RimeAegis: {
-        shield: shield(160),
-        duration: 10,
-        durationKind: "effect",
-        slow: 0.3,
-        slowDuration: 4,
-        attackSlow: 0.5,
-    },
-    Shatter: { damage: magic(40), bonus: 0.5 },
-    SiphonSoul: {
-        damage: { ...magic(20), reducer: (value: number) => value / 10 },
-        duration: 5,
-        durationKind: "channel",
-        interval: 0.15,
-    },
-    Smite: { damage: magic(30), healing: healing(15) },
-    // Keep the opening hit; add an equal base budget as attack-power-scaled bleed.
-    SnareTrap: {
-        damage: 20,
-        bleed: physical(20),
-        duration: 6,
-        durationKind: "effect",
-        durationCC: "root",
-        lifespan: 20,
-    },
-    SummonBeast: { duration: 3, durationKind: "effect", buff: 0.15, statShare: 0.4 },
-    // Thrall: attack power = `damageShare` of magic power, health = `healthShare`
-    // of max health (both snapshotted at cast). Its aura pulses every `interval`
-    // s on enemies within `radius`, each effect lasting `auraDuration` s.
-    RaiseThrall: {
-        lifespan: 120,
-        damageShare: 0.6,
-        healthShare: 2,
-        radius: 80,
-        interval: 1,
-        auraDuration: 3,
-        slow: 0.15,
-        weaken: 0.1,
-    },
-    RaiseUndead: { duration: 30, durationKind: "lifetime", cap: 5, statShare: 0.5 },
-    Veilstep: {
-        duration: 3,
-        durationKind: "effect",
-        durationBoon: true,
-        minRange: 80,
-        rearOffset: 30,
-        baseDamageMultiplier: 1.5,
-        damageBonusPerBane: 0.5,
-        critPointsPerBane: 10,
-    },
-    Verdict: {
-        damage: magic(120),
-        duration: 1,
-        durationKind: "effect",
-        castTime: 0.75,
-        weakenMultiplier: 1.3,
-    },
-    Whirlwind: { damage: physical(32), cap: 5 },
+    Absolution,
+    AimedShot,
+    BattleStomp,
+    BloodFurnace,
+    Charge,
+    Consecration,
+    Doom,
+    Rewind,
+    GlassSpire,
+    EarthShield,
+    Enrage,
+    Enfeeble,
+    Entangle,
+    Undertow,
+    Eruption,
+    Faith,
+    Fireball,
+    Focus,
+    ForkedBolt,
+    Frostbolt,
+    GraniteSigil,
+    SecondDawn,
+    SearingRay,
+    Harmony,
+    Heal,
+    Immolate,
+    Invocation,
+    ManaShield,
+    Multishot,
+    PowerInfusion,
+    Miasma,
+    Petrify,
+    Retaliation,
+    SanguinePact,
+    RimeAegis,
+    Shatter,
+    SiphonSoul,
+    Smite,
+    SnareTrap,
+    SummonBeast,
+    RaiseThrall,
+    RaiseUndead,
+    Veilstep,
+    Verdict,
+    Whirlwind,
 } satisfies Record<SpellType, DurationTags & Record<string, unknown>>;
 
 // Shared by combat and the ability preview. Apply the heal's level curve once
@@ -1408,11 +1211,14 @@ export function spellPreview(
     const spellDef = SPELL_DEFS[spell];
     // The school's cost reduction (Resonance) adds to the passives' one.
     const costMods = schoolCostMods(mods, bonuses);
+    // A legendary's added cooldown (Cyclone: Whirlwind), as in combat.
+    const cooldownAddSec = augmentCooldownAddSec(spell, augments);
+    const cooldownMods = cooldownAddSec ? { ...mods, cooldown_add_sec: cooldownAddSec } : mods;
     const costOf = (
         state: Parameters<typeof spellCostFor>[0] & Parameters<typeof spellCooldownFor>[0]
     ) => ({
         cost: spellCostFor(state, resource, costMods),
-        cooldown: spellCooldownFor(state, resource, mods),
+        cooldown: spellCooldownFor(state, resource, cooldownMods),
     });
     return {
         rows,

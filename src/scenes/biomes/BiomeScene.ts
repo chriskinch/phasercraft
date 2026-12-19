@@ -14,7 +14,7 @@ import Allies from "@entities/Minion/Allies";
 import { playerAugments } from "@helpers/playerAugments";
 import MinibossRoar from "@entities/UI/MinibossRoar";
 import Minimap from "@entities/UI/Minimap";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import type { EnemyType } from "@/types/game";
 import {
     CLUSTER_BASE_RADIUS,
@@ -66,7 +66,8 @@ import { throwError } from "rxjs";
 import { addSafeZone } from "@/scenes/safeZone";
 import { sortCharacter } from "@helpers/worldDepth";
 import WorldPropDepth from "@scenes/WorldPropDepth";
-import ChestField from "./ChestField";
+import ChestField, { chestGrid } from "./ChestField";
+import type { ChestBase } from "@entities/Chest/Chest";
 import { readChests } from "@/lib/chestLoot";
 
 function sortEnemyOnFeet(enemy: GameObjects.GameObject): void {
@@ -81,7 +82,7 @@ const MINION_SPAWN_ATTEMPTS = 6;
 // purse, which is centred on HUD_ROW_Y.
 const MINIMAP_TOP = HUD_ROW_Y + 16;
 
-// How many times over a regular creature is drawn (`scale` in enemies.json).
+// How many times over a regular creature is drawn (`scale` in config/enemies/).
 function speciesScale(id: EnemyType): number {
     return (enemyTypes[id] as EnemyConfig).scale ?? 1;
 }
@@ -148,6 +149,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     private shore?: Phaser.Tilemaps.TilemapLayer;
     // The same for cliff edges, from their `solidCorners` masks. See buildCliffEdges().
     private cliff_edges?: Phaser.Tilemaps.TilemapLayer;
+    // Hidden solid cells under this run's chest bases (createChests).
+    private chest_blocks?: Phaser.Tilemaps.TilemapLayer;
     // Enemies bump off each other. One collider for the whole group, set up
     // per area; enemies used to add a fresh one each as they spawned.
     private enemy_collider?: Phaser.Physics.Arcade.Collider;
@@ -294,7 +297,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             augments: playerAugments,
             // The same layers that stop the player and enemies (setupMapCollisions).
             obstacles: () =>
-                [...this.collision_layers, this.shore, this.cliff_edges].filter(
+                [...this.collision_layers, this.shore, this.cliff_edges, this.chest_blocks].filter(
                     (layer): layer is Phaser.Tilemaps.TilemapLayer => layer !== undefined
                 ),
         });
@@ -653,6 +656,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     private isOpenAt(x: number, y: number): boolean {
         if (this.shore?.getTileAtWorldXY(x, y)?.collides) return false;
         if (this.cliff_edges?.getTileAtWorldXY(x, y)?.collides) return false;
+        if (this.chest_blocks?.getTileAtWorldXY(x, y)?.collides) return false;
         return this.collision_layers.every((layer) => {
             const tile = layer.getTileAtWorldXY(x, y);
             return !tile?.collides;
@@ -695,20 +699,22 @@ export default class BiomeScene extends Scene implements MinionHost {
     /**
      * Spawns a triggered anchor's pack around its centre, at the centre's
      * difficulty: each member on open land clear of the others, within a few
-     * tries, else it is dropped. Outside the spawn director, like debug spawns:
-     * they count towards neither the live cap nor its miniboss, and never
-     * despawn, so a pack walked away from is still there (and still cleared
-     * once killed). A boosted member comes on as a miniboss, with its roar.
+     * tries, else it is dropped. The pack keeps within the POI's reach, so it
+     * is off screen like the POI itself. Each member goes to the director out
+     * of its live cap: it despawns when left behind like any regular, and
+     * `onDespawn` hands it back to its anchor. A boosted member comes on as a
+     * miniboss, with its roar.
      */
     private spawnAnchorPack(
         anchor: AnchorPack<EnemyType>,
-        members: PackMember<EnemyType>[]
-    ): Enemy[] {
+        members: PackMember<EnemyType>[],
+        onDespawn: (enemy: Enemy) => void
+    ): { enemy: Enemy; member: PackMember<EnemyType> }[] {
         if (this.game_over) return [];
         const difficulty = this.difficultyAt(anchor.centre);
-        const spread = clusterRadius(members.length, CLUSTER_BASE_RADIUS);
+        const spread = Math.min(clusterRadius(members.length, CLUSTER_BASE_RADIUS), anchor.radius);
         const placed: { x: number; y: number; width: number; height: number }[] = [];
-        const spawned: Enemy[] = [];
+        const spawned: { enemy: Enemy; member: PackMember<EnemyType> }[] = [];
         for (const member of members) {
             const size = this.enemyFootprint(member.id, member.miniboss);
             for (let t = 0; t < MINION_SPAWN_ATTEMPTS; t++) {
@@ -729,13 +735,18 @@ export default class BiomeScene extends Scene implements MinionHost {
                     );
                 if (!clear) continue;
                 placed.push(rect);
+                let enemy: Enemy;
                 if (member.miniboss) {
-                    const miniboss = this.spawnMiniboss(member.id, point, difficulty);
-                    this.events.emit("miniboss:spawned", miniboss);
-                    spawned.push(miniboss);
+                    enemy = this.spawnMiniboss(member.id, point, difficulty);
+                    this.events.emit("miniboss:spawned", enemy);
                 } else {
-                    spawned.push(this.spawnEnemy(member.id, point, difficulty));
+                    enemy = this.spawnEnemy(member.id, point, difficulty);
                 }
+                this.director.adopt(enemy, size, difficulty, {
+                    counted: false,
+                    onDespawn: () => onDespawn(enemy),
+                });
+                spawned.push({ enemy, member });
                 break;
             }
         }
@@ -758,13 +769,30 @@ export default class BiomeScene extends Scene implements MinionHost {
             texture,
             tileSize: this.map.tileWidth * scale,
             player: () => this.player,
-            collide: (body) => [
-                this.physics.add.collider(this.player, body),
-                this.physics.add.collider(this.enemies, body),
-            ],
+            collide: (bases) => this.blockChests(bases),
             difficultyAt: (point) => this.difficultyAt(point),
             pool: this.biome.enemies,
         });
+    }
+
+    /**
+     * Makes the chests' base rows solid for the player and enemies: a hidden
+     * tile layer, like the shore's, since Arcade never separates two
+     * immovable bodies and the player's body is immovable.
+     */
+    private blockChests(bases: readonly ChestBase[]): Phaser.Physics.Arcade.Collider[] {
+        const { width, height, tileWidth } = this.map;
+        const tile = tileWidth * this.biome.map.scale;
+        this.chest_blocks = this.hiddenCollisionLayer(
+            "chests",
+            chestGrid(bases, tile, width, height),
+            tileWidth,
+            0
+        );
+        return [
+            this.physics.add.collider(this.player, this.chest_blocks),
+            this.physics.add.collider(this.enemies, this.chest_blocks),
+        ];
     }
 
     /**
@@ -902,7 +930,9 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.director = new SpawnDirector(tuning, this.spawnHost());
         this.anchor_packs = new AnchorPacks(this.readAnchorPacks(), {
             playerPosition: () => ({ x: this.player.x, y: this.player.y }),
-            spawnPack: (anchor, members) => this.spawnAnchorPack(anchor, members),
+            sightRadius: () => this.director.radius(),
+            spawnPack: (anchor, members, onDespawn) =>
+                this.spawnAnchorPack(anchor, members, onDespawn),
             onCleared: (anchor) => this.events.emit("anchor:cleared", anchor),
             random: Math.random,
         });
@@ -1326,6 +1356,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.collision_layers = [];
         this.shore = undefined;
         this.cliff_edges = undefined;
+        this.chest_blocks = undefined;
 
         this.prop_depth?.cleanup();
         this.prop_depth = undefined;

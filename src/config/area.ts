@@ -1,4 +1,4 @@
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { SOUL_PRISM_DROP_RATE, SPECIAL_DROP_RATE } from "@/types/game";
 import { SCROLL_DROP_RATE } from "@/lib/scrollDrops";
 import { PASSIVE_DROP_RATE } from "@/lib/passiveDrops";
@@ -227,7 +227,7 @@ export function promoteToMiniboss(id: EnemyType): EnemyConfig {
         coin_multiplier: MINIBOSS_SCALING.coin_multiplier,
         // Special items, scrolls, passive scrolls and schematics are not scaled with the rest
         // (MINIBOSS_PINNED_RATES).
-        // The Soul Prism is miniboss-only, so it is appended here, never in enemies.json.
+        // The Soul Prism is miniboss-only, so it is appended here, never in config/enemies/.
         loot_table: [
             ...scaleLootTable(base.loot_table, MINIBOSS_SCALING.loot).map((item) => {
                 const rate = MINIBOSS_PINNED_RATES[item.name];

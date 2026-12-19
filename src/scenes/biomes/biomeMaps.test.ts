@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { BIOMES, BIOME_IDS } from "./biomes";
-import enemyTypes from "@config/enemies.json";
+import { BIOMES, BIOME_IDS, biomeSpecies } from "./biomes";
+import enemyTypes from "@config/enemies";
 import { readAnchors } from "./anchorPacks";
 
 interface MapData {
@@ -68,9 +68,10 @@ describe("shipped biome maps", () => {
         }
     });
 
-    // Anchor packs (#1096): every anchor names real species, and none of them
-    // spawn at random: anchor species are POI-only.
-    it.each(BIOME_IDS)("%s anchors name known, POI-only species", (id) => {
+    // Anchor packs (#1096): every anchor names real species of its biome. New
+    // POI-only species (`poiEnemies`) never spawn at random; a pool species
+    // (fairies, fungants) may also lead or fill a pack.
+    it.each(BIOME_IDS)("%s anchors name known species of the biome", (id) => {
         const objects = readMap(id).layers.find((layer) => layer.name === "POI")?.objects ?? [];
         const authored = objects.filter((object) => object.name === "anchor");
         const anchors = readAnchors(authored, {
@@ -81,8 +82,11 @@ describe("shipped biome maps", () => {
         expect(anchors).toHaveLength(authored.length);
         for (const anchor of anchors) {
             for (const species of [...anchor.species, ...(anchor.leader ? [anchor.leader] : [])]) {
-                expect(BIOMES[id].enemies as string[]).not.toContain(species);
+                expect(biomeSpecies(BIOMES[id]) as string[]).toContain(species);
             }
+        }
+        for (const species of BIOMES[id].poiEnemies ?? []) {
+            expect(BIOMES[id].enemies).not.toContain(species);
         }
     });
 });

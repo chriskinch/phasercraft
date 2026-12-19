@@ -71,28 +71,37 @@ pois: [{ file: "assets/maps/poi/forest-standing-stones.tmj", x: 140, y: 55, pad:
   (small 61/73 → open 62/74; large 63–64/75–76 → open 65–66/77–78).
 - `chest-spot`: a bonus small chest, rolled per run. Custom prop `chance` (float,
   default `0.25`).
-- In game: the base row collides; standing within a tile shows the **Open** button;
+- In game: the base row blocks the player and enemies (hidden solid tiles, not a body:
+  Arcade never separates two immovable bodies, and the player's is immovable); standing
+  within a tile shows the **Open** button;
   opening is once per run (opened chests stay open until the area is left). Loot spills
   through the kill drop pipeline (`src/entities/Loot/dropLoot.ts`), rolled as a random
   creature of the biome at the chest's distance difficulty: small = that creature's
-  table, large = its miniboss's (pinned special). See `src/lib/chestLoot.ts`.
+  table ×5 with coins worth ×3 plus one guaranteed scroll, passive, schematic or special;
+  large = its miniboss's ×2 (two of each one-off, 2% Soul Prism). Tuned by `CHEST_LOOT` in
+  `src/lib/chestLoot.ts`.
 
 ### Anchor packs (#1096)
 
 An `anchor` object (point or rectangle) on the POI's `POI` layer spawns a fixed pack
-around its centre the first time the player comes within `radius`. Killed members
-stay dead for the run (area entry); the pack never despawns. Custom properties:
+around its centre just before the POI could come into view (player within the spawn
+director's off-screen radius + `radius`), so the player never sees it spawn. Members
+despawn when left behind like any regular but never count towards the live cap; a
+despawned member respawns on the next approach. Killed members stay dead for the run
+(area entry). Custom properties:
 
-| Property        | Type   | Effect                                                                         |
-| --------------- | ------ | ------------------------------------------------------------------------------ |
-| `species`       | string | Comma-separated ids; members cycle through them (`count` 4 of `a,b`: a b a b). |
-| `count`         | int    | Pack size, 1 or more.                                                          |
-| `radius`        | float  | Trigger distance in tiles. Default 10.                                         |
-| `minibossBoost` | float  | 0-1 chance the first member comes on as a miniboss. Default 0.                 |
-| `leader`        | string | Optional extra member (e.g. `fairy-queen`).                                    |
-| `leaderChance`  | float  | 0-1 chance per run the leader joins. Default 0.                                |
+| Property        | Type   | Effect                                                                                   |
+| --------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `species`       | string | Comma-separated ids; members cycle through them (`count` 4 of `a,b`: a b a b).           |
+| `count`         | int    | Pack size, 1 or more.                                                                    |
+| `radius`        | float  | How far the POI reaches from the anchor, in tiles; the pack keeps within it. Default 10. |
+| `minibossBoost` | float  | 0-1 chance the first member comes on as a miniboss. Default 0.                           |
+| `leader`        | string | Optional extra member (e.g. `fairy-queen`).                                              |
+| `leaderChance`  | float  | 0-1 chance per run the leader joins. Default 0.                                          |
 
-Anchor species are POI-only: never in the biome's `enemies` pool (`biomeMaps.test.ts`).
+Anchor species must belong to the biome (`biomeSpecies`). New POI-only species go in
+`poiEnemies`, never the `enemies` pool; a pool species (fairies, fungants) may still fill
+or lead a pack (`biomeMaps.test.ts`).
 The scene emits `anchor:cleared` with the anchor once its last member dies.
 
 ### Tile properties (on the `.tsj`)
@@ -119,6 +128,10 @@ The scene emits `anchor:cleared` with the anchor once its last member dies.
   `collides`, `sortBase` or `ground: true`. Flat walkable art there (stone apron, skulls)
   without `ground` sorts as a standing prop and draws over feet. `biomeMaps.test.ts`
   enforces this.
+- **Small mushrooms are walk-over ground** (Chris, 2026-12-18): never `collides`, and
+  always drawn behind characters. `caveObjects_` 17–20, 28–31, 41–42, 52–53 carry
+  `ground: true`; on other sheets put them on `terrain props` or give them `ground`.
+  Large mushrooms (cap + stalk) stay standing props.
 - Standing props: put the base on `structure` (with `collides`) and the upper piece on
   `structure props` with `sortBase`.
 - The fantasy cave arch is 3 wide, so it can't be exactly centred in an even-width POI.
