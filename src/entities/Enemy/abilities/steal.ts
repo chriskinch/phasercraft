@@ -14,6 +14,9 @@ const ENEMY_ATTACK = "enemy:attack";
 // The enemy emits this on its own emitter when its health runs out.
 const ENEMY_DEAD = "enemy:dead";
 
+// The "-Ng" text shown when coins are stolen.
+const STOLEN_TINT = 0xffcc33;
+
 // Stolen coins spill back out as at most this many pickups.
 export const MAX_STOLEN_PICKUPS = 5;
 
@@ -63,7 +66,12 @@ const sceneEffects: StealEffects = {
         const player = (enemy.scene as GameSceneLike).player;
         playSfx("coin");
         if (!player) return;
-        new CombatText(enemy.scene, { x: player.x, y: player.y, value: `-${amount}` });
+        // Gold, a little above the damage numbers, so the theft reads apart from the hit.
+        new CombatText(enemy.scene, {
+            x: player.x,
+            y: player.y - 12,
+            value: `-${amount}g`,
+        }).setTint(STOLEN_TINT);
     },
     // No bestiary `source`: these are the player's own coins, not a drop.
     drop: (enemy, values) => {
