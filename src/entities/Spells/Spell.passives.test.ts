@@ -130,6 +130,35 @@ describe("Spell: passive cost and cooldown (S3)", () => {
         expect(energy.effectiveCooldown).toBeCloseTo(9.4);
     });
 
+    it("Cyclone adds 1 s to Whirlwind's cooldown, before the % cut, and no other spell's", () => {
+        setup({
+            character: "Warrior",
+            learnedSpells: { Whirlwind: 1, Fireball: 1 },
+            abilityLoadout: slots<SpellType>("Whirlwind", "Fireball"),
+            learnedPassives: ["Cyclone", "ArcaneFlow"],
+            passiveLoadout: slots<PassiveType>("Cyclone"),
+        });
+        const whirlwind = makeSpell("mana", 1000, "Whirlwind");
+        whirlwind.refreshPassives();
+        expect(whirlwind.effectiveCooldown).toBe(31); // fake base 30 + 1
+        const energy = makeSpell("energy", 1000, "Whirlwind");
+        energy.refreshPassives();
+        expect(energy.effectiveCooldown).toBe(11);
+        const other = makeSpell("mana", 1000, "Fireball");
+        other.refreshPassives();
+        expect(other.effectiveCooldown).toBe(30);
+
+        setup({
+            character: "Warrior",
+            learnedSpells: { Whirlwind: 1, Fireball: 1 },
+            abilityLoadout: slots<SpellType>("Whirlwind", "Fireball"),
+            learnedPassives: ["Cyclone", "ArcaneFlow"],
+            passiveLoadout: slots<PassiveType>("Cyclone", "ArcaneFlow"),
+        });
+        whirlwind.refreshPassives();
+        expect(whirlwind.effectiveCooldown).toBeCloseTo(29.14); // 31 less 6%
+    });
+
     it("re-prices live on a mid-run read and a town unequip, until cleanup", () => {
         setup();
         const spell = makeSpell("mana", 48);

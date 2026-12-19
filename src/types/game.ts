@@ -2975,7 +2975,7 @@ export const PASSIVE_DEFS: Record<PassiveType, PassiveDef> = {
         stats: { attack_power: 6 },
         ability: "Whirlwind",
         augment: "cyclone",
-        effect: "Spins 3 times over 1.5 s.",
+        effect: "Spins 3 times over 1.5 s. +1 s cooldown.",
     },
     Lacerate: {
         name: "Lacerate",

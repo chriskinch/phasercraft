@@ -1,4 +1,4 @@
-import { SPELL_DEFS, spellCooldown } from "@/types/game";
+import { SPELL_DEFS } from "@/types/game";
 import { GameObjects, Scenes } from "phaser";
 import store from "@store";
 import { setAbilityState } from "@store/runtimeReducer";
@@ -11,9 +11,10 @@ import type { SpellValueOptions } from "@/lib/spellValues";
 import { playerEffectBonuses, watchEffectBonuses } from "@helpers/playerEffectBonuses";
 import mapStateToData from "@helpers/mapStateToData";
 import { PASSIVE_INPUT_PATHS, resolvePassives } from "@/lib/passives";
-import { reducedCooldown, reducedCost, schoolCostMods } from "@/lib/spellCost";
+import { reducedCost, schoolCostMods, spellCooldownFor } from "@/lib/spellCost";
 import type { SpellCostMods } from "@/lib/spellCost";
 import {
+    augmentCooldownAddSec,
     augmentParams,
     hasAugment,
     schoolAugments,
@@ -74,14 +75,18 @@ type SlotFields = Pick<
 
 // The equipped passives' cost / cooldown reductions (whole percent), plus the
 // cost reduction of the active epics of the spell's exact school (Resonance),
-// through the shared S3 cost seam.
+// through the shared S3 cost seam, and the seconds a legendary adds to the
+// spell's base cooldown (Cyclone).
 function readPassiveMods(spellType?: SpellType): SpellCostMods {
     const { mods, augments } = resolvePassives(store.getState().game);
     const { cost_reduction, cooldown_reduction } = mods;
     const passive = { cost_reduction, cooldown_reduction };
-    return spellType
-        ? schoolCostMods(passive, schoolBonuses(augments, SPELL_DEFS[spellType].school))
-        : passive;
+    if (!spellType) return passive;
+    const cooldown_add_sec = augmentCooldownAddSec(spellType, augments);
+    return schoolCostMods(
+        cooldown_add_sec ? { ...passive, cooldown_add_sec } : passive,
+        schoolBonuses(augments, SPELL_DEFS[spellType].school)
+    );
 }
 
 function alternateFields(state: SpellAlternateState): SlotFields {
@@ -111,13 +116,10 @@ class Spell extends GameObjects.Sprite {
     public cooldown!: number;
     public energyCooldown?: number;
 
-    // The live state's cooldown for the current resource, less the passives'
-    // cooldown reduction (S3).
+    // The live state's cooldown for the current resource, plus any legendary's
+    // added seconds, less the passives' cooldown reduction (S3).
     get effectiveCooldown(): number {
-        return reducedCooldown(
-            spellCooldown(this, this.player?.resource?.name ?? "mana"),
-            this.passiveMods?.cooldown_reduction
-        );
+        return spellCooldownFor(this, this.player?.resource?.name ?? "mana", this.passiveMods);
     }
     // The equipped passives' cost / cooldown reductions, cached and re-read on
     // any passive input change (refreshPassives), so the per-frame cooldown
@@ -487,12 +489,10 @@ class Spell extends GameObjects.Sprite {
         const cooldown =
             state === this.slotState
                 ? this.effectiveCooldown
-                : reducedCooldown(
-                      spellCooldown(
-                          this.parkedFields ?? { cooldown: 0 },
-                          this.player.resource.name
-                      ),
-                      this.passiveMods?.cooldown_reduction
+                : spellCooldownFor(
+                      this.parkedFields ?? { cooldown: 0 },
+                      this.player.resource.name,
+                      this.passiveMods
                   );
         if (cooldown === 0) {
             if (state === this.slotState) {

@@ -22,6 +22,7 @@ import {
     swiftPrayerHealingMultiplier,
     shatterguardAbsorbMultiplier,
     shatterguardBlastDamage,
+    augmentCooldownAddSec,
     focusAfterimage,
     multishotTargetCap,
     reclaimHealBack,
@@ -1210,11 +1211,14 @@ export function spellPreview(
     const spellDef = SPELL_DEFS[spell];
     // The school's cost reduction (Resonance) adds to the passives' one.
     const costMods = schoolCostMods(mods, bonuses);
+    // A legendary's added cooldown (Cyclone: Whirlwind), as in combat.
+    const cooldownAddSec = augmentCooldownAddSec(spell, augments);
+    const cooldownMods = cooldownAddSec ? { ...mods, cooldown_add_sec: cooldownAddSec } : mods;
     const costOf = (
         state: Parameters<typeof spellCostFor>[0] & Parameters<typeof spellCooldownFor>[0]
     ) => ({
         cost: spellCostFor(state, resource, costMods),
-        cooldown: spellCooldownFor(state, resource, mods),
+        cooldown: spellCooldownFor(state, resource, cooldownMods),
     });
     return {
         rows,
