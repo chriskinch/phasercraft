@@ -1044,12 +1044,13 @@ const FENCE_SOLID = [
  * piece's bottom row stands on `structure` and blocks; the rows above it go on
  * `structure props` and sort on that base row:
  *   - arch 113-115 / 128-130 / 143,145 (144, the opening, is blank)
- *   - tower stubs 117,118 / 132,133 / 148 and 131 / 146, pillar 88 / 103
+ *   - tower stubs 117,118 / 132,133 / 148 and 131 / 146, pillar 88 / 103,
+ *     tall wall 106 / 121 / 136
  *   - wall runs 77-79 / 92-94 and 83-87 / 98-102
  *   - fallen blocks 107, 122 (one tile each)
  */
 const RUIN = {
-    solid: [143, 145, 148, 146, 103, 92, 93, 94, 98, 99, 100, 101, 102, 107, 122],
+    solid: [143, 145, 148, 146, 103, 136, 92, 93, 94, 98, 99, 100, 101, 102, 107, 122],
     sortBase: {
         113: 2,
         114: 2,
