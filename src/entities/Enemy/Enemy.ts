@@ -161,6 +161,10 @@ class Enemy extends GameObjects.Container {
     public abilities: AbilityHandle[] = [];
     // flee (#629): when set, overrides the archetype's circling with this kite.
     public kite: (() => CirclingConfig) | null = null;
+    // steal (#1099): when set, the enemy stops fighting and runs from the
+    // player until it is this many px away, and again whenever the player
+    // closes in, from any distance. Null: it fights as its archetype does.
+    public retreat_distance: number | null = null;
     // A summoned minion or split child (#628): drops no loot and gives no XP.
     public minion = false;
     // An allied (player) minion this enemy saw before the player (#731): it
@@ -318,10 +322,18 @@ class Enemy extends GameObjects.Container {
 
             this.monster.unfreeze();
 
-            if (this.distanceToTarget() < this.attack_radius && this.states.attack === "primed")
+            const retreat = this.retreat_distance ?? null;
+            if (retreat !== null) {
+                this.retreat(retreat);
+            } else if (
+                this.distanceToTarget() < this.attack_radius &&
+                this.states.attack === "primed"
+            )
                 this.attack();
 
-            if (this.isInAggroDistance()) {
+            if (retreat !== null) {
+                // retreat() above moves it; it neither chases nor wanders.
+            } else if (this.isInAggroDistance()) {
                 if (this.states.movement !== "chasing") this.setChasing();
                 this.move({ bias: this.caution });
             } else {
@@ -348,6 +360,34 @@ class Enemy extends GameObjects.Container {
 
             if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
         }
+    }
+
+    /**
+     * Runs straight away from the player while they are within `distance` px,
+     * aiming for a point just past it; stops once clear (#1099). No circling,
+     * wandering or minion foe meanwhile.
+     */
+    retreat(distance: number): void {
+        const player = (this.scene as GameSceneLike).player;
+        this.stopCircling();
+        if (this.wandering_looped_timer) this.wandering_looped_timer.remove();
+        this.foe = null;
+        this.target = player;
+        if (this.distance_to_player >= distance) {
+            if (this.states.movement === "chasing") this.setIdle();
+            return;
+        }
+        this.states.movement = "chasing";
+        this.destination = null;
+        const away = PhaserMath.Angle.BetweenPoints(player, this);
+        const reach = distance + 16;
+        const goal = {
+            x: player.x + Math.cos(away) * reach,
+            y: player.y + Math.sin(away) * reach,
+        };
+        this.movementBias = 1;
+        this.movement ??= new MovementPath(this);
+        this.movement.request(goal, 8);
     }
 
     setCircling(config: CirclingConfig): void {

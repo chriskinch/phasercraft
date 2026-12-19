@@ -7,7 +7,6 @@ import { playSfx } from "@services/sfx";
 import type { CombatType, StealAbilityDef } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { AbilityHandle } from "./types";
-import { attachFlee } from "./flee";
 
 // Emitted on the scene by Enemy.attack() when a melee swing lands or a ranged
 // bolt impacts: (damage, combat_type, attacker).
@@ -76,11 +75,13 @@ const sceneEffects: StealEffects = {
 };
 
 /**
- * steal (#1099): the first of this enemy's attacks to land on the player takes
- * stealAmount() of their coins and switches the enemy to fleeing (the flee
- * ability's kite at `def.distance`). If it dies holding them, they spill back
- * out where it fell, on top of its own loot; a despawn keeps them. One steal
- * per enemy. Hits on minions steal nothing.
+ * steal (#1099): each of this enemy's attacks to land on the player takes
+ * stealAmount() of their coins, at most `def.count` times and once every
+ * `def.cooldown` s (scene clock); a hit on a broke player takes nothing and
+ * starts no cooldown. After the last steal the enemy retreats: it runs from
+ * the player until `def.distance` px away, and again whenever they close in.
+ * If it dies, everything it stole spills back out where it fell, on top of its
+ * own loot; a despawn keeps it. Hits on minions steal nothing.
  */
 export function attachSteal(
     enemy: Enemy,
@@ -91,20 +92,25 @@ export function attachSteal(
     // Captured now: cleanup can run on SHUTDOWN after `enemy.scene` is cleared.
     const scene = enemy.scene as GameSceneLike;
     const events = scene.events;
+    const clock = scene.time;
     let released = false;
+    let steals = 0;
     let stolen = 0;
-    let flee: AbilityHandle | null = null;
+    let readyAt = -Infinity;
 
     function onAttack(_damage: number, _type: CombatType, attacker?: Enemy): void {
-        if (released || stolen > 0 || attacker !== enemy) return;
-        if (!scene.player?.alive) return;
+        if (released || steals >= def.count || attacker !== enemy) return;
+        if (!scene.player?.alive || clock.now < readyAt) return;
         const amount = stealAmount(purse.coins(), def);
         if (amount === 0) return;
-        stolen = amount;
+        steals += 1;
+        stolen += amount;
+        readyAt = clock.now + def.cooldown * 1000;
         purse.take(amount);
         effects.stolen(enemy, amount);
+        if (steals < def.count) return;
         events.off(ENEMY_ATTACK, onAttack);
-        flee = attachFlee(enemy, { kind: "flee", distance: def.distance });
+        enemy.retreat_distance = def.distance;
     }
 
     function onDead(): void {
@@ -119,8 +125,7 @@ export function attachSteal(
         released = true;
         events.off(ENEMY_ATTACK, onAttack);
         enemy.off(ENEMY_DEAD, onDead);
-        flee?.cleanup();
-        flee = null;
+        enemy.retreat_distance = null;
     }
 
     events.on(ENEMY_ATTACK, onAttack);
