@@ -10,7 +10,7 @@ const { enrage, summon, split } = vi.hoisted(() => ({
     summon: { kind: "summon", species: "slime", count: 2, interval: 5, cap: 3 },
     split: { kind: "split", species: "slime", count: 2, scale: 0.5, hp: 0.25 },
 }));
-vi.mock("@config/enemies.json", () => ({
+vi.mock("@config/enemies", () => ({
     default: {
         slime: {
             type: "Melee",

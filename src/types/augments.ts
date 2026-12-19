@@ -88,7 +88,7 @@ export interface LegendaryAugmentParams {
     layeredWard: { charges: number };
     splitArrows: { extraTargets: number };
     ricochet: { bounces: number; bounceDamagePct: number; bounceRange: number };
-    cyclone: { spins: number; durationSec: number };
+    cyclone: { spins: number; durationSec: number; cooldownAddSec: number };
     lacerate: { maxStacks: number };
     hallowedTrail: { radiusReductionPct: number };
     sanctifiedGround: { radiusPct: number; burnDurationSec: number; burnTickDamage: number };

@@ -1,0 +1,105 @@
+import { createAction, PayloadAction } from "@reduxjs/toolkit";
+import { INITIAL_RECIPES } from "@/types/game";
+import { isKnownClass } from "@/lib/classKits";
+import { clampXp } from "@/lib/playerLevel";
+import { migrateArmoryRestock } from "@/lib/armoryRestock";
+import { migrateBestiary } from "@/lib/bestiary";
+import {
+    freshMerchant,
+    migrateSchematics,
+    migrateAbilities,
+    migrateAscension,
+    syncAscendedStats,
+    deriveStats,
+} from "./state";
+import type { GameState } from "./state";
+import type { ActionReducerMapBuilder } from "@reduxjs/toolkit";
+
+export const loadGame = createAction("LOAD_GAME", (state: Partial<GameState>) => ({
+    payload: { state },
+}));
+
+export const setSaveSlot = createAction("SET_SAVE_SLOT", (saveSlot: string) => ({
+    payload: { saveSlot },
+}));
+
+export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void => {
+    builder
+        .addCase(loadGame, (state, action: PayloadAction<{ state: Partial<GameState> }>) => {
+            // Migration: pre-overhaul saves stored components as individual
+            // `crafting`-category LootItems inside `inventory`, plus a now-removed
+            // `crafting` slice. Discard both (maintainer-confirmed) and guarantee the
+            // new `components` slice exists. Only `category === "crafting"` items are
+            // dropped, so gear is never touched. Never throws on a partial save.
+            //
+            // Migration: saves written before the wave mechanic was removed carry
+            // a `wave` counter, and saves from before the kill count was removed
+            // (#594) carry `enemiesRemaining`/`bossActive`. All were run state the
+            // scene overwrote on entry, so drop them.
+            const loaded = action.payload.state as GameState & {
+                crafting?: unknown;
+                wave?: unknown;
+                enemiesRemaining?: unknown;
+                bossActive?: unknown;
+            };
+            const inventory = (loaded.inventory ?? []).filter(
+                (item) => item.category !== "crafting"
+            );
+            delete loaded.crafting;
+            delete loaded.wave;
+            delete loaded.enemiesRemaining;
+            delete loaded.bossActive;
+            const character = isKnownClass(loaded.character) ? loaded.character : null;
+            // Saves written before ascension (or with a bad field) load not ascended.
+            const ascension = migrateAscension(character, loaded.ascension);
+            const next = {
+                ...loaded,
+                inventory,
+                // A save holding XP past the level cap loads at the cap.
+                ...(typeof loaded.xp === "number" ? { xp: clampXp(loaded.xp) } : {}),
+                components: loaded.components ?? [],
+                // Saves written before the Blacksmith carry no recipe list. Seed
+                // them with the starters rather than an empty set, so an existing
+                // character isn't locked out of crafting until a schematic drops.
+                recipes: loaded.recipes ?? [...INITIAL_RECIPES],
+                // Saves written before special items (Step 4d) own none.
+                specials: loaded.specials ?? {},
+                // Saves written before the minimap have explored nothing.
+                explored: loaded.explored ?? {},
+                // Saves written before held schematics own none; bad entries drop.
+                schematics: migrateSchematics(loaded.schematics),
+                // Transient: a request captured mid-save would teleport the
+                // player on load.
+                travelRequest: null,
+                trialRequest: null,
+                debugSpawnRequest: null,
+                // Ephemeral shop stock — loading a save is a reset, so the
+                // Merchant starts fresh rather than restoring any saved stock.
+                merchant: freshMerchant(),
+                // Saves written before restock costs start fresh.
+                armoryRestock: migrateArmoryRestock(loaded.armoryRestock),
+                arcanumTab: "merge",
+                // Transient: banes belong to the run that applied them.
+                playerBanes: [],
+                playerBoons: [],
+                playerStacks: [],
+                // Saves written before the bestiary (#636) have seen nothing.
+                bestiary: migrateBestiary(loaded.bestiary),
+                // Saves written before abilities get the class kit at L1 and the
+                // kit loadout; unknown spell ids are dropped.
+                ascension,
+                ...migrateAbilities(
+                    character,
+                    ascension,
+                    loaded as unknown as Record<string, unknown>
+                ),
+            } as GameState;
+            syncAscendedStats(next);
+            // Saved stats may predate the loaded passives (or carry a boon).
+            deriveStats(next);
+            return next;
+        })
+        .addCase(setSaveSlot, (state, action: PayloadAction<{ saveSlot: string }>) => {
+            state.saveSlot = action.payload.saveSlot;
+        });
+};

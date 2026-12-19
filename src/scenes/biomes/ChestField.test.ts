@@ -5,7 +5,7 @@ import { requestPoi, setPoiPrompt } from "@store/runtimeReducer";
 import { dropLoot } from "@entities/Loot/dropLoot";
 import { chestLoot } from "@/lib/chestLoot";
 import { CHEST_FRAMES } from "@entities/Chest/Chest";
-import ChestField, { type ChestFieldOptions } from "./ChestField";
+import ChestField, { chestGrid, type ChestFieldOptions } from "./ChestField";
 
 vi.mock("@entities/Loot/dropLoot", () => ({ dropLoot: vi.fn() }));
 
@@ -32,12 +32,11 @@ function fakeScene() {
         images.push(tile);
         return tile;
     };
-    const zone = () => ({ destroy: vi.fn() });
     const removeCollider = vi.fn();
     const scene = {
         events: new Events.EventEmitter(),
-        add: { image, zone },
-        physics: { add: { existing: vi.fn() }, world: { removeCollider } },
+        add: { image },
+        physics: { world: { removeCollider } },
         cameras: { main: { worldView: { x: 0, y: 0 }, zoom: 1, x: 0, y: 0 } },
     };
     return { scene, images, removeCollider };
@@ -62,6 +61,29 @@ function setup(overrides: Partial<ChestFieldOptions> = {}) {
     });
     return { field, scene, images, player, removeCollider, collider };
 }
+
+describe("chestGrid", () => {
+    it("marks the cells under each chest's base row", () => {
+        const grid = chestGrid(
+            [
+                { x: 32, y: 64, width: 32, height: 32 },
+                { x: 96, y: 0, width: 64, height: 32 },
+            ],
+            TILE,
+            6,
+            3
+        );
+        const blocked = grid.cells.flatMap((cell, i) => (cell ? [i] : []));
+        // (1,2) for the small chest; (3,0) and (4,0) for the large one.
+        expect(blocked).toEqual([3, 4, 13]);
+        expect(grid).toMatchObject({ cols: 6, rows: 3 });
+    });
+
+    it("ignores cells off the map", () => {
+        const grid = chestGrid([{ x: 160, y: 64, width: 64, height: 32 }], TILE, 6, 3);
+        expect(grid.cells.flatMap((cell, i) => (cell ? [i] : []))).toEqual([17]);
+    });
+});
 
 describe("ChestField", () => {
     beforeEach(() => {
@@ -96,7 +118,7 @@ describe("ChestField", () => {
         expect(images.map((tile) => tile.frame)).toEqual(CHEST_FRAMES.small.open.flat());
         expect(dropLoot).toHaveBeenCalledTimes(1);
         const [table, context] = vi.mocked(dropLoot).mock.calls[0]!;
-        expect(table).toEqual(chestLoot("small", "boar", 2).loot_table);
+        expect(table).toEqual(chestLoot("small", "boar", 2, () => 0.5).loot_table);
         expect(context).toMatchObject({ x: 116, y: 132, boss: false, difficulty: 2 });
         expect(store.getState().runtime.poiRequest).toBeNull();
         expect(store.getState().runtime.poiPrompt).toBeNull();
@@ -115,7 +137,7 @@ describe("ChestField", () => {
         field.open(field.chests[0]!);
 
         const [table, context] = vi.mocked(dropLoot).mock.calls[0]!;
-        expect(table).toEqual(chestLoot("large", "boar", 2).loot_table);
+        expect(table).toEqual(chestLoot("large", "boar", 2, () => 0.5).loot_table);
         expect(context).toMatchObject({ boss: true });
         field.cleanup();
     });
@@ -128,6 +150,23 @@ describe("ChestField", () => {
 
         expect(dropLoot).not.toHaveBeenCalled();
         expect(store.getState().runtime.poiRequest).toBeNull();
+        field.cleanup();
+    });
+
+    it("blocks every chest's base row once, through collide", () => {
+        const collide = vi.fn(() => []);
+        const { field } = setup({
+            placements: [
+                { id: "chest-0", size: "small", x: 100, y: 100 },
+                { id: "chest-1", size: "large", x: 200, y: 100 },
+            ],
+            collide,
+        });
+        expect(collide).toHaveBeenCalledTimes(1);
+        expect(collide).toHaveBeenCalledWith([
+            { x: 100, y: 100, width: TILE, height: TILE },
+            { x: 200, y: 100, width: 2 * TILE, height: TILE },
+        ]);
         field.cleanup();
     });
 

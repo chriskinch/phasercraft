@@ -42,7 +42,8 @@ export const AUGMENT_PARAMS: { readonly [K in AugmentId]: AugmentParams<K> } = {
     layeredWard: { charges: 2 },
     splitArrows: { extraTargets: 2 },
     ricochet: { bounces: 1, bounceDamagePct: 50, bounceRange: 150 },
-    cyclone: { spins: 3, durationSec: 1.5 },
+    // The extra spins cost Whirlwind `cooldownAddSec` more cooldown.
+    cyclone: { spins: 3, durationSec: 1.5, cooldownAddSec: 1 },
     lacerate: { maxStacks: 5 },
     hallowedTrail: { radiusReductionPct: 25 },
     sanctifiedGround: { radiusPct: 30, burnDurationSec: 2, burnTickDamage: 10 },
@@ -110,6 +111,12 @@ export const stompRadius = (augments: readonly AugmentId[], base: number): numbe
 };
 export const stompTargetCap = (augments: readonly AugmentId[], base: number): number =>
     base + (augmentParams(augments, "faultLine")?.extraTargets ?? 0);
+
+// Seconds an active legendary adds to its ability's base cooldown (Cyclone:
+// Whirlwind). Added before the passives' % cut, so cooldown reduction applies
+// to it too. Shared by combat (Spell's cost mods) and the ability card.
+export const augmentCooldownAddSec = (spell: string, augments: readonly AugmentId[]): number =>
+    spell === "Whirlwind" ? (augmentParams(augments, "cyclone")?.cooldownAddSec ?? 0) : 0;
 
 // Consecration's zone radius (px). One helper for combat and the ability card:
 // each radius augment contributes a multiplicative factor: Sanctified Ground

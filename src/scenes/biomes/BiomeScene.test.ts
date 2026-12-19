@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Events } from "phaser";
 import BiomeScene from "./BiomeScene";
-import type { SpawnHost } from "./SpawnDirector";
+import type { SpawnHost, default as SpawnDirector } from "./SpawnDirector";
 import type { WalkabilityGrid } from "@helpers/walkability";
-import { SPAWN_INTERVAL_MS } from "@config/area";
+import { DESPAWN_DELAY_MS, SPAWN_INTERVAL_MS } from "@config/area";
 import { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
 import { ROAR_EDGE_MARGIN } from "@entities/UI/MinibossRoar";
 import { DEFAULT_SETTINGS, writeSettings } from "@services/settingsStorage";
 import { BIOMES, BIOME_IDS, DEFAULT_BIOME, resolveBiome } from "./biomes";
 import store from "@store";
 import { clearDebugSpawnRequest } from "@store/gameReducer";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import type { EnemyConfig } from "@/types/game";
 
 // The area loop: a SpawnDirector (tested on its own in SpawnDirector.test.ts)
@@ -1425,21 +1425,34 @@ describe("BiomeScene anchor packs (#1096)", () => {
             ],
         }));
         scene.textures = { getFrame: vi.fn(() => ({ width: 24, height: 32 })) };
+        // Sight: half the 600×800 view's diagonal at 2x zoom, + the 64 px margin.
+        Object.assign(scene, {
+            scale: { width: 600, height: 800 },
+            cameras: { main: { zoom: 2 } },
+        });
         let n = 0;
-        scene.spawnEnemy = vi.fn(() => ({ id: n++ }));
-        scene.spawnMiniboss = vi.fn(() => ({ id: n++, miniboss: true }));
+        const enemy = (at: { x: number; y: number }, miniboss = false) => ({
+            id: n++,
+            miniboss,
+            x: at.x,
+            y: at.y,
+            despawn: vi.fn(),
+        });
+        scene.spawnEnemy = vi.fn((_id, at) => enemy(at));
+        scene.spawnMiniboss = vi.fn((_id, at) => enemy(at, true));
         scene.startArea();
         return scene;
     };
+    // Sight 314 + the POI's default 10 tiles × 16 px × 2 = 634 px from (640, 640).
+    const REACH = 314 + 320;
 
-    it("reads the map's anchors on area entry and spawns the pack once in reach", () => {
+    it("reads the map's anchors on area entry and spawns the pack before the POI is in view", () => {
         const scene = anchorScene();
-        scene.player = { ...scene.player, x: 0, y: 0 };
+        scene.player = { ...scene.player, x: 640, y: 640 - REACH - 1 };
         scene.anchor_packs!.update();
         expect(scene.spawnEnemy).not.toHaveBeenCalled();
 
-        // 10 tiles × 16px × 2 = 320 world px.
-        scene.player = { ...scene.player, x: 640, y: 330 };
+        scene.player = { ...scene.player, x: 640, y: 640 - REACH };
         scene.anchor_packs!.update();
         scene.anchor_packs!.update();
 
@@ -1449,6 +1462,26 @@ describe("BiomeScene anchor packs (#1096)", () => {
             expect(Math.hypot(at.x - 640, at.y - 640)).toBeLessThan(100);
             expect(difficulty).toBe(scene.difficultyAt({ x: 640, y: 640 }));
         }
+    });
+
+    it("despawns members left behind out of the live cap, and respawns them on return", () => {
+        const scene = anchorScene();
+        scene.player = { ...scene.player, x: 640, y: 640 };
+        scene.anchor_packs!.update();
+        const director = scene.director as unknown as SpawnDirector<never>;
+        expect(director.regularsAlive).toBe(0);
+        const members = scene.spawnEnemy.mock.results.map(
+            (r) => r.value as { despawn: () => void }
+        );
+
+        scene.player = { ...scene.player, x: 5000, y: 5000 };
+        director.update(DESPAWN_DELAY_MS);
+        for (const m of members) expect(m.despawn).toHaveBeenCalledTimes(1);
+        scene.anchor_packs!.update();
+
+        scene.player = { ...scene.player, x: 640, y: 640 };
+        scene.anchor_packs!.update();
+        expect(scene.spawnEnemy).toHaveBeenCalledTimes(6);
     });
 
     it("spawns a boosted member as a miniboss, with its roar", () => {

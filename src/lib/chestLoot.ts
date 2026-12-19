@@ -1,12 +1,18 @@
-import enemyTypes from "@config/enemies.json";
-import { MINIBOSS_PINNED_LOOT, MINIBOSS_SCALING, promoteToMiniboss } from "@config/area";
+import enemyTypes from "@config/enemies";
+import {
+    MINIBOSS_PINNED_LOOT,
+    MINIBOSS_SCALING,
+    promoteToMiniboss,
+    scaleLootTable,
+} from "@config/area";
 import { boostLootTable } from "@/lib/lootRarity";
-import type { EnemyConfig, EnemyType, LootTable } from "@/types/game";
+import type { EnemyConfig, EnemyType, LootDropRate, LootTable } from "@/types/game";
 
 // Chests (#1097): opened once per run, their loot spilling through the same
 // drop pipeline as a kill. A small chest rolls like one of the area's
 // creatures; a large one (the Hoard) like that creature's miniboss, its
-// one-off special pinned. Both scale with distance like the creature would.
+// one-off special pinned. Both scale with distance like the creature would,
+// and both are worth well over the kill they roll as (CHEST_LOOT).
 
 export type ChestSize = "small" | "large";
 
@@ -23,28 +29,77 @@ export interface ChestLoot {
     species: EnemyType;
 }
 
+// How much better a chest is than the kill it rolls as. A small chest is
+// `loot` kills' worth of drops, each coin worth `coin` × more, plus one
+// guaranteed treasure picked by `treasure` weight. A large chest is the
+// miniboss's table with its drops × `loot` and coins worth × `coin` more,
+// `pinned` of each of the miniboss's one-off drops (special, scroll, passive,
+// schematic) and a `soulPrism` (drops × 100) chance of a Soul Prism.
+export const CHEST_LOOT = {
+    small: {
+        loot: 5,
+        coin: 3,
+        treasure: { scroll: 40, passive: 30, schematic: 20, special: 10 },
+    },
+    large: { loot: 2, coin: 2, pinned: 2, soulPrism: 2 },
+} as const satisfies {
+    small: { loot: number; coin: number; treasure: Partial<Record<LootDropRate["name"], number>> };
+    large: { loot: number; coin: number; pinned: number; soulPrism: number };
+};
+
+/** A small chest's guaranteed treasure, picked by CHEST_LOOT weight. */
+export function chestTreasure(random: () => number = Math.random): LootDropRate["name"] {
+    const entries = Object.entries(CHEST_LOOT.small.treasure) as [LootDropRate["name"], number][];
+    const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+    let roll = random() * total;
+    for (const [name, weight] of entries) {
+        roll -= weight;
+        if (roll < 0) return name;
+    }
+    return entries[entries.length - 1]![0];
+}
+
 /**
  * The loot of a `size` chest standing at `difficulty`, rolled as `species`:
- * a regular kill's table (small) or its miniboss's (large), with the rarer
- * entries boosted by difficulty and coins worth `difficulty` × more, exactly
- * as BiomeScene spawns that creature.
+ * a regular kill's table (small) or its miniboss's (large), made richer by
+ * CHEST_LOOT, with the rarer entries boosted by difficulty and coins worth
+ * `difficulty` × more, exactly as BiomeScene spawns that creature. `random`
+ * picks a small chest's treasure.
  */
-export function chestLoot(size: ChestSize, species: EnemyType, difficulty: number): ChestLoot {
+export function chestLoot(
+    size: ChestSize,
+    species: EnemyType,
+    difficulty: number,
+    random: () => number = Math.random
+): ChestLoot {
     const base = enemyTypes[species] as EnemyConfig;
     const tier = base.tier ?? 1;
     if (size === "large") {
-        const miniboss = promoteToMiniboss(species);
+        const { loot, coin, pinned, soulPrism } = CHEST_LOOT.large;
+        const miniboss = promoteToMiniboss(species).loot_table.map((item) => {
+            if (item.name === "soul-prism") return { ...item, rate: soulPrism };
+            if (MINIBOSS_PINNED_LOOT.has(item.name)) return { ...item, rate: item.rate * pinned };
+            return {
+                ...item,
+                rate: Math.round(item.rate * loot),
+                bonus: Math.round(item.bonus * loot),
+            };
+        });
         return {
-            loot_table: boostLootTable(miniboss.loot_table, difficulty, MINIBOSS_PINNED_LOOT),
-            coin_multiplier: MINIBOSS_SCALING.coin_multiplier * difficulty,
+            loot_table: boostLootTable(miniboss, difficulty, MINIBOSS_PINNED_LOOT),
+            coin_multiplier: MINIBOSS_SCALING.coin_multiplier * coin * difficulty,
             tier,
             boss: true,
             species,
         };
     }
+    const { loot, coin } = CHEST_LOOT.small;
     return {
-        loot_table: boostLootTable(base.loot_table, difficulty),
-        coin_multiplier: base.coin_multiplier * difficulty,
+        loot_table: [
+            ...boostLootTable(scaleLootTable(base.loot_table, loot), difficulty),
+            { name: chestTreasure(random), rate: 100, bonus: 0 },
+        ],
+        coin_multiplier: base.coin_multiplier * coin * difficulty,
         tier,
         boss: false,
         species,

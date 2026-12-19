@@ -66,7 +66,7 @@ describe("bestiary sheets", () => {
         expect({ w: BESTIARY_FRAME_WIDTH, h: BESTIARY_FRAME_HEIGHT }).toEqual({ w: 24, h: 32 });
     });
 
-    // Bestiary species join enemies.json as each biome wave ships (#631), but
+    // Bestiary species join config/enemies/ as each biome wave ships (#631), but
     // must never reuse a legacy creature's id: both register `${id}-*` anims.
     it("keeps clear of the legacy enemy atlas's creatures", () => {
         const legacy = legacyAtlas.textures.flatMap((t) => t.frames.map((f) => f.filename));

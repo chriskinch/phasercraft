@@ -1,0 +1,75 @@
+{
+    "type": "Melee",
+    "tier": 1,
+    "damage": 30,
+    "speed": 45,
+    "range": 40,
+    "attack_speed": 1,
+    "health_max": 40,
+    "health_regen_rate": 0,
+    "coin_multiplier": 1,
+    "scroll_schools": ["earth", "light"],
+    "loot_table": [
+        {
+            "name": "coin",
+            "rate": 40,
+            "bonus": 2
+        },
+        {
+            "name": "gem",
+            "rate": 15,
+            "bonus": 1
+        },
+        {
+            "name": "spore-cap",
+            "rate": 30,
+            "bonus": 0
+        },
+        {
+            "name": "scrap",
+            "rate": 30,
+            "bonus": 1
+        },
+        {
+            "name": "cloth",
+            "rate": 35,
+            "bonus": 1
+        },
+        {
+            "name": "ichor",
+            "rate": 10,
+            "bonus": 0
+        },
+        {
+            "name": "special",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "schematic",
+            "rate": 1,
+            "bonus": 0
+        },
+        {
+            "name": "scroll",
+            "rate": 5,
+            "bonus": 0
+        },
+        {
+            "name": "passive",
+            "rate": 3,
+            "bonus": 0
+        }
+    ],
+    "abilities": [
+        {
+            "kind": "deathBlast",
+            "radius": 64,
+            "damage": 2,
+            "fuse_ms": 600,
+            "bane": {
+                "kind": "poison"
+            }
+        }
+    ]
+}

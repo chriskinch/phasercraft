@@ -260,6 +260,16 @@ describe("spell previews", () => {
                 .notes
         ).toContain("Each hit applies a bleed stack (up to 5).");
         expect(spellPreview("Whirlwind", 1, stats).notes.join(" ")).not.toContain("bleed");
+        // Cyclone: +1 s on Whirlwind's cooldown, before the passives' % cut.
+        expect(spellPreview("Whirlwind", 1, stats).cooldown).toBe(2);
+        const cyclone = (mods = {}) =>
+            spellPreview("Whirlwind", 1, stats, stats, "mana", undefined, mods, ["cyclone"]);
+        expect(cyclone().cooldown).toBe(3);
+        expect(cyclone({ cooldown_reduction: 10 }).cooldown).toBeCloseTo(2.7);
+        expect(
+            spellPreview("Fireball", 1, stats, stats, "mana", undefined, undefined, ["cyclone"])
+                .cooldown
+        ).toBe(spellPreview("Fireball", 1, stats).cooldown);
         expect(spellPreview("EarthShield", 1, stats).rows.some((r) => r.label === "Shield")).toBe(
             false
         );

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 import { promoteToMiniboss } from "@config/area";
 import {
     BESTIARY_MINIBOSSES,
@@ -28,7 +28,7 @@ import { speciesScrollSchools } from "./sealedScrolls";
 import { BIOMES } from "@/scenes/biomes/biomes";
 
 describe("bestiary species (#636)", () => {
-    it("lists every species in enemies.json exactly once", () => {
+    it("lists every species in config/enemies/ exactly once", () => {
         expect([...BESTIARY_SPECIES].sort()).toEqual(Object.keys(enemyTypes).sort());
     });
 
@@ -39,7 +39,8 @@ describe("bestiary species (#636)", () => {
 
     it("lists every biome a species spawns in", () => {
         expect(entryBiomes("imp")).toEqual(["forest", "desert"]);
-        expect(entryBiomes("troll")).toEqual(["tundra"]);
+        // The Ogre Midden's POI-only troll (#1105) also lists under the forest.
+        expect(entryBiomes("troll")).toEqual(["forest", "tundra"]);
     });
 
     // POI-only species (#1107) spawn from POI anchors, never the random pool,

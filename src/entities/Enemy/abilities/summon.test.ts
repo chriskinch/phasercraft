@@ -4,7 +4,7 @@ import type { SummonAbilityDef } from "@/types/game";
 import { scaleAbilityForMiniboss } from "@config/enemyAbilities";
 import { attachSummon } from "./summon";
 import type { MinionHost } from "./types";
-import enemyTypes from "@config/enemies.json";
+import enemyTypes from "@config/enemies";
 
 // Constructor-free Enemy on the real prototype, in a fake scene whose clock
 // records the looping timer (fired by hand) and which spawns fake minions.
