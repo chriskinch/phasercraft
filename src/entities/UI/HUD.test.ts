@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import UI, { HUD_LAYOUT } from "./HUD";
 import store from "@store";
 import { loadGame, setCoins } from "@store/gameReducer";
+import { DEFAULT_SETTINGS, writeSettings, type Settings } from "@services/settingsStorage";
 
 // Regression tests for the Phase 2 HUD fixes (issue #307): the keyup-L
 // handler crashed on corrupt save data (unguarded JSON.parse), and cleanup()
@@ -224,5 +225,40 @@ describe("UI.layout", () => {
         expect(buttons[0]!.setPosition).toHaveBeenCalledWith(87, 329);
         expect(buttons[1]!.setPosition).toHaveBeenCalledWith(122, 329);
         expect(hud.emit).toHaveBeenCalledWith(HUD_LAYOUT);
+    });
+});
+
+// The coordinates readout follows its own toggle, not Debug mode.
+describe("UI.setCoordinatesReadout", () => {
+    function fakeScene() {
+        const label = { setOrigin: vi.fn() };
+        label.setOrigin.mockReturnValue(label);
+        return {
+            add: { bitmapText: vi.fn(() => label) },
+            events: { on: vi.fn(), off: vi.fn() },
+        };
+    }
+
+    function build(settings: Partial<Settings>) {
+        writeSettings({ ...DEFAULT_SETTINGS, godMode: true, ...settings });
+        const hud = Object.create(UI.prototype) as UI;
+        const add = vi.fn();
+        Object.assign(hud, { add });
+        hud.setCoordinatesReadout(fakeScene() as unknown as Phaser.Scene);
+        return { hud, add };
+    }
+
+    afterEach(() => localStorage.clear());
+
+    it("builds the readout with Debug mode off when its toggle is on", () => {
+        const { hud, add } = build({ debug: false, coordinatesReadout: true });
+        expect(hud.coordinates).toBeDefined();
+        expect(add).toHaveBeenCalledWith(hud.coordinates!.label);
+    });
+
+    it("leaves it out when its toggle is off", () => {
+        const { hud, add } = build({ debug: true, coordinatesReadout: false });
+        expect(hud.coordinates).toBeUndefined();
+        expect(add).not.toHaveBeenCalled();
     });
 });

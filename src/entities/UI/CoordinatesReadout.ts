@@ -1,9 +1,9 @@
 import { Scenes, type GameObjects, type Scene } from "phaser";
 import { FONTS, pixelFontSize } from "@config/fonts";
 
-// Debug readout of the player's world position, in px: top-centre of the
-// screen on the coin purse's row. Only built when Debug mode and its toggle
-// are both on (see HUD), so it costs nothing otherwise.
+// Readout of the player's world position, in px: top-centre of the screen on
+// the coin purse's row. Only built when its toggle is on (see HUD), so it
+// costs nothing otherwise. Independent of Debug mode.
 
 export interface Positioned {
     x: number;

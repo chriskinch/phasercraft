@@ -273,7 +273,16 @@ export const BIOMES = {
         // biome's ground with no soil pad or trail. The cave sits in the far
         // corner from the start, where distance scaling makes the forest
         // toughest.
-        pois: [{ file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 }],
+        pois: [
+            { file: "assets/maps/poi/forest-cave-entrance.tmj", x: 178, y: 176 },
+            { file: "assets/maps/poi/forest-fairy-ring.tmj", x: 73, y: 43, pad: false },
+            { file: "assets/maps/poi/forest-ogre-midden.tmj", x: 149, y: 154, pad: false },
+            { file: "assets/maps/poi/forest-forgotten-hoard.tmj", x: 120, y: 130, pad: false },
+        ],
+        // Resource-sheet tiles only POIs place (the generator never scatters
+        // them), so they still need their depth roles: the pink tree's
+        // canopy (16, 17) sorts on its trunk (28, 29), which stands.
+        poiResources: { collides: [28, 29], sortBase: [16, 17] },
     },
     desert: {
         seed: 0x5eed_de,
@@ -1080,10 +1089,11 @@ function tilesets(biome) {
             tilecount: 120,
             tileheight: 16,
             tiles: tileProperties(
-                { collides: solidProps },
+                { collides: [...solidProps, ...(biome.poiResources?.collides ?? [])] },
                 {
                     sortBase: Object.fromEntries([
                         ...biome.vegetation.map(([canopy]) => [canopy, 1]),
+                        ...(biome.poiResources?.sortBase ?? []).map((id) => [id, 1]),
                         ...BOULDER.top.map((id) => [id, 1]),
                         [SIGN_TOP, 1],
                     ]),
