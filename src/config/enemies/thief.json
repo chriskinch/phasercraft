@@ -62,7 +62,7 @@
             "fraction": 0.1,
             "max": 100,
             "count": 3,
-            "cooldown": 3,
+            "cooldown": 2,
             "distance": 400
         }
     ]
