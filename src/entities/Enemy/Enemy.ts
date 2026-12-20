@@ -25,6 +25,7 @@ import { attachAbilities, releaseAbilities } from "./abilities/registry";
 import type { AbilityHandle } from "./abilities/types";
 import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
 import { FONTS, pixelFontSize } from "@config/fonts";
+import { hudLift } from "@config/creatureSize";
 import { dropLoot } from "@entities/Loot/dropLoot";
 import Effects, { isTicking } from "@entities/Effects/Effects";
 import type { ActiveEffect } from "@entities/Effects/Effects";
@@ -239,11 +240,13 @@ class Enemy extends GameObjects.Container {
             attack: "primed",
         };
 
+        // A sprite drawn past 2× would cover the bar and label: lift them clear.
+        const lift = hudLift(config.sprite_scale ?? 1);
         this.health = AssignResource("Health", {
             container: this,
             scene: config.scene,
             x: -14,
-            y: -30,
+            y: -30 - lift,
             ...this.stats,
         });
         this.add(this.health);
@@ -251,7 +254,7 @@ class Enemy extends GameObjects.Container {
         // "Lv N" just left of the health bar; a container child, so it goes
         // (and is destroyed) with the enemy.
         this.level_label = config.scene.add
-            .bitmapText(-16, -31, FONTS.outline, `Lv ${this.level}`, pixelFontSize(1))
+            .bitmapText(-16, -31 - lift, FONTS.outline, `Lv ${this.level}`, pixelFontSize(1))
             .setOrigin(1, 0);
         this.add(this.level_label);
         // After setSize, so the body keeps the regular sprite's size.
@@ -960,9 +963,10 @@ class Enemy extends GameObjects.Container {
     /**
      * Draws the sprite `scale` times over (#631) and nothing else: the
      * container — body, hitbox, health bar, level label — keeps a regular
-     * creature's size and offsets. Grows up from its feet, so it stands where
-     * a regular one would; the baked art sits in the bottom half of its cell,
-     * so at 2× it still clears the bar.
+     * creature's size. Grows up from its feet, so it stands where a regular
+     * one would; the baked art sits in the bottom half of its cell, so at 2×
+     * it still clears the bar (past 2× the constructor lifts the bar and
+     * label: `hudLift`).
      */
     scaleSprite(scale: number): void {
         this.monster.setScale(scale);
