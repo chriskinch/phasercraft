@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import enemyTypes from "@config/enemies";
 import type { EnemyConfig, EnemyType } from "@/types/game";
-import { BESTIARY_SPRITE_SCALE, isBestiaryCreature, spriteScale } from "./creatureSize";
+import { BESTIARY_SPRITE_SCALE, hudLift, isBestiaryCreature, spriteScale } from "./creatureSize";
 
 // The creature size rule (#631, see creatureSize.ts): size is sprite-only.
 const species = Object.entries(enemyTypes) as [EnemyType, EnemyConfig][];
@@ -32,5 +32,17 @@ describe("creature size", () => {
 
     it("is 2× for bestiary art by default", () => {
         expect(BESTIARY_SPRITE_SCALE).toBe(2);
+    });
+
+    it.each(species)("%s keeps its sprite clear of the health bar", (id) => {
+        // Bar spans y -30..-23 (7px frame), lifted by hudLift; feet at +16.
+        const scale = spriteScale(id);
+        const artTop = 16 - 20 * scale;
+        const barBottom = -30 - hudLift(scale) + 7;
+        expect(barBottom).toBeLessThanOrEqual(artTop + 1);
+    });
+
+    it("lifts the HUD only past the bestiary scale", () => {
+        expect([1, 1.5, 2, 3].map(hudLift)).toEqual([0, 0, 0, 20]);
     });
 });
