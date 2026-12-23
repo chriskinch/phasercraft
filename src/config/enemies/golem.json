@@ -8,33 +8,33 @@
     "health_max": 320,
     "health_regen_rate": 0,
     "sprite_scale": 3,
-    "coin_multiplier": 2,
+    "coin_multiplier": 4,
     "scroll_schools": ["earth", "arcane"],
     "loot_table": [
         {
             "name": "coin",
+            "rate": 600,
+            "bonus": 6
+        },
+        {
+            "name": "gem",
+            "rate": 300,
+            "bonus": 3
+        },
+        {
+            "name": "scrap",
             "rate": 120,
             "bonus": 2
         },
         {
-            "name": "gem",
-            "rate": 60,
-            "bonus": 1
-        },
-        {
-            "name": "scrap",
-            "rate": 30,
-            "bonus": 1
-        },
-        {
             "name": "cloth",
-            "rate": 35,
-            "bonus": 1
+            "rate": 120,
+            "bonus": 2
         },
         {
             "name": "ichor",
-            "rate": 10,
-            "bonus": 0
+            "rate": 40,
+            "bonus": 1
         },
         {
             "name": "special",
@@ -56,5 +56,6 @@
             "rate": 3,
             "bonus": 0
         }
-    ]
+    ],
+    "treasure": ["scroll", "passive"]
 }

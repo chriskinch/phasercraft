@@ -196,6 +196,15 @@ export function scaleLootTable(loot_table: LootTable, multiplier: number): LootT
     }));
 }
 
+// A regular kill's loot table with its species' `treasure` (#1148) appended:
+// one guaranteed drop of each, unboosted by difficulty.
+export function withTreasure(
+    loot_table: LootTable,
+    treasure: readonly LootDropRate["name"][] = []
+): LootTable {
+    return [...loot_table, ...treasure.map((name) => ({ name, rate: 100, bonus: 0 }))];
+}
+
 // Loot a miniboss drops exactly one of, unscaled, whatever its creature's own rate.
 const MINIBOSS_PINNED_RATES: Partial<Record<LootDropRate["name"], number>> = {
     special: SPECIAL_DROP_RATE.miniboss,

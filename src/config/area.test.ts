@@ -8,6 +8,7 @@ import {
     promoteToMiniboss,
     resolveAreaTuning,
     scaleLootTable,
+    withTreasure,
 } from "./area";
 import { DEFAULT_SETTINGS, type Settings } from "@services/settingsStorage";
 import { SPECIAL_DROP_RATE } from "@/types/game";
@@ -274,4 +275,27 @@ describe("passive scroll drops (#894)", () => {
             ).toEqual(pinned);
         }
     );
+});
+
+describe("withTreasure (#1148)", () => {
+    it("appends one guaranteed drop per treasure entry", () => {
+        const table = [{ name: "coin" as const, rate: 120, bonus: 2 }];
+        expect(withTreasure(table, ["scroll", "passive"])).toEqual([
+            ...table,
+            { name: "scroll", rate: 100, bonus: 0 },
+            { name: "passive", rate: 100, bonus: 0 },
+        ]);
+    });
+
+    it("leaves a table with no treasure as it is", () => {
+        const table = [{ name: "coin" as const, rate: 120, bonus: 2 }];
+        expect(withTreasure(table)).toEqual(table);
+    });
+
+    it("gives only POI guardians treasure", () => {
+        const withAny = (Object.entries(enemyTypes) as [EnemyType, EnemyConfig][])
+            .filter(([, config]) => config.treasure?.length)
+            .map(([id]) => id);
+        expect(withAny).toEqual(["golem"]);
+    });
 });
