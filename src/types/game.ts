@@ -710,6 +710,10 @@ export interface EnemyConfig extends EnemyAttributes {
     // docs/specs/scroll-discovery.md). A miniboss uses its species' schools.
     scroll_schools: SchoolType[];
     loot_table: LootTable;
+    // Drops guaranteed on every regular kill on top of `loot_table` (#1148):
+    // a POI guardian's reward. Kept out of `loot_table` so its one-off rates
+    // stay the mob rates; a miniboss already pins one of each.
+    treasure?: LootDropRate["name"][];
     aggro_radius?: number;
     // Draws the whole creature — body, hitbox, HUD — this many times over
     // (default 1). Not for creature size: no species may set it

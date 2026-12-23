@@ -22,6 +22,7 @@ import {
     MINIBOSS_PINNED_LOOT,
     promoteToMiniboss,
     resolveAreaTuning,
+    withTreasure,
 } from "@config/area";
 import { boostLootTable } from "@/lib/lootRarity";
 import { difficultyAt, maxSpawnableDistance } from "@helpers/difficulty";
@@ -1162,8 +1163,9 @@ export default class BiomeScene extends Scene implements MinionHost {
             y,
             target: null, //this.player,
             active_group: this.active_enemies,
-            // Rarer loot drops more freely from tougher enemies (#597).
-            loot_table: boostLootTable(enemy.loot_table, difficulty),
+            // Rarer loot drops more freely from tougher enemies (#597); a
+            // POI guardian's treasure is guaranteed on top (#1148).
+            loot_table: withTreasure(boostLootTable(enemy.loot_table, difficulty), enemy.treasure),
             // Behaviour-preserving: the scripted waves always resolved this
             // to 1 (`wave_multiplier || 1` with nothing passed), and
             // Enemy.setStats scales off it — ×1.2 damage, ×2 health. Kept

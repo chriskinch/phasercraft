@@ -5,6 +5,7 @@ import { BIOMES } from "@/scenes/biomes/biomes";
 import { BESTIARY_SPECIES, entryBiomes } from "@/lib/bestiary";
 import { BESTIARY_CREATURES } from "./bestiaryAnimations";
 import { spriteScale } from "./creatureSize";
+import { withTreasure } from "./area";
 import type { EnemyConfig } from "@/types/game";
 
 // Forest POI species (#1098, epic #1107): spawned only by POI anchor packs.
@@ -42,5 +43,29 @@ describe("forest POI species (#1098)", () => {
         expect(golem.health_max).toBeGreaterThan(ogre.health_max);
         expect(golem.speed).toBeLessThan(ogre.speed);
         expect(ogre.damage).toBeGreaterThan(golem.damage);
+    });
+
+    // #1148: the golem is a lone POI guardian, so it pays like one.
+    it("pays out several times a regular tier-3 kill, coins worth double", () => {
+        const golem = enemyTypes.golem as EnemyConfig;
+        const ogre = enemyTypes.ogre as EnemyConfig;
+        const rate = (config: EnemyConfig, name: string) =>
+            config.loot_table.find((item) => item.name === name)?.rate ?? 0;
+        for (const name of ["coin", "gem", "scrap", "cloth", "ichor"]) {
+            expect(rate(golem, name), name).toBeGreaterThanOrEqual(rate(ogre, name) * 3);
+        }
+        expect(golem.coin_multiplier).toBe(ogre.coin_multiplier * 2);
+    });
+
+    it("guarantees the golem a sealed scroll and a passive scroll on every kill", () => {
+        const golem = enemyTypes.golem as EnemyConfig;
+        expect(golem.treasure).toEqual(["scroll", "passive"]);
+        const table = withTreasure(golem.loot_table, golem.treasure);
+        expect(table.filter((item) => item.name === "scroll").map((item) => item.rate)).toContain(
+            100
+        );
+        expect(table.filter((item) => item.name === "passive").map((item) => item.rate)).toContain(
+            100
+        );
     });
 });
