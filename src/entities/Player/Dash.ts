@@ -1,4 +1,4 @@
-import type { Scene, Tweens } from "phaser";
+import type { Scene } from "phaser";
 import { dashTuning, type DashTuning } from "@config/dash";
 import type { GameSceneLike } from "@/types/scene";
 import type { Rect } from "@helpers/walkability";
@@ -55,28 +55,29 @@ export function pointToward(from: Point, to: Point, length: number): Point {
     return { x: from.x + (dx / d) * length, y: from.y + (dy / d) * length };
 }
 
-/** The default dash: a straight burst, swept against terrain every step. */
+/**
+ * The default dash: a straight burst, swept against terrain every frame.
+ * Progress runs on the frame loop's raw clock rather than a tween, so slow
+ * frames (a busy phone) still land the dash on time instead of stretching it.
+ */
 export const burstDash: DashBehaviour = {
     travel(dash, from, to, tuning, done) {
-        dash.tween = dash.scene.tweens.addCounter({
-            from: 0,
-            to: 1,
-            duration: Math.max(1, tuning.duration * 1000),
-            onUpdate: (tween: Tweens.Tween) => {
-                if (dash.tween !== tween) return;
-                const t = tween.getValue() ?? 0;
-                const next = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-                if (!dash.stepTo(next)) done();
-            },
-            onComplete: (tween: Tweens.Tween) => {
-                if (dash.tween === tween) done();
-            },
-        });
+        const scene = dash.scene;
+        const started = dash.frameNow();
+        const ms = Math.max(1, tuning.duration * 1000);
+        const tick = () => {
+            const t = Math.min(1, (dash.frameNow() - started) / ms);
+            const next = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+            if (!dash.stepTo(next) || t >= 1) done();
+        };
+        scene.events.on("update", tick);
+        dash.stopTravel = () => scene.events.off("update", tick);
     },
 };
 
 export class PlayerDash {
-    public tween?: Tweens.Tween;
+    // Stops the travel in progress (set by the behaviour); undefined when idle.
+    public stopTravel?: () => void;
     // Scene-clock ms: when the current dash started, and when the next is allowed.
     private startedAt = -Infinity;
     private readyAt = 0;
@@ -92,6 +93,11 @@ export class PlayerDash {
 
     private now(): number {
         return this.scene.time.now;
+    }
+
+    /** The frame loop's raw clock (ms), for movement that must keep real time. */
+    frameNow(): number {
+        return this.scene.game?.loop?.now ?? this.scene.time.now;
     }
 
     isDashing(): boolean {
@@ -155,11 +161,14 @@ export class PlayerDash {
             from.x + (next.x - from.x) * fraction,
             from.y + (next.y - from.y) * fraction
         );
-        if (hit < 1) {
-            owner.body.updateFromGameObject();
-            return false;
-        }
-        return true;
+        // Sync the body to the move, and its previous positions too: Arcade's
+        // post-update adds (position - prevFrame) to the game object, which
+        // would otherwise replay this move a second time next frame.
+        const body = owner.body;
+        body.updateFromGameObject();
+        body.prev?.copy?.(body.position);
+        body.prevFrame?.copy?.(body.position);
+        return hit === 1;
     }
 
     private terrainBody(): Rect {
@@ -175,10 +184,8 @@ export class PlayerDash {
 
     /** Ends a dash in progress (idempotent). Its cooldown keeps running. */
     finish(): void {
-        if (this.tween) {
-            this.tween.remove();
-            this.tween = undefined;
-        }
+        this.stopTravel?.();
+        this.stopTravel = undefined;
         if (!this.active) return;
         this.active = false;
         this.owner.body?.updateFromGameObject();
@@ -192,10 +199,8 @@ export class PlayerDash {
     }
 
     cleanup(): void {
-        if (this.tween) {
-            this.tween.remove();
-            this.tween = undefined;
-        }
+        this.stopTravel?.();
+        this.stopTravel = undefined;
         this.active = false;
     }
 }

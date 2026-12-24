@@ -4,17 +4,10 @@ import NavigationMap from "@helpers/pathfinding";
 import { DASH_DEFAULTS, clearDashOverrides, setDashOverrides, dashTuning } from "@config/dash";
 import type { Rect } from "@helpers/walkability";
 
-interface TweenConfig {
-    duration: number;
-    onUpdate: (tween: unknown) => void;
-    onComplete: (tween: unknown) => void;
-}
-
 function setup({ obstacles, held = false }: { obstacles?: Rect[]; held?: boolean } = {}) {
-    let config: TweenConfig | undefined;
-    let progress = 0;
-    const tween = { remove: vi.fn(), getValue: () => progress };
     const clock = { now: 0 };
+    const loop = { now: 0 };
+    let tick: (() => void) | undefined;
     const owner = {
         x: 0,
         y: 0,
@@ -42,21 +35,24 @@ function setup({ obstacles, held = false }: { obstacles?: Rect[]; held?: boolean
         navigation: obstacles
             ? new NavigationMap({ x: -1000, y: -1000, width: 2000, height: 2000 }, obstacles)
             : undefined,
-        tweens: {
-            addCounter: (c: TweenConfig) => {
-                config = c;
-                return tween;
+        game: { loop },
+        events: {
+            on: (_: string, fn: () => void) => {
+                tick = fn;
             },
+            off: vi.fn(() => {
+                tick = undefined;
+            }),
         },
     };
     const onChange = vi.fn();
     const dash = new PlayerDash(scene as never, owner as unknown as DashOwner, burstDash, onChange);
-    const run = (to: number) => {
-        progress = to;
-        config?.onUpdate(tween);
+    // Advances the frame clock to `t` of the dash's duration and runs a frame.
+    const run = (t: number) => {
+        loop.now = t * dashTuning().duration * 1000;
+        tick?.();
     };
-    const complete = () => config?.onComplete(tween);
-    return { dash, owner, clock, run, complete, onChange, config: () => config };
+    return { dash, owner, clock, run, onChange, ticking: () => tick !== undefined };
 }
 
 afterEach(() => clearDashOverrides());
@@ -80,15 +76,15 @@ describe("dash tuning", () => {
 
 describe("PlayerDash", () => {
     it("carries the player the dash distance toward the target, then ends", () => {
-        const { dash, owner, run, complete, config } = setup();
+        const { dash, owner, run, ticking } = setup();
         expect(dash.dashToward({ x: 300, y: 0 })).toBe(true);
         expect(owner.cancelForDash).toHaveBeenCalled();
         expect(owner.dashing).toBe(true);
-        expect(config()?.duration).toBe(DASH_DEFAULTS.duration * 1000);
         run(0.5);
         expect(owner.x).toBeCloseTo(DASH_DEFAULTS.distance / 2);
-        run(1);
-        complete();
+        // A slow frame past the end still lands exactly the full distance.
+        run(3);
+        expect(ticking()).toBe(false);
         expect(owner.x).toBeCloseTo(DASH_DEFAULTS.distance);
         expect(owner.dashing).toBe(false);
         expect(owner.endDash).toHaveBeenCalledTimes(1);
@@ -104,14 +100,13 @@ describe("PlayerDash", () => {
     });
 
     it("waits for its cooldown, and reports it", () => {
-        const { dash, clock, run, complete, onChange } = setup();
+        const { dash, clock, run, onChange } = setup();
         dash.dashToward({ x: 300, y: 0 });
         expect(onChange).toHaveBeenCalledWith(
             DASH_DEFAULTS.cooldown * 1000,
             DASH_DEFAULTS.cooldown * 1000
         );
         run(1);
-        complete();
         clock.now = 1000;
         expect(dash.dashToward({ x: 300, y: 0 })).toBe(false);
         expect(dash.cooldownRemaining()).toBeCloseTo(DASH_DEFAULTS.cooldown - 1);

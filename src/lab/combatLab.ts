@@ -58,6 +58,10 @@ const DIRECTIONS: Point[] = [
     { x: -Math.SQRT1_2, y: -Math.SQRT1_2 },
 ];
 
+// Practice attackers hit this much harder than their species, so a hit is never
+// undone by the player's health regen before it can be seen.
+export const PRACTICE_DAMAGE_MULT = 4;
+
 // A lab-owned source for control effects, so they never clash with a real one.
 const LAB_SOURCE = { id: "combat-lab" };
 
@@ -221,6 +225,15 @@ export function createCombatLab(scene: LabScene): CombatLabApi {
                 if (d < 60 || !standable(p) || !clearLine(hero, p)) continue;
                 const enemy = scene.spawnEnemy(species as EnemyType, p, 1);
                 enemy.target = hero as unknown as Enemy["target"];
+                // A practice attacker keeps attacking: the player can't kill it
+                // (a kill's XP could level the player up and refill health
+                // mid-test) and it gives nothing if it does go down.
+                enemy.xp = 0;
+                enemy.health.stats.max = 1_000_000;
+                enemy.health.setValue(1_000_000);
+                // And each hit outweighs the player's health regen, so a hit
+                // always shows as lost health a few seconds later.
+                enemy.stats.damage *= PRACTICE_DAMAGE_MULT;
                 return;
             }
             throw new Error(`Combat lab: no room to spawn ${species}`);
