@@ -52,6 +52,9 @@ describe("readSettings", () => {
             despawnDelaySeconds: 5,
             minibossChancePerCellOverride: 5,
             sfxVolume: 40,
+            dashOverrides: { cooldown: 2 },
+            freezeAI: true,
+            dummyWindup: 0.8,
         };
         expect(writeSettings(settings)).toBe(true);
         expect(readSettings()).toEqual(settings);
@@ -144,5 +147,23 @@ describe("writeSettings", () => {
             false
         );
         expect(console.warn).toHaveBeenCalled();
+    });
+});
+
+describe("Combat lab settings", () => {
+    it("are back at their defaults whenever God mode is off", () => {
+        localStorage.setItem(
+            SETTINGS_KEY,
+            JSON.stringify({
+                godMode: false,
+                dashOverrides: { cooldown: 2 },
+                freezeAI: true,
+                dummyWindup: 0.8,
+            })
+        );
+        const settings = readSettings();
+        expect(settings.dashOverrides).toEqual({});
+        expect(settings.freezeAI).toBe(false);
+        expect(settings.dummyWindup).toBe(0);
     });
 });
