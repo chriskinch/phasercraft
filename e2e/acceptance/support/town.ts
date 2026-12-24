@@ -3,10 +3,10 @@ import { expect, type Page } from "@playwright/test";
 // Domain helpers for acceptance specs about the town (goals epic #1150).
 //
 // Specs talk about buildings, their doors, their name labels and the player,
-// never about scenes, sprites or map layers. The game side is the town's own
-// in-page API, `window.__town`, which exists only while God mode is on and the
-// town is running. Build PRs implement `TownApi`; these helpers and the specs
-// that use them do not change.
+// never about scenes, sprites or map layers. The game side is the goals epic's
+// shared seam, `window.__progressionLab` (God mode only, src/store/progressionLab.ts),
+// whose `town` member is this file's `TownApi`. Build PRs implement it; these
+// helpers and the specs that use them do not change.
 
 export interface Point {
     x: number;
@@ -41,7 +41,7 @@ export interface Label {
     visible: boolean;
 }
 
-/** What the game exposes on `window.__town` while God mode is on. */
+/** What `window.__progressionLab.town` offers while God mode is on. */
 export interface TownApi {
     /** True once the town is running with the player in it. */
     ready(): boolean;
@@ -55,10 +55,13 @@ export interface TownApi {
     toScreen(point: Point): Point;
 }
 
-declare global {
-    interface Window {
-        __town?: TownApi;
-    }
+/**
+ * The part of `window.__progressionLab` these specs use. Read through a cast
+ * (`window as unknown as WithTown`) so this file does not clash with the base
+ * seam's own type.
+ */
+export interface WithTown {
+    __progressionLab?: { town?: TownApi };
 }
 
 const SETTINGS_KEY = "settings";
@@ -75,14 +78,16 @@ export async function enterTown(page: Page): Promise<void> {
     await page.getByRole("button", { name: "Start" }).click();
     await page.getByRole("button", { name: "Select" }).first().click();
     await page.getByRole("button", { name: "Warrior", exact: true }).click();
-    await page.waitForFunction(() => window.__town?.ready() === true);
+    await page.waitForFunction(
+        () => (window as unknown as WithTown).__progressionLab?.town?.ready() === true
+    );
 }
 
 export const buildings = (page: Page): Promise<Building[]> =>
-    page.evaluate(() => window.__town!.buildings());
+    page.evaluate(() => (window as unknown as WithTown).__progressionLab!.town!.buildings());
 
 export const labels = (page: Page): Promise<Label[]> =>
-    page.evaluate(() => window.__town!.labels());
+    page.evaluate(() => (window as unknown as WithTown).__progressionLab!.town!.labels());
 
 /** The label showing `name`; fails the scenario if there is none or several. */
 export async function labelOf(page: Page, name: string): Promise<Label> {
@@ -95,15 +100,24 @@ export async function labelOf(page: Page, name: string): Promise<Label> {
 
 /** Puts the player on `point` and lets a couple of frames draw. */
 export async function standAt(page: Page, point: Point): Promise<void> {
-    await page.evaluate((p) => window.__town!.placePlayer(p), point);
+    await page.evaluate(
+        (p) => (window as unknown as WithTown).__progressionLab!.town!.placePlayer(p),
+        point
+    );
     await page.waitForTimeout(150);
 }
 
 /** A world box in page (CSS px) coordinates. */
 export async function onScreen(page: Page, box: Box): Promise<Box> {
     return page.evaluate((b) => {
-        const a = window.__town!.toScreen({ x: b.left, y: b.top });
-        const z = window.__town!.toScreen({ x: b.right, y: b.bottom });
+        const a = (window as unknown as WithTown).__progressionLab!.town!.toScreen({
+            x: b.left,
+            y: b.top,
+        });
+        const z = (window as unknown as WithTown).__progressionLab!.town!.toScreen({
+            x: b.right,
+            y: b.bottom,
+        });
         return { left: a.x, top: a.y, right: z.x, bottom: z.y };
     }, box);
 }
