@@ -17,7 +17,7 @@ describe("DashButton", () => {
         const store = makeStore();
         renderWithProviders(<DashButton />, { store });
         fireEvent.click(screen.getByRole("button", { name: "Dash" }));
-        expect(store.getState().runtime.dashRequest).toBe(1);
+        expect(store.getState().runtime?.dashRequest).toBe(1);
     });
 
     it("shows the seconds left while cooling down", () => {
