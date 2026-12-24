@@ -16,7 +16,9 @@ import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
-import { endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
+import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
+import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { installProgressionLab } from "@store/progressionLab";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
@@ -310,6 +312,41 @@ const PlaytestRow: React.FC = () => {
     );
 };
 
+// Playtest presets (#1152): jump the sandbox character to a point in
+// progression. Applying one starts a playtest if none is running.
+const PresetRow: React.FC = () => {
+    const store = useStore<RootState>();
+    const character = useSelector((state: RootState) => state.game.character);
+    const [id, setId] = useState(PLAYTEST_PRESETS[0]!.id);
+    if (!character) return null;
+    const preset = PLAYTEST_PRESETS.find((p) => p.id === id)!;
+
+    return (
+        <div className={styles.row}>
+            <label htmlFor="playtest-preset" className={styles.label}>
+                Jump to
+            </label>
+            <select
+                id="playtest-preset"
+                className={styles.input}
+                value={id}
+                onChange={(event) => setId(event.target.value)}
+            >
+                {PLAYTEST_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                        {p.label}
+                    </option>
+                ))}
+            </select>
+            <span className={styles.hint}>
+                Lv {preset.level}, {preset.gear === "none" ? "no" : preset.gear} gear,{" "}
+                {preset.coins} coins. Starts a playtest.
+            </span>
+            <Button text="Apply" size={1} onClick={() => applyPreset(store, preset)} />
+        </div>
+    );
+};
+
 // God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
 // character with a chosen second class, skipping the level gate. Shown only with
 // a character; once ascended it shows the result instead.
@@ -391,6 +428,7 @@ const Settings: React.FC = () => {
     const toggleGodMode = () => {
         if (settings.godMode) endPlaytest(store);
         update(withGodModeGate({ ...settings, godMode: !settings.godMode }));
+        installProgressionLab(store);
     };
 
     // Switching it on learns every passive in the current game straight away;
@@ -488,6 +526,7 @@ const Settings: React.FC = () => {
                     <div role="group" aria-label="Progression" className={styles.section}>
                         <h3 className={styles.heading}>Progression</h3>
                         <PlaytestRow />
+                        <PresetRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
                         <h3 className={styles.heading}>Debug</h3>
