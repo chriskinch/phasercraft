@@ -8,11 +8,14 @@ import { recordPlaytestLevel, tickPlaytest } from "./runtimeReducer";
 // it never recurses.
 export const pacingMiddleware: Middleware<object, RootState> = (api) => (next) => (action) => {
     if (tickPlaytest.match(action) || recordPlaytestLevel.match(action)) return next(action);
-    const before = api.getState().game.level.currentLevel;
+    // Outside a playtest it only passes actions on (test stores may hold a
+    // partial game slice, so nothing is read).
+    if (!api.getState().runtime?.pacing) return next(action);
+    const before = api.getState().game.level?.currentLevel ?? 0;
     const result = next(action);
     if (!api.getState().runtime?.pacing) return result;
     api.dispatch(tickPlaytest(Date.now()));
-    const after = api.getState().game.level.currentLevel;
+    const after = api.getState().game.level?.currentLevel ?? 0;
     if (after > before) api.dispatch(recordPlaytestLevel(after));
     return result;
 };
