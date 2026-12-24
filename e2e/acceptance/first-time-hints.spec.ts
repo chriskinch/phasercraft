@@ -63,9 +63,12 @@ test.describe("First-time hints", () => {
         // When they pick up a first sealed scroll and, straight after, a first schematic
         await pickUp(page, "sealed-scroll");
         await pickUp(page, "schematic");
-        // Then the Arcanum hint shows, and the Blacksmith hint shows after it
+        // Then the Arcanum hint shows first, on its own
         await expect(hintNaming(page, /Arcanum/)).toBeVisible();
+        await expect(hintNaming(page, /Blacksmith/)).toHaveCount(0);
+        // And the Blacksmith hint shows after it, once the Arcanum hint has gone
         await expect(hintNaming(page, /Blacksmith/)).toBeVisible();
+        await expect(hintNaming(page, /Arcanum/)).toHaveCount(0);
     });
 
     test(
