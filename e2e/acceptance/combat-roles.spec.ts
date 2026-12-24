@@ -61,8 +61,8 @@ test.describe("Enemy roles", () => {
         await standInOpen(page);
         for (const offset of [at(200, -20), at(200, 0), at(200, 20)])
             await spawnAt(page, "ghoul", offset);
-        // When they reach the player
-        await page.waitForTimeout(4000);
+        // When they reach the player (ghouls walk 40px/s, so give them time to flank)
+        await page.waitForTimeout(7000);
         const me = await player(page);
         const close = (await roster(page)).filter((e) => inContact(e, me));
         // Then each is in contact from a different side, at least 60° apart

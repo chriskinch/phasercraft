@@ -38,6 +38,8 @@ declare module "./combat" {
         taunter(): Point | null;
         /** What the telegraph overlay is drawing: one label per live enemy (empty when off). */
         overlayLabels(): { id: number; role: Role; state: RoleState }[];
+        /** Heals the player to full whenever hurt, so a long spec fight can't end in a death. */
+        keepPlayerAlive(): void;
     }
 }
 
@@ -47,9 +49,12 @@ export const roster = (page: Page): Promise<EnemyView[]> =>
 export const spawnAt = (page: Page, species: string, offset: Point): Promise<number> =>
     page.evaluate(([s, o]) => window.__combatLab!.spawnAt(s, o), [species, offset] as const);
 
-/** The player standing in open ground, nothing within 500px. */
+/** The player standing in open ground, nothing within 500px, kept alive for the fight. */
 export const standInOpen = (page: Page): Promise<Point> =>
-    page.evaluate(() => window.__combatLab!.placeInOpen(500));
+    page.evaluate(() => {
+        window.__combatLab!.keepPlayerAlive();
+        return window.__combatLab!.placeInOpen(500);
+    });
 
 /** In contact: close enough to hit the player, with a little slack. */
 export const inContact = (enemy: EnemyView, at: Point): boolean =>
