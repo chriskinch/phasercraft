@@ -4,9 +4,9 @@ import { expect, type Page } from "@playwright/test";
 // goals epic #1150): area levels, creature strength, level gains and XP.
 //
 // The game side is the Progression lab's in-page API, `window.__progressionLab`
-// (src/store/progressionLab.ts), which exists only while God mode is on. These
-// are the retune's methods on it; build PRs add them there. The base type
-// lives in support/progression.ts, so this file reads the methods through
+// (src/store/progressionLab.ts), which exists only while God mode is on. The
+// retune's methods sit under its `retune` key; build PRs add them there. The
+// base type lives in support/progression.ts, so this file reads them through
 // its own interface instead of redeclaring `window.__progressionLab`.
 
 export type Biome = "forest" | "desert" | "tundra";
@@ -26,7 +26,7 @@ export interface LevelledStats {
     health_max: number;
 }
 
-/** The retune's methods on `window.__progressionLab`. */
+/** The retune's methods, at `window.__progressionLab.retune`. */
 export interface RetuneLabApi {
     /** True once a biome is running with the player in it. */
     ready(): boolean;
@@ -53,7 +53,7 @@ export interface RetuneLabApi {
 const SETTINGS_KEY = "settings";
 
 // The retune's view of `window.__progressionLab`, inside the page.
-type LabWindow = Window & { __progressionLab?: RetuneLabApi };
+type LabWindow = Window & { __progressionLab?: { retune?: RetuneLabApi } };
 
 /**
  * Opens the game with God mode on and starts a new `playerClass` character
@@ -70,33 +70,34 @@ export async function enterForest(page: Page, playerClass = "Warrior"): Promise<
     await page.getByRole("button", { name: "Start" }).click();
     await page.getByRole("button", { name: "Select" }).first().click();
     await page.getByRole("button", { name: playerClass, exact: true }).click();
-    await page.waitForFunction(() => (window as LabWindow).__progressionLab?.ready?.() === true);
+    await page.waitForFunction(
+        () => (window as LabWindow).__progressionLab?.retune?.ready() === true
+    );
 }
 
 export const areaLevel = (page: Page, biome: Biome, fraction: number) =>
-    page.evaluate(([b, f]) => (window as LabWindow).__progressionLab!.areaLevel(b, f), [
+    page.evaluate(([b, f]) => (window as LabWindow).__progressionLab!.retune!.areaLevel(b, f), [
         biome,
         fraction,
     ] as const);
 
 export const creatureAt = (page: Page, species: string, biome: Biome, level: number) =>
-    page.evaluate(([s, b, l]) => (window as LabWindow).__progressionLab!.creatureAt(s, b, l), [
-        species,
-        biome,
-        level,
-    ] as const);
+    page.evaluate(
+        ([s, b, l]) => (window as LabWindow).__progressionLab!.retune!.creatureAt(s, b, l),
+        [species, biome, level] as const
+    );
 
 export const speciesBase = (page: Page, species: string) =>
-    page.evaluate((s) => (window as LabWindow).__progressionLab!.speciesBase(s), species);
+    page.evaluate((s) => (window as LabWindow).__progressionLab!.retune!.speciesBase(s), species);
 
 export const setLevel = (page: Page, level: number) =>
-    page.evaluate((l) => (window as LabWindow).__progressionLab!.setLevel(l), level);
+    page.evaluate((l) => (window as LabWindow).__progressionLab!.retune!.setLevel(l), level);
 
 export const playerStats = (page: Page) =>
-    page.evaluate(() => (window as LabWindow).__progressionLab!.playerStats());
+    page.evaluate(() => (window as LabWindow).__progressionLab!.retune!.playerStats());
 
 export const defeat = (page: Page, species: string, level: number) =>
-    page.evaluate(([s, l]) => (window as LabWindow).__progressionLab!.defeat(s, l), [
+    page.evaluate(([s, l]) => (window as LabWindow).__progressionLab!.retune!.defeat(s, l), [
         species,
         level,
     ] as const);
