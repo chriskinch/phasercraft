@@ -43,6 +43,7 @@ describe("runtime ability state", () => {
                 ...initial,
                 newPassives: [],
                 passiveShowAll: false,
+                playtest: null,
             },
             setAbilityState({ spell: "SummonBeast", state: "primary" })
         );

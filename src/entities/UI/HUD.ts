@@ -2,7 +2,7 @@ import { GameObjects, Display, Scene } from "phaser";
 import { toggleHUD, toggleUi, addLoot, loadGame } from "@store/gameReducer";
 import store from "@store";
 import mapStateToData from "@helpers/mapStateToData";
-import { readSave, writeSave, removeSave, SAVE_SLOTS } from "@services/saveStorage";
+import { readSave, writeSave, removeSave, SAVE_SLOTS, PLAYTEST_SLOT } from "@services/saveStorage";
 import type { GameSceneLike } from "@/types/scene";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import StatusIcons, { STATUS_ICON_SIZE, baneIcons, boonIcons } from "./StatusIcons";
@@ -233,7 +233,10 @@ class UI extends GameObjects.Container {
     saveGame(): void {
         // The save/storage service swallows quota/privacy-mode write failures so
         // a key handler never crashes the game over a failed save.
-        writeSave(this.save_slot, store.getState());
+        // A playtest started after this HUD was built (#1151) saves to its own
+        // slot, never the cached real one.
+        const state = store.getState();
+        writeSave(state.runtime?.playtest ? PLAYTEST_SLOT : this.save_slot, state);
     }
 
     deleteSaves(): void {
@@ -243,7 +246,8 @@ class UI extends GameObjects.Container {
     loadSavedGame(): void {
         // Saves persist the root state ({ game: {...} }); loadGame expects the
         // inner game slice, so unwrap .game (matching the Save menu's Load).
-        const save_data = readSave(this.save_slot);
+        const slot = store.getState().runtime?.playtest ? PLAYTEST_SLOT : this.save_slot;
+        const save_data = readSave(slot);
         save_data && save_data.game
             ? store.dispatch(loadGame(save_data.game))
             : console.log("NO DATA TO LOAD");

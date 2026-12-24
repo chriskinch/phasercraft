@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import Button from "@components/Button";
 import { useAppUpdates } from "@ui/AppUpdates";
 import { DEFAULT_AREA_TUNING } from "@config/area";
@@ -16,6 +16,7 @@ import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
+import { endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
@@ -283,6 +284,32 @@ const CharacterLevelRow: React.FC = () => {
     );
 };
 
+// Playtest sandbox (#1151): test on a copy of the character in a slot of its
+// own; ending it puts the real game back exactly as it was. Shown only with a
+// character, as the other character rows are.
+const PlaytestRow: React.FC = () => {
+    const store = useStore<RootState>();
+    const character = useSelector((state: RootState) => state.game.character);
+    const active = useSelector(isPlaytesting);
+    if (!character) return null;
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Playtest</span>
+            <Button
+                text={active ? "End playtest" : "Start playtest"}
+                on={active}
+                onClick={() => (active ? endPlaytest(store) : startPlaytest(store))}
+            />
+            <span className={styles.hint}>
+                {active
+                    ? "Saves go to the playtest slot. End to restore your character."
+                    : "Test on a copy; your real save is never written."}
+            </span>
+        </div>
+    );
+};
+
 // God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
 // character with a chosen second class, skipping the level gate. Shown only with
 // a character; once ascended it shows the result instead.
@@ -335,6 +362,7 @@ const Settings: React.FC = () => {
     const [settings, setSettings] = useState<SettingsData>(() => readSettings());
     const { check, status } = useAppUpdates();
     const dispatch = useDispatch();
+    const store = useStore<RootState>();
 
     // Persist and reflect a single-field change in one place.
     const update = (patch: Partial<SettingsData>) => {
@@ -359,8 +387,11 @@ const Settings: React.FC = () => {
     // Switching God mode off also switches off everything behind it, so no hidden
     // debug setting keeps taking effect. Anything a game already received (e.g.
     // starter items, now in a save) is untouched.
-    const toggleGodMode = () =>
+    // Off also ends a running playtest, putting the real character back.
+    const toggleGodMode = () => {
+        if (settings.godMode) endPlaytest(store);
         update(withGodModeGate({ ...settings, godMode: !settings.godMode }));
+    };
 
     // Switching it on learns every passive in the current game straight away;
     // a new game also gets them (CharacterCard). Off keeps what was learned.
@@ -453,6 +484,10 @@ const Settings: React.FC = () => {
                                 onChange={(value) => update({ [field]: value })}
                             />
                         ))}
+                    </div>
+                    <div role="group" aria-label="Progression" className={styles.section}>
+                        <h3 className={styles.heading}>Progression</h3>
+                        <PlaytestRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
                         <h3 className={styles.heading}>Debug</h3>

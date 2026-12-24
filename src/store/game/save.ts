@@ -19,6 +19,13 @@ export const loadGame = createAction("LOAD_GAME", (state: Partial<GameState>) =>
     payload: { state },
 }));
 
+// Puts back a game held in memory exactly as it was (the playtest's real
+// game, #1151), unlike loadGame, which migrates and resets run state. Only the
+// one-shot requests are cleared, so restoring never triggers a stale travel.
+export const restoreGame = createAction("RESTORE_GAME", (state: GameState) => ({
+    payload: { state },
+}));
+
 export const setSaveSlot = createAction("SET_SAVE_SLOT", (saveSlot: string) => ({
     payload: { saveSlot },
 }));
@@ -99,6 +106,12 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
             deriveStats(next);
             return next;
         })
+        .addCase(restoreGame, (_state, action: PayloadAction<{ state: GameState }>) => ({
+            ...action.payload.state,
+            travelRequest: null,
+            trialRequest: null,
+            debugSpawnRequest: null,
+        }))
         .addCase(setSaveSlot, (state, action: PayloadAction<{ saveSlot: string }>) => {
             state.saveSlot = action.payload.saveSlot;
         });
