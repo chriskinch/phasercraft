@@ -1191,6 +1191,9 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         this.casting.cleanup();
         this.castBar.cleanup();
         this.dash?.cleanup();
+        // The runtime slice outlives this player: a fresh one starts ready, so
+        // the HUD button must not carry this dash's cooldown into the next run.
+        store.dispatch(setDashCooldown(null));
 
         // On scene SHUTDOWN the player container is not destroyed, so its child
         // resources' DESTROY handlers never fire — clean them up explicitly here

@@ -69,7 +69,7 @@ const runtime = createSlice({
         },
         setDashCooldown(
             state,
-            { payload }: PayloadAction<{ readyAt: number; cooldownMs: number }>
+            { payload }: PayloadAction<{ readyAt: number; cooldownMs: number } | null>
         ) {
             state.dashCooldown = payload;
         },
