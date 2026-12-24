@@ -196,6 +196,33 @@ describe("TownScene gate arrival", () => {
 });
 
 describe("TownScene.onTravelRequest", () => {
+    // Every biome open, so these cover the hand-off; locks have their own test.
+    const withAllUnlocked = () => {
+        const real = store.getState();
+        vi.spyOn(store, "getState").mockReturnValue({
+            ...real,
+            game: { ...real.game, unlockedBiomes: ["forest", "desert", "tundra"] },
+        });
+    };
+    beforeEach(withAllUnlocked);
+
+    it("refuses a locked biome and clears the request (#1155)", () => {
+        const real = store.getState();
+        vi.spyOn(store, "getState").mockReturnValue({
+            ...real,
+            game: { ...real.game, unlockedBiomes: ["forest"] },
+        });
+        const scene = makeScene();
+
+        scene.onTravelRequest("desert");
+
+        expect(store.dispatch).toHaveBeenCalledWith({
+            type: "CLEAR_TRAVEL_REQUEST",
+            payload: undefined,
+        });
+        expect(scene.scene.start).not.toHaveBeenCalled();
+    });
+
     it("ignores a null request", () => {
         const scene = makeScene();
 

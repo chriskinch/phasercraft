@@ -476,6 +476,45 @@ describe("Settings template", () => {
             expect(store.getState().game.coins).toBe(8000);
         });
 
+        it("shows biome and boss controls only in a playtest (#1155)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            expect(screen.queryByRole("checkbox", { name: "Desert unlocked" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+
+            expect(screen.queryByRole("checkbox", { name: "Forest unlocked" })).toBeNull();
+            fireEvent.click(screen.getByRole("checkbox", { name: "Desert unlocked" }));
+            fireEvent.click(screen.getByRole("checkbox", { name: "Forest boss killed" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest", "desert"]);
+            expect(store.getState().game.bossKills).toEqual({ forest: 1 });
+            expect(screen.getByRole("checkbox", { name: "Desert unlocked" })).toBeChecked();
+            expect(screen.getByRole("checkbox", { name: "Tundra boss killed" })).not.toBeChecked();
+
+            fireEvent.click(screen.getByRole("button", { name: "End playtest" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest"]);
+            expect(store.getState().game.bossKills).toEqual({});
+        });
+
+        it("a preset sets which biomes are open and which bosses fell (#1155)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Jump to"), {
+                target: { value: "tundra-start" },
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest", "desert", "tundra"]);
+            expect(store.getState().game.bossKills).toEqual({ forest: 1, desert: 1 });
+
+            fireEvent.change(screen.getByLabelText("Jump to"), {
+                target: { value: "forest-boss" },
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest"]);
+            expect(store.getState().game.bossKills).toEqual({});
+        });
+
         it("ends a running playtest when God mode is switched off", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             const store = playtestStore();
