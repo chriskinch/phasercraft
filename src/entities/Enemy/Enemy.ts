@@ -24,6 +24,7 @@ import { animationKeys } from "./animationKeys";
 import { attachAbilities, releaseAbilities } from "./abilities/registry";
 import { isAIFrozen } from "@/lab/freeze";
 import type { AbilityHandle } from "./abilities/types";
+import type { SignatureHandle } from "./abilities/signature/signature";
 import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import { hudLift } from "@config/creatureSize";
@@ -327,6 +328,17 @@ class Enemy extends GameObjects.Container {
 
             this.monster.unfreeze();
 
+            // A signature move winding up or charging holds the enemy (#1170):
+            // no chase, circle or auto-attack until it ends.
+            if (this.signatureBusy()) {
+                this.movement?.cancel();
+                this.body.setAcceleration(0, 0);
+                this.body.setVelocity(0, 0);
+                this.monster.freeze();
+                if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
+                return;
+            }
+
             const retreat = this.retreat_distance ?? null;
             if (retreat !== null) {
                 this.retreat(retreat);
@@ -623,6 +635,20 @@ class Enemy extends GameObjects.Container {
         this.movement?.cancel();
         this.displacement ??= new EnemyDisplacement(this);
         this.displacement.pull(this.scene.tweens, destination, duration);
+    }
+
+    /** Its signature move (#1170), if it has one. */
+    signatureMove(): SignatureHandle | null {
+        return (
+            (this.abilities ?? []).find(
+                (handle): handle is SignatureHandle => handle.kind === "signature"
+            ) ?? null
+        );
+    }
+
+    /** True while a signature move holds the enemy still (windup or charge). */
+    signatureBusy(): boolean {
+        return this.signatureMove()?.busy() ?? false;
     }
 
     isDisplaced(): boolean {
