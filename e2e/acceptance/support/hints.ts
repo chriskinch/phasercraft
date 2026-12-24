@@ -4,10 +4,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 // epic #1150).
 //
 // Specs talk about drops, the player's bag and town buildings, never about
-// scenes, sprites or store slices. The game side is a small God-mode-only
-// in-page API, `window.__dropLab`, that drops a chosen kind of loot at the
-// player's feet. Build PRs implement `DropLabApi`; these helpers and the specs
-// that use them do not change.
+// scenes, sprites or store slices. The game side is the goals epic's shared
+// seam, `window.__progressionLab` (God mode only, src/store/progressionLab.ts),
+// whose `drops` member is this file's `DropsApi`: it drops a chosen kind of
+// loot at the player's feet. Build PRs implement it; these helpers and the
+// specs that use them do not change.
 
 /** The kinds of first pickup that get a hint. */
 export type DropKind =
@@ -19,8 +20,8 @@ export type DropKind =
     | "passive-scroll"
     | "spell-scroll";
 
-/** What the game exposes on `window.__dropLab` while God mode is on. */
-export interface DropLabApi {
+/** What `window.__progressionLab.drops` offers while God mode is on. */
+export interface DropsApi {
     /** True once a biome is running with the player in it. */
     ready(): boolean;
     /**
@@ -31,10 +32,13 @@ export interface DropLabApi {
     collect(kind: DropKind): Promise<void>;
 }
 
-declare global {
-    interface Window {
-        __dropLab?: DropLabApi;
-    }
+/**
+ * The part of `window.__progressionLab` these specs use. Read through a cast
+ * (`window as unknown as WithDrops`) so this file does not clash with the base
+ * seam's own type.
+ */
+export interface WithDrops {
+    __progressionLab?: { drops?: DropsApi };
 }
 
 const SETTINGS_KEY = "settings";
@@ -58,7 +62,9 @@ async function dismissInstallBanner(page: Page): Promise<void> {
 }
 
 async function waitForField(page: Page): Promise<void> {
-    await page.waitForFunction(() => window.__dropLab?.ready() === true);
+    await page.waitForFunction(
+        () => (window as unknown as WithDrops).__progressionLab?.drops?.ready() === true
+    );
 }
 
 /** A brand-new Warrior, out in the forest, with God mode on. */
@@ -101,6 +107,10 @@ export async function oldSaveInTheField(
     await waitForField(page);
 }
 
+/** True if the test-only drop tool is in the game. */
+export const hasDropTool = (page: Page): Promise<boolean> =>
+    page.evaluate(() => (window as unknown as WithDrops).__progressionLab?.drops !== undefined);
+
 /** Opens the game with God mode off and plays a new Warrior into town. */
 export async function newCharacterWithoutGodMode(page: Page): Promise<void> {
     await applySettings(page, false);
@@ -114,7 +124,10 @@ export async function newCharacterWithoutGodMode(page: Page): Promise<void> {
 
 /** The player picks up one `kind` of loot in the field. */
 export async function pickUp(page: Page, kind: DropKind): Promise<void> {
-    await page.evaluate((k) => window.__dropLab!.collect(k), kind);
+    await page.evaluate(
+        (k) => (window as unknown as WithDrops).__progressionLab!.drops!.collect(k),
+        kind
+    );
 }
 
 /** A one-line hint on screen whose text mentions `place`. */

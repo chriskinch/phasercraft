@@ -2,6 +2,7 @@ import { test } from "@playwright/test";
 import {
     expect,
     expectNoHint,
+    hasDropTool,
     hintNaming,
     newCharacterInTheField,
     newCharacterWithoutGodMode,
@@ -101,7 +102,7 @@ test.describe("First-time hints", () => {
             // When a new character starts
             await newCharacterWithoutGodMode(page);
             // Then the test-only drop tool does not exist
-            expect(await page.evaluate(() => window.__dropLab === undefined)).toBe(true);
+            expect(await hasDropTool(page)).toBe(false);
         }
     );
 });
