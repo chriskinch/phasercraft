@@ -7,6 +7,7 @@ import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
 import { BIOMES } from "@/scenes/biomes/biomes";
 import { switchUi, toggleUi } from "./game/session";
+import { dropsApi, type DropsApi } from "./dropLab";
 import type { RootState } from "./index";
 
 // In-page test seam for the goals epic (#1150), like the combat epic's
@@ -36,6 +37,8 @@ export interface ProgressionLabApi {
     saveGame(): void;
     /** The running playtest's pacing log as copied text; null without one. */
     pacingLog(): string | null;
+    /** Drops chosen loot at the player's feet (first-time hints, #1163). */
+    drops: DropsApi;
 }
 
 declare global {
@@ -85,6 +88,7 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             const pacing = store.getState().runtime?.pacing;
             return pacing ? pacingLogText(pacing) : null;
         },
+        drops: dropsApi,
     };
 }
 

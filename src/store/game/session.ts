@@ -3,6 +3,7 @@ import pull from "lodash/pull";
 import type { EnemyType } from "@/types/game";
 import { isKnownClass } from "@/lib/classKits";
 import { isUnlocked } from "@/lib/biomeUnlocks";
+import type { HintKind } from "@/lib/firstHints";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
@@ -72,8 +73,18 @@ export const setPlayerPosition = createAction(
     })
 );
 
+// First-time hints (#1163): records kinds as shown. Already-seen kinds are ignored.
+export const markHintsSeen = createAction("MARK_HINTS_SEEN", (kinds: HintKind[]) => ({
+    payload: { kinds },
+}));
+
 export const addSessionCases = (builder: ActionReducerMapBuilder<GameState>): void => {
     builder
+        .addCase(markHintsSeen, (state, action: PayloadAction<{ kinds: HintKind[] }>) => {
+            for (const kind of action.payload.kinds) {
+                if (!state.hintsSeen.includes(kind)) state.hintsSeen.push(kind);
+            }
+        })
         .addCase(switchUi, (state, action: PayloadAction<{ menu: string }>) => {
             // Record where we navigated from so a screen's close button can send
             // the player back to the previous screen instead of closing the UI.

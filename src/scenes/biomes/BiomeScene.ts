@@ -1,4 +1,6 @@
 import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
+import { registerDropper } from "@store/dropLab";
+import { dropAtPlayer } from "./dropLabDrops";
 import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -100,6 +102,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     private global_game_width!: number;
     private global_game_height!: number;
     private zone!: Phaser.GameObjects.Zone;
+    // Unregisters the God-mode drop tool (#1163); called from shutdown().
+    private release_drop_lab?: () => void;
     // Detaches the safe zone's resize/inset listeners; called from shutdown().
     private release_safe_zone?: () => void;
     public player!: PlayerType;
@@ -350,6 +354,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.events.once(Scenes.Events.SHUTDOWN, this.shutdown, this);
         // God-mode test seam for the retune (#1153); harmless when unused.
         registerRetuneScene(this.retuneScene());
+        // God-mode drop tool (#1163); only reachable through __progressionLab.
+        this.release_drop_lab = registerDropper((kind) => dropAtPlayer(this, kind));
 
         // Resume physics if we load the scene post game over.
         this.physics.resume();
@@ -1357,6 +1363,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         // Player.update would keep chasing its old position via goToRange() and
         // override every move tap (#768). First, so a later throw can't skip it.
         this.selected = null;
+        this.release_drop_lab?.();
+        this.release_drop_lab = undefined;
         this.release_safe_zone?.();
         this.minimap?.cleanup();
         this.minimap = undefined;
