@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { configureStore } from "@reduxjs/toolkit";
+import { gameReducer, setCoins, setSaveSlot, requestTravel } from "./gameReducer";
+import { runtimeReducer } from "./runtimeReducer";
+import { endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
+import { PLAYTEST_SLOT, readSave, writeSave } from "@services/saveStorage";
+
+// Playtest sandbox (#1151): a copy of the character to test on, saved only to
+// its own slot, with the real game put back exactly on end.
+
+const makeStore = () =>
+    configureStore({
+        reducer: { game: gameReducer, runtime: runtimeReducer },
+        middleware: (m) => m({ serializableCheck: false, immutableCheck: false }),
+    });
+
+describe("playtest sandbox", () => {
+    let store: ReturnType<typeof makeStore>;
+
+    beforeEach(() => {
+        store = makeStore();
+        store.dispatch(setSaveSlot("slot_a"));
+        store.dispatch(setCoins(120));
+        writeSave("slot_a", store.getState());
+    });
+
+    afterEach(() => localStorage.clear());
+
+    it("saves only to the playtest slot and leaves the real save untouched", () => {
+        const before = localStorage.getItem("slot_a");
+        startPlaytest(store);
+        expect(isPlaytesting(store.getState())).toBe(true);
+        expect(store.getState().game.saveSlot).toBe(PLAYTEST_SLOT);
+
+        store.dispatch(setCoins(99999));
+        const state = store.getState();
+        writeSave(state.game.saveSlot as string, state);
+
+        expect(readSave(PLAYTEST_SLOT)?.game.coins).toBe(99999);
+        expect(localStorage.getItem("slot_a")).toBe(before);
+    });
+
+    it("restores the real character exactly when it ends", () => {
+        const real = store.getState().game;
+        startPlaytest(store);
+        store.dispatch(setCoins(5));
+
+        endPlaytest(store);
+
+        expect(isPlaytesting(store.getState())).toBe(false);
+        expect(store.getState().game).toEqual(real);
+        expect(store.getState().game.saveSlot).toBe("slot_a");
+    });
+
+    it("clears one-shot requests on restore so ending never travels", () => {
+        store.dispatch(requestTravel("forest"));
+        startPlaytest(store);
+        endPlaytest(store);
+        expect(store.getState().game.travelRequest).toBeNull();
+    });
+
+    it("ignores a second start and an end with none running", () => {
+        startPlaytest(store);
+        store.dispatch(setCoins(1));
+        startPlaytest(store);
+        endPlaytest(store);
+        expect(store.getState().game.coins).toBe(120);
+
+        expect(() => endPlaytest(store)).not.toThrow();
+        expect(store.getState().game.coins).toBe(120);
+    });
+});

@@ -13,6 +13,8 @@ interface Level {
 
 const HUD: React.FC = () => {
     const level = useSelector((state: RootState) => state.game.level);
+    // God-mode playtest (#1151): say plainly that this isn't the real save.
+    const playtest = useSelector((state: RootState) => Boolean(state.runtime?.playtest));
 
     return (
         <div className={styles.hudContainer}>
@@ -29,6 +31,7 @@ const HUD: React.FC = () => {
                     />
                 )}
             </div>
+            {playtest && <span className={styles.playtest}>Playtest</span>}
         </div>
     );
 };

@@ -6,7 +6,10 @@ import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies";
 import { xpToReachLevel } from "@/lib/playerLevel";
-import { selectCharacter } from "@store/gameReducer";
+import { gameReducer, selectCharacter, setCoins } from "@store/gameReducer";
+import { runtimeReducer } from "@store/runtimeReducer";
+import { configureStore, type Store } from "@reduxjs/toolkit";
+import type { RootState } from "@store";
 import { PASSIVE_TYPES } from "@/types/game";
 
 // Template tests for the Settings screen (#379). Verify it reflects the
@@ -422,6 +425,52 @@ describe("Settings template", () => {
             expect(screen.getByText("Enter an area to spawn.")).toBeInTheDocument();
             fireEvent.click(spawnButton());
             expect(store.getState().game.debugSpawnRequest).toBeNull();
+        });
+    });
+
+    describe("playtest sandbox (#1151)", () => {
+        const playtestStore = () =>
+            configureStore({
+                reducer: { game: gameReducer, runtime: runtimeReducer },
+                preloadedState: {
+                    game: {
+                        ...gameReducer(undefined, { type: "@@INIT" }),
+                        character: "Warrior" as const,
+                        saveSlot: "slot_a",
+                        coins: 50,
+                    },
+                },
+            }) as unknown as Store<RootState>;
+        const progression = () => screen.queryByRole("group", { name: "Progression" });
+
+        it("is hidden without God mode", () => {
+            renderWithProviders(<Settings />, { store: playtestStore() });
+            expect(progression()).toBeNull();
+        });
+
+        it("starts on a copy and ends by restoring the real character", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+            expect(store.getState().game.saveSlot).toBe("playtest");
+            store.dispatch(setCoins(9000));
+
+            fireEvent.click(screen.getByRole("button", { name: "End playtest" }));
+            expect(store.getState().game.saveSlot).toBe("slot_a");
+            expect(store.getState().game.coins).toBe(50);
+        });
+
+        it("ends a running playtest when God mode is switched off", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+            store.dispatch(setCoins(9000));
+
+            fireEvent.click(toggleFor("God mode"));
+            expect(store.getState().runtime?.playtest).toBeNull();
+            expect(store.getState().game.coins).toBe(50);
         });
     });
 
