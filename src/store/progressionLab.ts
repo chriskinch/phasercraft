@@ -1,5 +1,6 @@
 import { readSettings } from "@services/settingsStorage";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { pacingLogText } from "@/lib/pacingLog";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
 import type { RootState } from "./index";
 
@@ -15,6 +16,8 @@ export interface ProgressionLabApi {
     /** Applies a preset by id (see PLAYTEST_PRESETS); throws on an unknown id. */
     applyPreset(id: string): void;
     presetIds(): string[];
+    /** The running playtest's pacing log as copied text; null without one. */
+    pacingLog(): string | null;
 }
 
 declare global {
@@ -39,6 +42,10 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             applyPreset(store, preset);
         },
         presetIds: () => PLAYTEST_PRESETS.map((p) => p.id),
+        pacingLog: () => {
+            const pacing = store.getState().runtime?.pacing;
+            return pacing ? pacingLogText(pacing) : null;
+        },
     };
 }
 

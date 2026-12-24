@@ -5,7 +5,9 @@ import { gameReducer, setCoins, setSaveSlot, requestTravel } from "./gameReducer
 import { runtimeReducer } from "./runtimeReducer";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
-import { selectCharacter } from "./gameReducer";
+import { selectCharacter, setLevel } from "./gameReducer";
+import { recordPlaytestDeath } from "./runtimeReducer";
+import { pacingMiddleware } from "./pacingMiddleware";
 import { PLAYTEST_SLOT, readSave, writeSave } from "@services/saveStorage";
 
 // Playtest sandbox (#1151): a copy of the character to test on, saved only to
@@ -117,5 +119,52 @@ describe("playtest presets (#1152)", () => {
         applyPreset(store, preset("tundra-boss"));
         endPlaytest(store);
         expect(store.getState().game).toEqual(real);
+    });
+});
+
+describe("playtest pacing log (#1152)", () => {
+    const makeFullStore = () =>
+        configureStore({
+            reducer: { game: gameReducer, runtime: runtimeReducer },
+            middleware: (m) =>
+                m({ serializableCheck: false, immutableCheck: false }).concat(pacingMiddleware),
+        });
+
+    it("starts empty with a playtest and is gone after it ends", () => {
+        const store = makeFullStore();
+        store.dispatch(selectCharacter("Warrior"));
+        expect(store.getState().runtime.pacing).toBeNull();
+        startPlaytest(store);
+        expect(store.getState().runtime.pacing?.levels).toEqual([]);
+        endPlaytest(store);
+        expect(store.getState().runtime.pacing).toBeNull();
+    });
+
+    it("logs each level gained in a playtest, but not outside one", () => {
+        const store = makeFullStore();
+        store.dispatch(selectCharacter("Warrior"));
+        const level = (currentLevel: number) =>
+            setLevel({ currentLevel, xpRemaining: 0, toNextLevel: 100 });
+        store.dispatch(level(2));
+        expect(store.getState().runtime.pacing).toBeNull();
+        startPlaytest(store);
+        store.dispatch(level(3));
+        expect(store.getState().runtime.pacing?.levels.map((l) => l.level)).toEqual([3]);
+    });
+
+    it("restarts the log from a preset's starting point", () => {
+        const store = makeFullStore();
+        store.dispatch(selectCharacter("Warrior"));
+        applyPreset(store, PLAYTEST_PRESETS.find((p) => p.id === "desert-start")!);
+        expect(store.getState().runtime.pacing?.levels).toEqual([]);
+    });
+
+    it("records a death with its biome and area level", () => {
+        const store = makeFullStore();
+        startPlaytest(store);
+        store.dispatch(recordPlaytestDeath({ biome: "Forest", areaLevel: 9 }));
+        expect(store.getState().runtime.pacing?.deaths).toEqual([
+            { biome: "Forest", areaLevel: 9, playMs: expect.any(Number) },
+        ]);
     });
 });

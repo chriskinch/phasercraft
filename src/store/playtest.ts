@@ -1,5 +1,5 @@
 import { PLAYTEST_SLOT } from "@services/saveStorage";
-import { beginPlaytest, finishPlaytest } from "./runtimeReducer";
+import { beginPlaytest, finishPlaytest, resetPacing } from "./runtimeReducer";
 import {
     equipLoot,
     godModeSetLevel,
@@ -59,4 +59,6 @@ export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
     }
     for (const item of presetGear(preset.gear)) store.dispatch(equipLoot(item));
     store.dispatch(setCoins(preset.coins));
+    // Pacing is measured from the preset's starting point, not from level 1.
+    store.dispatch(resetPacing(Date.now()));
 }

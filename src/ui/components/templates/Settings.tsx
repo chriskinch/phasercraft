@@ -18,6 +18,7 @@ import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/class
 import type { RootState } from "@store";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { pacingLogText } from "@/lib/pacingLog";
 import { installProgressionLab } from "@store/progressionLab";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -347,6 +348,28 @@ const PresetRow: React.FC = () => {
     );
 };
 
+// Playtest pacing log (#1152): play time, levels reached and deaths since the
+// playtest (or its last preset) began, to check against the spec's targets.
+const PacingRow: React.FC = () => {
+    const pacing = useSelector((state: RootState) => state.runtime?.pacing ?? null);
+    if (!pacing) return null;
+    const text = pacingLogText(pacing);
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Pacing log</span>
+            <pre className={`${styles.hint} ${styles.wide}`} aria-label="Pacing log">
+                {text}
+            </pre>
+            <Button
+                text="Copy"
+                size={1}
+                onClick={() => void navigator.clipboard?.writeText(text)}
+            />
+        </div>
+    );
+};
+
 // God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
 // character with a chosen second class, skipping the level gate. Shown only with
 // a character; once ascended it shows the result instead.
@@ -527,6 +550,7 @@ const Settings: React.FC = () => {
                         <h3 className={styles.heading}>Progression</h3>
                         <PlaytestRow />
                         <PresetRow />
+                        <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
                         <h3 className={styles.heading}>Debug</h3>
