@@ -25,7 +25,8 @@ import {
     withTreasure,
 } from "@config/area";
 import { boostLootTable } from "@/lib/lootRarity";
-import { difficultyAt, maxSpawnableDistance } from "@helpers/difficulty";
+import { LEVEL_PER_MULTIPLIER, difficultyAt, maxSpawnableDistance } from "@helpers/difficulty";
+import { recordPlaytestDeath } from "@store/runtimeReducer";
 import { speciesWeights, weightedPick } from "@helpers/speciesWeighting";
 import { readSettings } from "@services/settingsStorage";
 import { resolveBiome, type BiomeDefinition } from "./biomes";
@@ -1052,6 +1053,16 @@ export default class BiomeScene extends Scene implements MinionHost {
 
     gameOver(): void {
         this.game_over = true;
+        // Playtest pacing log (#1152): where this death happened.
+        if (store.getState().runtime?.pacing) {
+            const { multiplier } = this.difficultyContextAt(this.player);
+            store.dispatch(
+                recordPlaytestDeath({
+                    biome: this.biome.name,
+                    areaLevel: Math.round(multiplier * LEVEL_PER_MULTIPLIER),
+                })
+            );
+        }
         // Dying inside the area-cleared window must cancel the pending banner
         // timer, or it would pop during the game-over transition.
         this.removeAreaClearedTimer();
