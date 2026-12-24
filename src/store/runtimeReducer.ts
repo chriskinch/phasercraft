@@ -29,6 +29,11 @@ export interface RuntimeState {
     // Passive picker "Show all": also lists in-school passives not yet
     // learned. Session-only like newPassives: a reload resets it.
     passiveShowAll: boolean;
+    // The dash's cooldown for the HUD (#1168): wall-clock ms when it is ready
+    // again, and the cooldown's length. Null before the first dash.
+    dashCooldown: { readyAt: number; cooldownMs: number } | null;
+    // Bumped by the HUD's dash button; the player dashes along its move.
+    dashRequest: number;
 }
 
 const initialState: RuntimeState = {
@@ -37,6 +42,8 @@ const initialState: RuntimeState = {
     poiRequest: null,
     newPassives: [],
     passiveShowAll: false,
+    dashCooldown: null,
+    dashRequest: 0,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -54,6 +61,15 @@ const runtime = createSlice({
         },
         clearPoiRequest(state) {
             state.poiRequest = null;
+        },
+        setDashCooldown(
+            state,
+            { payload }: PayloadAction<{ readyAt: number; cooldownMs: number }>
+        ) {
+            state.dashCooldown = payload;
+        },
+        requestDash(state) {
+            state.dashRequest += 1;
         },
         markPassivesNew(state, { payload }: PayloadAction<PassiveType[]>) {
             for (const id of payload) {
@@ -76,6 +92,8 @@ export const {
     setAbilityState,
     setPoiPrompt,
     requestPoi,
+    setDashCooldown,
+    requestDash,
     clearPoiRequest,
     markPassivesNew,
     markPassiveSeen,

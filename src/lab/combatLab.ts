@@ -1,0 +1,241 @@
+import type Enemy from "@entities/Enemy/Enemy";
+import type Player from "@entities/Player/Player";
+import type { EnemyType } from "@/types/game";
+import type { GameSceneLike } from "@/types/scene";
+import type { Rect } from "@helpers/walkability";
+import { dashTuning, setDashOverrides, type DashTuning } from "@config/dash";
+import { readSettings } from "@services/settingsStorage";
+
+// Combat lab (combat epic #1167): God-mode playtest tools for fights. The
+// Settings screen's Combat lab group and the acceptance specs
+// (e2e/acceptance/support/combat.ts) drive the same API, installed on
+// `window.__combatLab` while a biome runs with God mode on, and removed when
+// the biome shuts down. Nothing here writes to the save.
+
+export interface Point {
+    x: number;
+    y: number;
+}
+
+export interface LabPlayerState extends Point {
+    health: number;
+    casting: boolean;
+    channelling: boolean;
+}
+
+export interface CombatLabApi {
+    ready(): boolean;
+    player(): LabPlayerState;
+    dash(): DashTuning;
+    tuneDash(tuning: Partial<DashTuning>): void;
+    toScreen(point: Point): Point;
+    placeInOpen(clear: number): Point;
+    placeFacingWall(gap: number): { player: Point; beyond: Point };
+    controlPlayer(effect: "stun" | "root", seconds: number): void;
+    startSpell(kind: "cast" | "channel"): void;
+    spawnAttacker(species: string): void;
+    enemies(): Point[];
+}
+
+/** What the lab needs from the biome scene. BiomeScene provides it. */
+export interface LabScene extends GameSceneLike {
+    spawnEnemy(id: EnemyType, at: Point, difficulty?: number): Enemy;
+}
+
+// The page global. Not a `declare global`: the acceptance specs declare the
+// full API (including tools still to come) on Window themselves.
+type LabWindow = { __combatLab?: CombatLabApi };
+const labWindow = (): LabWindow => window as unknown as LabWindow;
+
+const DIRECTIONS: Point[] = [
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 0, y: -1 },
+    { x: Math.SQRT1_2, y: Math.SQRT1_2 },
+    { x: -Math.SQRT1_2, y: Math.SQRT1_2 },
+    { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+    { x: -Math.SQRT1_2, y: -Math.SQRT1_2 },
+];
+
+// A lab-owned source for control effects, so they never clash with a real one.
+const LAB_SOURCE = { id: "combat-lab" };
+
+/** Candidate points in growing rings around `centre`, nearest first. */
+function* rings(centre: Point, step: number, max: number): Generator<Point> {
+    yield { ...centre };
+    for (let r = step; r <= max; r += step) {
+        const count = Math.max(8, Math.round((2 * Math.PI * r) / step));
+        for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2;
+            yield { x: centre.x + Math.cos(a) * r, y: centre.y + Math.sin(a) * r };
+        }
+    }
+}
+
+export function createCombatLab(scene: LabScene): CombatLabApi {
+    const player = (): Player => scene.player as unknown as Player;
+
+    const body = (): Rect => {
+        const b = player().body;
+        b.updateFromGameObject();
+        return { x: b.x - player().x, y: b.y - player().y, width: b.width, height: b.height };
+    };
+
+    // 1 = a straight sweep from `a` to `b` meets no terrain.
+    const clearLine = (a: Point, b: Point): boolean =>
+        !scene.navigation || scene.navigation.firstHit(a, b, body()) === 1;
+
+    const inBounds = (p: Point, margin: number): boolean => {
+        const bounds = scene.physics.world.bounds;
+        return (
+            p.x > bounds.x + margin &&
+            p.y > bounds.y + margin &&
+            p.x < bounds.right - margin &&
+            p.y < bounds.bottom - margin
+        );
+    };
+
+    const standable = (p: Point): boolean =>
+        inBounds(p, 24) && clearLine(p, { x: p.x + 1, y: p.y });
+
+    const moveTo = (p: Point): Point => {
+        const hero = player();
+        scene.selected = null;
+        hero.casting.cancelAll();
+        hero.dash.finish();
+        hero.setPosition(p.x, p.y);
+        hero.body.updateFromGameObject();
+        hero.destination = { x: null, y: null };
+        hero.idle();
+        // The camera follows the player: bring its view along now, so a point
+        // aimed at straight after the move maps to the right place on screen.
+        scene.cameras.main.preRender();
+        return { x: hero.x, y: hero.y };
+    };
+
+    // Clears the floor around a fresh spot: nearby enemies are removed silently.
+    const clearEnemiesNear = (p: Point, radius: number): void => {
+        for (const child of [...scene.enemies.getChildren()]) {
+            const enemy = child as unknown as Enemy;
+            if (Math.hypot(enemy.x - p.x, enemy.y - p.y) <= radius) enemy.despawn?.();
+        }
+    };
+
+    const liveEnemies = (): Enemy[] =>
+        scene.enemies
+            .getChildren()
+            .map((c) => c as unknown as Enemy)
+            .filter((e) => e.active && e.state === "spawned");
+
+    return {
+        ready: () => scene.sys.isActive() && !!scene.player && player().alive,
+
+        player: () => {
+            const hero = player();
+            const phase = hero.casting.castPhase();
+            return {
+                x: hero.x,
+                y: hero.y,
+                health: hero.health.stats.value,
+                casting: phase === "windup",
+                channelling: phase === "channel",
+            };
+        },
+
+        dash: () => dashTuning(),
+
+        tuneDash: (tuning) => setDashOverrides(tuning),
+
+        toScreen: ({ x, y }) => {
+            const camera = scene.cameras.main;
+            const canvas = scene.game.canvas;
+            const rect = canvas.getBoundingClientRect();
+            const sx = (x - camera.worldView.x) * camera.zoom + camera.x;
+            const sy = (y - camera.worldView.y) * camera.zoom + camera.y;
+            return {
+                x: rect.left + (sx * rect.width) / scene.scale.width,
+                y: rect.top + (sy * rect.height) / scene.scale.height,
+            };
+        },
+
+        placeInOpen: (clear) => {
+            const bounds = scene.physics.world.bounds;
+            const across = Math.hypot(bounds.width, bounds.height);
+            for (const p of rings(player(), Math.max(32, clear / 6), across)) {
+                if (
+                    !standable(p) ||
+                    !inBounds(p, 100) ||
+                    p.x + clear > scene.physics.world.bounds.right - 24
+                )
+                    continue;
+                const east = clearLine(p, { x: p.x + clear, y: p.y });
+                const around = DIRECTIONS.every((d) =>
+                    clearLine(p, { x: p.x + d.x * 100, y: p.y + d.y * 100 })
+                );
+                if (!east || !around) continue;
+                clearEnemiesNear(p, clear + 300);
+                return moveTo(p);
+            }
+            throw new Error(`Combat lab: no open ground with ${clear}px clear`);
+        },
+
+        placeFacingWall: (gap) => {
+            const reach = gap + 400;
+            for (const p of rings(player(), 32, 2000)) {
+                if (!standable(p)) continue;
+                for (const d of DIRECTIONS.slice(0, 4)) {
+                    const far = { x: p.x + d.x * reach, y: p.y + d.y * reach };
+                    const t = scene.navigation?.firstHit(p, far, body()) ?? 1;
+                    if (t === 1) continue;
+                    const wall = t * reach;
+                    if (wall <= gap + 2) continue;
+                    const spot = { x: p.x + d.x * (wall - gap), y: p.y + d.y * (wall - gap) };
+                    // Keep the aim point inside the world (and on screen), so a
+                    // map-edge collider never stands in for a wall.
+                    const beyond = gap + 200;
+                    if (!standable(spot) || !inBounds(spot, beyond + 60)) continue;
+                    clearEnemiesNear(spot, 400);
+                    const at = moveTo(spot);
+                    return {
+                        player: at,
+                        beyond: { x: at.x + d.x * beyond, y: at.y + d.y * beyond },
+                    };
+                }
+            }
+            throw new Error(`Combat lab: no wall found ${gap}px away`);
+        },
+
+        controlPlayer: (effect, seconds) => {
+            player().banes.applyControl(effect, LAB_SOURCE, seconds * 1000);
+        },
+
+        startSpell: (kind) => {
+            player().casting.holdForLab(kind === "cast" ? "windup" : "channel", 5);
+        },
+
+        spawnAttacker: (species) => {
+            const hero = player();
+            for (const p of rings(hero, 20, 200)) {
+                const d = Math.hypot(p.x - hero.x, p.y - hero.y);
+                if (d < 60 || !standable(p) || !clearLine(hero, p)) continue;
+                const enemy = scene.spawnEnemy(species as EnemyType, p, 1);
+                enemy.target = hero as unknown as Enemy["target"];
+                return;
+            }
+            throw new Error(`Combat lab: no room to spawn ${species}`);
+        },
+
+        enemies: () => liveEnemies().map((e) => ({ x: Math.round(e.x), y: Math.round(e.y) })),
+    };
+}
+
+/** Installs the lab for `scene` while God mode is on; returns its remover. */
+export function installCombatLab(scene: LabScene): () => void {
+    if (typeof window === "undefined" || !readSettings().godMode) return () => {};
+    const api = createCombatLab(scene);
+    labWindow().__combatLab = api;
+    return () => {
+        if (labWindow().__combatLab === api) delete labWindow().__combatLab;
+    };
+}
