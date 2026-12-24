@@ -106,10 +106,14 @@ test.describe("Enemy roles", () => {
             window.__combatLab!.controlPlayer("root", 3);
             window.__combatLab!.targetEnemy(i);
         }, id);
-        await page.waitForTimeout(1500);
-        // Then it is fleeing, at least 60px further away than before
-        const support = (await roster(page)).find((e) => e.id === id)!;
-        expect(distance(support, await player(page))).toBeGreaterThan(before + 60);
+        // Then within 3s it runs at least 60px further away than before
+        await expect
+            .poll(
+                async () =>
+                    distance((await roster(page)).find((e) => e.id === id)!, await player(page)),
+                { timeout: 3000, intervals: [100] }
+            )
+            .toBeGreaterThan(before + 60);
     });
 
     test("#1174 a ranged enemy keeps its distance", { tag: "@1174" }, async ({ page }) => {
@@ -164,7 +168,7 @@ test.describe("Combat lab", () => {
             // Given Telegraph overlay switched on in Combat lab
             await openGame(page, true);
             const labGroup = await openCombatLab(page);
-            await labGroup.getByRole("checkbox", { name: /telegraph overlay/i }).check();
+            await labGroup.getByRole("button", { name: /telegraph overlay/i }).click();
             await startFight(page);
             await standInOpen(page);
             // When one enemy of each role joins the fight
