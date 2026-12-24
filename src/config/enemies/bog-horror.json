@@ -1,5 +1,6 @@
 {
     "type": "Melee",
+    "role": "brute",
     "tier": 3,
     "damage": 50,
     "speed": 45,
