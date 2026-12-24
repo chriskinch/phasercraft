@@ -467,13 +467,12 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         )
             this.goToRange();
 
-        // Space: self-casts a primed spell (held, as before); otherwise a press
-        // dashes toward the pointer (#1168). JustDown is read every frame so a
-        // press spent on a self-cast never turns into a dash a frame later.
-        const pressed = Input.Keyboard.JustDown(keys.space);
-        if (keys.space.isDown && this.casting.isPrimed()) {
+        // Shift self-casts a primed spell (held); Space dashes toward the
+        // pointer (#1168, Chris 2026-12-24).
+        if (keys.shift?.isDown && this.casting.isPrimed()) {
             this.scene.events.emit("pointerdown:player", this);
-        } else if (pressed) {
+        }
+        if (Input.Keyboard.JustDown(keys.space)) {
             this.dashTowardPointer();
         }
 
