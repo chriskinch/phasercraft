@@ -51,13 +51,17 @@ declare module "./combat" {
          * Spawns an enemy of `species` `distance` px east of the player, already
          * after the player, with its signature move ready. Returns its id.
          */
-        spawnEnemy(species: string, distance: number): number;
+        spawnEnemy(species: string, distance: number, options?: { miniboss?: boolean }): number;
         /** A live enemy by id, or null once it is gone. */
         enemy(id: number): EnemyState | null;
         /** Every telegraph showing now. */
         telegraphs(): TelegraphState[];
-        /** Makes enemy `id` (or the nearest) start its signature move now. */
-        triggerMove(id?: number): void;
+        /**
+         * Makes enemy `id` (or the nearest) start a signature move now: `move`
+         * names one when it has several. Skips cooldown and reach, and works
+         * under Freeze AI; the 2-telegraph cap still applies.
+         */
+        triggerMove(id?: number, move?: string): void;
         /** Applies an interrupting effect to enemy `id`. */
         interruptEnemy(id: number, effect: Interrupt): void;
         /** The windup multipliers in effect. */
