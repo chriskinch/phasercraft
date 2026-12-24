@@ -101,8 +101,11 @@ test.describe("Enemy roles", () => {
         const id = await spawnAt(page, "fairy", at(120, 0));
         await page.waitForTimeout(1500);
         const before = distance((await roster(page)).find((e) => e.id === id)!, await player(page));
-        // When the player targets it
-        await page.evaluate((i) => window.__combatLab!.targetEnemy(i), id);
+        // When the player, rooted so they can't chase it, targets it
+        await page.evaluate((i) => {
+            window.__combatLab!.controlPlayer("root", 3);
+            window.__combatLab!.targetEnemy(i);
+        }, id);
         await page.waitForTimeout(1500);
         // Then it is fleeing, at least 60px further away than before
         const support = (await roster(page)).find((e) => e.id === id)!;
