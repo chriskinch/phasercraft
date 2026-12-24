@@ -183,7 +183,7 @@ test.describe("Combat lab", () => {
                 imp: "ranged",
                 fairy: "support",
             });
-            expect(labels).toHaveLength(4);
+            expect(enemies).toHaveLength(4);
             for (const e of enemies)
                 expect(labels).toContainEqual({ id: e.id, role: e.role, state: e.state });
         }

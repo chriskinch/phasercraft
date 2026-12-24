@@ -28,7 +28,7 @@ declare module "./combat" {
     interface CombatLabApi {
         /** Spawns `species` at `offset` px from the player, already attacking; returns its id. */
         spawnAt(species: string, offset: Point): number;
-        /** Every live enemy. */
+        /** The live enemies spawned with spawnAt (so the biome's own spawns never skew a spec). */
         roster(): EnemyView[];
         /** Selects an enemy as the player's target, as clicking it does. */
         targetEnemy(id: number): void;
