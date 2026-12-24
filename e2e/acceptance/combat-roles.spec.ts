@@ -37,8 +37,8 @@ test.describe("Enemy roles", () => {
             for (const offset of [at(200, 0), at(-200, 0), at(0, 200), at(0, -200), at(150, 150)])
                 await spawnAt(page, "ghoul", offset);
             await page.waitForTimeout(3000);
-            // When the fight runs for 4 more seconds
-            const frames = await sample(page, 4000, 250, async () => ({
+            // When the fight runs for 6 more seconds
+            const frames = await sample(page, 6000, 250, async () => ({
                 me: await player(page),
                 enemies: await roster(page),
             }));
