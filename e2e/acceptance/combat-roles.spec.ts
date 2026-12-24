@@ -5,14 +5,13 @@ import {
     expect,
     openCombatLab,
     openGame,
-    player,
     startFight,
 } from "./support/combat";
 import {
     angleBetween,
     bearing,
     inContact,
-    roster,
+    fightFrame,
     sample,
     spawnAt,
     standInOpen,
@@ -38,10 +37,7 @@ test.describe("Enemy roles", () => {
                 await spawnAt(page, "ghoul", offset);
             await page.waitForTimeout(3000);
             // When the fight runs for 6 more seconds
-            const frames = await sample(page, 6000, 250, async () => ({
-                me: await player(page),
-                enemies: await roster(page),
-            }));
+            const frames = await sample(page, 6000, 250, () => fightFrame(page));
             // Then no more than 3 are ever in contact
             const contacts = frames.map(
                 ({ me, enemies }) => enemies.filter((e) => inContact(e, me)).length
@@ -63,8 +59,8 @@ test.describe("Enemy roles", () => {
             await spawnAt(page, "ghoul", offset);
         // When they reach the player (ghouls walk 40px/s, so give them time to flank)
         await page.waitForTimeout(7000);
-        const me = await player(page);
-        const close = (await roster(page)).filter((e) => inContact(e, me));
+        const { me, enemies } = await fightFrame(page);
+        const close = enemies.filter((e) => inContact(e, me));
         // Then each is in contact from a different side, at least 60° apart
         expect(close).toHaveLength(3);
         const sides = close.map((e) => bearing(me, e));
@@ -81,10 +77,7 @@ test.describe("Enemy roles", () => {
         const supportId = await spawnAt(page, "fairy", at(150, 60));
         await page.waitForTimeout(3000);
         // When the fight runs for 3 more seconds
-        const frames = await sample(page, 3000, 250, async () => ({
-            me: await player(page),
-            enemies: await roster(page),
-        }));
+        const frames = await sample(page, 3000, 250, () => fightFrame(page));
         // Then the support is always on the far side of the brute from the player
         for (const { me, enemies } of frames) {
             const brute = enemies.find((e) => e.id === bruteId)!;
@@ -100,20 +93,18 @@ test.describe("Enemy roles", () => {
         await standInOpen(page);
         const id = await spawnAt(page, "fairy", at(120, 0));
         await page.waitForTimeout(1500);
-        const before = distance((await roster(page)).find((e) => e.id === id)!, await player(page));
+        const gap = async () => {
+            const { me, enemies } = await fightFrame(page);
+            return distance(enemies.find((e) => e.id === id)!, me);
+        };
+        const before = await gap();
         // When the player, rooted so they can't chase it, targets it
         await page.evaluate((i) => {
             window.__combatLab!.controlPlayer("root", 3);
             window.__combatLab!.targetEnemy(i);
         }, id);
         // Then within 3s it runs at least 60px further away than before
-        await expect
-            .poll(
-                async () =>
-                    distance((await roster(page)).find((e) => e.id === id)!, await player(page)),
-                { timeout: 3000, intervals: [100] }
-            )
-            .toBeGreaterThan(before + 60);
+        await expect.poll(gap, { timeout: 3000, intervals: [100] }).toBeGreaterThan(before + 60);
     });
 
     test("#1174 a ranged enemy keeps its distance", { tag: "@1174" }, async ({ page }) => {
@@ -123,10 +114,10 @@ test.describe("Enemy roles", () => {
         const id = await spawnAt(page, "imp", at(80, 0));
         await page.waitForTimeout(1500);
         // When the fight runs for 4 seconds
-        const frames = await sample(page, 4000, 250, async () => ({
-            me: await player(page),
-            imp: (await roster(page)).find((e) => e.id === id)!,
-        }));
+        const frames = await sample(page, 4000, 250, async () => {
+            const { me, enemies } = await fightFrame(page);
+            return { me, imp: enemies.find((e) => e.id === id)! };
+        });
         // Then it never closes to melee: always past 60% of its reach, and still in range to shoot
         for (const { me, imp } of frames) {
             expect(distance(imp, me)).toBeGreaterThan(imp.reach * 0.6);
@@ -150,11 +141,13 @@ test.describe("Enemy roles", () => {
         await page.evaluate(() => window.__combatLab!.summonTaunter({ x: 250, y: 250 }));
         await page.waitForTimeout(2500);
         // Then every one of them goes for the minion
-        const enemies = await roster(page);
+        const { enemies, minion } = await page.evaluate(() => ({
+            enemies: window.__combatLab!.roster(),
+            minion: window.__combatLab!.taunter()!,
+        }));
         expect(enemies).toHaveLength(4);
         for (const e of enemies) expect(e.foe, e.species).toBe("minion");
         // And the melee ones are next to it, not holding back by role
-        const minion = (await page.evaluate(() => window.__combatLab!.taunter()))!;
         for (const e of enemies.filter((x) => x.species === "ogre" || x.species === "ghoul"))
             expect(distance(e, minion), e.species).toBeLessThanOrEqual(e.reach + 40);
     });
@@ -181,8 +174,11 @@ test.describe("Combat lab", () => {
                 await spawnAt(page, species, offset);
             await page.waitForTimeout(1500);
             // Then the overlay labels every enemy with its role and what it is doing
-            const enemies: EnemyView[] = await roster(page);
-            const labels = await page.evaluate(() => window.__combatLab!.overlayLabels());
+            // (read together, so no state changes between the two)
+            const { enemies, labels } = await page.evaluate(() => ({
+                enemies: window.__combatLab!.roster() as EnemyView[],
+                labels: window.__combatLab!.overlayLabels(),
+            }));
             const roleOf = Object.fromEntries(enemies.map((e) => [e.species, e.role]));
             expect(roleOf).toEqual({
                 ogre: "brute",

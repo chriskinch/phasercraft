@@ -46,6 +46,13 @@ declare module "./combat" {
 export const roster = (page: Page): Promise<EnemyView[]> =>
     page.evaluate(() => window.__combatLab!.roster());
 
+/** The player and the lab's enemies, read in the same frame. */
+export const fightFrame = (page: Page): Promise<{ me: Point; enemies: EnemyView[] }> =>
+    page.evaluate(() => ({
+        me: window.__combatLab!.player(),
+        enemies: window.__combatLab!.roster(),
+    }));
+
 export const spawnAt = (page: Page, species: string, offset: Point): Promise<number> =>
     page.evaluate(([s, o]) => window.__combatLab!.spawnAt(s, o), [species, offset] as const);
 
