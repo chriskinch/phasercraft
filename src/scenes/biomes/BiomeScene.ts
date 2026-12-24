@@ -1034,6 +1034,11 @@ export default class BiomeScene extends Scene implements MinionHost {
      * spawn point: a configuration lands just off screen, so the two differ by
      * a few percent of the map at most.
      */
+    /** This biome's species (Combat lab mixed packs, #1175). */
+    speciesPool(): EnemyType[] {
+        return [...this.enemy_pool];
+    }
+
     private pickFromPool(): EnemyType {
         const pool = this.enemy_pool;
         if (pool.length === 0) return "baby-ghoul";

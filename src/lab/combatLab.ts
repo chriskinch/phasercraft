@@ -7,6 +7,7 @@ import { clearDashOverrides, dashTuning, setDashOverrides, type DashTuning } fro
 import { readSettings, type Settings } from "@services/settingsStorage";
 import { setAIFrozen } from "./freeze";
 import { PracticeDummy, setDummyWindup, type DummyTarget } from "./practiceDummy";
+import { createPackLab, type PackLabApi } from "./packLab";
 
 // Combat lab (combat epic #1167): God-mode playtest tools for fights. The
 // Settings screen's Combat lab group and the acceptance specs
@@ -25,7 +26,7 @@ export interface LabPlayerState extends Point {
     channelling: boolean;
 }
 
-export interface CombatLabApi {
+export interface CombatLabApi extends PackLabApi {
     ready(): boolean;
     player(): LabPlayerState;
     dash(): DashTuning;
@@ -45,6 +46,9 @@ export interface CombatLabApi {
 /** What the lab needs from the biome scene. BiomeScene provides it. */
 export interface LabScene extends GameSceneLike {
     spawnEnemy(id: EnemyType, at: Point, difficulty?: number): Enemy;
+    spawnMiniboss(id: EnemyType, at: Point, difficulty?: number): Enemy;
+    /** The biome's species, for a mixed pack (#1175). */
+    speciesPool(): EnemyType[];
 }
 
 // The page global. Not a `declare global`: the acceptance specs declare the
@@ -160,6 +164,9 @@ export function createCombatLab(scene: LabScene): CombatLab {
             .filter((e) => e.active && e.state === "spawned");
 
     return {
+        // Pack tools (#1175): Spawn pack, alert and leash.
+        ...createPackLab(scene, { moveTo, standable }),
+
         ready: () => scene.sys.isActive() && !!scene.player && player().alive,
 
         player: () => {
