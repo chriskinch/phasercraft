@@ -1,4 +1,5 @@
 import type { RootState } from "@store";
+import type { RuntimeState } from "@store/runtimeReducer";
 
 // Typed, error-handled wrapper around the browser localStorage save slots.
 // All save-game persistence goes through here so the JSON (de)serialization,
@@ -14,6 +15,10 @@ export type SaveData = Pick<RootState, "game">;
 export const SAVE_SLOTS = ["slot_a", "slot_b", "slot_c"] as const;
 export type SaveSlot = (typeof SAVE_SLOTS)[number];
 
+// God-mode playtest sandbox (#1151): a slot of its own, never listed in the
+// Save menu, so testing never touches a real save.
+export const PLAYTEST_SLOT = "playtest";
+
 // Read and parse a save slot. Returns null for an empty slot, corrupt JSON, or
 // any environment where localStorage is unavailable — never throws.
 export function readSave(slot: string): SaveData | null {
@@ -28,8 +33,16 @@ export function readSave(slot: string): SaveData | null {
 
 // Serialize and write a save slot. Returns whether the write succeeded;
 // localStorage.setItem can throw on quota limits or in privacy mode, and a
-// failed save must not crash the caller.
-export function writeSave(slot: string, data: SaveData): boolean {
+// failed save must not crash the caller. While a playtest is running only the
+// playtest slot can be written, whatever slot a caller cached.
+export function writeSave(
+    slot: string,
+    data: SaveData & { runtime?: Partial<RuntimeState> }
+): boolean {
+    if (data.runtime?.playtest && slot !== PLAYTEST_SLOT) {
+        console.warn("Playtest active: refusing to write real save slot", slot);
+        return false;
+    }
     try {
         localStorage.setItem(slot, JSON.stringify({ game: data.game }));
         return true;

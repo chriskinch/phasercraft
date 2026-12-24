@@ -76,7 +76,7 @@ export {
     updateBaseStats,
     updateStats,
 } from "./game/character";
-export { loadGame, setSaveSlot } from "./game/save";
+export { loadGame, restoreGame, setSaveSlot } from "./game/save";
 export {
     switchUi,
     toggleFilter,

@@ -45,6 +45,7 @@ describe("runtime ability state", () => {
                 passiveShowAll: false,
                 dashCooldown: null,
                 dashRequest: 0,
+                playtest: null,
             },
             setAbilityState({ spell: "SummonBeast", state: "primary" })
         );

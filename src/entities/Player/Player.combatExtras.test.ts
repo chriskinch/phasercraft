@@ -8,6 +8,7 @@ import { PLAYER_DAMAGE_DEALT, WEAPON_SOURCE, spellSource } from "@entities/Enemy
 import type { DamageSourceKind } from "@entities/Enemy/events";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import store from "@store";
+import { setDashCooldown } from "@store/runtimeReducer";
 import { loadGame } from "@store/gameReducer";
 import type { PassiveType, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -275,6 +276,25 @@ describe("lifesteal (Vampiric Edge)", () => {
         });
         player.cleanup();
         expect(off).toHaveBeenCalledWith(PLAYER_DAMAGE_DEALT, player.lifesteal, player);
+    });
+
+    it("cleanup clears the HUD dash cooldown, so the next run starts ready", () => {
+        store.dispatch(setDashCooldown({ readyAt: Date.now() + 4000, cooldownMs: 4000 }));
+        const player = Object.create(Player.prototype) as Player;
+        const stub = { cleanup: vi.fn() };
+        Object.assign(player, {
+            subscriptions: [],
+            scene_events: { off: vi.fn() },
+            casting: stub,
+            castBar: stub,
+            health: stub,
+            resource: stub,
+            shield: stub,
+            boons: stub,
+            banes: stub,
+        });
+        player.cleanup();
+        expect(store.getState().runtime.dashCooldown).toBeNull();
     });
 });
 
