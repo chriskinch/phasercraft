@@ -1,6 +1,16 @@
 import { PLAYTEST_SLOT } from "@services/saveStorage";
-import { beginPlaytest, finishPlaytest } from "./runtimeReducer";
-import { restoreGame, setSaveSlot } from "./gameReducer";
+import { beginPlaytest, finishPlaytest, resetPacing } from "./runtimeReducer";
+import {
+    equipLoot,
+    godModeSetLevel,
+    restoreGame,
+    sellLoot,
+    setCoins,
+    setSaveSlot,
+    unequipLoot,
+} from "./gameReducer";
+import { presetGear, type PlaytestPreset } from "@/lib/playtestPresets";
+import type { LootItem } from "@/types/game";
 import type { RootState } from "./index";
 
 // God-mode playtest sandbox (#1151). Starting one keeps the real game in
@@ -29,4 +39,26 @@ export function endPlaytest(store: StoreLike): void {
     if (!real) return;
     store.dispatch(restoreGame(real));
     store.dispatch(finishPlaytest());
+}
+
+/**
+ * Jumps the sandbox character to a preset (#1152): its level, a full gear set
+ * of its tier in place of whatever was equipped, and its coins. Starts a
+ * playtest first if none is running, so a preset never touches a real save.
+ */
+export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
+    startPlaytest(store);
+    store.dispatch(godModeSetLevel(preset.level));
+    const equipped = Object.values(store.getState().game.equipment).filter(
+        (item): item is LootItem => Boolean(item)
+    );
+    for (const item of equipped) {
+        // Through the normal reducers, so base stats come off exactly as added.
+        store.dispatch(unequipLoot(item));
+        store.dispatch(sellLoot(item));
+    }
+    for (const item of presetGear(preset.gear)) store.dispatch(equipLoot(item));
+    store.dispatch(setCoins(preset.coins));
+    // Pacing is measured from the preset's starting point, not from level 1.
+    store.dispatch(resetPacing(Date.now()));
 }
