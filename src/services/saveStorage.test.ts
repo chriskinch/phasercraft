@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { gameReducer } from "@store/gameReducer";
-import { readSave, writeSave, removeSave, readAllSaves, SAVE_SLOTS } from "./saveStorage";
+import {
+    readSave,
+    writeSave,
+    removeSave,
+    readAllSaves,
+    SAVE_SLOTS,
+    PLAYTEST_SLOT,
+} from "./saveStorage";
 
 // Unit tests for the typed save/storage service (Phase 2, #307). Every save
 // path goes through here, so these pin the JSON round-trip, the error handling
@@ -46,10 +53,21 @@ describe("readSave", () => {
 describe("writeSave", () => {
     it("excludes live ability state and preserves the existing save shape", () => {
         const game = gameReducer(undefined, { type: "@@INIT" });
-        const state = { game, runtime: { abilityStates: { SummonBeast: "alternate" } } };
+        const state = { game, runtime: { abilityStates: { SummonBeast: "alternate" as const } } };
         expect(writeSave("slot_a", state)).toBe(true);
         expect(readSave("slot_a")).toEqual({ game });
         expect(JSON.parse(localStorage.getItem("slot_a")!)).not.toHaveProperty("runtime");
+    });
+
+    it("refuses a real slot while a playtest runs, but writes the playtest slot", () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        const game = gameReducer(undefined, { type: "@@INIT" });
+        const state = { game, runtime: { playtest: game } };
+
+        expect(writeSave("slot_a", state)).toBe(false);
+        expect(localStorage.getItem("slot_a")).toBeNull();
+        expect(writeSave(PLAYTEST_SLOT, state)).toBe(true);
+        expect(readSave(PLAYTEST_SLOT)).toEqual({ game });
     });
 
     it("serializes the save and reports success", () => {

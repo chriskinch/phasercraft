@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
+import type { GameState } from "./game/state";
 
 // Label on a POI's action button: town POIs (#771), biome chests (#1097).
 export type PoiActionLabel = "Enter" | "Travel" | "Open";
@@ -34,6 +35,9 @@ export interface RuntimeState {
     dashCooldown: { readyAt: number; cooldownMs: number } | null;
     // Bumped by the HUD's dash button; the player dashes along its move.
     dashRequest: number;
+    // God-mode playtest (#1151): the real game, held while the player tests in
+    // the sandbox slot, restored as-is when the playtest ends. Never saved.
+    playtest: GameState | null;
 }
 
 const initialState: RuntimeState = {
@@ -44,6 +48,7 @@ const initialState: RuntimeState = {
     passiveShowAll: false,
     dashCooldown: null,
     dashRequest: 0,
+    playtest: null,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -85,6 +90,12 @@ const runtime = createSlice({
         setPassiveShowAll(state, { payload }: PayloadAction<boolean>) {
             state.passiveShowAll = payload;
         },
+        beginPlaytest(state, { payload }: PayloadAction<GameState>) {
+            state.playtest = payload;
+        },
+        finishPlaytest(state) {
+            state.playtest = null;
+        },
     },
 });
 
@@ -99,5 +110,7 @@ export const {
     markPassiveSeen,
     clearNewPassives,
     setPassiveShowAll,
+    beginPlaytest,
+    finishPlaytest,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

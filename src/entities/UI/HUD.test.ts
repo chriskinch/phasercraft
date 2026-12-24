@@ -4,6 +4,7 @@ import UI, { HUD_LAYOUT } from "./HUD";
 import store from "@store";
 import { loadGame, setCoins } from "@store/gameReducer";
 import { DEFAULT_SETTINGS, writeSettings, type Settings } from "@services/settingsStorage";
+import { PLAYTEST_SLOT } from "@services/saveStorage";
 
 // Regression tests for the Phase 2 HUD fixes (issue #307): the keyup-L
 // handler crashed on corrupt save data (unguarded JSON.parse), and cleanup()
@@ -107,6 +108,21 @@ describe("UI.loadSavedGame", () => {
 
         expect(dispatch).not.toHaveBeenCalled();
     });
+
+    it("reads the playtest slot, not the cached one, while a playtest runs (#1151)", () => {
+        const real = store.getState();
+        vi.spyOn(store, "getState").mockReturnValue({
+            ...real,
+            runtime: { ...real.runtime!, playtest: real.game },
+        });
+        localStorage.setItem("slot_a", JSON.stringify({ game: { coins: 1 } }));
+        localStorage.setItem(PLAYTEST_SLOT, JSON.stringify({ game: { coins: 2 } }));
+
+        makeHud().loadSavedGame();
+
+        expect(dispatch).toHaveBeenCalledWith(loadGame({ coins: 2 }));
+        expect(dispatch).not.toHaveBeenCalledWith(loadGame({ coins: 1 }));
+    });
 });
 
 describe("UI.saveGame", () => {
@@ -121,6 +137,19 @@ describe("UI.saveGame", () => {
         expect(localStorage.getItem("slot_a")).toBe(
             JSON.stringify({ game: store.getState().game })
         );
+    });
+
+    it("writes only the playtest slot while a playtest runs (#1151)", () => {
+        const real = store.getState();
+        vi.spyOn(store, "getState").mockReturnValue({
+            ...real,
+            runtime: { ...real.runtime!, playtest: real.game },
+        });
+
+        makeHud().saveGame();
+
+        expect(localStorage.getItem("slot_a")).toBeNull();
+        expect(localStorage.getItem(PLAYTEST_SLOT)).toBe(JSON.stringify({ game: real.game }));
     });
 
     it("does not throw when localStorage rejects the write", () => {
