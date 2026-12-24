@@ -47,7 +47,8 @@ export interface SignatureLabApi {
 
 /** What these tools need from the biome scene. BiomeScene provides it. */
 export interface SignatureLabScene extends GameSceneLike {
-    spawnEnemy(id: EnemyType, at: Point, difficulty?: number, miniboss?: boolean): Enemy;
+    spawnEnemy(id: EnemyType, at: Point, difficulty?: number): Enemy;
+    spawnMiniboss(id: EnemyType, at: Point, difficulty?: number): Enemy;
 }
 
 // A lab-owned source for the effects it applies.
@@ -95,12 +96,9 @@ export function createSignatureLab(scene: SignatureLabScene): SignatureLabApi {
     return {
         spawnEnemy(species, distance, options = {}) {
             const p = scene.player;
-            const enemy = scene.spawnEnemy(
-                species as EnemyType,
-                { x: p.x + distance, y: p.y },
-                undefined,
-                options.miniboss
-            );
+            const at = { x: p.x + distance, y: p.y };
+            const id = species as EnemyType;
+            const enemy = options.miniboss ? scene.spawnMiniboss(id, at) : scene.spawnEnemy(id, at);
             enemy.target = p as unknown as Enemy["target"];
             enemy.signatureMove()?.makeReady();
             return labId(enemy);
