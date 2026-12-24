@@ -9,15 +9,15 @@ import {
 } from "./support/combat";
 import {
     dragEnemy,
-    enemiesById,
-    enemy,
+    packMembers,
+    packMember,
     hitEnemy,
     holdOff,
-    moveEnemy,
-    now,
-    placePlayer,
-    sandbox,
-    spawnEnemy,
+    moveSleeper,
+    clock,
+    movePlayerTo,
+    inSandbox,
+    spawnLoner,
     spawnPack,
 } from "./support/1175";
 
@@ -42,17 +42,17 @@ test.describe("Pack alert", () => {
             await enterCombatLab(page);
             const pack = await spawnPack(page, { species: SPECIES, size: 4, distance: 500 });
             await page.waitForTimeout(500);
-            for (const e of await enemiesById(page, pack)) expect(e.mood).toBe("idle");
+            for (const e of await packMembers(page, pack)) expect(e.mood).toBe("idle");
             // When the player hits one of them
             const [struck, ...rest] = pack;
             const hitAt = await hitEnemy(page, struck!, 0.1);
             await page.waitForTimeout(1000);
             // Then the one hit comes for the player at once, from beyond its sight
-            const hit = await enemy(page, struck!);
+            const hit = await packMember(page, struck!);
             expect(hit.mood).toBe("engaged");
             expect(hit.engagedAt! - hitAt).toBeLessThan(0.1);
             // And each of the other 3 joins 0.2 to 0.6s after the hit
-            for (const e of await enemiesById(page, rest)) {
+            for (const e of await packMembers(page, rest)) {
                 expect(e.mood).toBe("engaged");
                 expect(e.engagedAt! - hitAt).toBeGreaterThanOrEqual(0.15);
                 expect(e.engagedAt! - hitAt).toBeLessThanOrEqual(0.7);
@@ -67,18 +67,18 @@ test.describe("Pack alert", () => {
             // Given a sleeping pack of 4, out of sight of the player
             await enterCombatLab(page);
             const pack = await spawnPack(page, { species: SPECIES, size: 4, distance: 600 });
-            const members = await enemiesById(page, pack);
+            const members = await packMembers(page, pack);
             const me = await player(page);
             const nearest = members.reduce((a, b) => (distance(a, me) <= distance(b, me) ? a : b));
             // When the player steps into sight of the nearest member (150px off)
             const d = distance(nearest, me);
-            await placePlayer(page, {
+            await movePlayerTo(page, {
                 x: me.x + ((nearest.x - me.x) / d) * (d - 150),
                 y: me.y + ((nearest.y - me.y) / d) * (d - 150),
             });
             await page.waitForTimeout(1500);
             // Then the whole pack is fighting, all within 0.6s of the first
-            const after = await enemiesById(page, pack);
+            const after = await packMembers(page, pack);
             for (const e of after) expect(e.mood).toBe("engaged");
             const times = after.map((e) => e.engagedAt!);
             expect(Math.max(...times) - Math.min(...times)).toBeLessThanOrEqual(0.7);
@@ -96,12 +96,12 @@ test.describe("Pack alert", () => {
                 size: 4,
                 distance: 700,
             });
-            const s = await enemy(page, struck!);
+            const s = await packMember(page, struck!);
             const straggler = rest[0]!;
             const me = await player(page);
             // Away from the player too, so it can't see them.
             const away = distance(s, me) || 1;
-            await moveEnemy(page, straggler, {
+            await moveSleeper(page, straggler, {
                 x: s.x + ((s.x - me.x) / away) * 400,
                 y: s.y + ((s.y - me.y) / away) * 400,
             });
@@ -109,7 +109,7 @@ test.describe("Pack alert", () => {
             await hitEnemy(page, struck!, 0.1);
             await page.waitForTimeout(1500);
             // Then the straggler sleeps on
-            expect((await enemy(page, straggler)).mood).toBe("idle");
+            expect((await packMember(page, straggler)).mood).toBe("idle");
         }
     );
 
@@ -120,17 +120,17 @@ test.describe("Pack alert", () => {
             // Given a sleeping enemy, a lone enemy 100px from it and another 400px from it
             await enterCombatLab(page);
             const [struck] = await spawnPack(page, { species: SPECIES, size: 1, distance: 700 });
-            const s = await enemy(page, struck!);
+            const s = await packMember(page, struck!);
             const me = await player(page);
             const away = distance(s, me) || 1;
             const ux = (s.x - me.x) / away;
             const uy = (s.y - me.y) / away;
             // Both on the far side of it from the player, out of the player's sight.
-            const near = await spawnEnemy(page, {
+            const near = await spawnLoner(page, {
                 species: SPECIES,
                 at: { x: s.x + ux * 100, y: s.y + uy * 100 },
             });
-            const far = await spawnEnemy(page, {
+            const far = await spawnLoner(page, {
                 species: SPECIES,
                 at: { x: s.x + ux * 400, y: s.y + uy * 400 },
             });
@@ -139,9 +139,9 @@ test.describe("Pack alert", () => {
             await hitEnemy(page, struck!, 0.1);
             await page.waitForTimeout(1500);
             // Then the one 100px away joins the fight
-            expect((await enemy(page, near)).mood).toBe("engaged");
+            expect((await packMember(page, near)).mood).toBe("engaged");
             // And the one 400px away sleeps on
-            expect((await enemy(page, far)).mood).toBe("idle");
+            expect((await packMember(page, far)).mood).toBe("idle");
         }
     );
 });
@@ -157,25 +157,25 @@ test.describe("Leash", () => {
             const [id] = await spawnPack(page, { species: SPECIES, size: 1, distance: 400 });
             await hitEnemy(page, id!, 0.4);
             await page.waitForTimeout(300);
-            const hurt = await enemy(page, id!);
+            const hurt = await packMember(page, id!);
             expect(hurt.mood).toBe("engaged");
             expect(hurt.health).toBeLessThan(hurt.maxHealth);
             // When it is dragged 750px from where it spawned
             await dragEnemy(page, id!, 750);
             // Then it gives up the chase
-            await expect.poll(async () => (await enemy(page, id!)).mood).toBe("leashing");
+            await expect.poll(async () => (await packMember(page, id!)).mood).toBe("leashing");
             // And walks back to its spawn
             await expect
                 .poll(
                     async () => {
-                        const e = await enemy(page, id!);
+                        const e = await packMember(page, id!);
                         return distance(e, e.home);
                     },
                     { timeout: 40_000 }
                 )
                 .toBeLessThan(60);
             // And is at full health
-            const home = await enemy(page, id!);
+            const home = await packMember(page, id!);
             expect(home.health).toBe(home.maxHealth);
         }
     );
@@ -192,14 +192,14 @@ test.describe("Leash", () => {
             // When the player stays just out of its reach, close to its spawn
             await holdOff(page, id!, 180, 6);
             // Then it is still chasing at 6s
-            expect((await enemy(page, id!)).mood).toBe("engaged");
+            expect((await packMember(page, id!)).mood).toBe("engaged");
             // And gives up about 8s after the last hit
             let leashedAt = 0;
             const end = Date.now() + 6000;
             while (Date.now() < end) {
                 await holdOff(page, id!, 180, 0.2);
-                if ((await enemy(page, id!)).mood === "leashing") {
-                    leashedAt = await now(page);
+                if ((await packMember(page, id!)).mood === "leashing") {
+                    leashedAt = await clock(page);
                     break;
                 }
             }
@@ -218,13 +218,13 @@ test.describe("Leash", () => {
             await hitEnemy(page, id!, 0.4);
             await page.waitForTimeout(300);
             await dragEnemy(page, id!, 750);
-            await expect.poll(async () => (await enemy(page, id!)).mood).toBe("leashing");
-            const before = await enemy(page, id!);
+            await expect.poll(async () => (await packMember(page, id!)).mood).toBe("leashing");
+            const before = await packMember(page, id!);
             // When the player hits it
             await hitEnemy(page, id!, 0.3);
             await page.waitForTimeout(300);
             // Then it takes no damage and keeps walking back
-            const after = await enemy(page, id!);
+            const after = await packMember(page, id!);
             expect(after.health).toBeGreaterThanOrEqual(before.health);
             expect(after.mood).toBe("leashing");
             expect(distance(after, after.home)).toBeLessThan(distance(before, before.home));
@@ -236,7 +236,7 @@ test.describe("Leash", () => {
         // Given a miniboss fighting the player
         await enterCombatLab(page);
         const me = await player(page);
-        const id = await spawnEnemy(page, {
+        const id = await spawnLoner(page, {
             species: SPECIES,
             at: { x: me.x + 300, y: me.y },
             miniboss: true,
@@ -248,7 +248,7 @@ test.describe("Leash", () => {
         // And then goes 9s without hitting or being hit
         await holdOff(page, id, 180, 9);
         // Then it is still chasing the player, far from its spawn
-        const e = await enemy(page, id);
+        const e = await packMember(page, id);
         expect(e.miniboss).toBe(true);
         expect(e.mood).toBe("engaged");
         expect(distance(e, e.home)).toBeGreaterThan(700);
@@ -285,7 +285,7 @@ test.describe("Combat lab: Spawn pack", () => {
             const pack = await spawnPack(page, { species: SPECIES, size: 5, distance: 450 });
             await page.waitForTimeout(1000);
             // Then 5 skeletons stand together, one pack, asleep, 300-600px away
-            const members = await enemiesById(page, pack);
+            const members = await packMembers(page, pack);
             expect(members).toHaveLength(5);
             for (const e of members) {
                 expect(e.species).toBe(SPECIES);
@@ -296,7 +296,7 @@ test.describe("Combat lab: Spawn pack", () => {
                 expect(distance(e, me)).toBeLessThan(600);
             }
             // And the game is in the playtest sandbox, so no real save changes
-            expect(await sandbox(page)).toBe(true);
+            expect(await inSandbox(page)).toBe(true);
         }
     );
 
@@ -306,7 +306,7 @@ test.describe("Combat lab: Spawn pack", () => {
         // When they spawn a mixed pack of 6
         const pack = await spawnPack(page, { species: "mixed", size: 6, distance: 450 });
         // Then it is one pack of at least 2 species
-        const members = await enemiesById(page, pack);
+        const members = await packMembers(page, pack);
         expect(members).toHaveLength(6);
         expect(new Set(members.map((e) => e.pack)).size).toBe(1);
         expect(new Set(members.map((e) => e.species)).size).toBeGreaterThanOrEqual(2);
