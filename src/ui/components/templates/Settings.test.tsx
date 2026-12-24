@@ -461,6 +461,21 @@ describe("Settings template", () => {
             expect(store.getState().game.coins).toBe(50);
         });
 
+        it("applies a preset in a new playtest (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Jump to"), {
+                target: { value: "desert-boss" },
+            });
+            expect(screen.getByText(/Lv 35, epic gear, 8000 coins/)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+            expect(store.getState().runtime?.playtest).not.toBeNull();
+            expect(store.getState().game.level.currentLevel).toBe(35);
+            expect(store.getState().game.coins).toBe(8000);
+        });
+
         it("ends a running playtest when God mode is switched off", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             const store = playtestStore();
