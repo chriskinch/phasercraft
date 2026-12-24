@@ -3,7 +3,11 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { configureStore } from "@reduxjs/toolkit";
 import { gameReducer, setCoins, setSaveSlot, requestTravel } from "./gameReducer";
 import { runtimeReducer } from "./runtimeReducer";
-import { endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
+import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
+import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { selectCharacter, setLevel } from "./gameReducer";
+import { recordPlaytestDeath } from "./runtimeReducer";
+import { pacingMiddleware } from "./pacingMiddleware";
 import { PLAYTEST_SLOT, readSave, writeSave } from "@services/saveStorage";
 
 // Playtest sandbox (#1151): a copy of the character to test on, saved only to
@@ -69,5 +73,98 @@ describe("playtest sandbox", () => {
 
         expect(() => endPlaytest(store)).not.toThrow();
         expect(store.getState().game.coins).toBe(120);
+    });
+});
+
+describe("playtest presets (#1152)", () => {
+    const preset = (id: string) => PLAYTEST_PRESETS.find((p) => p.id === id)!;
+    let store: ReturnType<typeof makeStore>;
+
+    beforeEach(() => {
+        store = makeStore();
+        store.dispatch(selectCharacter("Warrior"));
+        store.dispatch(setSaveSlot("slot_a"));
+    });
+
+    it("starts a playtest and sets level, a full gear set and coins", () => {
+        applyPreset(store, preset("desert-boss"));
+        const { game } = store.getState();
+
+        expect(isPlaytesting(store.getState())).toBe(true);
+        expect(game.level.currentLevel).toBe(35);
+        expect(Object.values(game.equipment).every(Boolean)).toBe(true);
+        expect(game.coins).toBe(8000);
+    });
+
+    it("replaces gear without stacking stats when applied twice", () => {
+        applyPreset(store, preset("tundra-boss"));
+        const once = store.getState().game.base_stats;
+        applyPreset(store, preset("tundra-boss"));
+        expect(store.getState().game.base_stats).toEqual(once);
+    });
+
+    it("strips gear back to base for the new player preset", () => {
+        const base = store.getState().game.base_stats;
+        applyPreset(store, preset("forest-boss"));
+        applyPreset(store, preset("new-player"));
+        const { game } = store.getState();
+
+        expect(Object.values(game.equipment).every((item) => item === null)).toBe(true);
+        expect(game.level.currentLevel).toBe(1);
+        expect(game.base_stats).toEqual(base);
+    });
+
+    it("leaves the real character untouched after the playtest ends", () => {
+        const real = store.getState().game;
+        applyPreset(store, preset("tundra-boss"));
+        endPlaytest(store);
+        expect(store.getState().game).toEqual(real);
+    });
+});
+
+describe("playtest pacing log (#1152)", () => {
+    const makeFullStore = () =>
+        configureStore({
+            reducer: { game: gameReducer, runtime: runtimeReducer },
+            middleware: (m) =>
+                m({ serializableCheck: false, immutableCheck: false }).concat(pacingMiddleware),
+        });
+
+    it("starts empty with a playtest and is gone after it ends", () => {
+        const store = makeFullStore();
+        store.dispatch(selectCharacter("Warrior"));
+        expect(store.getState().runtime.pacing).toBeNull();
+        startPlaytest(store);
+        expect(store.getState().runtime.pacing?.levels).toEqual([]);
+        endPlaytest(store);
+        expect(store.getState().runtime.pacing).toBeNull();
+    });
+
+    it("logs each level gained in a playtest, but not outside one", () => {
+        const store = makeFullStore();
+        store.dispatch(selectCharacter("Warrior"));
+        const level = (currentLevel: number) =>
+            setLevel({ currentLevel, xpRemaining: 0, toNextLevel: 100 });
+        store.dispatch(level(2));
+        expect(store.getState().runtime.pacing).toBeNull();
+        startPlaytest(store);
+        store.dispatch(level(3));
+        expect(store.getState().runtime.pacing?.levels.map((l) => l.level)).toEqual([3]);
+    });
+
+    it("restarts the log from a preset's starting point", () => {
+        const store = makeFullStore();
+        store.dispatch(selectCharacter("Warrior"));
+        applyPreset(store, PLAYTEST_PRESETS.find((p) => p.id === "desert-start")!);
+        expect(store.getState().runtime.pacing?.levels).toEqual([]);
+    });
+
+    it("records a death with its biome and area level", () => {
+        const store = makeFullStore();
+        startPlaytest(store);
+        store.dispatch(recordPlaytestDeath({ biome: "Forest", areaLevel: 9 }));
+        expect(store.getState().runtime.pacing?.deaths).toEqual([
+            { biome: "Forest", areaLevel: 9, playMs: expect.any(Number) },
+        ]);
     });
 });

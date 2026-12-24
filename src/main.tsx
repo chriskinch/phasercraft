@@ -7,6 +7,7 @@ import store from "@store";
 import { TouchBackend } from "react-dnd-touch-backend";
 import { DndProvider } from "react-dnd";
 import UI from "@ui/UI";
+import { installProgressionLab } from "@store/progressionLab";
 import "./styles/globals.css";
 
 // The Phaser engine is a large, browser-only dependency. Under Next it was
@@ -32,6 +33,8 @@ function App() {
 
 // Start capturing uncaught errors immediately so ones before Settings is opened still show.
 installErrorCapture();
+// God-mode test seam for the goals epic (window.__progressionLab).
+installProgressionLab(store);
 
 const container = document.getElementById("root");
 if (!container) throw new Error('Root element "#root" not found');
