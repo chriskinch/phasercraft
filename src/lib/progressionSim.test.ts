@@ -4,21 +4,25 @@ import {
     allZones,
     encounter,
     playerPower,
+    pacing,
+    PACING_TARGETS,
     reachByGear,
     simulate,
     zoneAt,
 } from "./progressionSim";
 import { MAX_PLAYER_LEVEL } from "./playerLevel";
 import { LEVEL_STAT_GAINS } from "./levelStats";
+import { killXp, statMultiplierForLevel } from "@helpers/levelBands";
 
 describe("progressionSim", () => {
     const o = DEFAULT_SIM_OPTIONS;
 
-    it("scales a zone with the game's difficulty: biome factor at the start, × max at the edge", () => {
+    it("scales a zone with the game's level bands: band start at the entrance, end at the edge", () => {
         const forest = o.biomes[0]!;
-        expect(zoneAt(forest, 0, o).multiplier).toBe(forest.factor);
-        expect(zoneAt(forest, 1, o).multiplier).toBe(forest.factor * o.maxMultiplier);
-        expect(zoneAt(forest, 1, o).xp).toBeCloseTo(zoneAt(forest, 1, o).health / 10);
+        expect(zoneAt(forest, 0, o).enemyLevel).toBe(forest.band[0]);
+        expect(zoneAt(forest, 1, o).enemyLevel).toBe(forest.band[1]);
+        expect(zoneAt(forest, 1, o).multiplier).toBe(statMultiplierForLevel(forest.band[1]));
+        expect(zoneAt(forest, 1, o).xp).toBeCloseTo(killXp(zoneAt(forest, 1, o).health, 20));
     });
 
     it("makes better gear strictly stronger", () => {
@@ -56,4 +60,22 @@ describe("progressionSim", () => {
         for (let i = 1; i < rows.length; i++)
             expect(rows[i]!.cumulativeHours).toBeGreaterThan(rows[i - 1]!.cumulativeHours);
     });
+
+    it("reports each boss milestone against its pacing target", () => {
+        const rows = pacing(o);
+        expect(rows.map((r) => r.level)).toEqual(PACING_TARGETS.map((t) => t.level));
+        for (const r of rows) expect(r.hours).toBeGreaterThan(0);
+    });
+
+    // Warrior is known-fast (docs/progression.md): its base stats are out of
+    // the retune's scope, so it waits for a class balance pass.
+    it.each(["cleric", "mage", "occultist", "ranger"] as const)(
+        "keeps %s within 25%% of every pacing target (#1153)",
+        (playerClass) => {
+            for (const row of pacing({ ...o, playerClass }))
+                expect(row, `${row.milestone}: ${row.hours.toFixed(1)}h`).toMatchObject({
+                    pass: true,
+                });
+        }
+    );
 });
