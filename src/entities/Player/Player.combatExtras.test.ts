@@ -470,3 +470,30 @@ describe("cast-granted damage reduction (Devotion)", () => {
         expect(hitFor()).toBe(86);
     });
 });
+
+describe("dash gate (until the redesign lands)", () => {
+    afterEach(() => localStorage.removeItem("settings"));
+    const dasher = () => {
+        const player = Object.create(Player.prototype) as Player;
+        const dashToward = vi.fn(() => true);
+        Object.assign(player, {
+            dash: { dashToward },
+            mouse: { x: 10, y: 0 },
+            getWorldPointer: () => ({ x: 10, y: 0 }),
+        });
+        return { player, dashToward };
+    };
+
+    it("Space does not dash outside God mode", () => {
+        const { player, dashToward } = dasher();
+        expect(player.dashTowardPointer()).toBe(false);
+        expect(dashToward).not.toHaveBeenCalled();
+    });
+
+    it("Space dashes in God mode", () => {
+        localStorage.setItem("settings", JSON.stringify({ godMode: true }));
+        const { player, dashToward } = dasher();
+        expect(player.dashTowardPointer()).toBe(true);
+        expect(dashToward).toHaveBeenCalledOnce();
+    });
+});

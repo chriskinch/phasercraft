@@ -1,3 +1,4 @@
+import { dashUnlocked } from "@/config/dash";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { requestDash } from "@store/runtimeReducer";
@@ -31,7 +32,7 @@ const DashButton: React.FC = () => {
     const cooldown = useSelector((state: RootState) => state.runtime?.dashCooldown ?? null);
     const left = useCooldownLeft(cooldown?.readyAt ?? null);
 
-    if (showUi) return null;
+    if (showUi || !dashUnlocked()) return null;
 
     const fraction = cooldown && cooldown.cooldownMs > 0 ? (left * 1000) / cooldown.cooldownMs : 0;
 
