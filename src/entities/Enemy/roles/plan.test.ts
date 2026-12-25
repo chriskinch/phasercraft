@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { newRoleMemory, planRole, type RoleFighter, type PlanContext } from "./plan";
-import { RANGED_KEEP, SUPPORT_BEHIND, SUPPORT_FLEE_COOLDOWN_MS, SUPPORT_FLEE_MS } from "./roles";
+import {
+    RANGED_KEEP,
+    RANGED_RETREAT_DELAY_MS,
+    SUPPORT_BEHIND,
+    SUPPORT_FLEE_COOLDOWN_MS,
+    SUPPORT_FLEE_MS,
+} from "./roles";
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
     Math.hypot(a.x - b.x, a.y - b.y);
@@ -58,6 +64,36 @@ describe("planRole", () => {
         const plan = planRole(a, player, ctx([a, b]));
         expect(dist(plan.goal, player)).toBeCloseTo(120 * RANGED_KEEP);
         expect(plan.goal.y).toBeLessThan(0); // pushed away from b
+    });
+
+    it("lets the player catch a settled ranged enemy before it backs off", () => {
+        const player = { x: 0, y: 0 };
+        const imp = fighter("ranged", 120 * RANGED_KEEP, 0, player);
+        const memory = newRoleMemory();
+        planRole(imp, player, ctx([imp], { now: 1000, memory })); // settled at range
+        imp.x = 40; // the player walks up on it
+        const stand = planRole(imp, player, ctx([imp], { now: 1100, memory }));
+        expect(stand.goal).toEqual({ x: 40, y: 0 });
+        expect(stand.state).toBe("attacking");
+        const still = planRole(
+            imp,
+            player,
+            ctx([imp], { now: 1100 + RANGED_RETREAT_DELAY_MS - 1, memory })
+        );
+        expect(still.goal).toEqual({ x: 40, y: 0 });
+        const back = planRole(
+            imp,
+            player,
+            ctx([imp], { now: 1100 + RANGED_RETREAT_DELAY_MS, memory })
+        );
+        expect(dist(back.goal, player)).toBeCloseTo(120 * RANGED_KEEP);
+    });
+
+    it("backs a ranged enemy that starts close straight off", () => {
+        const player = { x: 0, y: 0 };
+        const imp = fighter("ranged", 40, 0, player);
+        const plan = planRole(imp, player, ctx([imp], { now: 1000 }));
+        expect(dist(plan.goal, player)).toBeCloseTo(120 * RANGED_KEEP);
     });
 
     it("stands a support behind the nearest brute", () => {

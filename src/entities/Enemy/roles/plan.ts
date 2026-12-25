@@ -3,7 +3,9 @@ import {
     DART_PERIOD_MS,
     DART_RANGE,
     FLANK_STEP_DEG,
+    RANGED_CLOSE_SLACK,
     RANGED_KEEP,
+    RANGED_RETREAT_DELAY_MS,
     RANGED_SPREAD_DEG,
     SUPPORT_BEHIND,
     SUPPORT_BRUTE_RANGE,
@@ -40,6 +42,10 @@ export interface RoleMemory {
     fleeUntil: number;
     fleeReadyAt: number;
     fleeTo: number;
+    /** A ranged enemy has reached its keep distance at least once since it last backed off. */
+    settled: boolean;
+    /** When the player came inside a settled ranged enemy's keep distance; 0 while not. */
+    closeSince: number;
     /** A per-enemy phase (0-1), so skirmishers don't dart in step. */
     phase: number;
 }
@@ -48,6 +54,8 @@ export const newRoleMemory = (): RoleMemory => ({
     fleeUntil: 0,
     fleeReadyAt: 0,
     fleeTo: 0,
+    settled: false,
+    closeSince: 0,
     phase: Math.random(),
 });
 
@@ -157,10 +165,21 @@ function planRanged(enemy: RoleFighter, target: Point, ctx: PlanContext): Plan {
         if (Math.abs(gap) < spread) angle += (Math.sign(gap) || 1) * (spread - Math.abs(gap)) * 0.5;
     }
     const range = dist(enemy, target);
-    return {
-        goal: at(target, angle, keep),
-        state: range <= enemy.attack_radius ? "attacking" : "chasing",
-    };
+    const state: RoleState = range <= enemy.attack_radius ? "attacking" : "chasing";
+    const memory = ctx.memory;
+    if (range >= keep - RANGED_CLOSE_SLACK) {
+        memory.settled = true;
+        memory.closeSince = 0;
+    } else if (memory.settled) {
+        // The player has walked up on it: stand and shoot for a moment before
+        // backing off, so it can be caught. One that spawned close backs off at once.
+        memory.closeSince ||= ctx.now || 1;
+        if (ctx.now - memory.closeSince < RANGED_RETREAT_DELAY_MS)
+            return { goal: { x: enemy.x, y: enemy.y }, state };
+        memory.settled = false;
+        memory.closeSince = 0;
+    }
+    return { goal: at(target, angle, keep), state };
 }
 
 function planSupport(enemy: RoleFighter, target: Point, ctx: PlanContext): Plan {

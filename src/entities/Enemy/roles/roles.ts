@@ -60,6 +60,11 @@ export const BRUTE_KNOCKBACK = 0.5;
 export const RANGED_KEEP = 0.85;
 // Ranged enemies closer together than this (degrees round their target) spread apart.
 export const RANGED_SPREAD_DEG = 45;
+// A settled ranged enemy that the player walks up on stands and shoots this
+// long before it backs off again, so the player can catch it for a hit.
+export const RANGED_RETREAT_DELAY_MS = 700;
+// How far inside its keep distance the player must come before it counts as closing in.
+export const RANGED_CLOSE_SLACK = 12;
 
 // A support looks for a brute within this many px of itself, and stands this
 // far behind it from the target.
