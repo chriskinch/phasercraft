@@ -13,6 +13,7 @@ import {
     setBiomeUnlocked,
     setBossKilled,
     requestDebugSpawn,
+    toggleUi,
 } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
@@ -463,7 +464,10 @@ const GoToRow: React.FC = () => {
                 size={1}
                 disabled={!valid}
                 onClick={() => {
-                    if (valid) goToAreaLevel(store, biome, level);
+                    // Close the overlay so the player lands in the biome,
+                    // as the biome picker does on travel.
+                    if (valid && goToAreaLevel(store, biome, level) && store.getState().game.showUi)
+                        store.dispatch(toggleUi("settings"));
                 }}
             />
         </div>

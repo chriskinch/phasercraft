@@ -6,7 +6,7 @@ import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies";
 import { xpToReachLevel } from "@/lib/playerLevel";
-import { gameReducer, selectCharacter, setCoins } from "@store/gameReducer";
+import { gameReducer, selectCharacter, setCoins, toggleUi } from "@store/gameReducer";
 import { runtimeReducer } from "@store/runtimeReducer";
 import { configureStore, type Store } from "@reduxjs/toolkit";
 import type { RootState } from "@store";
@@ -524,6 +524,17 @@ describe("Settings template", () => {
             expect(store.getState().game.saveSlot).toBe("playtest");
             expect(store.getState().runtime?.goTo).toEqual({ biome: "forest", areaLevel: 14 });
             expect(store.getState().game.travelRequest).toBe("forest");
+        });
+
+        it("closes the open menu after Go, so the player lands in the biome (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            store.dispatch(toggleUi("settings"));
+            expect(store.getState().game.showUi).toBe(true);
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Area level"), { target: { value: "8" } });
+            fireEvent.click(screen.getByRole("button", { name: "Go" }));
+            expect(store.getState().game.showUi).toBe(false);
         });
 
         it("won't go to an area level outside the biome's band (#1152)", () => {
