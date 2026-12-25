@@ -27,6 +27,8 @@ const DIM = 0.82;
 const PROP_SHADE = 0.55;
 const TOWN_COLOUR = 0xff6fb5;
 const POI_COLOUR = 0xf5c542;
+// The biome boss's arena (#1156): red, so the next challenge stands out.
+const BOSS_COLOUR = 0xe0453a;
 const FRAME_COLOUR = 0x8a7a5a;
 // Marker sizes in screen px: legible at a fraction of a pixel per tile.
 const DOT_RADIUS = 3;
@@ -39,6 +41,8 @@ export interface MinimapPoi {
     x: number;
     y: number;
     town: boolean;
+    // The biome boss's arena (#1156).
+    boss?: boolean;
 }
 
 export interface MinimapView {
@@ -259,7 +263,7 @@ class Minimap extends GameObjects.Container {
 
         for (const poi of this.pois) {
             if (!poi.town && !isTileRevealed(this.bits, this.grid, poi.x, poi.y)) continue;
-            g.fillStyle(poi.town ? TOWN_COLOUR : POI_COLOUR, 1)
+            g.fillStyle(poi.town ? TOWN_COLOUR : poi.boss ? BOSS_COLOUR : POI_COLOUR, 1)
                 .lineStyle(1, 0x000000, 1)
                 .fillCircle(poi.x * px, poi.y * px, DOT_RADIUS)
                 .strokeCircle(poi.x * px, poi.y * px, DOT_RADIUS);
@@ -279,6 +283,18 @@ class Minimap extends GameObjects.Container {
             .lineStyle(1, 0x000000, 1)
             .fillTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y)
             .strokeTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
+    }
+
+    /** Marks the boss arena centred on world point `x, y` (#1156); shown once explored. */
+    addBossArena(x: number, y: number): void {
+        this.pois.push({ x: x / this.tile_px, y: y / this.tile_px, town: false, boss: true });
+    }
+
+    /** True when the minimap shows the boss arena (it has been explored). */
+    showsBossArena(): boolean {
+        return this.pois.some(
+            (poi) => poi.boss && isTileRevealed(this.bits, this.grid, poi.x, poi.y)
+        );
     }
 
     // Top-right corner of the minimap's frame, in screen px.

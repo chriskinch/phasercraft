@@ -26,14 +26,24 @@ export function opensNext(biome: BiomeId): BiomeId | null {
 export const isUnlocked = (unlocked: readonly BiomeId[], biome: BiomeId): boolean =>
     biome === DEFAULT_BIOME || unlocked.includes(biome);
 
-/**
- * The picker's line for a locked biome. Boss names come with the bosses
- * themselves (#1157–#1159); until then the boss is named by its biome.
- */
+/** A biome boss's name (#1156), e.g. "Thornmane", from its species id. */
+export function bossName(biome: BiomeId): string {
+    return BIOMES[biome].boss
+        .split("-")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+}
+
+/** The picker's line for a locked biome: "Defeat the Thornmane in the Forest". */
 export function lockHint(biome: BiomeId): string {
-    const by = unlockedBy(biome);
-    const where = by ? BIOMES[by].name : BIOMES[DEFAULT_BIOME].name;
-    return `Defeat the ${where} boss in the ${where}`;
+    const by = unlockedBy(biome) ?? DEFAULT_BIOME;
+    return `Defeat the ${bossName(by)} in the ${BIOMES[by].name}`;
+}
+
+/** The banner a boss's first kill shows, or null when it opens nothing (#1156). */
+export function unlockBanner(biome: BiomeId): string | null {
+    const next = opensNext(biome);
+    return next ? `The way to the ${BIOMES[next].name} is open` : null;
 }
 
 /** Puts `biome` in or out of the list, in biome order. The Forest stays in. */
@@ -59,4 +69,10 @@ export function migrateBossKills(saved: unknown): BossKills {
         }
     }
     return kills;
+}
+
+/** Saved found arenas (#1156): known biomes, each once, in biome order. */
+export function migrateFoundArenas(saved: unknown): BiomeId[] {
+    if (!Array.isArray(saved)) return [];
+    return BIOME_IDS.filter((id) => saved.includes(id));
 }

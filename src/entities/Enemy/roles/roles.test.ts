@@ -4,7 +4,18 @@ import { minibossRole, roleOf, type Role } from "./roles";
 
 // The role table agreed in #1174 / the combat spec.
 const TABLE: Record<Role, string[]> = {
-    brute: ["ogre", "golem", "troll", "orc", "fungiant", "bog-horror"],
+    // Biome bosses (#1156) fight as brutes until their own moves land (combat issue 1177).
+    brute: [
+        "ogre",
+        "golem",
+        "troll",
+        "orc",
+        "fungiant",
+        "bog-horror",
+        "thornmane",
+        "dune-wyrm",
+        "winter-king",
+    ],
     skirmisher: [
         "ghoul",
         "baby-ghoul",

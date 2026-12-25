@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import Button from "@components/Button";
 import { requestTravel, toggleUi } from "@store/gameReducer";
 import { BIOMES, BIOME_IDS } from "@/scenes/biomes/biomes";
-import { isUnlocked, lockHint } from "@/lib/biomeUnlocks";
+import { bossName, isUnlocked, lockHint } from "@/lib/biomeUnlocks";
 import type { RootState } from "@store";
 import styles from "./BiomeSelect.module.css";
 
@@ -11,10 +11,12 @@ import styles from "./BiomeSelect.module.css";
 // replaced by the dedicated portal travel screen. Picking a biome only records
 // the request in the store; TownScene subscribes, clears it and starts the
 // scene — the store is the sole bridge to the Phaser side. A locked biome
-// (#1155) shows how to open it instead of Travel.
+// (#1155) shows how to open it instead of Travel; an open one whose boss arena
+// has been reached names its boss (#1156).
 const BiomeSelect: React.FC = () => {
     const dispatch = useDispatch();
     const unlocked = useSelector((state: RootState) => state.game.unlockedBiomes);
+    const found = useSelector((state: RootState) => state.game.foundArenas ?? []);
 
     return (
         <ol className={styles.biomeList}>
@@ -36,6 +38,10 @@ const BiomeSelect: React.FC = () => {
                                 <span className={styles.lockLabel}>Locked</span>
                                 <span className={styles.hint}>{lockHint(id)}</span>
                             </>
+                        )}
+                        {open && found.includes(id) && (
+                            // Its boss arena has been reached (#1156).
+                            <span className={styles.hint}>Lair of the {bossName(id)}</span>
                         )}
                         {open && (
                             <Button

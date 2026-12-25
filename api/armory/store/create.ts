@@ -1,5 +1,6 @@
 // /api/armory/store/create
-//   POST { amount } → batch-generate + store N items, return them
+//   POST { amount, ceiling? } → batch-generate + store N items, return them.
+//   `ceiling` (rare | epic | legendary, default legendary) caps their quality.
 //   (legacy: POST /createStore)
 
 import {
@@ -13,6 +14,7 @@ import {
 } from "../_lib/http";
 import { getItemStore } from "../_lib/itemStore";
 import { createStoredItem } from "../_lib/item";
+import { isQualityCeiling, QUALITY_CEILINGS } from "../_lib/generateItem";
 
 // Legacy `createStore` defaulted to 1 and had no upper bound. The default and
 // generation are unchanged; the cap is a new safety guard (the frontend restock
@@ -26,7 +28,7 @@ async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
         return;
     }
 
-    const body = (parseBody(req) ?? {}) as { amount?: unknown };
+    const body = (parseBody(req) ?? {}) as { amount?: unknown; ceiling?: unknown };
     const amount = body.amount === undefined ? 1 : Number(body.amount);
 
     if (!Number.isInteger(amount) || amount < 1 || amount > MAX_AMOUNT) {
@@ -34,8 +36,14 @@ async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
         return;
     }
 
+    const ceiling = body.ceiling ?? "legendary";
+    if (!isQualityCeiling(ceiling)) {
+        sendJson(res, 400, { error: `ceiling must be one of ${QUALITY_CEILINGS.join(", ")}.` });
+        return;
+    }
+
     const store = getItemStore();
-    const items = Array.from({ length: amount }, () => createStoredItem());
+    const items = Array.from({ length: amount }, () => createStoredItem(undefined, ceiling));
     await store.putMany(items);
     sendJson(res, 200, items);
 }

@@ -12,7 +12,9 @@ import {
     godModeSetLevel,
     setBiomeUnlocked,
     setBossKilled,
+    requestBossTrip,
     requestDebugSpawn,
+    toggleUi,
 } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
@@ -21,7 +23,7 @@ import type { RootState } from "@store";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { isUnlocked } from "@/lib/biomeUnlocks";
-import { BIOME_IDS, BIOMES, DEFAULT_BIOME } from "@/scenes/biomes/biomes";
+import { BIOME_IDS, BIOMES, DEFAULT_BIOME, type BiomeId } from "@/scenes/biomes/biomes";
 import { pacingLogText } from "@/lib/pacingLog";
 import { installProgressionLab } from "@store/progressionLab";
 import type { EnemyType } from "@/types/game";
@@ -406,6 +408,39 @@ const BiomeProgressRows: React.FC = () => {
     );
 };
 
+// Biome bosses (#1156): during a playtest, travel straight into any biome's
+// boss arena, locked or not, as that biome's boss preset character (its level
+// and gear; unlocks and kills stay as they are).
+const GoToBossRows: React.FC = () => {
+    const store = useStore<RootState>();
+    const dispatch = useDispatch();
+    const active = useSelector(isPlaytesting);
+    if (!active) return null;
+
+    const go = (id: BiomeId) => {
+        const preset = PLAYTEST_PRESETS.find((p) => p.id === `${id}-boss`);
+        if (preset) applyPreset(store, preset, { keepProgress: true });
+        // Close the overlay first, as the biome picker does before travelling.
+        dispatch(toggleUi("settings"));
+        dispatch(requestBossTrip(id));
+    };
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Boss arenas</span>
+            {BIOME_IDS.map((id) => (
+                <Button
+                    key={id}
+                    text={`Go to ${BIOMES[id].name} boss`}
+                    size={1}
+                    onClick={() => go(id)}
+                />
+            ))}
+            <span className={styles.hint}>As the biome&apos;s boss preset character.</span>
+        </div>
+    );
+};
+
 // Playtest pacing log (#1152): play time, levels reached and deaths since the
 // playtest (or its last preset) began, to check against the spec's targets.
 const PacingRow: React.FC = () => {
@@ -611,6 +646,7 @@ const Settings: React.FC = () => {
                         <PlaytestRow />
                         <PresetRow />
                         <BiomeProgressRows />
+                        <GoToBossRows />
                         <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
