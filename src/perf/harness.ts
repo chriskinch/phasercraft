@@ -45,6 +45,14 @@ const DRIVER_INTERVAL_MS = 250;
 // Every perf run (#527) advances the game by exactly this much per step, so
 // timers, tweens, physics and animation see the same deltas on every run.
 const STEP_MS = 1000 / 60;
+// A replay's clocks start here, not at the page's own clock. Game code reads
+// the loop's time and Date.now as absolute values (scene.time.now + a delay,
+// say), and float rounding of a sum depends on its size, so starting each run
+// at wherever the page's clock was made the same seed play out a frame apart:
+// hashes could match while pixels did not. Fixed starts make every replay
+// identical. Both lie far ahead of any real page clock, so time never runs back.
+const REPLAY_LOOP_START_MS = 1e9;
+const REPLAY_DATE_START_MS = Date.UTC(2100, 0, 1);
 // Ticks allowed for the scene restart to reach create().
 const RESTART_TICKS = 600;
 
@@ -203,9 +211,9 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
     const scene = running;
 
     const restoreRandom = installSeededRandom(options.seed);
-    const clock = installVirtualDateNow(Date.now());
+    const clock = installVirtualDateNow(Math.max(Date.now(), REPLAY_DATE_START_MS));
     const original_callback = game.loop.callback;
-    let time = game.loop.now;
+    let time = Math.max(game.loop.now, REPLAY_LOOP_START_MS);
     const advance = () => {
         time += STEP_MS;
         clock.advance(STEP_MS);
@@ -275,6 +283,12 @@ function prepare(game: Game, options: PerfPrepareOptions): Session {
         current.finish();
         throw Error("perf: BiomeScene restart did not reach create()");
     }
+    // The restart takes a varying number of ticks, so jump the clocks to a
+    // fixed point past the longest one: the replay itself then starts at the
+    // same absolute times on every run.
+    const replayStart = REPLAY_LOOP_START_MS + (RESTART_TICKS + 1) * STEP_MS;
+    clock.advance(replayStart - time);
+    time = replayStart;
 
     // Hand population control to the harness: no trickle spawns, no despawns.
     scene["director"].stop();
