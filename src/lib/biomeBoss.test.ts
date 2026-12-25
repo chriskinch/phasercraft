@@ -39,10 +39,7 @@ describe("biome bosses (#1156)", () => {
     });
 
     it.each(BIOME_IDS)("shows the %s boss at its band's end level", (biome) => {
-        const stats = enemyTypes[BIOMES[biome].boss] as EnemyConfig;
-        expect(difficultyLevel(bossDifficulty(BOSS_LEVEL[biome], stats), stats)).toBe(
-            BOSS_LEVEL[biome]
-        );
+        expect(difficultyLevel(bossDifficulty(BOSS_LEVEL[biome]))).toBe(BOSS_LEVEL[biome]);
     });
 
     it("bands the boss levels 20, 35 and 50", () => {

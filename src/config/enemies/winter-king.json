@@ -1,11 +1,11 @@
 {
     "type": "Melee",
     "tier": 4,
-    "damage": 25,
+    "damage": 120,
     "speed": 45,
     "range": 60,
     "attack_speed": 1.5,
-    "health_max": 2400,
+    "health_max": 4000,
     "health_regen_rate": 0,
     "sprite_scale": 4,
     "coin_multiplier": 4,

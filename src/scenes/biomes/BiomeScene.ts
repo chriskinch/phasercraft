@@ -1026,7 +1026,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             tier: config.tier,
             // Wakes only once the player steps into the arena (BossArena.seal).
             aggro_radius: 1,
-            difficulty: bossDifficulty(BOSS_LEVEL[this.biome.id], attributes),
+            difficulty: bossDifficulty(BOSS_LEVEL[this.biome.id]),
             abilities: config.abilities,
             sprite_scale: spriteScale(id),
         });

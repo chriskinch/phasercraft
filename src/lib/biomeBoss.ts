@@ -1,7 +1,6 @@
 import { promoteToMiniboss } from "@config/area";
 import { rollLoot } from "@entities/Loot/dropLoot";
-import { LEVEL_PER_MULTIPLIER, speciesLevelFactor } from "@helpers/difficulty";
-import type { SpeciesThreatStats } from "@helpers/difficulty";
+import { statMultiplierForLevel } from "@helpers/levelBands";
 import type { WalkabilityGrid } from "@helpers/walkability";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import type { EnemyType } from "@/types/game";
@@ -43,12 +42,11 @@ export function bossPhase(fraction: number): 1 | 2 | 3 {
 }
 
 /**
- * The stat multiplier that makes a creature with `stats` show `level` on its
- * health bar (the inverse of difficultyLevel), so a boss's health and damage
- * follow its fixed level, not where it stands.
+ * The stat multiplier for a boss at `level` (levelBands), so its health,
+ * damage and health-bar level follow its fixed level, not where it stands.
  */
-export function bossDifficulty(level: number, stats: SpeciesThreatStats): number {
-    return level / (LEVEL_PER_MULTIPLIER * speciesLevelFactor(stats));
+export function bossDifficulty(level: number): number {
+    return statMultiplierForLevel(level);
 }
 
 /**
