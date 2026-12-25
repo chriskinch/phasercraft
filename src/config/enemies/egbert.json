@@ -1,5 +1,6 @@
 {
     "type": "Healer",
+    "role": "support",
     "tier": 3,
     "damage": 75,
     "speed": 30,
