@@ -27,3 +27,19 @@
     margin: 0;
     font-size: 1em;
 }
+
+/* A locked biome (#1155): greyed swatch, with how to open it in place of Travel. */
+.locked .swatch {
+    filter: grayscale(1) brightness(0.6);
+}
+
+.lockLabel {
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.hint {
+    max-width: 10em;
+    font-size: 0.75em;
+    text-align: center;
+}
