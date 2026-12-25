@@ -674,6 +674,16 @@ describe("Combat lab (#1169)", () => {
         expect(within(lab()!).getByRole("button", { name: /practice dummy/i })).toBeDisabled();
     });
 
+    it("offers Spawn pack (#1175): Mixed pack or any species, off outside a fight", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const tool = within(lab()!).getByRole("group", { name: "Spawn pack" });
+        const choice = within(tool).getByRole("combobox");
+        expect(within(choice).getByRole("option", { name: "Mixed pack" })).toBeInTheDocument();
+        expect(within(choice).getByRole("option", { name: "skeleton" })).toBeInTheDocument();
+        expect(within(tool).getByRole("button", { name: "Spawn pack" })).toBeDisabled();
+    });
+
     it("Reset clears the dash tuning and the dummy's windup", () => {
         writeSettings({
             ...DEFAULT_SETTINGS,
