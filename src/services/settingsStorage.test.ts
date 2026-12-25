@@ -54,6 +54,7 @@ describe("readSettings", () => {
             sfxVolume: 40,
             dashOverrides: { cooldown: 2 },
             freezeAI: true,
+            telegraphOverlay: true,
             dummyWindup: 0.8,
         };
         expect(writeSettings(settings)).toBe(true);
@@ -158,6 +159,7 @@ describe("Combat lab settings", () => {
                 godMode: false,
                 dashOverrides: { cooldown: 2 },
                 freezeAI: true,
+                telegraphOverlay: true,
                 dummyWindup: 0.8,
             })
         );
@@ -165,5 +167,6 @@ describe("Combat lab settings", () => {
         expect(settings.dashOverrides).toEqual({});
         expect(settings.freezeAI).toBe(false);
         expect(settings.dummyWindup).toBe(0);
+        expect(settings.telegraphOverlay).toBe(false);
     });
 });

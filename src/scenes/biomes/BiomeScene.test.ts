@@ -643,10 +643,14 @@ describe("BiomeScene.difficultyAt", () => {
         const { scene } = makeScene();
         const host = scene.spawnHost();
 
-        host.spawnRegular("imp", { x: 1, y: 2 }, 2.5);
+        const imp = { pack: null as string | null };
+        vi.mocked(scene.spawnEnemy).mockReturnValueOnce(imp as never);
+        host.spawnRegular("imp", { x: 1, y: 2 }, 2.5, "pack-7");
         host.spawnMiniboss("ghoul", { x: 3, y: 4 }, 4);
 
         expect(scene.spawnEnemy).toHaveBeenCalledWith("imp", { x: 1, y: 2 }, 2.5);
+        // Its pack (#1175), so packmates wake together.
+        expect(imp.pack).toBe("pack-7");
         expect(scene.spawnMiniboss).toHaveBeenCalledWith("ghoul", { x: 3, y: 4 }, 4);
     });
 });

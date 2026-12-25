@@ -49,10 +49,21 @@ import MovementPath from "@entities/MovementPath";
 import type Minion from "@entities/Minion/Minion";
 import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 import Corpses from "./Corpses";
+import {
+    BRUTE_KNOCKBACK,
+    FLEE_BURST_BIAS,
+    isMeleeRole,
+    type Role,
+    type RoleState,
+} from "./roles/roles";
+import { newRoleMemory, planRole, type RoleFighter, type RoleMemory } from "./roles/plan";
+import { roleTime } from "./roles/clock";
+import { slotsFor } from "./roles/surround";
 import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
 import type { DeathContext, KillCredit } from "./death";
 import { ENEMY_DOT_TICK, PLAYER_DAMAGE_DEALT } from "./events";
+import { HOME_RADIUS, LEASH_SETTLE_MS, alertDelay, alertReach, shouldLeash } from "./packs";
 import type { DamageSource, DotTickEvent, PlayerDamageEvent } from "./events";
 import type { DotKind, DotSource } from "@entities/UI/baneDefs";
 
@@ -178,6 +189,14 @@ class Enemy extends GameObjects.Container {
     // The minion whose taunt (#958) holds it this frame, set by updateFoe():
     // its foe, chased from any distance. Null when not taunted.
     public taunted_by: Minion | null = null;
+    // Its fighting role (#1174), from its species' config; null fights as a
+    // plain chaser (the trial boss). What it is doing in that role, for the
+    // Combat lab overlay.
+    public role: Role | null = null;
+    public role_state: RoleState = "idle";
+    private role_memory: RoleMemory = newRoleMemory();
+    // The target whose surround slot it may hold, to free it on death.
+    private slot_target: object | null = null;
     // The species' sprite-only scale (#631), kept for the death snapshot.
     public sprite_scale = 1;
     // Its corpse while it decomposes (#701); null alive, decomposed or consumed.
@@ -188,6 +207,25 @@ class Enemy extends GameObjects.Container {
     private corpse_registry?: Corpses;
     // Credit for the last hit that named its source (#701).
     private kill_ledger?: KillLedger;
+    // Pack tactics (#1175). The spawner cluster or POI anchor pack it came
+    // with; null for an enemy in no pack.
+    public pack: string | null = null;
+    // Hit by the player or alerted by its pack: it chases the player from any
+    // distance until it leashes.
+    public provoked = false;
+    // Walking back to its spawn after giving up the chase: it ignores the
+    // player and can't be hurt, and is at full health once home.
+    public leashing = false;
+    // Scene time (ms) it last became engaged; null if it never has.
+    public engaged_at: number | null = null;
+    // Scene time (ms) it last landed a hit or took one, for the leash clock.
+    public last_exchange_at = 0;
+    // Scene time (ms) a pack alert wakes it; null with none pending. Read off
+    // scene.time.now each frame (not a timer event, whose clock lags when
+    // frames are slow), so the stagger and the leash share one clock.
+    public alert_due: number | null = null;
+    // Scene time (ms) a leashed enemy, healed at home, may be pulled again.
+    private settle_until: number | null = null;
 
     constructor(config: EnemyOptions) {
         // Live where it stands: no drop-in from above and nothing to land on.
@@ -222,6 +260,7 @@ class Enemy extends GameObjects.Container {
         this.attack_radius = config.attributes.range || 40;
         this.aggro_radius = config.aggro_radius || 250;
         this.circling_radius = config.circling_radius || 30;
+        this.role = config.role ?? null;
         this.loot_chance = 0.75;
         this.active_group = config.active_group;
         this.alive = true;
@@ -303,6 +342,8 @@ class Enemy extends GameObjects.Container {
         // enemy's depth (on its feet) after this runs, before the frame renders;
         // death() pins the corpse's.
         if (this.state === "spawned") {
+            // Role timing runs on the scene's role clock, not the loop's absolute time.
+            const now = roleTime(this.scene, time, delta);
             this.health.update(this);
 
             if (this.isDisplaced()) {
@@ -328,6 +369,17 @@ class Enemy extends GameObjects.Container {
 
             this.monster.unfreeze();
 
+            this.wakeIfDue();
+            if (this.leashing) {
+                this.walkHome(delta);
+                if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
+                return;
+            }
+            if (this.isEngaged() && this.shouldGiveUp()) {
+                this.startLeash();
+                return;
+            }
+
             const retreat = this.retreat_distance ?? null;
             if (retreat !== null) {
                 this.retreat(retreat);
@@ -340,9 +392,16 @@ class Enemy extends GameObjects.Container {
             if (retreat !== null) {
                 // retreat() above moves it; it neither chases nor wanders.
             } else if (this.isInAggroDistance()) {
-                if (this.states.movement !== "chasing") this.setChasing();
-                this.move({ bias: this.caution });
+                if (this.states.movement !== "chasing") {
+                    // Sight of the player wakes the pack; an alerted one passes nothing on.
+                    const saw = !this.provoked;
+                    this.setChasing();
+                    if (saw) this.alertPack(false);
+                }
+                this.steer(now);
             } else {
+                this.releaseSlot();
+                this.role_state = "idle";
                 if (this.target === (this.scene as GameSceneLike).player) {
                     this.target = null;
                     this.setIdle();
@@ -366,6 +425,46 @@ class Enemy extends GameObjects.Container {
 
             if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
         }
+    }
+
+    /**
+     * Moves as its role says (#1174). A taunted enemy, a melee one kiting
+     * (flee), or one with no role just chases its target, as before roles.
+     */
+    steer(now: number): void {
+        const target = this.target as (Point & object) | null;
+        const role = this.role;
+        if (!role || !target || this.taunted_by || (this.kite && isMeleeRole(role))) {
+            this.releaseSlot();
+            if (this.kite && this.isInCirclingDistance() && !this.circling)
+                this.setCircling(this.kite());
+            this.role_state = this.caution < 0 ? "fleeing" : "chasing";
+            this.move({ bias: this.caution });
+            return;
+        }
+        if (this.slot_target !== target) this.releaseSlot();
+        if (isMeleeRole(role)) this.slot_target = target;
+        const scene = this.scene as GameSceneLike;
+        const plan = planRole(this as RoleFighter, target, {
+            now,
+            peers: this.active_group.children as unknown as Iterable<RoleFighter>,
+            targeted: scene.selected === this,
+            memory: this.role_memory,
+        });
+        this.role_state = plan.state;
+        // A fleeing support bolts: full speed at once rather than ramping up.
+        this.move({ target: plan.goal, bias: plan.state === "fleeing" ? FLEE_BURST_BIAS : 1 });
+    }
+
+    /** Frees its surround slot, if it holds one. */
+    releaseSlot(): void {
+        if (this.slot_target) slotsFor(this.slot_target).release(this);
+        this.slot_target = null;
+    }
+
+    /** Share of the player's knockback it takes (#1174): brutes are hard to push back. */
+    get knockback_mult(): number {
+        return this.role === "brute" ? BRUTE_KNOCKBACK : 1;
     }
 
     /**
@@ -436,6 +535,8 @@ class Enemy extends GameObjects.Container {
     isInAggroDistance(): boolean {
         // A taunted enemy chases its taunter from any distance.
         if (this.taunted_by && this.foe === this.taunted_by) return true;
+        // So does a provoked one (#1175) its target, until it leashes.
+        if (this.provoked && !this.foe) return true;
         return this.distanceToTarget() <= this.aggro_radius;
     }
 
@@ -702,6 +803,14 @@ class Enemy extends GameObjects.Container {
     }
 
     setChasing(): void {
+        const now = this.scene?.time?.now;
+        // A chase that pauses (its path ends, it idles a frame) keeps its target,
+        // so only a fresh one stamps the engage time. One handed a target before
+        // its first chase (lab spawns) has never been stamped.
+        if ((!this.target || this.engaged_at === null) && now !== undefined) {
+            this.engaged_at = now;
+            this.last_exchange_at = now;
+        }
         this.states.movement = "chasing";
         this.body.setAcceleration(0);
         if (this.wandering_looped_timer) {
@@ -782,6 +891,8 @@ class Enemy extends GameObjects.Container {
      * once on the scene, with the health it actually removed (#704).
      */
     hit({ power: dealt, type = "physical", crit, by, source }: HitParams): void {
+        // Walking home after a leash (#1175): untouchable.
+        if (this.leashing) return;
         const credited = source ?? (by?.killer === "minion" ? MINION_SOURCE : UNNAMED_SOURCE);
         const playerOwned = by?.killer !== "enemy" && isPlayerOwned(credited);
         // Crit damage passives (combat extras): every player-owned crit lands
@@ -804,6 +915,8 @@ class Enemy extends GameObjects.Container {
         this.kill_ledger ??= new KillLedger();
         this.kill_ledger.record(by, after);
         if (by?.killer === "enemy") return;
+        this.last_exchange_at = this.scene?.time?.now ?? this.last_exchange_at;
+        if (this.alive && after > 0) this.onPulled();
         const event: PlayerDamageEvent<Enemy> = {
             target: this,
             amount: Math.max(0, before - after),
@@ -855,6 +968,7 @@ class Enemy extends GameObjects.Container {
         this.state = "dead";
         this.foe = null;
         this.taunted_by = null;
+        this.releaseSlot();
         if (this.circling) this.circling.remove();
         if (this.wandering_looped_timer) this.wandering_looped_timer.remove();
         this.deselect();
@@ -953,6 +1067,7 @@ class Enemy extends GameObjects.Container {
         this.abilities = [];
         this.foe = null;
         this.taunted_by = null;
+        this.releaseSlot();
 
         // Removal from a world that has already shut down is a safe no-op, but
         // destroy() nulls the collider's world, so it must only run once.
@@ -999,6 +1114,124 @@ class Enemy extends GameObjects.Container {
         });
     }
 
+    // Pack tactics (#1175) ------------------------------------------------
+
+    /** Fighting: chasing, circling or attacking, and not walking home. */
+    isEngaged(): boolean {
+        return Boolean(this.target) && !this.leashing && this.state === "spawned";
+    }
+
+    isLeashing(): boolean {
+        return this.leashing;
+    }
+
+    /** Minibosses and bosses never leash. */
+    get leashes(): boolean {
+        return !this.boss;
+    }
+
+    /** Too far from its spawn, or too long without a hit either way. */
+    shouldGiveUp(): boolean {
+        const now = this.scene?.time?.now;
+        if (!this.home || now === undefined) return false;
+        const fromHome = PhaserMath.Distance.BetweenPoints(this, this.home);
+        return shouldLeash(fromHome, now - this.last_exchange_at, this.leashes);
+    }
+
+    /**
+     * Hit by the player or one of theirs: it comes for the player from any
+     * distance, and the alert goes out to its pack and anything close by.
+     */
+    onPulled(): void {
+        if (this.state !== "spawned" || !this.scene?.time || this.isEngaged()) return;
+        this.provoke();
+        this.alertPack(true);
+    }
+
+    /** Chases the player from any distance, until it leashes. */
+    provoke(): void {
+        if (!this.alive || this.leashing || this.state !== "spawned") return;
+        this.provoked = true;
+        if (this.states.movement !== "chasing") this.setChasing();
+    }
+
+    /**
+     * Wakes packmates within PACK_ALERT_RADIUS and, for a hit, any enemy within
+     * HIT_ALERT_RADIUS, each after a short stagger. Alerts don't chain: those
+     * woken pass nothing on.
+     */
+    alertPack(hit: boolean): void {
+        const now = this.scene?.time?.now;
+        if (now === undefined) return;
+        const others = (this.active_group?.getChildren() ?? []) as unknown as Enemy[];
+        for (const other of alertReach<Enemy>(this, others, hit)) {
+            const due = now + alertDelay();
+            other.alert_due = other.alert_due === null ? due : Math.min(other.alert_due, due);
+        }
+    }
+
+    /** Joins the fight once a pending pack alert falls due. */
+    wakeIfDue(): void {
+        const due = this.alert_due;
+        if (due == null || this.scene.time.now < due) return;
+        this.alert_due = null;
+        if (!this.isEngaged()) this.provoke();
+    }
+
+    /** Gives up the chase and walks back to its spawn (#1175). */
+    startLeash(): void {
+        this.leashing = true;
+        this.engaged_at = null;
+        this.alert_due = null;
+        this.provoked = false;
+        this.foe = null;
+        this.distance_to_foe = Infinity;
+        this.target = null;
+        this.stopCircling();
+        this.wandering_looped_timer?.remove();
+        this.wandering_looped_timer = null;
+        this.states.movement = "leashing";
+        this.movementBias = 1;
+        this.movement ??= new MovementPath(this);
+        this.movement.request(this.home, HOME_RADIUS / 4);
+    }
+
+    /** One frame of the walk home; home, it heals to full and settles. */
+    walkHome(delta: number): void {
+        if (this.settle_until != null) {
+            if (this.scene.time.now >= this.settle_until) this.endLeash();
+            return;
+        }
+        if (PhaserMath.Distance.BetweenPoints(this, this.home) <= HOME_RADIUS) {
+            this.arriveHome();
+            return;
+        }
+        const movement = (this.movement ??= new MovementPath(this));
+        if (!movement.target) movement.request(this.home, HOME_RADIUS / 4);
+        const speed = Math.min(this.body.maxVelocity.x, this.stats.speed);
+        this.body.setAcceleration(0);
+        const moving = movement.follow(speed, delta);
+        if (!moving || PhaserMath.Distance.BetweenPoints(this, this.home) <= HOME_RADIUS) {
+            this.arriveHome();
+            return;
+        }
+        this.movementAnimationHandler();
+    }
+
+    /** Home: full health, then a short stand before it can be pulled again. */
+    arriveHome(): void {
+        this.health.setValue(this.stats.health_max);
+        this.setIdle();
+        this.settle_until = this.scene.time.now + LEASH_SETTLE_MS;
+    }
+
+    endLeash(): void {
+        this.leashing = false;
+        this.settle_until = null;
+        this.setIdle();
+        this.setWandering();
+    }
+
     attack(): void {
         if (this.states.attack === "primed") {
             this.states.attack = "recovering";
@@ -1011,6 +1244,7 @@ class Enemy extends GameObjects.Container {
             const combat_type = this.combat_type;
             const events = this.scene.events;
             const land = (): void => {
+                this.last_exchange_at = this.scene?.time?.now ?? this.last_exchange_at;
                 if (!minion) {
                     events.emit("enemy:attack", damage, combat_type, this);
                     return;

@@ -7,6 +7,9 @@ import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
 import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import { switchUi, toggleUi } from "./game/session";
+import { bossHost } from "@/lib/bossPresence";
+import { entryName } from "@/lib/bestiary";
+import { PLAYER_CREDIT } from "@entities/Enemy/death";
 import type { RootState } from "./index";
 
 // In-page test seam for the goals epic (#1150), like the combat epic's
@@ -43,6 +46,41 @@ export interface ProgressionLabApi {
     goToAreaLevel(biome: BiomeId, level: number): boolean;
     /** The area level where the player stands, rounded; null outside a biome. */
     areaLevelHere(): number | null;
+    // Biome bosses (#1156): the boss fight happens on the canvas, so these
+    // report it and act on it the way the fight would.
+    /** The current biome's boss while alive, or null. */
+    boss(): BossState | null;
+    /** True while the player stands inside the current biome's boss arena. */
+    inArena(): boolean;
+    /** True while the arena's entrance is closed. */
+    arenaSealed(): boolean;
+    /** The arena's distance from the biome's entry, over the farthest walkable distance. */
+    arenaDepth(): number;
+    /** True when the minimap shows the current biome's arena. */
+    minimapShowsArena(): boolean;
+    /** Sets the boss's health (0–1), as the Combat lab's phase tools do. */
+    setBossHealth(fraction: number): void;
+    /** Kills the boss as if the player landed the killing blow. */
+    killBoss(): void;
+    /** Names of everything the last boss kill dropped, one per drop. */
+    lastBossDrops(): string[];
+    /** Every banner shown since the biome was entered, oldest first. */
+    banners(): string[];
+    /** Walks the player towards the arena's way out for `seconds`. */
+    walkToArenaExit(seconds: number): Promise<void>;
+    /** Sends the player back to town, as Esc in a biome does. */
+    returnToTown(): void;
+    /** Opens the character menu (Equipment, Bestiary…), as the HUD's bag button does. */
+    openCharacterMenu(): void;
+}
+
+/** A biome boss as the player sees it (#1156). */
+export interface BossState {
+    name: string;
+    level: number;
+    /** Health left, 0–1. */
+    health: number;
+    phase: number;
 }
 
 declare global {
@@ -94,6 +132,33 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
         },
         goToAreaLevel: (biome, level) => goToAreaLevel(store, biome, level),
         areaLevelHere: () => areaLevelHere(),
+        boss: () => {
+            const boss = bossHost()?.arena.boss;
+            if (!boss) return null;
+            return {
+                name: entryName(boss.key),
+                level: boss.level,
+                health: boss.healthFraction,
+                phase: boss.phase,
+            };
+        },
+        inArena: () => bossHost()?.arena.playerInside() ?? false,
+        arenaSealed: () => bossHost()?.arena.sealed ?? false,
+        arenaDepth: () => bossHost()?.arenaDepth() ?? 0,
+        minimapShowsArena: () => bossHost()?.arena.minimapShows() ?? false,
+        setBossHealth: (fraction) => bossHost()?.arena.boss?.setHealthFraction(fraction),
+        killBoss: () => {
+            const boss = bossHost()?.arena.boss;
+            if (!boss) return;
+            boss.hit({ power: boss.health.getValue(), by: PLAYER_CREDIT });
+            // Whatever the hit left (a defence, a phase hold) goes too.
+            if (boss.health.getValue() > 0) boss.setHealthFraction(0);
+        },
+        lastBossDrops: () => bossHost()?.arena.lastDrops() ?? [],
+        banners: () => bossHost()?.arena.banners() ?? [],
+        walkToArenaExit: (seconds) => bossHost()?.arena.walkToExit(seconds) ?? Promise.resolve(),
+        returnToTown: () => bossHost()?.returnToTown(),
+        openCharacterMenu: () => openMenu(store, "equipment"),
     };
 }
 

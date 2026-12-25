@@ -12,6 +12,7 @@ import {
     godModeSetLevel,
     setBiomeUnlocked,
     setBossKilled,
+    requestBossTrip,
     requestDebugSpawn,
     toggleUi,
 } from "@store/gameReducer";
@@ -414,6 +415,39 @@ const BiomeProgressRows: React.FC = () => {
     );
 };
 
+// Biome bosses (#1156): during a playtest, travel straight into any biome's
+// boss arena, locked or not, as that biome's boss preset character (its level
+// and gear; unlocks and kills stay as they are).
+const GoToBossRows: React.FC = () => {
+    const store = useStore<RootState>();
+    const dispatch = useDispatch();
+    const active = useSelector(isPlaytesting);
+    if (!active) return null;
+
+    const go = (id: BiomeId) => {
+        const preset = PLAYTEST_PRESETS.find((p) => p.id === `${id}-boss`);
+        if (preset) applyPreset(store, preset, { keepProgress: true });
+        // Close the overlay first, as the biome picker does before travelling.
+        dispatch(toggleUi("settings"));
+        dispatch(requestBossTrip(id));
+    };
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Boss arenas</span>
+            {BIOME_IDS.map((id) => (
+                <Button
+                    key={id}
+                    text={`Go to ${BIOMES[id].name} boss`}
+                    size={1}
+                    onClick={() => go(id)}
+                />
+            ))}
+            <span className={styles.hint}>As the biome&apos;s boss preset character.</span>
+        </div>
+    );
+};
+
 // Go to Area Lv (#1152): travel to a biome and stand where it reaches a
 // chosen area level. God mode only; players never see the area level.
 // Starts a playtest if none is running. Lists only unlocked biomes.
@@ -680,6 +714,7 @@ const Settings: React.FC = () => {
                         <PresetRow />
                         <BiomeProgressRows />
                         <GoToRow />
+                        <GoToBossRows />
                         <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>

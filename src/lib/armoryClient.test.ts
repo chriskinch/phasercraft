@@ -114,6 +114,16 @@ describe("armoryClient", () => {
         });
     });
 
+    it("sends the quality ceiling with a restock (#1153)", async () => {
+        fetchMock.mockResolvedValue(response(true));
+        await restock(5, "epic");
+        expect(fetchMock).toHaveBeenNthCalledWith(2, "https://armory.test/api/store/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ amount: 5, ceiling: "epic" }),
+        });
+    });
+
     it("stops restock when clear fails", async () => {
         fetchMock.mockResolvedValue(response(false, 503));
         await expect(restock(5)).rejects.toThrow("Failed to clear store (503).");
