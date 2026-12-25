@@ -49,6 +49,15 @@ import MovementPath from "@entities/MovementPath";
 import type Minion from "@entities/Minion/Minion";
 import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 import Corpses from "./Corpses";
+import {
+    BRUTE_KNOCKBACK,
+    FLEE_BURST_BIAS,
+    isMeleeRole,
+    type Role,
+    type RoleState,
+} from "./roles/roles";
+import { newRoleMemory, planRole, type RoleFighter, type RoleMemory } from "./roles/plan";
+import { slotsFor } from "./roles/surround";
 import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
 import type { DeathContext, KillCredit } from "./death";
@@ -179,6 +188,14 @@ class Enemy extends GameObjects.Container {
     // The minion whose taunt (#958) holds it this frame, set by updateFoe():
     // its foe, chased from any distance. Null when not taunted.
     public taunted_by: Minion | null = null;
+    // Its fighting role (#1174), from its species' config; null fights as a
+    // plain chaser (the trial boss). What it is doing in that role, for the
+    // Combat lab overlay.
+    public role: Role | null = null;
+    public role_state: RoleState = "idle";
+    private role_memory: RoleMemory = newRoleMemory();
+    // The target whose surround slot it may hold, to free it on death.
+    private slot_target: object | null = null;
     // The species' sprite-only scale (#631), kept for the death snapshot.
     public sprite_scale = 1;
     // Its corpse while it decomposes (#701); null alive, decomposed or consumed.
@@ -242,6 +259,7 @@ class Enemy extends GameObjects.Container {
         this.attack_radius = config.attributes.range || 40;
         this.aggro_radius = config.aggro_radius || 250;
         this.circling_radius = config.circling_radius || 30;
+        this.role = config.role ?? null;
         this.loot_chance = 0.75;
         this.active_group = config.active_group;
         this.alive = true;
@@ -377,8 +395,10 @@ class Enemy extends GameObjects.Container {
                     this.setChasing();
                     if (saw) this.alertPack(false);
                 }
-                this.move({ bias: this.caution });
+                this.steer(time);
             } else {
+                this.releaseSlot();
+                this.role_state = "idle";
                 if (this.target === (this.scene as GameSceneLike).player) {
                     this.target = null;
                     this.setIdle();
@@ -402,6 +422,46 @@ class Enemy extends GameObjects.Container {
 
             if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
         }
+    }
+
+    /**
+     * Moves as its role says (#1174). A taunted enemy, a melee one kiting
+     * (flee), or one with no role just chases its target, as before roles.
+     */
+    steer(now: number): void {
+        const target = this.target as (Point & object) | null;
+        const role = this.role;
+        if (!role || !target || this.taunted_by || (this.kite && isMeleeRole(role))) {
+            this.releaseSlot();
+            if (this.kite && this.isInCirclingDistance() && !this.circling)
+                this.setCircling(this.kite());
+            this.role_state = this.caution < 0 ? "fleeing" : "chasing";
+            this.move({ bias: this.caution });
+            return;
+        }
+        if (this.slot_target !== target) this.releaseSlot();
+        if (isMeleeRole(role)) this.slot_target = target;
+        const scene = this.scene as GameSceneLike;
+        const plan = planRole(this as RoleFighter, target, {
+            now,
+            peers: this.active_group.children as unknown as Iterable<RoleFighter>,
+            targeted: scene.selected === this,
+            memory: this.role_memory,
+        });
+        this.role_state = plan.state;
+        // A fleeing support bolts: full speed at once rather than ramping up.
+        this.move({ target: plan.goal, bias: plan.state === "fleeing" ? FLEE_BURST_BIAS : 1 });
+    }
+
+    /** Frees its surround slot, if it holds one. */
+    releaseSlot(): void {
+        if (this.slot_target) slotsFor(this.slot_target).release(this);
+        this.slot_target = null;
+    }
+
+    /** Share of the player's knockback it takes (#1174): brutes are hard to push back. */
+    get knockback_mult(): number {
+        return this.role === "brute" ? BRUTE_KNOCKBACK : 1;
     }
 
     /**
@@ -904,6 +964,7 @@ class Enemy extends GameObjects.Container {
         this.state = "dead";
         this.foe = null;
         this.taunted_by = null;
+        this.releaseSlot();
         if (this.circling) this.circling.remove();
         if (this.wandering_looped_timer) this.wandering_looped_timer.remove();
         this.deselect();
@@ -1002,6 +1063,7 @@ class Enemy extends GameObjects.Container {
         this.abilities = [];
         this.foe = null;
         this.taunted_by = null;
+        this.releaseSlot();
 
         // Removal from a world that has already shut down is a safe no-op, but
         // destroy() nulls the collider's world, so it must only run once.

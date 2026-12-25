@@ -181,6 +181,17 @@ const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
                 <span className={styles.hint}>Enemies hold still until switched off.</span>
             </div>
             <div className={styles.row}>
+                <span className={styles.label}>Telegraph overlay</span>
+                <Button
+                    text={settings.telegraphOverlay ? "On" : "Off"}
+                    ariaLabel="Telegraph overlay"
+                    pressed={settings.telegraphOverlay}
+                    on={settings.telegraphOverlay}
+                    onClick={() => update({ telegraphOverlay: !settings.telegraphOverlay })}
+                />
+                <span className={styles.hint}>Each enemy's role and what it is doing.</span>
+            </div>
+            <div className={styles.row}>
                 <span className={styles.label}>Tuned values</span>
                 <Button text="Copy values" size={1} onClick={() => void copy()} />
                 <span className={styles.hint} role="status">
