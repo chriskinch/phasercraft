@@ -12,7 +12,7 @@ import { clearDust, dust, heroPose, sawLean } from "./support/dashLook";
 
 // The dash redesign (#1207, combat epic #1167): a lean frame, dust and the
 // pixel-chip button, and the dash back for every player. Distances come from
-// the game's tuning: the starting point is 48px in 0.10s, and Chris tunes it in
+// the game's tuning: the starting point is 96 game px (down from 120) in 0.10s, and Chris tunes it in
 // Combat lab, so no test hard-codes it.
 
 test.describe("Dash look", () => {
