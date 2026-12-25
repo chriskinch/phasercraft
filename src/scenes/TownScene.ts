@@ -1,4 +1,6 @@
 import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
+import { setTownReady } from "@/lib/townPresence";
+import { isUnlocked } from "@/lib/biomeUnlocks";
 import { Scene, GameObjects, Geom, Input, Tilemaps, Types, Scenes } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -230,6 +232,7 @@ export default class TownScene extends Scene {
         this.events.once(Scenes.Events.SHUTDOWN, this.shutdown, this);
 
         this.cameras.main.startFollow(this.player);
+        setTownReady(true);
     }
 
     private createTownEnvironment(): void {
@@ -783,6 +786,11 @@ export default class TownScene extends Scene {
     private onTravelRequest(destination: BiomeId | "town" | null): void {
         // "town" is for the biome scenes to consume — we are already here.
         if (!destination || destination === "town" || !(destination in BIOMES)) return;
+        // Belt and braces: requestTravel already refuses a locked biome (#1155).
+        if (!isUnlocked(store.getState().game.unlockedBiomes, destination)) {
+            store.dispatch(clearTravelRequest());
+            return;
+        }
 
         store.dispatch(clearTravelRequest());
         store.dispatch(setPlayerPosition({ x: this.player.x, y: this.player.y }));
@@ -851,6 +859,7 @@ export default class TownScene extends Scene {
     }
 
     shutdown(): void {
+        setTownReady(false);
         this.propDepth?.cleanup();
         this.propDepth = undefined;
         this.depthObjects = [];

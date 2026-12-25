@@ -1,3 +1,4 @@
+import { readSettings } from "@services/settingsStorage";
 // The player's dash (#1168, combat epic #1167): one burst toward the pointer
 // (desktop) or along the current move (touch) that dodges telegraphed enemy
 // moves. Every class uses these numbers for now; a class can later swap in its
@@ -44,4 +45,11 @@ export function setDashOverrides(next: Partial<DashTuning>): void {
 /** Drops every override: back to the defaults. */
 export function clearDashOverrides(): void {
     overrides = {};
+}
+
+// The player-facing dash waits on its redesign (Chris, 2026-12-25: shorter,
+// dust puff, a dash pose, a new button). Until then it works only in God mode,
+// where the Combat lab and its tests use it.
+export function dashUnlocked(): boolean {
+    return readSettings().godMode === true;
 }

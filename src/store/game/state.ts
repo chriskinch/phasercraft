@@ -54,6 +54,7 @@ import { RESPEC_COST, respecShortfall } from "@/lib/ascensionAltar";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { BiomeId } from "@/scenes/biomes/biomes";
+import { STARTING_BIOMES, type BossKills } from "@/lib/biomeUnlocks";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
 import type { Bestiary } from "@/lib/bestiary";
 
@@ -158,6 +159,11 @@ export interface GameState {
     // Minimap fog of war per biome: base64 bitset of revealed chunks
     // (src/lib/exploredMap.ts). Persisted; a new game starts with none.
     explored: Partial<Record<BiomeId, string>>;
+    // Biome unlocks (#1155): biomes the player may travel to, and how many
+    // times each biome's boss has died. Persisted; a new game has only the
+    // Forest, and saves from before the epic load with every biome.
+    unlockedBiomes: BiomeId[];
+    bossKills: BossKills;
     merchant: MerchantState;
     // Armory restocks paid for in the current price period. Persisted, so a
     // reload doesn't reset the escalating cost (src/lib/armoryRestock.ts).
@@ -526,6 +532,8 @@ export const initState: GameState = {
     debugSpawnRequest: null,
     playerPosition: { x: 400, y: 300 },
     explored: {},
+    unlockedBiomes: [...STARTING_BIOMES],
+    bossKills: {},
     merchant: freshMerchant(),
     armoryRestock: freshArmoryRestock(),
     arcanumTab: "merge",

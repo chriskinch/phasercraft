@@ -18,6 +18,7 @@ import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
+import { dashUnlocked } from "@/config/dash";
 import { addXP, setBaseStats, setLevel, setPlayerStacks, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
 import mapStateToData from "@helpers/mapStateToData";
@@ -493,6 +494,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
 
     /** Desktop dash: toward the pointer's world position. */
     dashTowardPointer(): boolean {
+        if (!dashUnlocked()) return false;
         const pointer = this.mouse ?? this.scene?.input.activePointer;
         if (!pointer) return false;
         return this.dash.dashToward(this.getWorldPointer(pointer));
@@ -500,7 +502,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
 
     /** Touch dash: along the current move, else the way the player faces. */
     dashAlongMove(): boolean {
-        if (!this.scene) return false;
+        if (!this.scene || !dashUnlocked()) return false;
         const goal = this.movement?.target ?? this.destination;
         if (goal.x !== null && goal.y !== null && (goal.x !== this.x || goal.y !== this.y)) {
             return this.dash.dashToward({ x: goal.x, y: goal.y });

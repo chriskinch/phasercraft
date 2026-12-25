@@ -46,6 +46,35 @@ describe("Player path integration", () => {
         return { player, target, moveTo, findPath, update, keys };
     }
 
+    it("Shift self-casts only a primed spell, and Space never self-casts", () => {
+        const { player, update, keys } = walker();
+        const emit = vi.fn();
+        let primed = true;
+        Object.assign(player.scene, { events: { emit } });
+        Object.assign(player.casting, { isPrimed: () => primed });
+        vi.spyOn(player, "dashTowardPointer").mockReturnValue(true);
+        const k = keys as unknown as {
+            shift: { isDown: boolean };
+            space: { isDown: boolean; timeDown: number };
+        };
+        k.shift = { isDown: true };
+        update();
+        expect(emit).toHaveBeenCalledWith("pointerdown:player", player);
+
+        emit.mockClear();
+        primed = false;
+        update();
+        expect(emit).not.toHaveBeenCalled();
+
+        k.shift.isDown = false;
+        primed = true;
+        k.space.isDown = true;
+        k.space.timeDown = 500;
+        update();
+        update();
+        expect(emit).not.toHaveBeenCalledWith("pointerdown:player", player);
+    });
+
     it("dashes once per Space press, even a tap released within one frame", () => {
         const { player, update, keys } = walker();
         const dash = vi.spyOn(player, "dashTowardPointer").mockReturnValue(true);
