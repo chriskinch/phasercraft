@@ -19,14 +19,15 @@ import enemyTypes from "@config/enemies";
 import type { EnemyType } from "@/types/game";
 import {
     CLUSTER_BASE_RADIUS,
-    DISTANCE_MAX_MULTIPLIER,
     MINIBOSS_PINNED_LOOT,
     promoteToMiniboss,
     resolveAreaTuning,
     withTreasure,
 } from "@config/area";
 import { boostLootTable } from "@/lib/lootRarity";
-import { LEVEL_PER_MULTIPLIER, difficultyAt, maxSpawnableDistance } from "@helpers/difficulty";
+import { distanceFraction, maxSpawnableDistance } from "@helpers/difficulty";
+import { areaLevel, lootDifficulty, statMultiplierForLevel } from "@helpers/levelBands";
+import { registerRetuneScene, type RetuneScene } from "@store/retuneLab";
 import { recordPlaytestDeath } from "@store/runtimeReducer";
 import { speciesWeights, weightedPick } from "@helpers/speciesWeighting";
 import { readSettings } from "@services/settingsStorage";
@@ -347,6 +348,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         // Phaser does not call shutdown() automatically — wire it to the
         // scene lifecycle event so cleanup runs on every scene transition.
         this.events.once(Scenes.Events.SHUTDOWN, this.shutdown, this);
+        // God-mode test seam for the retune (#1153); harmless when unused.
+        registerRetuneScene(this.retuneScene());
 
         // Resume physics if we load the scene post game over.
         this.physics.resume();
@@ -1056,11 +1059,11 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.game_over = true;
         // Playtest pacing log (#1152): where this death happened.
         if (store.getState().runtime?.pacing) {
-            const { multiplier } = this.difficultyContextAt(this.player);
+            const { level } = this.difficultyContextAt(this.player);
             store.dispatch(
                 recordPlaytestDeath({
                     biome: this.biome.name,
-                    areaLevel: Math.round(multiplier * LEVEL_PER_MULTIPLIER),
+                    areaLevel: Math.round(level),
                 })
             );
         }
@@ -1124,26 +1127,36 @@ export default class BiomeScene extends Scene implements MinionHost {
         );
     }
 
+    // This biome as the retune test seam sees it (src/store/retuneLab.ts).
+    private retuneScene(): RetuneScene {
+        return {
+            biomeId: this.biome.id,
+            hasPlayer: () => this.player?.active === true,
+            spawnNearPlayer: (species, multiplier) =>
+                this.spawnEnemy(species, { x: this.player.x + 48, y: this.player.y }, multiplier),
+            // The real kill path: death() tells the player, who takes the XP.
+            defeat: (enemy) => (enemy as Enemy).emit("enemy:dead", enemy),
+        };
+    }
+
     /**
-     * The stat multiplier for a spawn at `point` (#596): the biome's own factor
-     * at the player's start, rising linearly to biome × DISTANCE_MAX_MULTIPLIER
-     * at the furthest spawnable tile.
+     * The stat multiplier for a spawn at `point` (#596, #1153): the biome's
+     * area level there (its level band, entrance to furthest spawnable tile),
+     * as statMultiplierForLevel.
      */
     difficultyAt(point: { x: number; y: number }): number {
         return this.difficultyContextAt(point).multiplier;
     }
 
-    // The multiplier and distance fraction at `point` (#596).
-    private difficultyContextAt(point: { x: number; y: number }): {
+    // The multiplier, area level and distance fraction at `point` (#596, #1153).
+    difficultyContextAt(point: { x: number; y: number }): {
         multiplier: number;
+        level: number;
         fraction: number;
     } {
-        return difficultyAt(point, {
-            start: this.player_start,
-            maxDistance: this.max_spawn_distance,
-            biomeFactor: this.biome.difficulty,
-            maxMultiplier: DISTANCE_MAX_MULTIPLIER,
-        });
+        const fraction = distanceFraction(point, this.player_start, this.max_spawn_distance);
+        const level = areaLevel(this.biome.id, fraction);
+        return { multiplier: statMultiplierForLevel(level), level, fraction };
     }
 
     // Creates a regular enemy at a point the spawn director has already vetted,
@@ -1185,7 +1198,10 @@ export default class BiomeScene extends Scene implements MinionHost {
             active_group: this.active_enemies,
             // Rarer loot drops more freely from tougher enemies (#597); a
             // POI guardian's treasure is guaranteed on top (#1148).
-            loot_table: withTreasure(boostLootTable(enemy.loot_table, difficulty), enemy.treasure),
+            loot_table: withTreasure(
+                boostLootTable(enemy.loot_table, lootDifficulty(difficulty)),
+                enemy.treasure
+            ),
             // Behaviour-preserving: the scripted waves always resolved this
             // to 1 (`wave_multiplier || 1` with nothing passed), and
             // Enemy.setStats scales off it — ×1.2 damage, ×2 health. Kept
@@ -1277,7 +1293,11 @@ export default class BiomeScene extends Scene implements MinionHost {
             y,
             target: this.player,
             // Its one guaranteed special and scroll stay one (#597).
-            loot_table: boostLootTable(miniboss.loot_table, difficulty, MINIBOSS_PINNED_LOOT),
+            loot_table: boostLootTable(
+                miniboss.loot_table,
+                lootDifficulty(difficulty),
+                MINIBOSS_PINNED_LOOT
+            ),
             active_group: this.active_enemies,
             coin_multiplier: miniboss.coin_multiplier,
             tier: miniboss.tier,
@@ -1330,6 +1350,7 @@ export default class BiomeScene extends Scene implements MinionHost {
     }
 
     shutdown(): void {
+        registerRetuneScene(undefined);
         this.release_combat_lab?.();
         this.release_combat_lab = undefined;
         // The selected enemy is destroyed with this run. Left set, the next run's

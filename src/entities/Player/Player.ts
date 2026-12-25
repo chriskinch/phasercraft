@@ -27,6 +27,7 @@ import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
 import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
+import { xpFalloff } from "@helpers/levelBands";
 import { ccDurationMultFor } from "@/lib/passives";
 import {
     ASCENDED_CLASS_DEFS,
@@ -951,10 +952,13 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         this.weapon.setAngle(angle);
     }
 
-    targetDead(enemy: { xp: number; minion?: boolean }): void {
-        // Summoned minions and split children (#628) are worth no XP.
+    targetDead(enemy: { xp: number; minion?: boolean; level?: number }): void {
+        // Summoned minions and split children (#628) are worth no XP; kills
+        // below the player's level pay less, none at 10+ below (#1153).
         if (!enemy.minion) {
-            store.dispatch(addXP(enemy.xp));
+            const level = store.getState().game.level.currentLevel;
+            const xp = Math.round(enemy.xp * xpFalloff(level, enemy.level ?? level));
+            if (xp > 0) store.dispatch(addXP(xp));
             this.setExperience();
         }
         // this.add(new CombatText(this.scene, {
