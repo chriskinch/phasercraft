@@ -78,7 +78,14 @@ export {
     updateStats,
 } from "./game/character";
 export { loadGame, restoreGame, setSaveSlot } from "./game/save";
-export { recordBossKill, setBiomeUnlocked, setBossKilled } from "./game/progress";
+export {
+    clearBossTripRequest,
+    markArenaFound,
+    recordBossKill,
+    requestBossTrip,
+    setBiomeUnlocked,
+    setBossKilled,
+} from "./game/progress";
 export {
     switchUi,
     toggleFilter,

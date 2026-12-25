@@ -4,7 +4,7 @@ import { isKnownClass } from "@/lib/classKits";
 import { clampXp } from "@/lib/playerLevel";
 import { migrateArmoryRestock } from "@/lib/armoryRestock";
 import { migrateBestiary } from "@/lib/bestiary";
-import { migrateBossKills, migrateUnlockedBiomes } from "@/lib/biomeUnlocks";
+import { migrateBossKills, migrateFoundArenas, migrateUnlockedBiomes } from "@/lib/biomeUnlocks";
 import { migrateHintsSeen, seenFromHoldings } from "@/lib/firstHints";
 import {
     freshMerchant,
@@ -78,6 +78,8 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
                 // Saves written before biome unlocks (#1155) keep every biome.
                 unlockedBiomes: migrateUnlockedBiomes(loaded.unlockedBiomes),
                 bossKills: migrateBossKills(loaded.bossKills),
+                // Saves written before biome bosses (#1156) have found no arena.
+                foundArenas: migrateFoundArenas(loaded.foundArenas),
                 // Saves written before held schematics own none; bad entries drop.
                 schematics: migrateSchematics(loaded.schematics),
                 // Transient: a request captured mid-save would teleport the
@@ -85,6 +87,7 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
                 travelRequest: null,
                 trialRequest: null,
                 debugSpawnRequest: null,
+                bossTripRequest: null,
                 // Ephemeral shop stock — loading a save is a reset, so the
                 // Merchant starts fresh rather than restoring any saved stock.
                 merchant: freshMerchant(),
@@ -119,6 +122,7 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
             travelRequest: null,
             trialRequest: null,
             debugSpawnRequest: null,
+            bossTripRequest: null,
         }))
         .addCase(setSaveSlot, (state, action: PayloadAction<{ saveSlot: string }>) => {
             state.saveSlot = action.payload.saveSlot;
