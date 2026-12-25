@@ -18,7 +18,3 @@ declare module "./combat" {
 
 export const breakingOff = (page: Page, enemyId: number): Promise<boolean> =>
     page.evaluate((i) => window.__combatLab!.breakingOff(i), enemyId);
-
-/** Keeps the player at full health for the rest of the spec (from ./roles). */
-export const keepPlayerAlive = (page: Page): Promise<void> =>
-    page.evaluate(() => window.__combatLab!.keepPlayerAlive());

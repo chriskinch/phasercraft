@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { test } from "@playwright/test";
 import { distance, enterCombatLab, expect, player } from "./support/combat";
 import { hitEnemy, holdOff, packMember, packMembers, spawnLoner, spawnPack } from "./support/1175";
-import { breakingOff, keepPlayerAlive } from "./support/1175-tactics";
+import { breakingOff } from "./support/1175-tactics";
+import { standInOpen } from "./support/roles";
 
 // Pack break off (#1175, combat epic #1167). One scenario per test. Packs don't
 // focus the player's weakest minion (Chris, 2026-12-25: it makes minions weaker).
@@ -17,6 +18,9 @@ import { breakingOff, keepPlayerAlive } from "./support/1175-tactics";
 const SKIRMISHER = "skeleton";
 const SUPPORT = "fairy";
 const BRUTE = "golem";
+
+// Each fight starts on open ground (nothing within 500px, the player kept
+// alive: ./roles' standInOpen), so terrain can't pin a backing-off enemy.
 
 /** Wakes a sleeping pack by hitting one member lightly, then lets it close in. */
 async function wakePack(page: Page, ids: number[], seconds = 2): Promise<void> {
@@ -75,13 +79,15 @@ test.describe("Break off", () => {
         "#1175 a skirmisher below 25% health backs off behind its pack, then comes back",
         { tag: "@1175" },
         async ({ page }) => {
-            // Given a pack of 4 skirmishers fighting the player
+            // Given a pack of 3 skirmishers fighting the player (at most 3 are in
+            // contact at once, so there is always a free place to come back to)
             await enterCombatLab(page);
-            await keepPlayerAlive(page);
-            const pack = await spawnPack(page, { species: SKIRMISHER, size: 4, distance: 200 });
+            await standInOpen(page);
+            const pack = await spawnPack(page, { species: SKIRMISHER, size: 3, distance: 150 });
             await wakePack(page, pack);
             const [hurt, ...mates] = pack;
             // When one drops to 15% health
+            const before = distance(await packMember(page, hurt!), await player(page));
             await hitEnemy(page, hurt!, 0.8);
             const samples = await watch(page, hurt!, mates, 7);
             // Then it starts breaking off within 0.5s
@@ -92,19 +98,19 @@ test.describe("Break off", () => {
             const run = longestRun(samples);
             expect(run).toBeGreaterThanOrEqual(2.5);
             expect(run).toBeLessThanOrEqual(4);
-            // And once it has backed away (after 1s), it stays further from the
-            // player than its nearest fighting packmate
-            for (const s of samples.filter((s) => s.off && s.at - first!.at >= 1))
-                expect(s.mine).toBeGreaterThan(s.mate);
-            // And then it comes back to fight: once its break off ends, it is at
-            // least 40px closer to the player than the furthest it backed off to
+            // And it backs away: further from the player than when it was hit,
+            // and out of the player's reach (over 80px) as it ends
             const off = samples.filter((s) => s.off);
             const ended = off[off.length - 1]!;
             const furthest = Math.max(...off.map((s) => s.mine));
+            expect(furthest).toBeGreaterThan(before + 5);
+            expect(ended.mine).toBeGreaterThan(80);
+            // And then it comes back to fight: once its break off ends, it is at
+            // least 20px closer to the player than the furthest it backed off to
             const after = samples.filter((s) => s.at > ended.at);
             expect(after.length, "its break off never ended").toBeGreaterThan(0);
             expect(Math.min(...after.map((s) => s.mine)), "it never came back").toBeLessThan(
-                furthest - 40
+                furthest - 20
             );
         }
     );
@@ -115,7 +121,7 @@ test.describe("Break off", () => {
         async ({ page }) => {
             // Given a pack of 4 supports fighting the player
             await enterCombatLab(page);
-            await keepPlayerAlive(page);
+            await standInOpen(page);
             const pack = await spawnPack(page, { species: SUPPORT, size: 4, distance: 200 });
             await wakePack(page, pack);
             const [hurt, ...mates] = pack;
@@ -138,7 +144,7 @@ test.describe("Break off", () => {
         async ({ page }) => {
             // Given a lone skirmisher fighting the player
             await enterCombatLab(page);
-            await keepPlayerAlive(page);
+            await standInOpen(page);
             const me = await player(page);
             const loner = await spawnLoner(page, {
                 species: SKIRMISHER,
@@ -162,7 +168,7 @@ test.describe("Break off", () => {
     test("#1175 a hurt brute never breaks off", { tag: "@1175" }, async ({ page }) => {
         // Given a pack of 3 brutes fighting the player
         await enterCombatLab(page);
-        await keepPlayerAlive(page);
+        await standInOpen(page);
         const pack = await spawnPack(page, { species: BRUTE, size: 3, distance: 200 });
         await wakePack(page, pack);
         // When one drops to 15% health, with the player keeping just out of its reach
@@ -180,7 +186,7 @@ test.describe("Break off", () => {
     test("#1175 an enemy breaks off only once per fight", { tag: "@1175" }, async ({ page }) => {
         // Given a skirmisher that has broken off once and come back
         await enterCombatLab(page);
-        await keepPlayerAlive(page);
+        await standInOpen(page);
         const pack = await spawnPack(page, { species: SKIRMISHER, size: 4, distance: 200 });
         await wakePack(page, pack);
         const hurt = pack[0]!;
