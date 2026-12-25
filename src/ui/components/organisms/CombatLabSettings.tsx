@@ -14,6 +14,8 @@ import {
     type SliderSpec,
 } from "@/lab/labValues";
 import { DUMMY_DEFAULTS } from "@/lab/practiceDummy";
+import { MIXED } from "@/lab/packLab";
+import enemyTypes from "@config/enemies";
 import type { Settings } from "@services/settingsStorage";
 import { signatureSpecies } from "@/lab/signatureLab";
 
@@ -67,6 +69,46 @@ const SliderRow: React.FC<{
 
 // Species with a signature move, for the per-species windup picker (#1170).
 const MOVE_SPECIES = signatureSpecies();
+// Spawn pack (#1175): a sleeping pack a short way off, to test pulls and alerts.
+const PACK_SIZE = 5;
+const PACK_DISTANCE = 450;
+const PACK_SPECIES = Object.keys(enemyTypes);
+
+const SpawnPackRow: React.FC<{ lab: ReturnType<typeof runningCombatLab> }> = ({ lab }) => {
+    const [species, setSpecies] = useState<string>(MIXED);
+    return (
+        <div role="group" aria-label="Spawn pack" className={styles.row}>
+            <label htmlFor="lab-spawn-pack" className={styles.label}>
+                Spawn pack
+            </label>
+            <select
+                id="lab-spawn-pack"
+                className={styles.input}
+                value={species}
+                onChange={(event) => setSpecies(event.target.value)}
+            >
+                <option value={MIXED}>Mixed pack</option>
+                {PACK_SPECIES.map((id) => (
+                    <option key={id} value={id}>
+                        {id}
+                    </option>
+                ))}
+            </select>
+            <Button
+                text="Spawn"
+                ariaLabel="Spawn pack"
+                size={1}
+                disabled={!lab}
+                onClick={() =>
+                    lab?.spawnPack({ species, size: PACK_SIZE, distance: PACK_DISTANCE })
+                }
+            />
+            <span className={styles.hint}>
+                {lab ? "Asleep, a short way off. Plays in the sandbox." : "Start a fight to spawn."}
+            </span>
+        </div>
+    );
+};
 
 const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
     const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
@@ -180,6 +222,7 @@ const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
                 changed={windups.species?.[moveSpecies] !== undefined}
                 onChange={(value) => tuneWindups({ species: { [moveSpecies]: value } })}
             />
+            <SpawnPackRow lab={lab} />
             <div className={styles.row}>
                 <span className={styles.label}>Freeze AI</span>
                 <Button
