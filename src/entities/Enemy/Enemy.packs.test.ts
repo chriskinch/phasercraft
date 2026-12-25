@@ -60,6 +60,15 @@ describe("Enemy pack alert", () => {
         w = world();
     });
 
+    it("an enemy handed its target before its first chase starts the 8s clock then", () => {
+        const enemy = w.spawn(0, null);
+        w.time.now = 60_000;
+        enemy.target = w.scene.player as never;
+        enemy.setChasing();
+        expect(enemy.engaged_at).toBe(60_000);
+        expect(enemy.shouldGiveUp()).toBe(false);
+    });
+
     it("a pulled enemy comes for the player from any distance", () => {
         const enemy = w.spawn(2000, "a");
         enemy.onPulled();

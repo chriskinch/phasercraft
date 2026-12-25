@@ -802,8 +802,9 @@ class Enemy extends GameObjects.Container {
     setChasing(): void {
         const now = this.scene?.time?.now;
         // A chase that pauses (its path ends, it idles a frame) keeps its target,
-        // so only a fresh one stamps the engage time.
-        if (!this.target && now !== undefined) {
+        // so only a fresh one stamps the engage time. One handed a target before
+        // its first chase (lab spawns) has never been stamped.
+        if ((!this.target || this.engaged_at === null) && now !== undefined) {
             this.engaged_at = now;
             this.last_exchange_at = now;
         }
@@ -1177,6 +1178,7 @@ class Enemy extends GameObjects.Container {
     /** Gives up the chase and walks back to its spawn (#1175). */
     startLeash(): void {
         this.leashing = true;
+        this.engaged_at = null;
         this.alert_due = null;
         this.provoked = false;
         this.foe = null;
