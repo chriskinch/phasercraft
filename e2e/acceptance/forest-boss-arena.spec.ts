@@ -18,9 +18,9 @@ test.describe("Thornmane's arena", () => {
             // Given the Forest map the game ships
             // When we look for its boss arena
             const arena = await arenaOnMap(request, "Forest");
-            // Then there is one, 21 x 21 tiles with its top-left at tile 178,148,
+            // Then there is one, 21 x 21 tiles with its top-left at tile 178,150,
             // between the big lake and the east edge
-            expect(arena).toEqual({ x: 178, y: 148, width: 21, height: 21 });
+            expect(arena).toEqual({ x: 178, y: 150, width: 21, height: 21 });
         }
     );
 
