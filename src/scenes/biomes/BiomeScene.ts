@@ -60,6 +60,7 @@ import { quadrantGrid } from "@helpers/quadrantCollision";
 import { addBanner } from "@scenes/pixelFonts";
 import { findDebugSpawnPoint } from "./debugSpawnPoint";
 import { installCombatLab, type LabScene } from "@/lab/combatLab";
+import { newPackId } from "@entities/Enemy/packs";
 import { pixelFontSize } from "@config/fonts";
 import { spriteScale } from "@config/creatureSize";
 
@@ -751,6 +752,8 @@ export default class BiomeScene extends Scene implements MinionHost {
         const spread = Math.min(clusterRadius(members.length, CLUSTER_BASE_RADIUS), anchor.radius);
         const placed: { x: number; y: number; width: number; height: number }[] = [];
         const spawned: { enemy: Enemy; member: PackMember<EnemyType> }[] = [];
+        // One pack (#1175): members wake together. A respawn is a fresh pack.
+        const pack = newPackId("anchor");
         for (const member of members) {
             const size = this.enemyFootprint(member.id, member.miniboss);
             for (let t = 0; t < MINION_SPAWN_ATTEMPTS; t++) {
@@ -778,6 +781,7 @@ export default class BiomeScene extends Scene implements MinionHost {
                 } else {
                     enemy = this.spawnEnemy(member.id, point, difficulty);
                 }
+                enemy.pack = pack;
                 this.director.adopt(enemy, size, difficulty, {
                     counted: false,
                     onDespawn: () => onDespawn(enemy),
@@ -1139,7 +1143,11 @@ export default class BiomeScene extends Scene implements MinionHost {
                 distance: Math.hypot(point.x - this.player_start.x, point.y - this.player_start.y),
                 fraction: this.difficultyContextAt(point).fraction,
             }),
-            spawnRegular: (id, at, difficulty) => this.spawnEnemy(id, at, difficulty),
+            spawnRegular: (id, at, difficulty, pack) => {
+                const enemy = this.spawnEnemy(id, at, difficulty);
+                enemy.pack = pack;
+                return enemy;
+            },
             spawnMiniboss: (id, at, difficulty) => this.spawnMiniboss(id, at, difficulty),
             onAreaCleared: () => this.areaCleared(),
             onMinibossSpawned: (miniboss) => this.events.emit("miniboss:spawned", miniboss),
@@ -1155,6 +1163,11 @@ export default class BiomeScene extends Scene implements MinionHost {
      * spawn point: a configuration lands just off screen, so the two differ by
      * a few percent of the map at most.
      */
+    /** This biome's species (Combat lab mixed packs, #1175). */
+    speciesPool(): EnemyType[] {
+        return [...this.enemy_pool];
+    }
+
     private pickFromPool(): EnemyType {
         const pool = this.enemy_pool;
         if (pool.length === 0) return "baby-ghoul";
