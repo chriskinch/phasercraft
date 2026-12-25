@@ -944,11 +944,14 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         const angle = (Math.atan2(vector.delta.y, vector.delta.x) * 180) / Math.PI;
 
         // A petrified enemy is immovable: no knockback either. Brutes take less (#1174).
-        if (target.body && this.stats.knockback && !target.isFrozen?.())
+        if (target.body && this.stats.knockback && !target.isFrozen?.()) {
             target.body.setVelocity(
                 knockback.x * this.stats.knockback * (target.knockback_mult ?? 1),
                 knockback.y * this.stats.knockback * (target.knockback_mult ?? 1)
             );
+            // Knockback interrupts a signature move's windup (#1170).
+            target.signatureMove?.()?.interrupt();
+        }
         this.weapon.setAngle(angle);
     }
 

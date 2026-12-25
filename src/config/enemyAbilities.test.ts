@@ -267,3 +267,38 @@ describe("miniboss ability scaling", () => {
             .forEach((id) => expect(promoteToMiniboss(id).abilities).toBeUndefined());
     });
 });
+
+describe("validateAbility: signature (#1170)", () => {
+    const charge = {
+        kind: "signature",
+        name: "Charge",
+        shape: "line",
+        size: 200,
+        windup: 0.8,
+        damage: 2.5,
+        effect: { kind: "stun", seconds: 0.5 },
+        cooldown: [6, 10],
+        charge: true,
+    };
+
+    it("accepts the boar's Charge", () => {
+        expect(validateAbility(charge)).toEqual([]);
+    });
+
+    it("accepts a bane effect", () => {
+        expect(validateAbility({ ...charge, charge: undefined, effect: { kind: "burn" } })).toEqual(
+            []
+        );
+    });
+
+    it("rejects bad shapes, cooldowns, effects and a charge off a line", () => {
+        expect(validateAbility({ ...charge, shape: "square" })).not.toEqual([]);
+        expect(validateAbility({ ...charge, cooldown: [10, 6] })).not.toEqual([]);
+        expect(validateAbility({ ...charge, effect: { kind: "stun" } })).not.toEqual([]);
+        expect(validateAbility({ ...charge, effect: { kind: "dance", seconds: 1 } })).not.toEqual(
+            []
+        );
+        expect(validateAbility({ ...charge, shape: "cone" })).not.toEqual([]);
+        expect(validateAbility({ ...charge, blink: true })).not.toEqual([]);
+    });
+});

@@ -50,6 +50,8 @@ export const MINIBOSS_ABILITY_SCALERS: AbilityScalers = {
     onHit: (def) => ({ ...def }),
     // Not in the agreed miniboss factors (#620): unscaled pending a balance call.
     steal: (def) => ({ ...def }),
+    // Miniboss move changes (windups 10% shorter, an extra move) land in #1176.
+    signature: (def) => ({ ...def }),
 };
 
 /** A promoted copy of `def`, scaled by its kind's scaler. Never mutates `def`. */
@@ -204,7 +206,65 @@ export const ABILITY_VALIDATORS: { [K in AbilityKind]: AbilityValidator } = {
         if (!isPositive(def.distance)) errors.push("steal.distance must be a positive number");
         return errors;
     },
+    signature: (def) => validateSignature(def),
 };
+
+const ZONE_SHAPES = ["circle", "line", "cone", "halfCircle", "ring", "fan"];
+const CONTROL_EFFECTS = ["stun", "root"];
+
+function validateSignature(def: Record<string, unknown>): string[] {
+    const errors: string[] = [];
+    const optionalPositive = (key: string): void => {
+        if (def[key] !== undefined && !isPositive(def[key]))
+            errors.push(`signature.${key} must be a positive number`);
+    };
+    if (typeof def.name !== "string" || def.name === "")
+        errors.push("signature.name must be a non-empty string");
+    if (!ZONE_SHAPES.includes(def.shape as string))
+        errors.push(`signature.shape must be one of ${ZONE_SHAPES.join(", ")}`);
+    if (!isPositive(def.size)) errors.push("signature.size must be a positive number");
+    ["width", "spread", "gap", "reach"].forEach(optionalPositive);
+    if (def.count !== undefined && !isPositiveInteger(def.count))
+        errors.push("signature.count must be a positive integer");
+    if (def.at !== undefined && def.at !== "self" && def.at !== "target")
+        errors.push('signature.at must be "self" or "target"');
+    if (!isPositive(def.windup))
+        errors.push("signature.windup must be a positive number of seconds");
+    if (!isPositive(def.damage)) errors.push("signature.damage must be a positive multiplier");
+    const cd = def.cooldown;
+    if (
+        !Array.isArray(cd) ||
+        cd.length !== 2 ||
+        !isPositive(cd[0]) ||
+        !isPositive(cd[1]) ||
+        (cd[0] as number) > (cd[1] as number)
+    )
+        errors.push("signature.cooldown must be [min, max] positive seconds, min ≤ max");
+    if (def.charge !== undefined && (typeof def.charge !== "boolean" || def.shape !== "line"))
+        errors.push("signature.charge must be a boolean, on a line zone only");
+    if (def.blink !== undefined && typeof def.blink !== "boolean")
+        errors.push("signature.blink must be a boolean");
+    if (def.blink === true && def.charge === true)
+        errors.push("signature.blink and signature.charge can't both be set");
+    if (def.effect !== undefined) {
+        const effect = def.effect as Record<string, unknown> | null;
+        const kind = effect?.kind;
+        if (typeof effect !== "object" || effect === null) {
+            errors.push("signature.effect must be an object");
+        } else if (CONTROL_EFFECTS.includes(kind as string)) {
+            if (!isPositive(effect.seconds))
+                errors.push(`signature.effect.seconds must be a positive number for ${kind}`);
+        } else if (isBaneKind(kind)) {
+            if (effect.seconds !== undefined && !isPositive(effect.seconds))
+                errors.push("signature.effect.seconds must be a positive number");
+            if (effect.magnitude !== undefined && !isPositive(effect.magnitude))
+                errors.push("signature.effect.magnitude must be a positive number");
+        } else {
+            errors.push("signature.effect.kind must be stun, root or a bane kind");
+        }
+    }
+    return errors;
+}
 
 // A bane from JSON: a known kind, optionally a positive durationMs. Stat and
 // tick overrides stay in code (BANE_DEFS); stats are functions JSON cannot hold.

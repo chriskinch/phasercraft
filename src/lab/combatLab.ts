@@ -1,3 +1,5 @@
+import { resetWindups, tuneWindups } from "@entities/Enemy/abilities/signature/tuning";
+import { createSignatureLab, type SignatureLabApi, type SignatureLabScene } from "./signatureLab";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Player from "@entities/Player/Player";
 import type { EnemyType } from "@/types/game";
@@ -25,6 +27,7 @@ export interface LabPlayerState extends Point {
     health: number;
     casting: boolean;
     channelling: boolean;
+    stunned: boolean;
 }
 
 export interface CombatLabApi extends PackLabApi, RolesLabApi {
@@ -45,7 +48,7 @@ export interface CombatLabApi extends PackLabApi, RolesLabApi {
 }
 
 /** What the lab needs from the biome scene. BiomeScene provides it. */
-export interface LabScene extends GameSceneLike {
+export interface LabScene extends GameSceneLike, SignatureLabScene {
     spawnEnemy(id: EnemyType, at: Point, difficulty?: number): Enemy;
     spawnMiniboss(id: EnemyType, at: Point, difficulty?: number): Enemy;
     /** The biome's species, for a mixed pack (#1175). */
@@ -71,6 +74,8 @@ export function applyLabSettings(settings: Settings): void {
     if (settings.godMode) setDashOverrides(settings.dashOverrides ?? {});
     setAIFrozen(settings.godMode && !!settings.freezeAI);
     setDummyWindup(settings.godMode ? settings.dummyWindup : 0);
+    resetWindups();
+    if (settings.godMode) tuneWindups(settings.windupOverrides ?? {});
     setRoleOverlay(settings.godMode && settings.telegraphOverlay);
 }
 
@@ -104,7 +109,7 @@ function* rings(centre: Point, step: number, max: number): Generator<Point> {
     }
 }
 
-export interface CombatLab extends CombatLabApi {
+export interface CombatLab extends CombatLabApi, SignatureLabApi {
     /** Removes anything the lab put in the scene (the dummy). Idempotent. */
     release(): void;
 }
@@ -168,6 +173,7 @@ export function createCombatLab(scene: LabScene): CombatLab {
     const roles = createRolesLab(scene, liveEnemies);
 
     return {
+        ...createSignatureLab(scene),
         // Pack tools (#1175): Spawn pack, alert and leash.
         ...createPackLab(scene, { moveTo, standable, clearLine }),
 
@@ -182,6 +188,7 @@ export function createCombatLab(scene: LabScene): CombatLab {
                 health: hero.health.stats.value,
                 casting: phase === "windup",
                 channelling: phase === "channel",
+                stunned: hero.isStunned(),
             };
         },
 
@@ -317,7 +324,12 @@ export function installCombatLab(scene: LabScene): () => void {
     if (!settings.godMode) return () => {};
     const api = createCombatLab(scene);
     labWindow().__combatLab = api;
+    // Trigger move (#1170): T makes the nearest enemy start its move now.
+    const keyboard = scene.input?.keyboard;
+    const trigger = (): void => api.triggerMove();
+    keyboard?.on("keydown-T", trigger);
     return () => {
+        keyboard?.off("keydown-T", trigger);
         api.release();
         if (labWindow().__combatLab === api) delete labWindow().__combatLab;
     };
