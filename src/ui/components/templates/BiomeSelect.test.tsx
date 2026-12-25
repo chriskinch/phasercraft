@@ -52,4 +52,30 @@ describe("BiomeSelect template", () => {
             expect(item(id).textContent).toContain(hint);
         }
     });
+
+    it("ticks each biome whose boss has died, and no other (#1162)", () => {
+        renderWithProviders(<BiomeSelect />, {
+            preloadedGame: {
+                unlockedBiomes: ["forest", "desert"],
+                bossKills: { forest: 2 },
+            },
+        });
+
+        const item = (id: "forest" | "desert" | "tundra") =>
+            screen.getByText(BIOMES[id].name).closest("li") as HTMLLIElement;
+        expect(item("forest").textContent).toContain("✓ Boss defeated");
+        expect(item("desert").textContent).not.toContain("Boss defeated");
+        expect(item("tundra").textContent).not.toContain("Boss defeated");
+    });
+
+    it("shows no level or level range for any biome (#1162)", () => {
+        renderWithProviders(<BiomeSelect />, {
+            preloadedGame: { unlockedBiomes: ["forest", "desert", "tundra"] },
+        });
+
+        BIOME_IDS.forEach((id) => {
+            const text = screen.getByText(BIOMES[id].name).closest("li")?.textContent ?? "";
+            expect(text).not.toMatch(/\bLv\b|\blevel\b|\d+\s*[–-]\s*\d+/i);
+        });
+    });
 });

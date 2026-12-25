@@ -96,6 +96,23 @@ describe("planRole", () => {
         expect(dist(plan.goal, player)).toBeCloseTo(120 * RANGED_KEEP);
     });
 
+    it("darts a skirmisher the same way whatever the clock reads when it starts", () => {
+        const depths = (start: number) => {
+            const player = { x: 0, y: 0 };
+            const ghoul = fighter("skirmisher", 30, 0, player);
+            const memory = { ...newRoleMemory(), phase: 0.25 };
+            return [0, 300, 700, 1100].map((dt) =>
+                dist(
+                    planRole(ghoul, player, ctx([ghoul], { now: start + dt, memory })).goal,
+                    player
+                )
+            );
+        };
+        const a = depths(1000);
+        const b = depths(987_654);
+        a.forEach((d, i) => expect(b[i]).toBeCloseTo(d));
+    });
+
     it("stands a support behind the nearest brute", () => {
         const player = { x: 0, y: 0 };
         const brute = fighter("brute", 40, 0, player);
