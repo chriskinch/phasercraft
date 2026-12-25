@@ -4,6 +4,7 @@
 
 import {
     DEFAULT_SIM_OPTIONS,
+    pacing,
     reachByGear,
     simulate,
     type PlayerClass,
@@ -25,7 +26,8 @@ for (const playerClass of classes) {
     const o = { ...DEFAULT_SIM_OPTIONS, playerClass };
     const reach = reachByGear(o);
     const rows = simulate(o);
-    out[playerClass] = { reach, rows };
+    const pace = pacing(o);
+    out[playerClass] = { reach, rows, pacing: pace };
     if (args.includes("--json")) continue;
 
     console.log(`\n== ${playerClass} ==`);
@@ -42,5 +44,10 @@ for (const playerClass of classes) {
             `${String(r.level).padEnd(3)} ${r.gear.padEnd(10)} ${farm.padEnd(17)} ${fmt(r.xpPerKill, 0).padStart(7)} ${fmt(r.killsForLevel, 0).padStart(5)} ${fmt(r.minutesForLevel).padStart(7)} ${fmt(r.cumulativeHours).padStart(8)}`
         );
     }
+    console.log("milestone                 target  sim     check");
+    for (const p of pace)
+        console.log(
+            `${p.milestone.padEnd(25)} ${`${p.target}h`.padEnd(7)} ${`${fmt(p.hours)}h`.padEnd(7)} ${p.pass ? "PASS" : "FAIL"}`
+        );
 }
 if (args.includes("--json")) console.log(JSON.stringify(out));
