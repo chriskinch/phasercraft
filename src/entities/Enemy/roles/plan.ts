@@ -46,6 +46,8 @@ export interface RoleMemory {
     settled: boolean;
     /** When the player came inside a settled ranged enemy's keep distance; 0 while not. */
     closeSince: number;
+    /** The clock time of a skirmisher's first dart plan; its dart cycle counts from here. */
+    dartStart?: number;
     /** A per-enemy phase (0-1), so skirmishers don't dart in step. */
     phase: number;
 }
@@ -144,8 +146,13 @@ function planMelee(enemy: RoleFighter, target: Point, ctx: PlanContext): Plan {
 
     let depth = CONTACT_DEPTH;
     if (enemy.role === "skirmisher") {
-        const wave =
-            (Math.sin((ctx.now / DART_PERIOD_MS + ctx.memory.phase) * Math.PI * 2) + 1) / 2;
+        // Timed from this enemy's first plan, not the game clock's absolute
+        // value, which starts wherever the page's clock was (seeded replays
+        // must play the same from any start time).
+        const memory = ctx.memory;
+        memory.dartStart ??= ctx.now;
+        const t = (ctx.now - memory.dartStart) / DART_PERIOD_MS;
+        const wave = (Math.sin((t + memory.phase) * Math.PI * 2) + 1) / 2;
         depth = DART_RANGE[0] + (DART_RANGE[1] - DART_RANGE[0]) * wave;
     }
     return {
