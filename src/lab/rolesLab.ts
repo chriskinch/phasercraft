@@ -159,13 +159,28 @@ export function createRolesLab(
     };
     scene.events.on("update", heal);
 
+    // Lab fights run on real time. Phaser smooths each frame's delta and, after
+    // a long frame, caps it at one 60fps frame for the next 120 frames, so on a
+    // slow machine (headless CI at a few fps) enemies walk at a tenth of their
+    // speed against the wall clock that role checks are timed by. Raw deltas
+    // keep movement true to time; Arcade still steps physics at 60Hz.
+    const loop = scene.game.loop;
+    let smoothStep: boolean | null = null;
+    const realTime = (): void => {
+        if (smoothStep !== null) return;
+        smoothStep = loop.smoothStep;
+        loop.smoothStep = false;
+    };
+
     return {
         release: () => {
             scene.events.off("update", heal);
             overlay.destroy();
+            if (smoothStep !== null) loop.smoothStep = smoothStep;
         },
 
         spawnAt: (species, offset) => {
+            realTime();
             const hero = player();
             const enemy = scene.spawnEnemy(species as EnemyType, {
                 x: hero.x + offset.x,
