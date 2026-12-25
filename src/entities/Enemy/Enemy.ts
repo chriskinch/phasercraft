@@ -22,6 +22,7 @@ import EnemyDisplacement from "./EnemyDisplacement";
 import type { Point } from "@helpers/spawnGeometry";
 import { animationKeys } from "./animationKeys";
 import { attachAbilities, releaseAbilities } from "./abilities/registry";
+import { isAIFrozen } from "@/lab/freeze";
 import type { AbilityHandle } from "./abilities/types";
 import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
 import { FONTS, pixelFontSize } from "@config/fonts";
@@ -314,7 +315,8 @@ class Enemy extends GameObjects.Container {
             );
             this.updateFoe(this.scene as GameSceneLike);
 
-            if (this.isStunned()) {
+            // Freeze AI (Combat lab, God mode only) holds it as a stun does.
+            if (this.isStunned() || isAIFrozen()) {
                 this.movement?.cancel();
                 this.body.setAcceleration(0, 0);
                 this.body.setVelocity(0, 0);
