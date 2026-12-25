@@ -245,7 +245,7 @@ test.describe("Progression group: milestones", () => {
         await newCharacterInTown(page);
         // When milestone 5 is set to Done in the Progression group
         const group = await openProgressionInGame(page);
-        const row = group.getByRole("combobox", { name: "Milestone 5" });
+        const row = group.getByRole("combobox", { name: "Milestone 5", exact: true });
         await expect(row).toHaveValue("open");
         await row.selectOption("done");
         // Then the game holds milestone 5 as done
@@ -253,7 +253,7 @@ test.describe("Progression group: milestones", () => {
         // And every milestone has a row offering not done, done and paid
         for (let m = 1; m <= MILESTONES.length; m++) {
             const options = group
-                .getByRole("combobox", { name: `Milestone ${m}` })
+                .getByRole("combobox", { name: `Milestone ${m}`, exact: true })
                 .locator("option");
             await expect(options).toHaveText(["Not done", "Done", "Paid"]);
         }

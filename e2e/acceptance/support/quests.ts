@@ -119,6 +119,8 @@ export async function setQuests(
 }
 
 async function writeSettings(page: Page, godMode: boolean): Promise<void> {
+    // The town action button floats; with motion reduced it holds still to be clicked.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(
         ([key, god]) => {
             window.localStorage.setItem(key, JSON.stringify({ godMode: god }));
@@ -187,7 +189,10 @@ export async function sellFirstItemToMerchant(page: Page): Promise<void> {
     await page.getByTestId("poi-action").getByRole("button", { name: "Enter" }).click();
     const shop = page.locator("#merchant");
     await expect(shop).toBeVisible();
-    await page.getByRole("tab", { name: "Sell" }).click();
+    await page
+        .getByRole("tablist", { name: "Buy or sell" })
+        .getByRole("button", { name: "Sell" })
+        .click();
     await page.getByRole("tab", { name: "Gear" }).click();
     await shop.locator('[data-testid="loot-grid"] > *').first().click();
     await shop.getByRole("button", { name: "Sell", exact: true }).click();
