@@ -18,6 +18,7 @@ import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
+import { dashUnlocked } from "@/config/dash";
 import { addXP, setBaseStats, setLevel, setPlayerStacks, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
 import mapStateToData from "@helpers/mapStateToData";
@@ -49,6 +50,8 @@ import { applySpellHitAugments } from "@entities/Spells/spellHitAugments";
 import { applySpellCastAugments } from "@entities/Spells/spellCastAugments";
 import type { SpellCaster } from "@entities/Spells/spellCastAugments";
 import DamageReductionStacks from "./DamageReductionStacks";
+import { PlayerDash, dashBehaviourFor, type DashOwner } from "./Dash";
+import { setDashCooldown } from "@store/runtimeReducer";
 import type { DamageReductionStack } from "./DamageReductionStacks";
 import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
 import { playerAugments, playerSourceLifesteal } from "@helpers/playerAugments";
@@ -101,7 +104,7 @@ export interface IncomingDamage {
     attacker?: Enemy;
 }
 
-class Player extends GameObjects.Container implements SpellCaster {
+class Player extends GameObjects.Container implements SpellCaster, DashOwner {
     public classification: string;
     public name: string;
     public uuid: string;
@@ -145,6 +148,11 @@ class Player extends GameObjects.Container implements SpellCaster {
     public body!: Physics.Arcade.Body;
     // Owns the cast flow (priming, approach, wind-ups, interrupts).
     public casting!: CastingController;
+    // Space's down time at the last dash press handled (see update); undefined
+    // until the first frame, so a press from before this player never dashes.
+    private lastDashPressAt?: number;
+    // The dash (#1168): Space toward the pointer, or the HUD button along the move.
+    public dash!: PlayerDash;
     // The base class's sheet/resource and the stats its resource bar is built
     // from, kept so an ascension change can rebuild the look live.
     private base_resource_type?: string;
@@ -297,6 +305,25 @@ class Player extends GameObjects.Container implements SpellCaster {
             player: this,
         });
         this.castBar = new CastBar(scene, this);
+        this.dash = new PlayerDash(
+            scene,
+            this,
+            dashBehaviourFor(classification),
+            (readyAt, cooldownMs) =>
+                store.dispatch(
+                    setDashCooldown({
+                        readyAt: Date.now() + (readyAt - scene.time.now),
+                        cooldownMs,
+                    })
+                )
+        );
+        // The HUD's dash button (touch) bumps this counter; dash along the move.
+        this.subscriptions.push(
+            mapStateToData("dashRequest", () => this.dashAlongMove(), {
+                init: false,
+                slice: "runtime",
+            })
+        );
 
         if (abilities) {
             // Fixed list (the town passes []): levels still come from the store.
@@ -445,14 +472,60 @@ class Player extends GameObjects.Container implements SpellCaster {
         )
             this.goToRange();
 
-        // Self cast key
-        if (keys.space.isDown) {
+        // Shift self-casts a primed spell (held); Space dashes toward the
+        // pointer (#1168, Chris 2026-12-24).
+        if (keys.shift?.isDown && this.casting.isPrimed()) {
             this.scene.events.emit("pointerdown:player", this);
+        }
+        // A press is read from the key's last down time, not JustDown: a tap
+        // whose down and up both land within one slow frame clears JustDown
+        // before update() sees it, and the dash was lost.
+        const pressedAt = keys.space.timeDown;
+        if (this.lastDashPressAt === undefined) {
+            this.lastDashPressAt = pressedAt;
+        } else if (pressedAt > this.lastDashPressAt) {
+            this.lastDashPressAt = pressedAt;
+            this.dashTowardPointer();
         }
 
         if (keys.esc?.isDown) {
             this.scene.events.emit("keypress:esc");
         }
+    }
+
+    /** Desktop dash: toward the pointer's world position. */
+    dashTowardPointer(): boolean {
+        if (!dashUnlocked()) return false;
+        const pointer = this.mouse ?? this.scene?.input.activePointer;
+        if (!pointer) return false;
+        return this.dash.dashToward(this.getWorldPointer(pointer));
+    }
+
+    /** Touch dash: along the current move, else the way the player faces. */
+    dashAlongMove(): boolean {
+        if (!this.scene || !dashUnlocked()) return false;
+        const goal = this.movement?.target ?? this.destination;
+        if (goal.x !== null && goal.y !== null && (goal.x !== this.x || goal.y !== this.y)) {
+            return this.dash.dashToward({ x: goal.x, y: goal.y });
+        }
+        const facing = this.hero.flipX ? -1 : 1;
+        return this.dash.dashToward({ x: this.x + facing, y: this.y });
+    }
+
+    // DashOwner (#1168): a dash cancels whatever the player is doing (C7).
+    cancelForDash(): void {
+        this.casting.interruptForMove();
+        this.movement?.cancel();
+    }
+
+    faceDash(point: { x: number; y: number }): void {
+        this.destination = { x: point.x, y: point.y };
+        this.walk();
+    }
+
+    endDash(): void {
+        this.destination = { x: null, y: null };
+        this.idle();
     }
 
     gameDownHandler(scene: Scene, pointer: Phaser.Input.Pointer): void {
@@ -1133,6 +1206,10 @@ class Player extends GameObjects.Container implements SpellCaster {
         // (idempotent — it also self-cleans on scene SHUTDOWN).
         this.casting.cleanup();
         this.castBar.cleanup();
+        this.dash?.cleanup();
+        // The runtime slice outlives this player: a fresh one starts ready, so
+        // the HUD button must not carry this dash's cooldown into the next run.
+        store.dispatch(setDashCooldown(null));
 
         // On scene SHUTDOWN the player container is not destroyed, so its child
         // resources' DESTROY handlers never fire — clean them up explicitly here

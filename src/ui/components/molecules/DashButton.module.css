@@ -1,0 +1,38 @@
+/* Bottom-right, above the Phaser spell bar (which owns the bottom edge), inset
+   from the notch like the rest of the HUD (--hud-inset-*, helpers/safeArea.ts). */
+.anchor {
+    position: absolute;
+    right: calc(16px + var(--hud-inset-x, 0px));
+    bottom: calc(84px + var(--hud-inset-bottom, 0px));
+    pointer-events: auto;
+}
+
+.button {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: rgba(40, 60, 90, 0.75);
+    color: white;
+    font-size: 0.8em;
+    cursor: pointer;
+    touch-action: manipulation;
+    overflow: hidden;
+}
+
+/* The cooldown sweeps away clockwise as it runs out. */
+.button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(rgba(0, 0, 0, 0.6) calc(var(--cooldown, 0) * 360deg), transparent 0);
+}
+
+.button[data-ready="true"] {
+    background: rgba(60, 110, 170, 0.85);
+}
+
+.label {
+    position: relative;
+}
