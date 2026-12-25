@@ -1,5 +1,5 @@
 import enemyTypes from "@config/enemies";
-import { BIOME_IDS, BIOMES, biomeSpecies } from "@/scenes/biomes/biomes";
+import { BIOME_IDS, BIOMES, BOSS_SPECIES, biomeSpecies } from "@/scenes/biomes/biomes";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { promoteToMiniboss } from "@config/area";
 import { BASE_SCHOOLS } from "@/config/classes";
@@ -28,11 +28,15 @@ export const minibossId = (species: EnemyType): MinibossId => `${MINIBOSS_PREFIX
 
 export const isSpecies = (id: string): id is EnemyType => Object.hasOwn(enemyTypes, id);
 
+// A biome boss's species (#1156): its own entry, with no miniboss beside it.
+export const isBoss = (id: string): boolean => BOSS_SPECIES.has(id as EnemyType);
+
 // Guarded on type: kill/drop ids come from game objects, not just typed code.
 export const isMiniboss = (id: string): id is MinibossId =>
     typeof id === "string" &&
     id.startsWith(MINIBOSS_PREFIX) &&
-    isSpecies(id.slice(MINIBOSS_PREFIX.length));
+    isSpecies(id.slice(MINIBOSS_PREFIX.length)) &&
+    !isBoss(id.slice(MINIBOSS_PREFIX.length));
 
 export const isBestiaryId = (id: string): id is BestiaryId => isSpecies(id) || isMiniboss(id);
 
@@ -45,8 +49,10 @@ export const entrySpecies = (id: BestiaryId): EnemyType =>
 export const BESTIARY_SPECIES: EnemyType[] = [
     ...new Set(BIOME_IDS.flatMap((id) => biomeSpecies(BIOMES[id]))),
 ];
-// Any species of a biome can be promoted into its miniboss.
-export const BESTIARY_MINIBOSSES: MinibossId[] = BESTIARY_SPECIES.map(minibossId);
+// Any species of a biome but its boss can be promoted into its miniboss.
+export const BESTIARY_MINIBOSSES: MinibossId[] = BESTIARY_SPECIES.filter((id) => !isBoss(id)).map(
+    minibossId
+);
 
 // "bog-horror" → "Bog Horror"; "miniboss:orc" → "Orc Miniboss".
 export const entryName = (id: string): string => {
@@ -181,7 +187,10 @@ export const BESTIARY_FILTER_KEYS: string[] = (() => {
 // lives in several biomes is listed under each.
 export const BESTIARY_BIOMES: { biome: BiomeId; ids: BestiaryId[] }[] = BIOME_IDS.map((biome) => {
     const species = biomeSpecies(BIOMES[biome]);
-    return { biome, ids: [...species, ...species.map(minibossId)] };
+    return {
+        biome,
+        ids: [...species, ...species.filter((id) => !isBoss(id)).map(minibossId)],
+    };
 });
 
 // The school a `sealed:<school>` key names, else null.
