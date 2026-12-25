@@ -36,6 +36,9 @@ import {
     type StartLocation,
 } from "@services/settingsStorage";
 
+import CombatLabSettings from "@components/CombatLabSettings";
+import { applyLabSettings } from "@/lab/combatLab";
+
 import styles from "./Settings.module.css";
 
 // Settings screen (#379). Reads the persisted settings on mount and lets the
@@ -519,6 +522,8 @@ const Settings: React.FC = () => {
         const next: SettingsData = { ...settings, ...patch };
         writeSettings(next);
         setSettings(next);
+        // Combat lab values (dash tuning, Freeze AI) apply live, in a fight too.
+        applyLabSettings(next);
     };
 
     const toggle =
@@ -697,6 +702,7 @@ const Settings: React.FC = () => {
                         <CharacterLevelRow />
                         <AscendRow />
                     </div>
+                    <CombatLabSettings settings={settings} update={update} />
                 </div>
             )}
         </div>

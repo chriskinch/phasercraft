@@ -656,3 +656,52 @@ describe("Settings template", () => {
         });
     });
 });
+
+describe("Combat lab (#1169)", () => {
+    const lab = () => screen.queryByRole("group", { name: "Combat lab" });
+    const godMode = () => writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+
+    it("is hidden without God mode", () => {
+        renderWithProviders(<Settings />);
+        expect(lab()).toBeNull();
+    });
+
+    it("stores a dash slider change, as a change from the default only", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const slider = within(lab()!).getByRole("slider", { name: /dash cooldown/i });
+        fireEvent.change(slider, { target: { value: "2" } });
+        expect(readSettings().dashOverrides).toEqual({ cooldown: 2 });
+        fireEvent.change(slider, { target: { value: "4" } });
+        expect(readSettings().dashOverrides).toEqual({});
+    });
+
+    it("toggles Freeze AI and persists it", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const freeze = within(lab()!).getByRole("button", { name: "Freeze AI" });
+        expect(freeze).toHaveAttribute("aria-pressed", "false");
+        fireEvent.click(freeze);
+        expect(readSettings().freezeAI).toBe(true);
+        expect(freeze).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("can't spawn the practice dummy outside a fight", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        expect(within(lab()!).getByRole("button", { name: /practice dummy/i })).toBeDisabled();
+    });
+
+    it("Reset clears the dash tuning and the dummy's windup", () => {
+        writeSettings({
+            ...DEFAULT_SETTINGS,
+            godMode: true,
+            dashOverrides: { distance: 200 },
+            dummyWindup: 0.8,
+        });
+        renderWithProviders(<Settings />);
+        fireEvent.click(within(lab()!).getByRole("button", { name: "Reset" }));
+        expect(readSettings().dashOverrides).toEqual({});
+        expect(readSettings().dummyWindup).toBe(0);
+    });
+});
