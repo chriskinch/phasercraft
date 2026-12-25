@@ -1537,3 +1537,55 @@ describe("BiomeScene anchor packs (#1096)", () => {
         expect(scene.spawnEnemy).not.toHaveBeenCalled();
     });
 });
+
+describe("BiomeScene.findLevelStart (God-mode Go to Area Lv, #1152)", () => {
+    interface LevelStartScene {
+        biome: (typeof BIOMES)["forest"];
+        spawn_grid: WalkabilityGrid;
+        player_start: { x: number; y: number };
+        max_spawn_distance: number;
+        findLevelStart(): { x: number; y: number } | null;
+    }
+    // A 10x1 row of 10 px tiles, all spawnable; start at the first centre.
+    const makeLevelScene = () => {
+        const scene = Object.create(BiomeScene.prototype) as LevelStartScene;
+        scene.biome = BIOMES.forest;
+        scene.spawn_grid = {
+            width: 10,
+            height: 1,
+            tileWidth: 10,
+            tileHeight: 10,
+            spawnable: new Uint8Array(10).fill(1),
+        };
+        scene.player_start = { x: 5, y: 5 };
+        scene.max_spawn_distance = 90;
+        return scene;
+    };
+    // The file stubs dispatch, so the pending request is served by getState.
+    const pending = (goTo: { biome: string; areaLevel: number } | null) => {
+        const real = store.getState();
+        vi.spyOn(store, "getState").mockReturnValue({
+            ...real,
+            runtime: { ...real.runtime!, goTo: goTo as never },
+        });
+    };
+
+    it("stands the player where the band reaches the level, and consumes the request", () => {
+        // Forest Lv 1-20: Lv 1 + 19 × (60/90) ≈ Lv 13.7 sits at 60 px, the tile centred at 65.
+        pending({ biome: "forest", areaLevel: 14 });
+        const start = makeLevelScene().findLevelStart();
+        expect(start).toEqual({ x: 65, y: 5 });
+        expect(store.dispatch).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "runtime/setGoTo", payload: null })
+        );
+    });
+
+    it("is null with no request, at the entrance, or for another biome", () => {
+        pending(null);
+        expect(makeLevelScene().findLevelStart()).toBeNull();
+        pending({ biome: "forest", areaLevel: 1 });
+        expect(makeLevelScene().findLevelStart()).toBeNull();
+        pending({ biome: "desert", areaLevel: 20 });
+        expect(makeLevelScene().findLevelStart()).toBeNull();
+    });
+});

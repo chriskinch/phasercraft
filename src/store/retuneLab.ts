@@ -19,6 +19,8 @@ export interface RetuneScene {
     readonly biomeId: BiomeId;
     /** A live player standing in the biome. */
     hasPlayer(): boolean;
+    /** The area level where the player stands (unrounded). */
+    areaLevelHere(): number;
     /** Spawns a regular `species` next to the player at stat `multiplier`. */
     spawnNearPlayer(species: EnemyType, multiplier: number): RetuneEnemy;
     /** The player defeats `enemy`: it pays XP as any kill does, then goes. */
@@ -35,6 +37,11 @@ let scene: RetuneScene | undefined;
 /** BiomeScene calls this on create (with itself) and on shutdown (with nothing). */
 export function registerRetuneScene(next: RetuneScene | undefined): void {
     scene = next;
+}
+
+/** The running biome's area level at the player, rounded; null outside a biome. */
+export function areaLevelHere(): number | null {
+    return scene?.hasPlayer() ? Math.round(scene.areaLevelHere()) : null;
 }
 
 export interface RetuneLabApi {
