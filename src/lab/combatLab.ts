@@ -4,6 +4,7 @@ import type { EnemyType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { Rect } from "@helpers/walkability";
 import { clearDashOverrides, dashTuning, setDashOverrides, type DashTuning } from "@config/dash";
+import { createRolesLab, setRoleOverlay, type RolesLabApi } from "./rolesLab";
 import { readSettings, type Settings } from "@services/settingsStorage";
 import { setAIFrozen } from "./freeze";
 import { PracticeDummy, setDummyWindup, type DummyTarget } from "./practiceDummy";
@@ -25,7 +26,7 @@ export interface LabPlayerState extends Point {
     channelling: boolean;
 }
 
-export interface CombatLabApi {
+export interface CombatLabApi extends RolesLabApi {
     ready(): boolean;
     player(): LabPlayerState;
     dash(): DashTuning;
@@ -66,6 +67,7 @@ export function applyLabSettings(settings: Settings): void {
     if (settings.godMode) setDashOverrides(settings.dashOverrides ?? {});
     setAIFrozen(settings.godMode && !!settings.freezeAI);
     setDummyWindup(settings.godMode ? settings.dummyWindup : 0);
+    setRoleOverlay(settings.godMode && settings.telegraphOverlay);
 }
 
 const DIRECTIONS: Point[] = [
@@ -158,6 +160,8 @@ export function createCombatLab(scene: LabScene): CombatLab {
             .getChildren()
             .map((c) => c as unknown as Enemy)
             .filter((e) => e.active && e.state === "spawned");
+
+    const roles = createRolesLab(scene, liveEnemies);
 
     return {
         ready: () => scene.sys.isActive() && !!scene.player && player().alive,
@@ -288,7 +292,10 @@ export function createCombatLab(scene: LabScene): CombatLab {
 
         enemies: () => liveEnemies().map((e) => ({ x: Math.round(e.x), y: Math.round(e.y) })),
 
+        ...roles,
+
         release: () => {
+            roles.release();
             dummy?.release();
             dummy = null;
         },
