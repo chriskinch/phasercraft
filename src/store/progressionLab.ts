@@ -1,11 +1,11 @@
 import { readSettings } from "@services/settingsStorage";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { pacingLogText } from "@/lib/pacingLog";
-import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
-import { retuneLab, type RetuneLabApi } from "./retuneLab";
+import { applyPreset, endPlaytest, goToAreaLevel, isPlaytesting, startPlaytest } from "./playtest";
+import { areaLevelHere, retuneLab, type RetuneLabApi } from "./retuneLab";
 import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
-import { BIOMES } from "@/scenes/biomes/biomes";
+import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import { switchUi, toggleUi } from "./game/session";
 import type { RootState } from "./index";
 
@@ -36,6 +36,13 @@ export interface ProgressionLabApi {
     saveGame(): void;
     /** The running playtest's pacing log as copied text; null without one. */
     pacingLog(): string | null;
+    /**
+     * Go to Area Lv (#1152): travel to `biome` at `level` (clamped to its
+     * band), starting a playtest. False for a locked biome.
+     */
+    goToAreaLevel(biome: BiomeId, level: number): boolean;
+    /** The area level where the player stands, rounded; null outside a biome. */
+    areaLevelHere(): number | null;
 }
 
 declare global {
@@ -85,6 +92,8 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             const pacing = store.getState().runtime?.pacing;
             return pacing ? pacingLogText(pacing) : null;
         },
+        goToAreaLevel: (biome, level) => goToAreaLevel(store, biome, level),
+        areaLevelHere: () => areaLevelHere(),
     };
 }
 

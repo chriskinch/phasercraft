@@ -515,6 +515,24 @@ describe("Settings template", () => {
             expect(store.getState().game.bossKills).toEqual({});
         });
 
+        it("goes to a chosen area level in an unlocked biome (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Area level"), { target: { value: "14" } });
+            fireEvent.click(screen.getByRole("button", { name: "Go" }));
+            expect(store.getState().game.saveSlot).toBe("playtest");
+            expect(store.getState().runtime?.goTo).toEqual({ biome: "forest", areaLevel: 14 });
+            expect(store.getState().game.travelRequest).toBe("forest");
+        });
+
+        it("won't go to an area level outside the biome's band (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            renderWithProviders(<Settings />, { store: playtestStore() });
+            fireEvent.change(screen.getByLabelText("Area level"), { target: { value: "30" } });
+            expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
+        });
+
         it("shows the pacing log only while a playtest runs (#1152)", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             renderWithProviders(<Settings />, { store: playtestStore() });

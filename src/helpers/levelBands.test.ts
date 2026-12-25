@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { areaLevel, killXp, LEVEL_BANDS, statMultiplierForLevel, xpFalloff } from "./levelBands";
+import {
+    areaLevel,
+    fractionForLevel,
+    killXp,
+    LEVEL_BANDS,
+    statMultiplierForLevel,
+    xpFalloff,
+} from "./levelBands";
 
 describe("areaLevel", () => {
     it.each(Object.entries(LEVEL_BANDS))("runs %s across its band", (biome, [start, end]) => {
@@ -44,5 +51,18 @@ describe("killXp", () => {
         expect(killXp(200, 10)).toBeGreaterThan(killXp(100, 10));
         expect(killXp(100, 20)).toBeGreaterThan(killXp(100, 10));
         expect(killXp(100, 1)).toBeGreaterThan(0);
+    });
+});
+
+describe("fractionForLevel (#1152 Go to Area Lv)", () => {
+    it("inverts areaLevel across each band", () => {
+        for (const biome of Object.keys(LEVEL_BANDS) as (keyof typeof LEVEL_BANDS)[])
+            for (const f of [0, 0.25, 0.5, 1])
+                expect(fractionForLevel(biome, areaLevel(biome, f))).toBeCloseTo(f);
+    });
+
+    it("clamps levels outside the band", () => {
+        expect(fractionForLevel("desert", 5)).toBe(0);
+        expect(fractionForLevel("desert", 99)).toBe(1);
     });
 });
