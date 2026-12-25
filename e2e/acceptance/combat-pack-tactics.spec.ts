@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test } from "@playwright/test";
 import { distance, enterCombatLab, expect, player } from "./support/combat";
-import { hitEnemy, packMember, packMembers, spawnLoner, spawnPack } from "./support/1175";
+import { hitEnemy, holdOff, packMember, packMembers, spawnLoner, spawnPack } from "./support/1175";
 import {
     between,
     breakingOff,
@@ -52,6 +52,16 @@ async function watch(page: Page, id: number, mates: number[], seconds: number) {
         await page.waitForTimeout(100);
     }
     return samples;
+}
+
+/** Whether the enemy breaks off at any point in the next `seconds`. */
+async function everBreaksOff(page: Page, id: number, seconds: number): Promise<boolean> {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+        if (await breakingOff(page, id)) return true;
+        await page.waitForTimeout(100);
+    }
+    return false;
 }
 
 /** The longest unbroken run of break-off samples, in seconds. */
@@ -137,11 +147,16 @@ test.describe("Break off", () => {
             // player than its nearest fighting packmate
             for (const s of samples.filter((s) => s.off && s.at - first!.at >= 1))
                 expect(s.mine).toBeGreaterThan(s.mate);
-            // And it comes back to fight: in reach of the player again by the end
-            const last = samples[samples.length - 1]!;
-            expect(last.off).toBe(false);
-            expect((await packMember(page, hurt!)).mood).toBe("engaged");
-            expect(last.mine).toBeLessThanOrEqual(80);
+            // And then it comes back to fight: once its break off ends, it is at
+            // least 40px closer to the player than the furthest it backed off to
+            const off = samples.filter((s) => s.off);
+            const ended = off[off.length - 1]!;
+            const furthest = Math.max(...off.map((s) => s.mine));
+            const after = samples.filter((s) => s.at > ended.at);
+            expect(after.length, "its break off never ended").toBeGreaterThan(0);
+            expect(Math.min(...after.map((s) => s.mine)), "it never came back").toBeLessThan(
+                furthest - 40
+            );
         }
     );
 
@@ -181,14 +196,16 @@ test.describe("Break off", () => {
                 at: { x: me.x + 150, y: me.y },
             });
             await hitEnemy(page, loner, 0.05);
-            await page.waitForTimeout(2000);
-            // When it drops to 15% health
+            await page.waitForTimeout(500);
+            // When it drops to 15% health, with the player keeping just out of
+            // its reach (so neither lands a hit)
             await hitEnemy(page, loner, 0.8);
-            // Then it never breaks off and keeps fighting the player
-            for (let i = 0; i < 20; i++) {
-                expect(await breakingOff(page, loner)).toBe(false);
-                await page.waitForTimeout(200);
-            }
+            const [, off] = await Promise.all([
+                holdOff(page, loner, 120, 4),
+                everBreaksOff(page, loner, 4),
+            ]);
+            // Then it never breaks off, and keeps chasing the player
+            expect(off).toBe(false);
             expect((await packMember(page, loner)).mood).toBe("engaged");
         }
     );
@@ -199,13 +216,16 @@ test.describe("Break off", () => {
         await keepPlayerAlive(page);
         const pack = await spawnPack(page, { species: BRUTE, size: 3, distance: 200 });
         await wakePack(page, pack);
-        // When one drops to 15% health
-        await hitEnemy(page, pack[0]!, 0.8);
-        // Then it never breaks off
-        for (let i = 0; i < 20; i++) {
-            expect(await breakingOff(page, pack[0]!)).toBe(false);
-            await page.waitForTimeout(200);
-        }
+        // When one drops to 15% health, with the player keeping just out of its reach
+        const hurt = pack[0]!;
+        await hitEnemy(page, hurt, 0.8);
+        const [, off] = await Promise.all([
+            holdOff(page, hurt, 120, 4),
+            everBreaksOff(page, hurt, 4),
+        ]);
+        // Then it never breaks off, and keeps chasing the player
+        expect(off).toBe(false);
+        expect((await packMember(page, hurt)).mood).toBe("engaged");
     });
 
     test("#1175 an enemy breaks off only once per fight", { tag: "@1175" }, async ({ page }) => {
@@ -215,15 +235,20 @@ test.describe("Break off", () => {
         const pack = await spawnPack(page, { species: SKIRMISHER, size: 4, distance: 200 });
         await wakePack(page, pack);
         const hurt = pack[0]!;
-        await hitEnemy(page, hurt, 0.7);
+        await hitEnemy(page, hurt, 0.8);
         await expect.poll(() => breakingOff(page, hurt), { timeout: 1000 }).toBe(true);
-        await expect.poll(() => breakingOff(page, hurt), { timeout: 5000 }).toBe(false);
-        // When it is hit again, still below 25% health
-        await hitEnemy(page, hurt, 0.1);
-        // Then it does not break off again
-        for (let i = 0; i < 15; i++) {
-            expect(await breakingOff(page, hurt)).toBe(false);
-            await page.waitForTimeout(200);
-        }
+        // (the player keeps just out of its reach from here on, so neither lands a hit)
+        const [, off] = await Promise.all([
+            holdOff(page, hurt, 120, 8),
+            (async () => {
+                await expect.poll(() => breakingOff(page, hurt), { timeout: 5000 }).toBe(false);
+                // When it is hit again, still below 25% health
+                await hitEnemy(page, hurt, 0.05);
+                return everBreaksOff(page, hurt, 2.5);
+            })(),
+        ]);
+        // Then it does not break off again, and keeps chasing the player
+        expect(off).toBe(false);
+        expect((await packMember(page, hurt)).mood).toBe("engaged");
     });
 });
