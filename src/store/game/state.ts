@@ -58,6 +58,7 @@ import { STARTING_BIOMES, type BossKills } from "@/lib/biomeUnlocks";
 import type { Satchel, TripSnapshot } from "@/lib/haul";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
 import type { Bestiary } from "@/lib/bestiary";
+import { freshQuests, type QuestState } from "@/lib/questBoard";
 
 // Where the player has asked to travel. The React overlay writes it, the active
 // Phaser scene reads it and clears it — the store is the only bridge between the
@@ -176,6 +177,8 @@ export interface GameState {
     // Progression tool "Go to <biome> boss": the biome whose arena to travel
     // to. Like travelRequest: the tool writes it, the running scene clears it.
     bossTripRequest: BiomeId | null;
+    // The town quest board's ladder (#1165, src/lib/questBoard.ts). Persisted.
+    quests: QuestState;
     merchant: MerchantState;
     // Armory restocks paid for in the current price period. Persisted, so a
     // reload doesn't reset the escalating cost (src/lib/armoryRestock.ts).
@@ -550,6 +553,7 @@ export const initState: GameState = {
     haul: null,
     foundArenas: [],
     bossTripRequest: null,
+    quests: freshQuests(),
     merchant: freshMerchant(),
     armoryRestock: freshArmoryRestock(),
     arcanumTab: "merge",

@@ -1,5 +1,5 @@
 import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
-import { setTownReady } from "@/lib/townPresence";
+import { setTownBridge, setTownReady } from "@/lib/townPresence";
 import { isUnlocked } from "@/lib/biomeUnlocks";
 import { Scene, GameObjects, Geom, Input, Tilemaps, Types, Scenes } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
@@ -242,6 +242,10 @@ export default class TownScene extends Scene {
 
         this.cameras.main.startFollow(this.player);
         setTownReady(true);
+        setTownBridge({
+            poiPosition: (poi) => this.getPoiPosition(poi),
+            placePlayer: ({ x, y }) => this.player.setPosition(x, y),
+        });
     }
 
     private createTownEnvironment(): void {
@@ -334,6 +338,10 @@ export default class TownScene extends Scene {
             bench_long: this.townMap.addTilesetImage(
                 "forestVillage/props_/forestVillageObjects_bench_long.png",
                 "bench_long"
+            ),
+            quest_board: this.townMap.addTilesetImage(
+                "fantasy/forest_/quest_board.png",
+                "quest_board"
             ),
             sign_post_flipped: this.townMap.addTilesetImage(
                 "fantasy/forest_/sign_post_flipped.png",
@@ -707,6 +715,8 @@ export default class TownScene extends Scene {
                 return { interactionType: "dungeon", displayName: "Enter Dungeon" };
             case "altar":
                 return { interactionType: "altar", displayName: "Altar of Ascension" };
+            case "questboard":
+                return { interactionType: "board", displayName: "Quest board" };
             default:
                 return { interactionType: "unknown", displayName: poiName };
         }
@@ -841,6 +851,11 @@ export default class TownScene extends Scene {
             case "altar":
                 this.onAltar();
                 break;
+            case "board":
+                // Like a shop: the POI name is the menu key; opening it pays.
+                store.dispatch(switchUi(poi));
+                store.dispatch(toggleUi(poi));
+                break;
             case "storage":
                 console.log(`Accessing ${displayName}...`);
                 // Future: Open storage interface
@@ -877,6 +892,7 @@ export default class TownScene extends Scene {
 
     shutdown(): void {
         setTownReady(false);
+        setTownBridge(null);
         this.propDepth?.cleanup();
         this.propDepth = undefined;
         this.depthObjects = [];

@@ -29,6 +29,8 @@ import {
 } from "@store/playtest";
 import { LEVEL_BANDS } from "@helpers/levelBands";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { MILESTONES, milestoneState, type MilestoneState } from "@/lib/questBoard";
+import { setQuest } from "@store/gameReducer";
 import { isUnlocked } from "@/lib/biomeUnlocks";
 import { BIOME_IDS, BIOMES, DEFAULT_BIOME, type BiomeId } from "@/scenes/biomes/biomes";
 import { pacingLogText } from "@/lib/pacingLog";
@@ -556,6 +558,40 @@ const HaulRow: React.FC = () => {
     );
 };
 
+// Quest board milestones (#1165): one row each, not done / done / paid. Shown
+// with a character, like the other god-mode tools that edit it.
+const QuestRows: React.FC = () => {
+    const dispatch = useDispatch();
+    const character = useSelector((state: RootState) => state.game.character);
+    const quests = useSelector((state: RootState) => state.game.quests);
+    if (!character) return null;
+
+    return (
+        <>
+            {MILESTONES.map((m) => (
+                <div key={m.n} className={styles.row}>
+                    <label htmlFor={`milestone-${m.n}`} className={styles.label}>
+                        Milestone {m.n}
+                    </label>
+                    <select
+                        id={`milestone-${m.n}`}
+                        className={styles.input}
+                        value={milestoneState(quests, m.n)}
+                        onChange={(event) =>
+                            dispatch(setQuest(m.n, event.target.value as MilestoneState))
+                        }
+                    >
+                        <option value="open">Not done</option>
+                        <option value="done">Done</option>
+                        <option value="paid">Paid</option>
+                    </select>
+                    <span className={styles.hint}>{m.name}</span>
+                </div>
+            ))}
+        </>
+    );
+};
+
 // Playtest pacing log (#1152): play time, levels reached and deaths since the
 // playtest (or its last preset) began, to check against the spec's targets.
 const PacingRow: React.FC = () => {
@@ -764,6 +800,7 @@ const Settings: React.FC = () => {
                         <HaulRow />
                         <GoToRow />
                         <GoToBossRows />
+                        <QuestRows />
                         <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>

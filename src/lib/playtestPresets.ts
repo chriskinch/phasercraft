@@ -7,7 +7,7 @@ import { EQUIPMENT_SLOTS, ITEM_CATEGORIES, STAT_NAMES, type LootItem } from "@/t
 // God-mode playtest presets (#1152): jump to a point in progression in the
 // sandbox slot. Level and gear follow the goals spec's bands; coins are
 // placeholders for tuning. Biome unlocks follow the spec's preset table;
-// quest progress joins when that system lands (#1165).
+// quest progress: milestones 1..questsPaid paid, the rest open (#1165).
 
 export interface PlaytestPreset {
     id: string;
@@ -17,6 +17,8 @@ export interface PlaytestPreset {
     coins: number;
     /** Biomes open (#1155); every boss before the last of them counts as killed. */
     unlocked: readonly BiomeId[];
+    /** Quest board milestones 1..questsPaid count as paid (goals spec table). */
+    questsPaid: number;
 }
 
 const FOREST: readonly BiomeId[] = ["forest"];
@@ -24,7 +26,15 @@ const TO_DESERT: readonly BiomeId[] = ["forest", "desert"];
 const ALL: readonly BiomeId[] = ["forest", "desert", "tundra"];
 
 export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
-    { id: "new-player", label: "New player", level: 1, gear: "none", coins: 0, unlocked: FOREST },
+    {
+        id: "new-player",
+        label: "New player",
+        level: 1,
+        gear: "none",
+        coins: 0,
+        unlocked: FOREST,
+        questsPaid: 0,
+    },
     {
         id: "forest-boss",
         label: "Forest boss",
@@ -32,6 +42,7 @@ export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
         gear: "fine",
         coins: 2000,
         unlocked: FOREST,
+        questsPaid: 9,
     },
     {
         id: "desert-start",
@@ -40,6 +51,7 @@ export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
         gear: "fine",
         coins: 1500,
         unlocked: TO_DESERT,
+        questsPaid: 10,
     },
     {
         id: "desert-boss",
@@ -48,6 +60,7 @@ export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
         gear: "epic",
         coins: 8000,
         unlocked: TO_DESERT,
+        questsPaid: 11,
     },
     {
         id: "tundra-start",
@@ -56,6 +69,7 @@ export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
         gear: "rare",
         coins: 6000,
         unlocked: ALL,
+        questsPaid: 12,
     },
     {
         id: "tundra-boss",
@@ -64,6 +78,7 @@ export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
         gear: "legendary",
         coins: 20000,
         unlocked: ALL,
+        questsPaid: 13,
     },
 ];
 
@@ -101,23 +116,47 @@ const PIECES = [
     },
 ] as const;
 
+function makePiece(piece: (typeof PIECES)[number], tier: GearTier, name: string, cost: number) {
+    const per_stat = Math.round(GEAR_POOL[tier] / 2);
+    const id = uuid();
+    return {
+        __typename: "Item",
+        id,
+        uuid: id,
+        name,
+        category: piece.category,
+        set: piece.set,
+        icon: piece.icon,
+        cost,
+        color: colorForQuality(tier),
+        stats: piece.stats.map((stat) => ({ id: uuid(), name: stat, value: per_stat })),
+    } as LootItem;
+}
+
 /** A full four-slot set at `tier`; none for "none". */
 export function presetGear(tier: GearTier): LootItem[] {
     if (tier === "none") return [];
-    const per_stat = Math.round(GEAR_POOL[tier] / 2);
-    return PIECES.map((piece) => {
-        const id = uuid();
-        return {
-            __typename: "Item",
-            id,
-            uuid: id,
-            name: piece.name,
-            category: piece.category,
-            set: piece.set,
-            icon: piece.icon,
-            cost: 0,
-            color: colorForQuality(tier),
-            stats: piece.stats.map((name) => ({ id: uuid(), name, value: per_stat })),
-        };
-    });
+    return PIECES.map((piece) => makePiece(piece, tier, piece.name, 0));
+}
+
+// Sell value is a third of cost, as for any gear.
+const REWARD_COST: Record<GearTier, number> = {
+    none: 0,
+    common: 30,
+    fine: 60,
+    rare: 120,
+    epic: 240,
+    legendary: 480,
+};
+
+/** One reward piece for `set` at `tier` (quest board #1165), sellable like a drop. */
+export function rewardGear(set: "body" | "weapon", tier: Exclude<GearTier, "none">): LootItem {
+    const piece = PIECES.find((p) => p.set === set)!;
+    const label = tier[0]!.toUpperCase() + tier.slice(1);
+    return makePiece(
+        piece,
+        tier,
+        `${label} ${set === "body" ? "Jerkin" : "Blade"}`,
+        REWARD_COST[tier]
+    );
 }

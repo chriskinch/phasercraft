@@ -4,8 +4,12 @@ import { pacingLogText } from "@/lib/pacingLog";
 import { applyPreset, endPlaytest, goToAreaLevel, isPlaytesting, startPlaytest } from "./playtest";
 import { areaLevelHere, retuneLab, type RetuneLabApi } from "./retuneLab";
 import { writeSave } from "@services/saveStorage";
-import { isTownReady } from "@/lib/townPresence";
 import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
+import { isTownReady, townBridge } from "@/lib/townPresence";
+import { hudButtonAt, type HudButtonName } from "@/lib/hudPresence";
+import { MILESTONES, milestoneState, type MilestoneState } from "@/lib/questBoard";
+import { qualityOfColor } from "@/lib/armoryClient";
+import { setQuest } from "./game/quests";
 import { switchUi, toggleUi } from "./game/session";
 import { bossHost } from "@/lib/bossPresence";
 import { entryName } from "@/lib/bestiary";
@@ -77,6 +81,23 @@ export interface ProgressionLabApi extends HaulLabApi {
     returnToTown(): void;
     /** Opens the character menu (Equipment, Bestiary…), as the HUD's bag button does. */
     openCharacterMenu(): void;
+    // Quest board (#1165).
+    /** Every milestone's state, by ladder number 1–14. */
+    quests(): Record<number, MilestoneState>;
+    /** Sets one milestone, as the Progression group's milestone rows do. */
+    setQuest(milestone: number, state: MilestoneState): void;
+    /** What the player is carrying: coins, unequipped gear, sealed scrolls. */
+    carrying(): {
+        coins: number;
+        inventory: { slot: string; rarity: string }[];
+        sealedScrolls: number;
+    };
+    /** Puts the player on a town building's spot ("quest board", "merchant", "gate"). */
+    standAt(building: string): void;
+    /** A town building's spot in world px; throws outside town or for an unknown one. */
+    buildingAt(building: string): { x: number; y: number };
+    /** A HUD canvas button's centre, in page px; throws if it isn't showing. */
+    hudButton(name: HudButtonName): { x: number; y: number };
 }
 
 /** A biome boss as the player sees it (#1156). */
@@ -86,6 +107,17 @@ export interface BossState {
     /** Health left, 0–1. */
     health: number;
     phase: number;
+}
+
+// Seam building names → town POI names.
+const TOWN_POIS: Record<string, string> = { "quest board": "questboard", gate: "entrance" };
+const townPoi = (building: string): string =>
+    TOWN_POIS[building.toLowerCase()] ?? building.toLowerCase().replace(/\s+/g, "");
+
+function buildingAt(building: string): { x: number; y: number } {
+    const at = townBridge()?.poiPosition(townPoi(building));
+    if (!at) throw new Error(`No town building "${building}" here`);
+    return at;
 }
 
 declare global {
@@ -134,6 +166,34 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             if (state.game.saveSlot && state.game.currentArea === "town") {
                 writeSave(state.game.saveSlot, state);
             }
+        },
+        quests: () => {
+            const q = store.getState().game.quests;
+            return Object.fromEntries(MILESTONES.map((m) => [m.n, milestoneState(q, m.n)]));
+        },
+        setQuest: (n, state) => {
+            store.dispatch(setQuest(n, state));
+        },
+        carrying: () => {
+            const game = store.getState().game;
+            return {
+                coins: game.coins,
+                inventory: game.inventory.map((item) => ({
+                    slot: item.set,
+                    rarity: qualityOfColor(item.color),
+                })),
+                sealedScrolls: Object.values(game.sealedScrolls).reduce(
+                    (sum: number, n) => sum + (n ?? 0),
+                    0
+                ),
+            };
+        },
+        standAt: (building) => townBridge()?.placePlayer(buildingAt(building)),
+        buildingAt,
+        hudButton: (name) => {
+            const at = hudButtonAt(name);
+            if (!at) throw new Error(`HUD button "${name}" isn't showing`);
+            return at;
         },
         pacingLog: () => {
             const pacing = store.getState().runtime?.pacing;
