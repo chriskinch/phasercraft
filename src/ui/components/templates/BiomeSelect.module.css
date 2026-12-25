@@ -50,3 +50,12 @@
     color: #3a7d2c;
     font-weight: bold;
 }
+
+/* Every Travel button on one line: entries stretch to the tallest, and the
+   button sits at the bottom of each. */
+.travel {
+    margin-top: auto;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+}

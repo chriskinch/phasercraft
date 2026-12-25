@@ -51,19 +51,23 @@ const BiomeSelect: React.FC = () => {
                             <span className={styles.hint}>Lair of the {bossName(id)}</span>
                         )}
                         {open && (
-                            <Button
-                                text="Travel"
-                                onClick={() => {
-                                    // Close the overlay FIRST. The HUD's showUi
-                                    // subscription resumes this scene, and resuming
-                                    // after the travel request has already queued
-                                    // scene.start() re-activates a scene that is on
-                                    // its way out — it then gets stepped once more
-                                    // with a destroyed player.
-                                    dispatch(toggleUi("biomeSelect"));
-                                    dispatch(requestTravel(id));
-                                }}
-                            />
+                            // Pinned to the bottom of the entry so every Travel
+                            // button sits on one line, tick or no tick.
+                            <div className={styles.travel}>
+                                <Button
+                                    text="Travel"
+                                    onClick={() => {
+                                        // Close the overlay FIRST. The HUD's showUi
+                                        // subscription resumes this scene, and resuming
+                                        // after the travel request has already queued
+                                        // scene.start() re-activates a scene that is on
+                                        // its way out — it then gets stepped once more
+                                        // with a destroyed player.
+                                        dispatch(toggleUi("biomeSelect"));
+                                        dispatch(requestTravel(id));
+                                    }}
+                                />
+                            </div>
                         )}
                     </li>
                 );
