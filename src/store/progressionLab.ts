@@ -2,6 +2,7 @@ import { readSettings } from "@services/settingsStorage";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { pacingLogText } from "@/lib/pacingLog";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
+import { retuneLab, type RetuneLabApi } from "./retuneLab";
 import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
 import { BIOMES } from "@/scenes/biomes/biomes";
@@ -20,6 +21,8 @@ export interface ProgressionLabApi {
     /** Applies a preset by id (see PLAYTEST_PRESETS); throws on an unknown id. */
     applyPreset(id: string): void;
     presetIds(): string[];
+    /** Difficulty retune (#1153): area levels, creature numbers, XP. */
+    retune: RetuneLabApi;
     // Biome unlocks (#1155): the town's canvas-only steps, done as a player would.
     /** True once TownScene is running with the player in it. */
     inTown(): boolean;
@@ -63,6 +66,7 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             applyPreset(store, preset);
         },
         presetIds: () => PLAYTEST_PRESETS.map((p) => p.id),
+        retune: retuneLab(store),
         inTown: () => isTownReady(),
         currentBiome: () => {
             const area = store.getState().game.currentArea;
