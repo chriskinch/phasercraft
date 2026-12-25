@@ -43,8 +43,24 @@ describe("Player path integration", () => {
             Player["update"]
         >[1];
         const update = () => player.update({} as Phaser.Input.Pointer, keys, 0, 1000 / 30);
-        return { player, target, moveTo, findPath, update };
+        return { player, target, moveTo, findPath, update, keys };
     }
+
+    it("dashes once per Space press, even a tap released within one frame", () => {
+        const { player, update, keys } = walker();
+        const dash = vi.spyOn(player, "dashTowardPointer").mockReturnValue(true);
+        const space = keys.space as unknown as { isDown: boolean; timeDown: number };
+        space.timeDown = 100; // a press from before this player: ignored
+        update();
+        expect(dash).not.toHaveBeenCalled();
+        space.timeDown = 250; // pressed and released since the last frame
+        update();
+        update();
+        expect(dash).toHaveBeenCalledTimes(1);
+        space.timeDown = 400;
+        update();
+        expect(dash).toHaveBeenCalledTimes(2);
+    });
 
     it("lets a manual secondary cast approach before resuming the original auto-attack", () => {
         const { player, update } = walker();
