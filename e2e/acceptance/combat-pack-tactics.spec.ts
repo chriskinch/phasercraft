@@ -2,19 +2,12 @@ import type { Page } from "@playwright/test";
 import { test } from "@playwright/test";
 import { distance, enterCombatLab, expect, player } from "./support/combat";
 import { hitEnemy, holdOff, packMember, packMembers, spawnLoner, spawnPack } from "./support/1175";
-import {
-    between,
-    breakingOff,
-    centre,
-    keepPlayerAlive,
-    summonMinion,
-    targetOf,
-} from "./support/1175-tactics";
+import { breakingOff, keepPlayerAlive } from "./support/1175-tactics";
 
-// Pack focus and break off (#1175, combat epic #1167). One scenario per test.
+// Pack break off (#1175, combat epic #1167). One scenario per test. Packs don't
+// focus the player's weakest minion (Chris, 2026-12-25: it makes minions weaker).
 //
-// Spec values: a pack goes for the player's minion with the least health only
-// when that minion is closer to the enemy than the player is. A support or
+// Spec values: a support or
 // skirmisher below 25% health breaks off for about 3s (2.5-4s), backing away
 // behind a packmate, if a packmate is fighting within 300px; then it returns.
 // It breaks off once per fight. Brutes and ranged enemies never break off.
@@ -76,50 +69,6 @@ const longestRun = (samples: { at: number; off: boolean }[]): number => {
     }
     return best;
 };
-
-test.describe("Pack focus", () => {
-    test(
-        "#1175 a pack goes for the player's weakest minion when it is closer than the player",
-        { tag: "@1175" },
-        async ({ page }) => {
-            // Given a sleeping pack of 3 and two of the player's minions between
-            // it and the player, one at 30% health and one at full
-            await enterCombatLab(page);
-            await keepPlayerAlive(page);
-            const pack = await spawnPack(page, { species: SKIRMISHER, size: 3, distance: 450 });
-            const me = await player(page);
-            const middle = centre(await packMembers(page, pack));
-            const weak = await summonMinion(page, {
-                at: between(me, middle, 0.5, 40),
-                healthShare: 0.3,
-            });
-            await summonMinion(page, { at: between(me, middle, 0.5, -40), healthShare: 1 });
-            // When the pack is woken
-            await wakePack(page, pack, 3);
-            // Then every member is fighting the weak minion
-            for (const id of pack) expect(await targetOf(page, id)).toBe(weak);
-        }
-    );
-
-    test(
-        "#1175 a pack keeps on the player when the weak minion is further away than the player",
-        { tag: "@1175" },
-        async ({ page }) => {
-            // Given a sleeping pack of 3, and a minion at 30% health on the far
-            // side of the player from the pack
-            await enterCombatLab(page);
-            await keepPlayerAlive(page);
-            const pack = await spawnPack(page, { species: SKIRMISHER, size: 3, distance: 300 });
-            const me = await player(page);
-            const middle = centre(await packMembers(page, pack));
-            await summonMinion(page, { at: between(me, middle, -0.4), healthShare: 0.3 });
-            // When the pack is woken
-            await wakePack(page, pack, 3);
-            // Then every member fights the player
-            for (const id of pack) expect(await targetOf(page, id)).toBe("player");
-        }
-    );
-});
 
 test.describe("Break off", () => {
     test(
