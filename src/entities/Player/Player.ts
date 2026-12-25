@@ -1,4 +1,4 @@
-import { Math as PhaserMath, GameObjects, Geom, Scene, Physics, Display, Input } from "phaser";
+import { Math as PhaserMath, GameObjects, Geom, Scene, Physics, Display } from "phaser";
 import { v4 as uuid } from "uuid";
 import Hero from "./Hero";
 import PlayerStateHistory from "./PlayerStateHistory";
@@ -146,6 +146,9 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
     public body!: Physics.Arcade.Body;
     // Owns the cast flow (priming, approach, wind-ups, interrupts).
     public casting!: CastingController;
+    // Space's down time at the last dash press handled (see update); undefined
+    // until the first frame, so a press from before this player never dashes.
+    private lastDashPressAt?: number;
     // The dash (#1168): Space toward the pointer, or the HUD button along the move.
     public dash!: PlayerDash;
     // The base class's sheet/resource and the stats its resource bar is built
@@ -472,7 +475,14 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         if (keys.shift?.isDown && this.casting.isPrimed()) {
             this.scene.events.emit("pointerdown:player", this);
         }
-        if (Input.Keyboard.JustDown(keys.space)) {
+        // A press is read from the key's last down time, not JustDown: a tap
+        // whose down and up both land within one slow frame clears JustDown
+        // before update() sees it, and the dash was lost.
+        const pressedAt = keys.space.timeDown;
+        if (this.lastDashPressAt === undefined) {
+            this.lastDashPressAt = pressedAt;
+        } else if (pressedAt > this.lastDashPressAt) {
+            this.lastDashPressAt = pressedAt;
             this.dashTowardPointer();
         }
 
