@@ -331,6 +331,12 @@ export const BIOMES = {
         // Rocks plus the two single-tile ice shards. (68,69/80,81 is one 2x2
         // crystal, deliberately unused — it is not a pair of singles.)
         scatter: [40, 52, 41, 53, 42, 54, 70, 82],
+        // The Winter King's arena (#1159): a crown of ice crystals at the far
+        // corner from the start, between the two south-east lakes.
+        pois: [{ file: "assets/maps/poi/tundra-crown-of-ice.tmj", x: 163, y: 176, pad: false }],
+        // The 2x2 ice crystal only the arena places: its top row (68, 69)
+        // sorts on its base (80, 81), which stands.
+        poiResources: { collides: [80, 81], sortBase: [68, 69] },
     },
 };
 
