@@ -8,14 +8,14 @@ the frontend yet; that happens in Phase 8 (PR3).
 
 ## Endpoints
 
-| Method   | Path                       | Description                                               | Legacy equivalent    |
-| -------- | -------------------------- | --------------------------------------------------------- | -------------------- |
-| `GET`    | `/api/armory/items`        | List all items                                            | `GET /items`         |
-| `POST`   | `/api/armory/items`        | Generate + store one item (optional body overrides)       | `POST /items`        |
-| `GET`    | `/api/armory/items/:id`    | Get one item                                              | `GET /items/{id}`    |
-| `DELETE` | `/api/armory/items/:id`    | Remove + return one item                                  | `DELETE /items/{id}` |
-| `POST`   | `/api/armory/store/create` | Batch-generate N items (`{ amount }`, default 1, max 200) | `POST /createStore`  |
-| `POST`   | `/api/armory/store/clear`  | Empty the store (plain-text body)                         | `POST /clearStore`   |
+| Method   | Path                       | Description                                                                                                     | Legacy equivalent    |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `GET`    | `/api/armory/items`        | List all items                                                                                                  | `GET /items`         |
+| `POST`   | `/api/armory/items`        | Generate + store one item (optional body overrides)                                                             | `POST /items`        |
+| `GET`    | `/api/armory/items/:id`    | Get one item                                                                                                    | `GET /items/{id}`    |
+| `DELETE` | `/api/armory/items/:id`    | Remove + return one item                                                                                        | `DELETE /items/{id}` |
+| `POST`   | `/api/armory/store/create` | Batch-generate N items (`{ amount, ceiling? }`, default 1, max 200; `ceiling` rare/epic/legendary caps quality) | `POST /createStore`  |
+| `POST`   | `/api/armory/store/clear`  | Empty the store (plain-text body)                                                                               | `POST /clearStore`   |
 
 ## Storage
 
