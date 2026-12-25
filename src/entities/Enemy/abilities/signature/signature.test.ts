@@ -3,6 +3,7 @@ import { Events } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SignatureAbilityDef } from "@/types/game";
 import { attachSignature } from "./signature";
+import { claimTelegraph } from "./coordinator";
 
 vi.mock("./telegraph", () => ({
     TelegraphView: class {
@@ -56,6 +57,7 @@ function setup(def: SignatureAbilityDef = charge) {
         y: 0,
         alive: true,
         state: "spawned",
+        pack: null as string | null,
         foe: null,
         target: player,
         attack_radius: 40,
@@ -79,6 +81,7 @@ function setup(def: SignatureAbilityDef = charge) {
     };
     return {
         handle,
+        scene,
         player,
         enemy,
         attack,
@@ -175,6 +178,21 @@ describe("signature move", () => {
         handle.makeReady();
         step(100);
         expect(handle.phase()).toBe("ready");
+    });
+
+    it("shares the 2-telegraph cap with its pack, not its target", () => {
+        const { handle, scene, enemy, player, step } = setup();
+        enemy.pack = "den";
+        claimTelegraph(scene, "den", {});
+        claimTelegraph(scene, "den", {});
+        // The player's own group is empty, but the pack's is full.
+        handle.makeReady();
+        step(100);
+        expect(handle.phase()).toBe("ready");
+        expect(claimTelegraph(scene, player, {})).toBe(true);
+        enemy.pack = "other";
+        step(32);
+        expect(handle.phase()).toBe("windup");
     });
 
     it("trigger starts it at once, off cooldown and out of reach", () => {

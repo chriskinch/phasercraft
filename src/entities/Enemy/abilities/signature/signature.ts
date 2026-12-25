@@ -133,6 +133,10 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
 
     const elapsedMs = (): number => now - windupStart;
 
+    // At most 2 telegraphs at once per pack (#1175); an enemy in no pack
+    // shares the cap with others on the same target.
+    const capKey = (aim: Hittable): unknown => enemy.pack ?? aim;
+
     const begin = (aim: Hittable): void => {
         phase = "windup";
         interrupted = false;
@@ -239,7 +243,7 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
             // Freeze AI (Combat lab) holds natural moves; trigger() still works.
             if (!aim || isAIFrozen() || enemy.isStunned() || enemy.isDisplaced?.()) return;
             if (enemy.distanceToTarget() > reachOf(def, enemy.attack_radius ?? 0)) return;
-            if (!claimTelegraph(scene, aim, handle)) return;
+            if (!claimTelegraph(scene, capKey(aim), handle)) return;
             begin(aim);
             return;
         }
@@ -274,7 +278,7 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
             const aim = target() ?? scene.player;
             if (released || !aim || phase === "windup") return false;
             if (phase === "charging") finishCharge();
-            if (!claimTelegraph(scene, aim, handle)) return false;
+            if (!claimTelegraph(scene, capKey(aim), handle)) return false;
             begin(aim);
             return true;
         },
