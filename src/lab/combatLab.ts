@@ -3,8 +3,10 @@ import type Player from "@entities/Player/Player";
 import type { EnemyType } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import type { Rect } from "@helpers/walkability";
-import { dashTuning, setDashOverrides, type DashTuning } from "@config/dash";
-import { readSettings } from "@services/settingsStorage";
+import { clearDashOverrides, dashTuning, setDashOverrides, type DashTuning } from "@config/dash";
+import { readSettings, type Settings } from "@services/settingsStorage";
+import { setAIFrozen } from "./freeze";
+import { PracticeDummy, setDummyWindup, type DummyTarget } from "./practiceDummy";
 
 // Combat lab (combat epic #1167): God-mode playtest tools for fights. The
 // Settings screen's Combat lab group and the acceptance specs
@@ -34,6 +36,9 @@ export interface CombatLabApi {
     controlPlayer(effect: "stun" | "root", seconds: number): void;
     startSpell(kind: "cast" | "channel"): void;
     spawnAttacker(species: string): void;
+    freezeAI(frozen: boolean): void;
+    spawnDummy(distance: number): Point;
+    dummyNextSlam(): number;
     enemies(): Point[];
 }
 
@@ -46,6 +51,22 @@ export interface LabScene extends GameSceneLike {
 // full API (including tools still to come) on Window themselves.
 type LabWindow = { __combatLab?: CombatLabApi };
 const labWindow = (): LabWindow => window as unknown as LabWindow;
+
+/** The running biome's lab, for the Settings screen's in-fight tools. */
+export const runningCombatLab = (): CombatLabApi | undefined =>
+    typeof window === "undefined" ? undefined : labWindow().__combatLab;
+
+/**
+ * Puts the Combat lab's stored settings into effect: dash overrides, Freeze AI
+ * and the dummy's windup. With God mode off, everything is back to normal.
+ * Called by the Settings screen on each change and when a biome starts.
+ */
+export function applyLabSettings(settings: Settings): void {
+    clearDashOverrides();
+    if (settings.godMode) setDashOverrides(settings.dashOverrides ?? {});
+    setAIFrozen(settings.godMode && !!settings.freezeAI);
+    setDummyWindup(settings.godMode ? settings.dummyWindup : 0);
+}
 
 const DIRECTIONS: Point[] = [
     { x: 1, y: 0 },
@@ -77,8 +98,14 @@ function* rings(centre: Point, step: number, max: number): Generator<Point> {
     }
 }
 
-export function createCombatLab(scene: LabScene): CombatLabApi {
+export interface CombatLab extends CombatLabApi {
+    /** Removes anything the lab put in the scene (the dummy). Idempotent. */
+    release(): void;
+}
+
+export function createCombatLab(scene: LabScene): CombatLab {
     const player = (): Player => scene.player as unknown as Player;
+    let dummy: PracticeDummy | null = null;
 
     const body = (): Rect => {
         const b = player().body;
@@ -239,16 +266,45 @@ export function createCombatLab(scene: LabScene): CombatLabApi {
             throw new Error(`Combat lab: no room to spawn ${species}`);
         },
 
+        freezeAI: (frozen) => setAIFrozen(frozen),
+
+        spawnDummy: (distance) => {
+            const hero = player();
+            // Prefer west, so stepping away from it is east: the side
+            // placeInOpen keeps clear. Then the rest.
+            for (const d of [DIRECTIONS[1]!, DIRECTIONS[0]!, ...DIRECTIONS.slice(2)]) {
+                const p = { x: hero.x + d.x * distance, y: hero.y + d.y * distance };
+                if (!standable(p) || !clearLine(hero, p)) continue;
+                dummy?.release();
+                dummy = new PracticeDummy(scene, p.x, p.y, () =>
+                    scene.player ? (player() as unknown as DummyTarget) : undefined
+                );
+                return { x: p.x, y: p.y };
+            }
+            throw new Error(`Combat lab: no room for a dummy ${distance}px away`);
+        },
+
+        dummyNextSlam: () => dummy?.nextSlam() ?? Infinity,
+
         enemies: () => liveEnemies().map((e) => ({ x: Math.round(e.x), y: Math.round(e.y) })),
+
+        release: () => {
+            dummy?.release();
+            dummy = null;
+        },
     };
 }
 
 /** Installs the lab for `scene` while God mode is on; returns its remover. */
 export function installCombatLab(scene: LabScene): () => void {
-    if (typeof window === "undefined" || !readSettings().godMode) return () => {};
+    if (typeof window === "undefined") return () => {};
+    const settings = readSettings();
+    applyLabSettings(settings);
+    if (!settings.godMode) return () => {};
     const api = createCombatLab(scene);
     labWindow().__combatLab = api;
     return () => {
+        api.release();
         if (labWindow().__combatLab === api) delete labWindow().__combatLab;
     };
 }
