@@ -6,8 +6,12 @@
 # default), so a PR runs its own copy of this file. A PR that edits this file is
 # therefore treated like an acceptance change and also needs `spec-approved`.
 # It only reads the PR's file list and labels via the API; it never checks out
-# PR code. A push that touches guarded files after approval removes the label,
-# so each change to the spec is approved on its own.
+# PR code. A push that changes the PR's own guarded files after approval
+# removes the label, so each change to the spec is approved on its own. The
+# PR's own changes are its diff from the merge base with the base branch, so
+# updating the branch from main keeps the label unless that update also changes
+# a guarded file the PR touches (edits inside a merge commit, conflict fixes and
+# force-pushes all count). If the old push can't be read, the label goes.
 name: Acceptance guard
 
 on:
@@ -30,22 +34,35 @@ jobs:
             GH_TOKEN: ${{ github.token }}
             PR: ${{ github.event.pull_request.number }}
             ACTION: ${{ github.event.action }}
+            BASE: ${{ github.event.pull_request.base.ref }}
             BEFORE: ${{ github.event.before }}
             AFTER: ${{ github.event.after }}
         steps:
             - name: Check acceptance test changes
               run: |
-                  touched() { grep -E '^(e2e/acceptance/|\.github/workflows/acceptance-guard\.yml$)' || true; }
+                  guarded='^(e2e/acceptance/|\.github/workflows/acceptance-guard\.yml$)'
+                  # The PR's own guarded changes at a commit: each guarded file in
+                  # its diff from the merge base with the base branch's tip, with
+                  # status and blob. Fails (so the label goes) if the commit is gone
+                  # or the diff is too big for the API to list every file.
+                  own_changes() {
+                      gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$1" --jq '
+                          def guarded: startswith("e2e/acceptance/") or . == ".github/workflows/acceptance-guard.yml";
+                          if (.files | length) >= 300 then error("too many files to compare")
+                          else .files[] | select((.filename | guarded) or ((.previous_filename // "") | guarded))
+                              | [.status, .filename, (.previous_filename // "-"), .sha] | join(" ")
+                          end' | sort
+                  }
                   files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-                      --jq '.[] | .filename, (.previous_filename // empty)' | touched)
+                      --jq '.[] | .filename, (.previous_filename // empty)' | { grep -E "$guarded" || true; })
                   if [ -z "$files" ]; then echo "No acceptance test changes."; exit 0; fi
                   echo "Acceptance test changes:"; echo "$files"
                   approved=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '[.[] | select(.name == "spec-approved")] | length')
                   if [ "$approved" != 0 ] && [ "$ACTION" = synchronize ] && [ -n "$BEFORE" ]; then
-                      pushed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" \
-                          --jq '.files[]? | .filename, (.previous_filename // empty)' | touched)
-                      if [ -n "$pushed" ]; then
-                          echo "New push changed acceptance tests after approval; removing spec-approved."
+                      if before=$(own_changes "$BEFORE") && after=$(own_changes "$AFTER") && [ "$before" = "$after" ]; then
+                          echo "New push left the PR's own acceptance test changes as approved; keeping spec-approved."
+                      else
+                          echo "New push changed the PR's own acceptance tests after approval (or the old push can't be read); removing spec-approved."
                           gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/spec-approved" > /dev/null
                           approved=0
                       fi
