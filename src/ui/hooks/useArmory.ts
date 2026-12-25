@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { ArmoryCeiling } from "@/lib/armoryTier";
 
 import {
     isArmoryConfigured,
@@ -22,7 +23,7 @@ export interface UseArmory {
     error?: string;
     refetch: () => void;
     buy: (id: string) => Promise<void>;
-    restockStore: (amount: number) => Promise<void>;
+    restockStore: (amount: number, ceiling?: ArmoryCeiling) => Promise<void>;
 }
 
 export function useArmory(): UseArmory {
@@ -74,8 +75,8 @@ export function useArmory(): UseArmory {
     );
 
     const restockStore = useCallback(
-        async (amount: number) => {
-            await restock(amount);
+        async (amount: number, ceiling?: ArmoryCeiling) => {
+            await restock(amount, ceiling);
             await load();
         },
         [load]

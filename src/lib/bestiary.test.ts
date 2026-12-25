@@ -18,6 +18,7 @@ import {
     entryScrollSchools,
     entrySpecies,
     isBestiaryId,
+    isBoss,
     isMiniboss,
     migrateBestiary,
     minibossId,
@@ -67,8 +68,21 @@ describe("bestiary species (#636)", () => {
 });
 
 describe("miniboss entries", () => {
-    it("gives every species its own miniboss entry", () => {
-        expect(BESTIARY_MINIBOSSES).toEqual(BESTIARY_SPECIES.map((id) => `miniboss:${id}`));
+    it("gives every species but the biome bosses its own miniboss entry", () => {
+        expect(BESTIARY_MINIBOSSES).toEqual(
+            BESTIARY_SPECIES.filter((id) => !isBoss(id)).map((id) => `miniboss:${id}`)
+        );
+        expect(isMiniboss("miniboss:thornmane")).toBe(false);
+    });
+
+    it("lists each biome boss once, under its own biome (#1156)", () => {
+        for (const id of ["thornmane", "dune-wyrm", "winter-king"]) {
+            expect(isBoss(id)).toBe(true);
+            expect(BESTIARY_SPECIES).toContain(id);
+        }
+        expect(entryBiomes("thornmane")).toEqual(["forest"]);
+        expect(entryName("dune-wyrm")).toBe("Dune Wyrm");
+        expect(entryName("winter-king")).toBe("Winter King");
     });
 
     it("is a bestiary id only for a real species", () => {
@@ -214,7 +228,8 @@ describe("bestiary filter keys", () => {
         const forest = BESTIARY_BIOMES.find(({ biome }) => biome === "forest")!;
         expect(forest.ids).toContain("imp");
         expect(forest.ids).toContain("miniboss:imp");
-        expect(forest.ids.findIndex(isMiniboss)).toBe(forest.ids.length / 2);
+        // Every creature but the boss has a miniboss after it.
+        expect(forest.ids.findIndex(isMiniboss)).toBe((forest.ids.length + 1) / 2);
     });
 
     it("reads a school from a sealed key", () => {
