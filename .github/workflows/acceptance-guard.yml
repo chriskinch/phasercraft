@@ -40,6 +40,9 @@ jobs:
         steps:
             - name: Check acceptance test changes
               run: |
+                  # Default shell is `bash -e` without pipefail; own_changes needs it
+                  # so a failed compare fails instead of returning sort's status.
+                  set -o pipefail
                   guarded='^(e2e/acceptance/|\.github/workflows/acceptance-guard\.yml$)'
                   # The PR's own guarded changes at a commit: each guarded file in
                   # its diff from the merge base with the base branch's tip, with
