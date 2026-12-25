@@ -1,5 +1,6 @@
 {
     "type": "Ranged",
+    "role": "ranged",
     "tier": 3,
     "damage": 60,
     "speed": 70,

@@ -4,6 +4,7 @@ import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
 import { collisionRectangles } from "@helpers/collisionGeometry";
 import AssignType from "@entities/Enemy/AssignType";
+import { minibossRole, roleOf } from "@entities/Enemy/roles/roles";
 import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
 import BiomeBoss from "@entities/Enemy/BiomeBoss";
 import BossArena from "./BossArena";
@@ -1315,6 +1316,7 @@ export default class BiomeScene extends Scene implements MinionHost {
                 health_regen_value,
             },
             type: enemy.type,
+            role: enemy.role,
             x,
             y,
             target: null, //this.player,
@@ -1411,6 +1413,7 @@ export default class BiomeScene extends Scene implements MinionHost {
                 health_regen_value,
             },
             type: miniboss.type,
+            role: minibossRole(roleOf(enemyTypes[minibossId] as EnemyConfig)),
             x,
             y,
             target: this.player,

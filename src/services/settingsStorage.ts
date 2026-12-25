@@ -55,6 +55,8 @@ export interface Settings {
     // live and each time a biome starts (lab/combatLab.ts).
     dashOverrides: Partial<DashTuning>;
     // Pauses every enemy's decisions (Freeze AI).
+    // Combat lab (#1174): draws each enemy's role and state over its head.
+    telegraphOverlay: boolean;
     freezeAI: boolean;
     // The practice dummy's slam windup in seconds; 0 for its default.
     dummyWindup: number;
@@ -78,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
     sfxVolume: 70,
     dashOverrides: {},
     freezeAI: false,
+    telegraphOverlay: false,
     dummyWindup: 0,
 };
 
@@ -103,6 +106,7 @@ export function withGodModeGate(settings: Settings): Settings {
         minibossChancePerCellOverride: DEFAULT_SETTINGS.minibossChancePerCellOverride,
         dashOverrides: {},
         freezeAI: DEFAULT_SETTINGS.freezeAI,
+        telegraphOverlay: DEFAULT_SETTINGS.telegraphOverlay,
         dummyWindup: DEFAULT_SETTINGS.dummyWindup,
     };
 }
