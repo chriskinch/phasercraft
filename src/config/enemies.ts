@@ -7,6 +7,7 @@ import bogHorror from "./enemies/bog-horror.json";
 import bonecaller from "./enemies/bonecaller.json";
 import devil from "./enemies/devil.json";
 import dinosaur from "./enemies/dinosaur.json";
+import duneWyrm from "./enemies/dune-wyrm.json";
 import egbert from "./enemies/egbert.json";
 import fairy from "./enemies/fairy.json";
 import fairyQueen from "./enemies/fairy-queen.json";
@@ -25,7 +26,9 @@ import satyr from "./enemies/satyr.json";
 import skeleton from "./enemies/skeleton.json";
 import slime from "./enemies/slime.json";
 import thief from "./enemies/thief.json";
+import thornmane from "./enemies/thornmane.json";
 import troll from "./enemies/troll.json";
+import winterKing from "./enemies/winter-king.json";
 
 const enemies = {
     "baby-ghoul": babyGhoul,
@@ -35,6 +38,7 @@ const enemies = {
     bonecaller: bonecaller,
     devil: devil,
     dinosaur: dinosaur,
+    "dune-wyrm": duneWyrm,
     egbert: egbert,
     fairy: fairy,
     "fairy-queen": fairyQueen,
@@ -53,7 +57,9 @@ const enemies = {
     skeleton: skeleton,
     slime: slime,
     thief: thief,
+    thornmane: thornmane,
     troll: troll,
+    "winter-king": winterKing,
 };
 
 export default enemies;

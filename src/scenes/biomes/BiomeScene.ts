@@ -5,6 +5,17 @@ import NavigationMap from "@helpers/pathfinding";
 import { collisionRectangles } from "@helpers/collisionGeometry";
 import AssignType from "@entities/Enemy/AssignType";
 import Miniboss, { MINIBOSS_SCALE } from "@entities/Enemy/Miniboss";
+import BiomeBoss from "@entities/Enemy/BiomeBoss";
+import BossArena from "./BossArena";
+import {
+    ARENA_RADIUS_TILES,
+    BOSS_ARENA_POI,
+    BOSS_LEVEL,
+    bossDifficulty,
+    findArena,
+    type Point,
+} from "@/lib/biomeBoss";
+import { setBossHost } from "@/lib/bossPresence";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Minion from "@entities/Minion/Minion";
 import type { MinionHost, MinionSpawnOptions } from "@entities/Enemy/abilities/types";
@@ -29,7 +40,7 @@ import { LEVEL_PER_MULTIPLIER, difficultyAt, maxSpawnableDistance } from "@helpe
 import { recordPlaytestDeath } from "@store/runtimeReducer";
 import { speciesWeights, weightedPick } from "@helpers/speciesWeighting";
 import { readSettings } from "@services/settingsStorage";
-import { resolveBiome, type BiomeDefinition } from "./biomes";
+import { resolveBiome, type BiomeDefinition, type BiomeId } from "./biomes";
 import SpawnDirector, { type SpawnHost } from "./SpawnDirector";
 import SpawnDebugOverlay from "./SpawnDebugOverlay";
 import MinibossChanceReadout from "./MinibossChanceReadout";
@@ -53,6 +64,7 @@ import {
     toggleHUD,
     setCurrentArea,
     clearTravelRequest,
+    clearBossTripRequest,
     clearDebugSpawnRequest,
     toggleUi,
     type DebugSpawnRequest,
@@ -174,6 +186,10 @@ export default class BiomeScene extends Scene implements MinionHost {
     private in_exit: boolean = false;
     // This run's chests (#1097), from the map's `POI` layer.
     private chests?: ChestField;
+    // The biome boss's arena (#1156), boss and all, rebuilt each entry.
+    private boss_arena?: BossArena;
+    // Store subscription for the Progression tool "Go to <biome> boss".
+    private boss_trip_subscription?: () => void;
 
     constructor() {
         super({ key: "BiomeScene" });
@@ -306,6 +322,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.cameras.main.startFollow(this.player);
         this.createMinimap();
         this.createChests();
+        this.createBossArena();
 
         this.setAreaClearedUI();
         this.startArea();
@@ -314,6 +331,12 @@ export default class BiomeScene extends Scene implements MinionHost {
         // any request left from before this area so entering it spawns nothing,
         // then act on each new one. Needs the player and spawn grid, so it comes
         // after both exist.
+        this.boss_trip_subscription = mapStateToData(
+            "bossTripRequest",
+            (biome) => this.onBossTripRequest(biome as BiomeId | null),
+            { init: false }
+        );
+
         store.dispatch(clearDebugSpawnRequest());
         this.debug_spawn_subscription = mapStateToData(
             "debugSpawnRequest",
@@ -884,6 +907,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         let mouse = this.input.activePointer;
 
         if (this.player.alive) this.player.update(mouse, this.cursors, time, delta);
+        this.boss_arena?.update(delta);
         // Despawn clocks advance on the scene's own delta, so they stop with it.
         if (!this.game_over) {
             this.director.update(delta);
@@ -908,11 +932,112 @@ export default class BiomeScene extends Scene implements MinionHost {
         }
     }
 
+    /**
+     * The biome boss's arena (#1156) at the far edge, with its boss. The God
+     * "Go to boss" start (`poi: BOSS_ARENA_POI`) arrives inside it.
+     */
+    private createBossArena(): void {
+        this.boss_arena?.cleanup();
+        this.boss_arena = undefined;
+        const centre = this.findAuthoredArena() ?? findArena(this.spawn_grid, this.player_start);
+        if (!centre) return;
+        const tile = this.map.tileWidth * this.biome.map.scale;
+        this.boss_arena = new BossArena({
+            scene: this,
+            biome: this.biome.id,
+            centre,
+            radius: ARENA_RADIUS_TILES * tile,
+            entry: this.player_start,
+            player: () => this.player,
+            spawnBoss: (at) => this.spawnBoss(at),
+            onMarked: (point) => this.minimap?.addBossArena(point.x, point.y),
+            minimapShows: () => this.minimap?.showsBossArena() ?? false,
+            depth: this.depth_group.UI - 1,
+            bannerAt: () => ({
+                x: this.zone ? this.zone.x + this.zone.width / 2 : this.scale.width / 2,
+                y: this.zone ? this.zone.y + this.zone.height / 3 : this.scale.height / 3,
+            }),
+        });
+        if (this.config.poi === BOSS_ARENA_POI) {
+            const at = this.boss_arena.arrivalPoint();
+            this.player.setPosition(at.x, at.y);
+        }
+        const arena = this.boss_arena;
+        setBossHost({
+            arena,
+            arenaDepth: () =>
+                this.max_spawn_distance > 0
+                    ? Math.hypot(
+                          arena.centre.x - this.player_start.x,
+                          arena.centre.y - this.player_start.y
+                      ) / this.max_spawn_distance
+                    : 0,
+            returnToTown: () => this.returnToTown(),
+        });
+    }
+
+    // A `boss-arena` zone on the map's POI layer, when a boss's arena POI
+    // (#1157–#1159) authors one: its centre, in world px.
+    private findAuthoredArena(): Point | null {
+        const zone = this.map.findObject("POI", (object) => object.name === BOSS_ARENA_POI);
+        if (!zone || zone.x === undefined || zone.y === undefined) return null;
+        const scale = this.biome.map.scale;
+        return {
+            x: (zone.x + (zone.width ?? 0) / 2) * scale,
+            y: (zone.y + (zone.height ?? 0) / 2) * scale,
+        };
+    }
+
+    /** The biome's boss, at its band's level wherever it stands (#1156). */
+    spawnBoss({ x, y }: Point): BiomeBoss {
+        const id = this.biome.boss;
+        const config = enemyTypes[id] as EnemyConfig;
+        const { damage, speed, range, attack_speed, health_max, health_regen_rate } = config;
+        const attributes = {
+            damage,
+            speed,
+            range,
+            attack_speed,
+            health_max,
+            health_regen_rate,
+            health_regen_value: config.health_regen_value ?? 0,
+        };
+        const boss = new BiomeBoss({
+            scene: this,
+            key: id,
+            attributes,
+            type: config.type,
+            x,
+            y,
+            target: null,
+            loot_table: [],
+            active_group: this.active_enemies,
+            coin_multiplier: config.coin_multiplier,
+            tier: config.tier,
+            // Wakes only once the player steps into the arena (BossArena.seal).
+            aggro_radius: 1,
+            difficulty: bossDifficulty(BOSS_LEVEL[this.biome.id], attributes),
+            abilities: config.abilities,
+            sprite_scale: spriteScale(id),
+        });
+        this.enemies.add(boss);
+        return boss;
+    }
+
+    /** Progression tool "Go to <biome> boss": straight into that arena. */
+    private onBossTripRequest(biome: BiomeId | null): void {
+        if (!biome) return;
+        store.dispatch(clearBossTripRequest());
+        store.dispatch(setCurrentArea(biome));
+        this.scene.start("BiomeScene", { ...this.config, biome, poi: BOSS_ARENA_POI });
+    }
+
     private returnToTown(): void {
         console.log("Returning to town...");
         store.dispatch(setCurrentArea("town"));
         // Arrive back at the gate the player left through.
-        this.scene.start("TownScene", { ...this.config, arrival: "gate" });
+        // A God-mode POI start (e.g. "Go to boss") is for that one trip only.
+        this.scene.start("TownScene", { ...this.config, poi: undefined, arrival: "gate" });
     }
 
     // Seeds the area: subscribe to enemy deaths, then start the spawn director
@@ -1375,6 +1500,11 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.prop_depth = undefined;
         this.chests?.cleanup();
         this.chests = undefined;
+        this.boss_arena?.cleanup();
+        this.boss_arena = undefined;
+        setBossHost(null);
+        this.boss_trip_subscription?.();
+        this.boss_trip_subscription = undefined;
         this.prop_layers = [];
 
         // Release the travel-request subscription.
