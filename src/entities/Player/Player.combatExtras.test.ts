@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Events } from "phaser";
+import { clearDustLog, dustLog } from "./dashDust";
 import Player from "./Player";
 import Enemy from "@entities/Enemy/Enemy";
 import Retaliation from "@entities/Spells/Retaliation";
@@ -471,9 +472,9 @@ describe("cast-granted damage reduction (Devotion)", () => {
     });
 });
 
-describe("dash gate (until the redesign lands)", () => {
-    afterEach(() => localStorage.removeItem("settings"));
-    const dasher = () => {
+describe("dash for everyone (#1207)", () => {
+    it("Space dashes without God mode", () => {
+        localStorage.removeItem("settings");
         const player = Object.create(Player.prototype) as Player;
         const dashToward = vi.fn(() => true);
         Object.assign(player, {
@@ -481,19 +482,83 @@ describe("dash gate (until the redesign lands)", () => {
             mouse: { x: 10, y: 0 },
             getWorldPointer: () => ({ x: 10, y: 0 }),
         });
-        return { player, dashToward };
-    };
-
-    it("Space does not dash outside God mode", () => {
-        const { player, dashToward } = dasher();
-        expect(player.dashTowardPointer()).toBe(false);
-        expect(dashToward).not.toHaveBeenCalled();
-    });
-
-    it("Space dashes in God mode", () => {
-        localStorage.setItem("settings", JSON.stringify({ godMode: true }));
-        const { player, dashToward } = dasher();
         expect(player.dashTowardPointer()).toBe(true);
         expect(dashToward).toHaveBeenCalledOnce();
+    });
+});
+
+describe("dash look (#1207)", () => {
+    afterEach(() => clearDustLog());
+    const leaner = (sheet = "warrior", leans = true) => {
+        const player = Object.create(Player.prototype) as Player;
+        let leaning = false;
+        const delayed: (() => void)[] = [];
+        const hero = {
+            displayHeight: 64,
+            lean: vi.fn(() => (leaning = leans)),
+            isLeaning: () => leaning,
+            idle: vi.fn(() => (leaning = false)),
+            walk: vi.fn(),
+        };
+        Object.assign(player, {
+            x: 100,
+            y: 50,
+            depth: 5,
+            alive: true,
+            dashing: false,
+            sheet,
+            hero,
+            destination: { x: null, y: null },
+            body: { setVelocity: vi.fn() },
+            scene: {
+                time: { delayedCall: (_ms: number, fn: () => void) => delayed.push(fn) },
+            },
+        });
+        return { player, hero, delayed, move: (x: number) => Object.assign(player, { x }) };
+    };
+
+    it("shows the class's lean, mirrored for a dash to the left", () => {
+        const { player, hero } = leaner("mage");
+        player.faceDash({ x: 0, y: 50 });
+        expect(hero.lean).toHaveBeenCalledWith("mage", true);
+        expect(hero.walk).not.toHaveBeenCalled();
+        player.faceDash({ x: 200, y: 50 });
+        expect(hero.lean).toHaveBeenLastCalledWith("mage", false);
+    });
+
+    it("falls back to the walk cycle for a sheet with no lean", () => {
+        const { player, hero } = leaner("mystery", false);
+        player.faceDash({ x: 200, y: 50 });
+        expect(hero.walk).toHaveBeenCalledOnce();
+    });
+
+    it("puffs dust at the feet where it starts and where it lands", () => {
+        const { player, move } = leaner();
+        player.faceDash({ x: 196, y: 50 });
+        move(196);
+        player.endDash();
+        expect(dustLog()).toEqual([
+            { kind: "start", x: 100, y: 82 },
+            { kind: "end", x: 196, y: 82 },
+        ]);
+    });
+
+    it("holds the lean a beat on landing, then idles", () => {
+        const { player, hero, delayed } = leaner();
+        player.faceDash({ x: 196, y: 50 });
+        player.endDash();
+        expect(hero.idle).not.toHaveBeenCalled();
+        expect(delayed).toHaveLength(1);
+        delayed[0]!();
+        expect(hero.idle).toHaveBeenCalledOnce();
+    });
+
+    it("leaves a walk that started during the hold alone", () => {
+        const { player, hero, delayed } = leaner();
+        player.faceDash({ x: 196, y: 50 });
+        player.endDash();
+        hero.isLeaning = () => false;
+        delayed[0]!();
+        expect(hero.idle).not.toHaveBeenCalled();
     });
 });

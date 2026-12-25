@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { configureStore, type Store } from "@reduxjs/toolkit";
 import { gameReducer, toggleUi } from "@store/gameReducer";
 import { runtimeReducer, setDashCooldown } from "@store/runtimeReducer";
@@ -13,10 +13,6 @@ const makeStore = () =>
     }) as unknown as Store<RootState>;
 
 describe("DashButton", () => {
-    // The dash is God-mode only until its redesign lands.
-    beforeEach(() => localStorage.setItem("settings", JSON.stringify({ godMode: true })));
-    afterEach(() => localStorage.removeItem("settings"));
-
     it("tapping asks the player to dash", () => {
         const store = makeStore();
         renderWithProviders(<DashButton />, { store });
@@ -31,10 +27,24 @@ describe("DashButton", () => {
         expect(screen.getByRole("button", { name: "Dash" }).textContent).toBe("3");
     });
 
-    it("is hidden outside God mode, until the dash redesign lands", () => {
+    it("shows for every player, God mode or not (#1207)", () => {
         localStorage.removeItem("settings");
         renderWithProviders(<DashButton />, { store: makeStore() });
-        expect(screen.queryByRole("button", { name: "Dash" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Dash" })).toBeTruthy();
+    });
+
+    it("shows no number once ready, and the shade covers the share still cooling", () => {
+        const store = makeStore();
+        renderWithProviders(<DashButton />, { store });
+        const button = screen.getByRole("button", { name: "Dash" });
+        expect(button.textContent).toBe("");
+        expect(button.dataset.ready).toBe("true");
+        act(() => {
+            store.dispatch(setDashCooldown({ readyAt: Date.now() + 3000, cooldownMs: 4000 }));
+        });
+        expect(button.dataset.ready).toBe("false");
+        const share = Number(button.style.getPropertyValue("--cooldown"));
+        expect(share).toBeCloseTo(0.75, 1);
     });
 
     it("is hidden while a menu is open", () => {

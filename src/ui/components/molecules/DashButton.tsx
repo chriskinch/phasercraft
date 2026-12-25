@@ -1,4 +1,3 @@
-import { dashUnlocked } from "@/config/dash";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { requestDash } from "@store/runtimeReducer";
@@ -23,7 +22,19 @@ function useCooldownLeft(readyAt: number | null): number {
     return readyAt === null ? 0 : Math.max(0, (readyAt - now) / 1000);
 }
 
-// The dash (#1168): bottom-right, above the spell bar, near the thumb on
+/** Two pixel chevrons, 14×10 art pixels, drawn as runs of 3. */
+const CHEVRON_RUNS = [0, 1, 2, 3, 4, 4, 3, 2, 1, 0];
+
+const Chevrons: React.FC = () => (
+    <svg viewBox="0 0 14 10" className={styles.chevrons} aria-hidden="true">
+        {CHEVRON_RUNS.flatMap((x, y) => [
+            <rect key={`a${y}`} x={x} y={y} width={3} height={1} />,
+            <rect key={`b${y}`} x={x + 7} y={y} width={3} height={1} />,
+        ])}
+    </svg>
+);
+
+// The dash (#1168, look #1207): a pixel chip bottom-right, above the spell bar, near the thumb on
 // touch. A tap dashes along the current move; on desktop Space dashes toward
 // the pointer and this shows its cooldown. Hidden while a menu is open.
 const DashButton: React.FC = () => {
@@ -32,7 +43,7 @@ const DashButton: React.FC = () => {
     const cooldown = useSelector((state: RootState) => state.runtime?.dashCooldown ?? null);
     const left = useCooldownLeft(cooldown?.readyAt ?? null);
 
-    if (showUi || !dashUnlocked()) return null;
+    if (showUi) return null;
 
     const fraction = cooldown && cooldown.cooldownMs > 0 ? (left * 1000) / cooldown.cooldownMs : 0;
 
@@ -55,7 +66,15 @@ const DashButton: React.FC = () => {
                     dispatch(requestDash());
                 }}
             >
-                <span className={styles.label}>{left > 0 ? Math.ceil(left) : "Dash"}</span>
+                <span className={styles.face}>
+                    <Chevrons />
+                </span>
+                {left > 0 && (
+                    <>
+                        <span className={styles.shade} />
+                        <span className={styles.seconds}>{Math.ceil(left)}</span>
+                    </>
+                )}
             </button>
         </div>
     );
