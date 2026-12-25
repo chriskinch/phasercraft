@@ -28,6 +28,8 @@ const PROP_SHADE = 0.55;
 const TOWN_COLOUR = 0xff6fb5;
 const POI_COLOUR = 0xf5c542;
 const FRAME_COLOUR = 0x8a7a5a;
+// The death haul's satchel (#1164): shown even through fog, it's where you fell.
+const SATCHEL_COLOUR = 0x5ee0ff;
 // Marker sizes in screen px: legible at a fraction of a pixel per tile.
 const DOT_RADIUS = 3;
 const ARROW_RADIUS = 4.5;
@@ -265,6 +267,16 @@ class Minimap extends GameObjects.Container {
                 .strokeCircle(poi.x * px, poi.y * px, DOT_RADIUS);
         }
 
+        const satchel = this.satchelTile();
+        if (satchel) {
+            const sx = satchel.x * px;
+            const sy = satchel.y * px;
+            g.fillStyle(SATCHEL_COLOUR, 1)
+                .lineStyle(1, 0x000000, 1)
+                .fillRect(sx - DOT_RADIUS, sy - DOT_RADIUS, DOT_RADIUS * 2, DOT_RADIUS * 2)
+                .strokeRect(sx - DOT_RADIUS, sy - DOT_RADIUS, DOT_RADIUS * 2, DOT_RADIUS * 2);
+        }
+
         // The player: an arrow along their last heading.
         const cx = tx * px;
         const cy = ty * px;
@@ -279,6 +291,18 @@ class Minimap extends GameObjects.Container {
             .lineStyle(1, 0x000000, 1)
             .fillTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y)
             .strokeTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
+    }
+
+    // The waiting satchel in this biome, in map tiles, or null.
+    private satchelTile(): { x: number; y: number } | null {
+        const haul = store.getState().game.haul;
+        if (!haul || haul.biome !== this.biome) return null;
+        return { x: haul.x / this.tile_px, y: haul.y / this.tile_px };
+    }
+
+    /** True while the minimap marks a satchel (#1164). */
+    showsSatchel(): boolean {
+        return !this.cleaned && this.satchelTile() !== null;
     }
 
     // Top-right corner of the minimap's frame, in screen px.

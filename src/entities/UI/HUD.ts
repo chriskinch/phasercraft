@@ -236,6 +236,8 @@ class UI extends GameObjects.Container {
         // A playtest started after this HUD was built (#1151) saves to its own
         // slot, never the cached real one.
         const state = store.getState();
+        // Saves only in town (#1164): a field save would dodge the death haul.
+        if (state.game.currentArea !== "town") return;
         writeSave(state.runtime?.playtest ? PLAYTEST_SLOT : this.save_slot, state);
     }
 

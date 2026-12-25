@@ -3,6 +3,7 @@ import pull from "lodash/pull";
 import type { EnemyType } from "@/types/game";
 import { isKnownClass } from "@/lib/classKits";
 import { isUnlocked } from "@/lib/biomeUnlocks";
+import { changeTrip } from "./haul";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
@@ -135,6 +136,7 @@ export const addSessionCases = (builder: ActionReducerMapBuilder<GameState>): vo
             state.explored[action.payload.biome] = action.payload.data;
         })
         .addCase(setCurrentArea, (state, action: PayloadAction<{ area: string }>) => {
+            changeTrip(state, state.currentArea, action.payload.area);
             state.currentArea = action.payload.area;
         })
         .addCase(

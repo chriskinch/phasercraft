@@ -9,6 +9,7 @@ import { addSessionCases } from "./game/session";
 import { addProgressCases } from "./game/progress";
 import { addScrollsCases } from "./game/scrolls";
 import { addPassivesCases } from "./game/passives";
+import { addHaulCases } from "./game/haul";
 
 // State, actions and case reducers live per domain in ./game/; this module
 // assembles the reducer and keeps the public exports in one place.
@@ -78,6 +79,7 @@ export {
     updateStats,
 } from "./game/character";
 export { loadGame, restoreGame, setSaveSlot } from "./game/save";
+export { dropHaul, collectHaul, dropTestHaul, clearHaul, pickUpGear } from "./game/haul";
 export { recordBossKill, setBiomeUnlocked, setBossKilled } from "./game/progress";
 export {
     switchUi,
@@ -131,4 +133,5 @@ export const gameReducer = createReducer(initState, (builder) => {
     addProgressCases(builder);
     addScrollsCases(builder);
     addPassivesCases(builder);
+    addHaulCases(builder);
 });

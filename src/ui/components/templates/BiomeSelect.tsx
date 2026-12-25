@@ -4,6 +4,7 @@ import Button from "@components/Button";
 import { requestTravel, toggleUi } from "@store/gameReducer";
 import { BIOMES, BIOME_IDS } from "@/scenes/biomes/biomes";
 import { isUnlocked, lockHint } from "@/lib/biomeUnlocks";
+import { haulWaitingLine } from "@/lib/haul";
 import type { RootState } from "@store";
 import styles from "./BiomeSelect.module.css";
 
@@ -15,6 +16,8 @@ import styles from "./BiomeSelect.module.css";
 const BiomeSelect: React.FC = () => {
     const dispatch = useDispatch();
     const unlocked = useSelector((state: RootState) => state.game.unlockedBiomes);
+    // The death haul's satchel (#1164), shown on its biome's row.
+    const haul = useSelector((state: RootState) => state.game.haul);
 
     return (
         <ol className={styles.biomeList}>
@@ -31,6 +34,9 @@ const BiomeSelect: React.FC = () => {
                             aria-hidden="true"
                         />
                         <h2 className={styles.name}>{biome.name}</h2>
+                        {haul?.biome === id && (
+                            <span className={styles.hint}>{haulWaitingLine(haul)}</span>
+                        )}
                         {!open && (
                             <>
                                 <span className={styles.lockLabel}>Locked</span>

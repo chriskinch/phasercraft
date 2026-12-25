@@ -5,6 +5,8 @@ import { clampXp } from "@/lib/playerLevel";
 import { migrateArmoryRestock } from "@/lib/armoryRestock";
 import { migrateBestiary } from "@/lib/bestiary";
 import { migrateBossKills, migrateUnlockedBiomes } from "@/lib/biomeUnlocks";
+import { migrateHaul, migrateTrip } from "@/lib/haul";
+import { BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
 import {
     freshMerchant,
     migrateSchematics,
@@ -15,6 +17,8 @@ import {
 } from "./state";
 import type { GameState } from "./state";
 import type { ActionReducerMapBuilder } from "@reduxjs/toolkit";
+
+const isBiome = (id: unknown): id is BiomeId => BIOME_IDS.includes(id as BiomeId);
 
 export const loadGame = createAction("LOAD_GAME", (state: Partial<GameState>) => ({
     payload: { state },
@@ -77,6 +81,9 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
                 // Saves written before biome unlocks (#1155) keep every biome.
                 unlockedBiomes: migrateUnlockedBiomes(loaded.unlockedBiomes),
                 bossKills: migrateBossKills(loaded.bossKills),
+                // Saves from before the death haul (#1164) have neither.
+                trip: migrateTrip(loaded.trip),
+                haul: migrateHaul(loaded.haul, isBiome),
                 // Saves written before held schematics own none; bad entries drop.
                 schematics: migrateSchematics(loaded.schematics),
                 // Transient: a request captured mid-save would teleport the

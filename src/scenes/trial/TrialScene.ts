@@ -1,4 +1,5 @@
 import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
+import { setHaulWorld, type HaulWorld } from "@/lib/haulWorld";
 import { sortCharacter } from "@helpers/worldDepth";
 import NavigationMap from "@helpers/pathfinding";
 import { Display, GameObjects, Input, Scene, Scenes } from "phaser";
@@ -54,6 +55,7 @@ export default class TrialScene extends Scene {
     private second!: PlayerName;
     // Set once the trial is decided, so a second outcome cannot fire.
     private outcome: TrialOutcome | null = null;
+    private haul_world?: HaulWorld;
     private end_timer?: Phaser.Time.TimerEvent;
     private release_safe_zone?: () => void;
     private travel_subscription?: () => void;
@@ -144,6 +146,19 @@ export default class TrialScene extends Scene {
         this.events.on("enemy:dead", this.onEnemyDead, this);
         this.events.once("player:dead", this.onPlayerDead, this);
         this.events.once(Scenes.Events.SHUTDOWN, this.shutdown, this);
+        // The death haul test seam (#1164): the trial loses nothing on death.
+        this.haul_world = {
+            player: () => ({ x: this.player.x, y: this.player.y }),
+            moveTo: (point) => {
+                (this.player.body as Phaser.Physics.Arcade.Body | null)?.reset(point.x, point.y);
+                return { x: this.player.x, y: this.player.y };
+            },
+            killPlayer: () => {
+                if (!this.outcome) this.events.emit("player:dead");
+            },
+            minimapShowsSatchel: () => false,
+        };
+        setHaulWorld(this.haul_world);
 
         this.cameras.main.startFollow(this.player);
         this.physics.resume();
@@ -183,6 +198,7 @@ export default class TrialScene extends Scene {
 
     onPlayerDead(): void {
         if (this.outcome) return;
+        if (this.haul_world) setHaulWorld(null, this.haul_world);
         this.physics.pause();
         this.enemies.runChildUpdate = false;
         this.allies?.halt();
@@ -219,6 +235,8 @@ export default class TrialScene extends Scene {
     }
 
     shutdown(): void {
+        if (this.haul_world) setHaulWorld(null, this.haul_world);
+        this.haul_world = undefined;
         // Runs from SHUTDOWN. Idempotent. The boss releases its own nuke,
         // timers and player collider on SHUTDOWN (Enemy.cleanup).
         this.release_safe_zone?.();

@@ -16,6 +16,8 @@ const System: React.FC = () => {
     // "undefined" into the slot.
     const state = useSelector((state: RootState) => state);
     const saveSlot = useSelector((state: RootState) => state.game.saveSlot);
+    // Saves only in town (#1164): a field save would dodge the death haul.
+    const inTown = useSelector((state: RootState) => state.game.currentArea === "town");
     const [showDialog, setShowDialog] = useState(false);
 
     const save_dialog = showDialog ? (
@@ -25,7 +27,7 @@ const System: React.FC = () => {
                 <Button
                     text="Yes"
                     onClick={() => {
-                        if (saveSlot) {
+                        if (saveSlot && inTown) {
                             writeSave(saveSlot, state);
                         }
                         dispatch(toggleUi("system"));
@@ -39,7 +41,7 @@ const System: React.FC = () => {
 
     return (
         <>
-            <Button text="Save" onClick={() => setShowDialog(true)} />
+            <Button text="Save" disabled={!inTown} onClick={() => setShowDialog(true)} />
             <Button text="Settings" onClick={() => dispatch(switchUi("settings"))} />
             <Button
                 text="Quit"

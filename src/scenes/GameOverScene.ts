@@ -1,17 +1,25 @@
 import { Scene, Display } from "phaser";
-import { pixelFontSize } from "@config/fonts";
+import { FONTS, pixelFontSize } from "@config/fonts";
 import { addBanner } from "./pixelFonts";
+import { setGameOverScreen, type GameOverScreen } from "@/lib/haulWorld";
 
 export default class GameOverScene extends Scene {
     private global_game_width!: number;
     private global_game_height!: number;
     private zone!: Phaser.GameObjects.Zone;
     private game_over!: Phaser.GameObjects.Container;
+    // The death haul's line (#1164), passed in by the biome that died.
+    private haul_line: string | null = null;
+    private screen?: GameOverScreen;
 
     constructor() {
         super({
             key: "GameOverScene",
         });
+    }
+
+    init(data?: { haulLine?: string | null }): void {
+        this.haul_line = data?.haulLine ?? null;
     }
 
     create(): void {
@@ -43,6 +51,17 @@ export default class GameOverScene extends Scene {
             (this.game_over as Phaser.GameObjects.Container & { button: Phaser.GameObjects.Image })
                 .button
         );
+        if (this.haul_line) {
+            this.game_over.add(
+                this.add
+                    .bitmapText(0, -36, FONTS.outline, this.haul_line, pixelFontSize(1))
+                    .setOrigin(0.5)
+            );
+        }
+
+        this.screen = { haulLine: () => this.haul_line, restart: () => this.restartGame() };
+        setGameOverScreen(this.screen);
+        this.events.once("shutdown", this.shutdown, this);
     }
 
     restartGame(): void {
@@ -53,6 +72,8 @@ export default class GameOverScene extends Scene {
     }
 
     shutdown(): void {
+        if (this.screen) setGameOverScreen(null, this.screen);
+        this.screen = undefined;
         const buttonContainer = this.game_over as Phaser.GameObjects.Container & {
             button: Phaser.GameObjects.Image;
         };

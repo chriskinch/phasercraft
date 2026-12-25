@@ -1,4 +1,8 @@
 import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
+import HaulSatchel, { satchelSpot } from "./HaulSatchel";
+import { setHaulWorld, type HaulWorld } from "@/lib/haulWorld";
+import { dropHaul } from "@store/game/haul";
+import { haulLeftLine } from "@/lib/haul";
 import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -141,6 +145,11 @@ export default class BiomeScene extends Scene implements MinionHost {
     // Fog-of-war minimap under the coin purse; rebuilt per create(), released
     // (and its reveals saved to the store) in shutdown().
     private minimap?: Minimap;
+    // The death haul's satchel (#1164) and this scene's side of its test seam.
+    private satchel?: HaulSatchel;
+    private haul_world?: HaulWorld;
+    // Where this trip put the player down; the satchel keeps off it (#1164).
+    private arrival_point?: { x: number; y: number };
     // The biome tilemap and the layers the player collides with. Both are
     // rebuilt on every create(); the colliders are released in shutdown().
     private map!: Phaser.Tilemaps.Tilemap;
@@ -270,6 +279,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         // A God-mode POI start only moves the player: difficulty, spawning and
         // exploration still measure from the map's own start.
         const arrival = this.findPoiStart(this.config.poi) ?? spawn;
+        this.arrival_point = { x: arrival.x, y: arrival.y };
         this.player = new AssignClass(this.config.type, {
             scene: this,
             x: arrival.x,
@@ -306,6 +316,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.cameras.main.startFollow(this.player);
         this.createMinimap();
         this.createChests();
+        this.createSatchel();
 
         this.setAreaClearedUI();
         this.startArea();
@@ -342,6 +353,25 @@ export default class BiomeScene extends Scene implements MinionHost {
 
         // Resume physics if we load the scene post game over.
         this.physics.resume();
+    }
+
+    // Needs the player (the lab moves and kills it) and the minimap (its marker).
+    private createSatchel(): void {
+        this.satchel?.cleanup();
+        this.satchel = new HaulSatchel(this, this.biome.id, this.depth_group.LOOT);
+        this.haul_world = {
+            player: () => ({ x: this.player.x, y: this.player.y }),
+            moveTo: (point) => {
+                (this.player.body as Phaser.Physics.Arcade.Body | null)?.reset(point.x, point.y);
+                this.player.setPosition(point.x, point.y);
+                return { x: this.player.x, y: this.player.y };
+            },
+            killPlayer: () => {
+                if (this.player.alive && !this.game_over) this.events.emit("player:dead");
+            },
+            minimapShowsSatchel: () => this.minimap?.showsSatchel() ?? false,
+        };
+        setHaulWorld(this.haul_world);
     }
 
     // Needs the map (its terrain and POIs) and the safe zone it lays out in.
@@ -895,6 +925,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             velocity: this.player.body?.velocity ?? { x: 0, y: 0 },
             view: this.cameras.main.worldView,
         });
+        this.satchel?.update(this.player, this.player.alive && !this.game_over);
         this.spawn_overlay?.draw(this.player);
         this.miniboss_readout?.draw();
 
@@ -1046,6 +1077,9 @@ export default class BiomeScene extends Scene implements MinionHost {
 
     gameOver(): void {
         this.game_over = true;
+        // The trip's gains drop where the player fell (#1164).
+        const spot = satchelSpot(this.player, this.arrival_point ?? this.player);
+        store.dispatch(dropHaul(spot.x, spot.y));
         // Playtest pacing log (#1152): where this death happened.
         if (store.getState().runtime?.pacing) {
             const { multiplier } = this.difficultyContextAt(this.player);
@@ -1074,7 +1108,9 @@ export default class BiomeScene extends Scene implements MinionHost {
             1500,
             () => {
                 store.dispatch(toggleHUD(false));
-                this.scene.start("GameOverScene");
+                this.scene.start("GameOverScene", {
+                    haulLine: haulLeftLine(store.getState().game.haul),
+                });
             },
             [],
             this
@@ -1327,6 +1363,10 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.release_safe_zone?.();
         this.minimap?.cleanup();
         this.minimap = undefined;
+        this.satchel?.cleanup();
+        this.satchel = undefined;
+        if (this.haul_world) setHaulWorld(null, this.haul_world);
+        this.haul_world = undefined;
         if (this.UI && this.UI.cleanup) {
             this.UI.cleanup();
         }
