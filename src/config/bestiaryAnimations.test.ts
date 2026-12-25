@@ -40,6 +40,10 @@ const ROSTER = [
     "hexer",
     "bonecaller",
     "thief",
+    // Biome bosses (#1156).
+    "thornmane",
+    "dune-wyrm",
+    "winter-king",
 ];
 
 const ROWS = 7;

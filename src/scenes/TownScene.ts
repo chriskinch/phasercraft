@@ -14,7 +14,9 @@ import {
     toggleUi,
     clearTravelRequest,
     clearTrialRequest,
+    clearBossTripRequest,
 } from "@store/gameReducer";
+import { BOSS_ARENA_POI } from "@/lib/biomeBoss";
 import mapStateToData from "@helpers/mapStateToData";
 import type { PlayerType } from "@entities/Player/AssignClass";
 import type { GameSceneConfig } from "@/scenes/SelectScene";
@@ -102,6 +104,8 @@ export default class TownScene extends Scene {
     // Store subscription bridging the React biome picker to this scene; released
     // in shutdown() per the lifecycle convention.
     private travelSubscription?: () => void;
+    // Progression tool "Go to <biome> boss" (#1156); released in cleanup.
+    private bossTripSubscription?: () => void;
 
     constructor() {
         super({ key: "TownScene" });
@@ -208,6 +212,11 @@ export default class TownScene extends Scene {
         // and clear it, so a stale request cannot fire again on the next visit.
         this.travelSubscription = mapStateToData("travelRequest", (destination) =>
             this.onTravelRequest(destination as BiomeId | "town" | null)
+        );
+        // Progression's "Go to <biome> boss" (#1156): straight into that arena,
+        // locked or not (a God-mode playtest tool).
+        this.bossTripSubscription = mapStateToData("bossTripRequest", (biome) =>
+            this.onBossTripRequest(biome as BiomeId | null)
         );
         // The altar's path picker writes the pick; start the trial with it.
         this.trialSubscription = mapStateToData("trialRequest", (second) =>
@@ -783,6 +792,14 @@ export default class TownScene extends Scene {
         this.handleInteraction(zone.getData("type") as string, poi, zone.getData("name") as string);
     }
 
+    private onBossTripRequest(biome: BiomeId | null): void {
+        if (!biome || !(biome in BIOMES)) return;
+        store.dispatch(clearBossTripRequest());
+        store.dispatch(setPlayerPosition({ x: this.player.x, y: this.player.y }));
+        store.dispatch(setCurrentArea(biome));
+        this.scene.start("BiomeScene", { ...this.config, biome, poi: BOSS_ARENA_POI });
+    }
+
     private onTravelRequest(destination: BiomeId | "town" | null): void {
         // "town" is for the biome scenes to consume — we are already here.
         if (!destination || destination === "town" || !(destination in BIOMES)) return;
@@ -885,6 +902,8 @@ export default class TownScene extends Scene {
 
         // Release the travel-request subscription (idempotent: shutdown() is
         // called directly from onTravelRequest as well as on scene shutdown).
+        this.bossTripSubscription?.();
+        this.bossTripSubscription = undefined;
         if (this.travelSubscription) {
             this.travelSubscription();
             this.travelSubscription = undefined;

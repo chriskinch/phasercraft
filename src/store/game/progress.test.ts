@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+    clearBossTripRequest,
     gameReducer,
     loadGame,
+    markArenaFound,
     recordBossKill,
+    requestBossTrip,
     setBiomeUnlocked,
     setBossKilled,
 } from "../gameReducer";
@@ -10,6 +13,22 @@ import {
 // Biome unlocks (#1155): save state and its reducers.
 
 const fresh = () => gameReducer(undefined, { type: "@@INIT" });
+
+describe("boss arenas (#1156)", () => {
+    it("remembers each arena found once, and a new game has found none", () => {
+        expect(fresh().foundArenas).toEqual([]);
+        let state = gameReducer(fresh(), markArenaFound("desert"));
+        state = gameReducer(state, markArenaFound("desert"));
+        expect(state.foundArenas).toEqual(["desert"]);
+    });
+
+    it("holds a Go to boss request until the scene clears it", () => {
+        let state = gameReducer(fresh(), requestBossTrip("tundra"));
+        expect(state.bossTripRequest).toBe("tundra");
+        state = gameReducer(state, clearBossTripRequest());
+        expect(state.bossTripRequest).toBeNull();
+    });
+});
 
 describe("biome progress", () => {
     it("starts a new game with only the Forest open and no boss kills", () => {

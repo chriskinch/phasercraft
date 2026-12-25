@@ -16,16 +16,22 @@ const shown = () =>
     list()
         .queryAllByRole("button")
         .map((b) => b.getAttribute("aria-label"));
-// Tiles per biome: its creatures and their minibosses.
+// Tiles per biome: its creatures, its boss (#1156), and the creatures' minibosses.
 const listed = BIOME_IDS.reduce((n, biome) => n + biomeSpecies(BIOMES[biome]).length, 0);
+const bosses = BIOME_IDS.length;
 const details = () => within(screen.getByRole("region", { name: "Creature details" }));
 
 describe("Bestiary template", () => {
     it("shows every species as an unknown silhouette on a fresh save", () => {
         renderWithProviders(<Bestiary />, { preloadedGame: { bestiary: {} } });
 
-        expect(list().getAllByRole("button", { name: "Unknown creature" })).toHaveLength(listed);
-        expect(list().getAllByRole("button", { name: "Unknown miniboss" })).toHaveLength(listed);
+        expect(list().getAllByRole("button", { name: "Unknown creature" })).toHaveLength(
+            listed - bosses
+        );
+        expect(list().getAllByRole("button", { name: "Unknown miniboss" })).toHaveLength(
+            listed - bosses
+        );
+        expect(list().getAllByRole("button", { name: "Unknown boss" })).toHaveLength(bosses);
         for (const biome of BIOME_IDS)
             expect(list().getByRole("heading", { name: BIOMES[biome].name })).toBeInTheDocument();
         expect(
@@ -175,7 +181,7 @@ describe("Bestiary template", () => {
         fireEvent.click(screen.getByRole("button", { name: "Filter (2)" }));
         fireEvent.click(screen.getByRole("button", { name: "Clear" }));
         fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-        expect(shown()).toHaveLength(listed * 2);
+        expect(shown()).toHaveLength(listed * 2 - bosses);
     });
 
     it("hints at the biome of an unseen drop without showing its holder", () => {
@@ -205,6 +211,6 @@ describe("Bestiary template", () => {
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
         expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
-        expect(shown()).toHaveLength(listed * 2);
+        expect(shown()).toHaveLength(listed * 2 - bosses);
     });
 });
