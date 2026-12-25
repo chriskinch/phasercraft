@@ -57,9 +57,18 @@ export const setRoleOverlay = (on: boolean): void => {
     overlayOn = on;
 };
 
-/** Draws each enemy's role and state over its head while the overlay is on. */
+// Hit zones: each enemy's attack reach, red while it is in contact.
+const ZONE_COLOUR = 0xffe066;
+const ZONE_HOT_COLOUR = 0xff4040;
+
+/**
+ * Draws each enemy's role and state over its head, and its hit zone (its
+ * attack reach) round it, while the overlay is on. Signature-move zones
+ * (#1170) draw their own telegraphs.
+ */
 export class RoleOverlay {
     private labels = new Map<Enemy, GameObjects.Text>();
+    private zones: GameObjects.Graphics | null = null;
 
     constructor(
         private scene: Scene,
@@ -79,10 +88,12 @@ export class RoleOverlay {
 
     private draw(): void {
         if (!overlayOn) {
-            if (this.labels.size) this.clear();
+            if (this.labels.size || this.zones) this.clear();
             return;
         }
         const live = new Set(this.enemies().filter((e) => e.role));
+        this.zones ??= this.scene.add.graphics();
+        this.zones.clear();
         for (const [enemy, text] of this.labels)
             if (!live.has(enemy)) {
                 text.destroy();
@@ -105,12 +116,18 @@ export class RoleOverlay {
             text.setText(`${enemy.role} · ${enemy.role_state}`);
             text.setPosition(enemy.x, enemy.y - enemy.displayHeight / 2 - 26);
             text.setDepth(enemy.depth + 1);
+            const hot = enemy.role_state === "attacking";
+            this.zones.lineStyle(1, hot ? ZONE_HOT_COLOUR : ZONE_COLOUR, hot ? 0.8 : 0.4);
+            this.zones.strokeCircle(enemy.x, enemy.y, enemy.attack_radius);
         }
+        this.zones.setDepth(Number.MAX_SAFE_INTEGER);
     }
 
     private clear(): void {
         for (const text of this.labels.values()) text.destroy();
         this.labels.clear();
+        this.zones?.destroy();
+        this.zones = null;
     }
 
     destroy(): void {

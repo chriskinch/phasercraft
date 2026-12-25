@@ -11,7 +11,11 @@ import type { EnemyConfig } from "@/types/game";
 
 export type Role = "brute" | "skirmisher" | "ranged" | "support";
 
-/** What an enemy is doing now, as the Combat lab overlay shows it. */
+/**
+ * What an enemy is doing now, as the Combat lab overlay shows it. "winding up"
+ * is set by the telegraph framework (#1170) while a signature move winds up;
+ * auto-attacks have no windup, so roles alone never set it.
+ */
 export type RoleState = "idle" | "chasing" | "holding" | "attacking" | "fleeing" | "winding up";
 
 export const ROLES: readonly Role[] = ["brute", "skirmisher", "ranged", "support"];

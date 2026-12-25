@@ -45,3 +45,15 @@ describe("enemy roles", () => {
         expect(minibossRole("skirmisher")).toBe("skirmisher");
     });
 });
+
+describe("knockback by role", () => {
+    it("brutes take BRUTE_KNOCKBACK of the push, others all of it", async () => {
+        const { default: Enemy } = await import("@entities/Enemy/Enemy");
+        const { BRUTE_KNOCKBACK } = await import("./roles");
+        const mult = (role: Role | null) =>
+            Object.getOwnPropertyDescriptor(Enemy.prototype, "knockback_mult")!.get!.call({ role });
+        expect(mult("brute")).toBe(BRUTE_KNOCKBACK);
+        expect(mult("skirmisher")).toBe(1);
+        expect(mult(null)).toBe(1);
+    });
+});
