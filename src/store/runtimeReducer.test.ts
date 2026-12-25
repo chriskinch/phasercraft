@@ -43,6 +43,8 @@ describe("runtime ability state", () => {
                 ...initial,
                 newPassives: [],
                 passiveShowAll: false,
+                dashCooldown: null,
+                dashRequest: 0,
                 playtest: null,
                 pacing: null,
             },

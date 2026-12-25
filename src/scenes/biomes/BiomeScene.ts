@@ -46,6 +46,7 @@ import {
 import { quadrantGrid } from "@helpers/quadrantCollision";
 import { addBanner } from "@scenes/pixelFonts";
 import { findDebugSpawnPoint } from "./debugSpawnPoint";
+import { installCombatLab, type LabScene } from "@/lab/combatLab";
 import { pixelFontSize } from "@config/fonts";
 import { spriteScale } from "@config/creatureSize";
 
@@ -105,6 +106,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     // The player's minions (#731). Inert until something summons one; released
     // in shutdown().
     public allies?: Allies;
+    // Removes window.__combatLab (installed in create() with God mode on).
+    private release_combat_lab?: () => void;
     public constructs?: GameObjects.Group;
     // Written by Enemy.select()/deselect(), read by Player. Per-run: cleared in
     // shutdown() because the scene instance is reused (#768).
@@ -335,6 +338,10 @@ export default class BiomeScene extends Scene implements MinionHost {
         // this.physics.add.collider(this.player.hero, this); // Commented out - invalid collider
 
         this.events.once("player:dead", this.gameOver, this);
+
+        // Combat lab (God mode): playtest tools for this fight; off in shutdown().
+        this.release_combat_lab?.();
+        this.release_combat_lab = installCombatLab(this as unknown as LabScene);
 
         // Phaser does not call shutdown() automatically — wire it to the
         // scene lifecycle event so cleanup runs on every scene transition.
@@ -1320,6 +1327,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     }
 
     shutdown(): void {
+        this.release_combat_lab?.();
+        this.release_combat_lab = undefined;
         // The selected enemy is destroyed with this run. Left set, the next run's
         // Player.update would keep chasing its old position via goToRange() and
         // override every move tap (#768). First, so a later throw can't skip it.
