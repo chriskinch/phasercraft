@@ -75,16 +75,29 @@ const thing: Record<Category, number> = {
 
 const getRandomCategory = (): Category => sample(Object.values(Categories)) as Category;
 const getIcon = (category: string, max: number) => `${category}_${random(1, max, false)}`;
-const getQuality = (roll = Math.random()) =>
-    roll < 0.01
-        ? "legendary"
-        : roll < 0.1
-          ? "epic"
-          : roll < 0.3
-            ? "rare"
-            : roll < 0.6
-              ? "fine"
-              : "common";
+// The best quality a restock may roll (#1153): the Armory's stock follows the
+// biomes the player has opened. A roll above the ceiling becomes the ceiling,
+// so the odds below it are today's and the top tiers fold down.
+export const QUALITY_CEILINGS = ["rare", "epic", "legendary"] as const;
+export type QualityCeiling = (typeof QUALITY_CEILINGS)[number];
+export const isQualityCeiling = (value: unknown): value is QualityCeiling =>
+    QUALITY_CEILINGS.includes(value as QualityCeiling);
+
+export const getQuality = (roll = Math.random(), ceiling: QualityCeiling = "legendary") => {
+    const quality =
+        roll < 0.01
+            ? "legendary"
+            : roll < 0.1
+              ? "epic"
+              : roll < 0.3
+                ? "rare"
+                : roll < 0.6
+                  ? "fine"
+                  : "common";
+    if (quality === "legendary" && ceiling !== "legendary") return ceiling;
+    if (quality === "epic" && ceiling === "rare") return "rare";
+    return quality;
+};
 const getSet = (category: string) =>
     findKey(
         {
@@ -137,13 +150,16 @@ interface MagicItemResult {
     formattedData: { title: string };
 }
 
-export const generateItem = (data?: ItemInput): GeneratedItem => {
+export const generateItem = (
+    data?: ItemInput,
+    ceiling: QualityCeiling = "legendary"
+): GeneratedItem => {
     const qualityMap: QualityMap = getQualityMap();
     const generated: MagicItemResult = FCG.MagicItems.generate();
     const name = data?.name || generated.formattedData.title;
     const category = data?.category || getRandomCategory();
     const set = data?.set || getSet(category);
-    const quality = data?.quality || getQuality();
+    const quality = data?.quality || getQuality(Math.random(), ceiling);
     // Resolved lazily: an unknown quality only fails when a field must fall
     // back to it, so fully-specified items still pass through.
     const level = (): QualityLevel => {

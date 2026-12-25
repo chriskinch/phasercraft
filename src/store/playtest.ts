@@ -49,8 +49,14 @@ export function endPlaytest(store: StoreLike): void {
  * Jumps the sandbox character to a preset (#1152): its level, a full gear set
  * of its tier in place of whatever was equipped, and its coins. Starts a
  * playtest first if none is running, so a preset never touches a real save.
+ * With `keepProgress` (the "Go to boss" tools, #1156) biome unlocks, boss
+ * kills and the pacing clock are left as they are: only the character changes.
  */
-export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
+export function applyPreset(
+    store: StoreLike,
+    preset: PlaytestPreset,
+    { keepProgress = false }: { keepProgress?: boolean } = {}
+): void {
     startPlaytest(store);
     store.dispatch(godModeSetLevel(preset.level));
     const equipped = Object.values(store.getState().game.equipment).filter(
@@ -63,6 +69,7 @@ export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
     }
     for (const item of presetGear(preset.gear)) store.dispatch(equipLoot(item));
     store.dispatch(setCoins(preset.coins));
+    if (keepProgress) return;
     // A biome is open exactly when the preset says, and the bosses that open
     // its biomes count as killed once.
     for (const id of BIOME_IDS) {

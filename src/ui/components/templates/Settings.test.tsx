@@ -515,6 +515,24 @@ describe("Settings template", () => {
             expect(store.getState().game.bossKills).toEqual({});
         });
 
+        it("goes to a boss as its preset character, keeping unlocks and kills (#1156)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            expect(screen.queryByRole("button", { name: "Go to Forest boss" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+            fireEvent.click(screen.getByRole("checkbox", { name: "Desert unlocked" }));
+            for (const name of ["Forest", "Desert", "Tundra"]) {
+                expect(screen.getByRole("button", { name: `Go to ${name} boss` })).toBeVisible();
+            }
+
+            fireEvent.click(screen.getByRole("button", { name: "Go to Tundra boss" }));
+            const game = store.getState().game;
+            expect(game.bossTripRequest).toBe("tundra");
+            expect(game.level.currentLevel).toBe(50);
+            expect(game.unlockedBiomes).toEqual(["forest", "desert"]);
+        });
+
         it("shows the pacing log only while a playtest runs (#1152)", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             renderWithProviders(<Settings />, { store: playtestStore() });
@@ -672,6 +690,16 @@ describe("Combat lab (#1169)", () => {
         godMode();
         renderWithProviders(<Settings />);
         expect(within(lab()!).getByRole("button", { name: /practice dummy/i })).toBeDisabled();
+    });
+
+    it("offers Spawn pack (#1175): Mixed pack or any species, off outside a fight", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const tool = within(lab()!).getByRole("group", { name: "Spawn pack" });
+        const choice = within(tool).getByRole("combobox");
+        expect(within(choice).getByRole("option", { name: "Mixed pack" })).toBeInTheDocument();
+        expect(within(choice).getByRole("option", { name: "skeleton" })).toBeInTheDocument();
+        expect(within(tool).getByRole("button", { name: "Spawn pack" })).toBeDisabled();
     });
 
     it("Reset clears the dash tuning and the dummy's windup", () => {
