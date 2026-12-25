@@ -1,19 +1,10 @@
-// Distance × biome difficulty (#596). Pure maths, no Phaser: how far from the
+// Distance difficulty (#596, #1153). Pure maths, no Phaser: how far from the
 // player's start a point is, as a fraction of the furthest anyone can walk on
-// that map, and what multiplier and level that works out to.
+// that map; levelBands turns that into an area level and stat multiplier.
 
+import { levelForMultiplier } from "./levelBands";
 import type { Point } from "./spawnGeometry";
 import type { WalkabilityGrid } from "./walkability";
-
-// The displayed level is the multiplier × this × the species' threat factor
-// (speciesLevelFactor), rounded: an average forest creature is Lv 5 at the
-// forest start and Lv 15 at its far edge.
-export const LEVEL_PER_MULTIPLIER = 5;
-
-// Threat (speciesPower) of an average forest creature: the geometric mean over
-// the forest pool, which reads as threat factor 1. Kept in step with
-// config/enemies/ by difficulty.test.ts.
-export const REFERENCE_SPECIES_POWER = 46;
 
 /**
  * Straight-line distance, in world px, from `start` to the centre of the
@@ -40,77 +31,13 @@ export function distanceFraction(point: Point, start: Point, maxDistance: number
 }
 
 /**
- * The stat multiplier at `fraction` of the way out: the biome's own factor at
- * the start, rising linearly to biome × `maxMultiplier` at the far edge.
+ * The level shown on an enemy's health bar: the area level its stat
+ * multiplier stands for (levelBands, #1153), never below 1. Every species at a
+ * spot shows the same level; how dangerous a species is shows in its stats,
+ * so XP falloff and the player read one number.
  */
-export function difficultyMultiplier(
-    biomeFactor: number,
-    fraction: number,
-    maxMultiplier: number
-): number {
-    return biomeFactor * (1 + (maxMultiplier - 1) * fraction);
-}
-
-export interface DifficultyContext {
-    // Where the player entered the area, and how far the furthest spawnable
-    // tile is from there (see maxSpawnableDistance).
-    start: Point;
-    maxDistance: number;
-    biomeFactor: number;
-    maxMultiplier: number;
-}
-
-/**
- * The difficulty at `point`: the stat `multiplier`, and the distance
- * `fraction` (0 at the start, 1 at the far edge) that later systems — loot
- * rarity, species and pack weighting — read as "how far out".
- */
-export function difficultyAt(
-    point: Point,
-    context: DifficultyContext
-): { multiplier: number; fraction: number } {
-    const fraction = distanceFraction(point, context.start, context.maxDistance);
-    return {
-        multiplier: difficultyMultiplier(context.biomeFactor, fraction, context.maxMultiplier),
-        fraction,
-    };
-}
-
-export interface SpeciesThreatStats {
-    health_max: number;
-    damage: number;
-    // Seconds between attacks.
-    attack_speed: number;
-}
-
-/**
- * A species' threat before difficulty: √(max health × damage per second),
- * the geometric mean of how long it lasts and how hard it hits.
- */
-export function speciesPower({ health_max, damage, attack_speed }: SpeciesThreatStats): number {
-    if (attack_speed <= 0) return 0;
-    return Math.sqrt((health_max * damage) / attack_speed);
-}
-
-/**
- * How much a species' threat moves its level: √ of its power against the
- * forest average, so a creature twice as dangerous reads ~1.4× the level and
- * the label stays readable across the roster.
- */
-export function speciesLevelFactor(stats: SpeciesThreatStats): number {
-    return Math.sqrt(speciesPower(stats) / REFERENCE_SPECIES_POWER);
-}
-
-/**
- * The level shown on an enemy's health bar: difficulty × its species' threat
- * factor (pass the factor, or the unscaled stats), never below 1.
- */
-export function difficultyLevel(
-    multiplier: number,
-    species: number | SpeciesThreatStats = 1
-): number {
-    const factor = typeof species === "number" ? species : speciesLevelFactor(species);
-    return Math.max(1, Math.round(multiplier * LEVEL_PER_MULTIPLIER * factor));
+export function difficultyLevel(multiplier: number): number {
+    return Math.max(1, Math.round(levelForMultiplier(multiplier)));
 }
 
 /**

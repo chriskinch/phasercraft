@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { killXp, lootDifficulty, statMultiplierForLevel } from "@helpers/levelBands";
 import { stubEffects } from "@entities/Effects/testEffects";
 import Enemy from "./Enemy";
 import Miniboss from "./Miniboss";
@@ -761,7 +762,7 @@ describe("Enemy.dropLoot", () => {
         );
     });
 
-    it("drops a PassiveScroll at the mob's difficulty, not floored (#894)", () => {
+    it("drops a PassiveScroll at the mob's loot difficulty, not floored (#894)", () => {
         vi.mocked(PassiveScroll).mockClear();
         vi.mocked(Crafting).mockClear();
         const enemy = Object.create(Enemy.prototype) as Enemy;
@@ -782,7 +783,8 @@ describe("Enemy.dropLoot", () => {
             x: 5,
             y: 6,
             source: { entry: "orc", drop: "passive" },
-            difficulty: 2.5,
+            // On the loot-boost scale, not the stat multiplier (#1153).
+            difficulty: lootDifficulty(2.5),
             boss: false,
         });
         expect(vi.mocked(Crafting)).not.toHaveBeenCalled();
@@ -1026,10 +1028,9 @@ describe("Enemy.scaleToDifficulty", () => {
     it("leaves today's stats, XP and coin value untouched at 1", () => {
         const enemy = scaled(1);
         expect(enemy.stats).toMatchObject({ damage: 60, health_max: 200, health_value: 200 });
-        expect(enemy.xp).toBe(20);
+        expect(enemy.xp).toBe(Math.round(killXp(200, 1)));
         expect(enemy.coin_multiplier).toBe(2);
-        // An above-average threat: √(200 × 60 / 0.98) vs the forest's 46.
-        expect(enemy.level).toBe(8);
+        expect(enemy.level).toBe(1);
     });
 
     it("scales health and damage, starting at full health", () => {
@@ -1040,9 +1041,10 @@ describe("Enemy.scaleToDifficulty", () => {
         expect(enemy.difficulty).toBe(3);
     });
 
-    it("is worth XP from its scaled max health", () => {
-        expect(scaled(3).xp).toBe(60);
-        expect(scaled(6).xp).toBe(120);
+    it("is worth killXp of its scaled max health at its level (#1153)", () => {
+        const at10 = scaled(statMultiplierForLevel(10));
+        expect(at10.xp).toBe(Math.round(killXp(at10.stats.health_max, at10.level)));
+        expect(scaled(6).xp).toBeGreaterThan(scaled(3).xp);
     });
 
     it("drops coins and gems worth the creature's multiplier × difficulty", () => {
@@ -1050,9 +1052,9 @@ describe("Enemy.scaleToDifficulty", () => {
         expect(scaled(6).coin_multiplier).toBe(12);
     });
 
-    it("shows its level as difficulty × 5 × its species threat factor", () => {
-        expect(scaled(2.34).level).toBe(18);
-        expect(scaled(6).level).toBe(47);
+    it("shows its area level as its level, whatever its species (#1153)", () => {
+        expect(scaled(statMultiplierForLevel(20)).level).toBe(20);
+        expect(scaled(statMultiplierForLevel(40)).level).toBe(40);
     });
 });
 
