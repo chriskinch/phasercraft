@@ -164,6 +164,12 @@ export interface GameState {
     // Forest, and saves from before the epic load with every biome.
     unlockedBiomes: BiomeId[];
     bossKills: BossKills;
+    // Biome bosses (#1156): biomes whose boss arena the player has reached,
+    // so the picker can name the boss there. Persisted; a new game has none.
+    foundArenas: BiomeId[];
+    // Progression tool "Go to <biome> boss": the biome whose arena to travel
+    // to. Like travelRequest: the tool writes it, the running scene clears it.
+    bossTripRequest: BiomeId | null;
     merchant: MerchantState;
     // Armory restocks paid for in the current price period. Persisted, so a
     // reload doesn't reset the escalating cost (src/lib/armoryRestock.ts).
@@ -534,6 +540,8 @@ export const initState: GameState = {
     explored: {},
     unlockedBiomes: [...STARTING_BIOMES],
     bossKills: {},
+    foundArenas: [],
+    bossTripRequest: null,
     merchant: freshMerchant(),
     armoryRestock: freshArmoryRestock(),
     arcanumTab: "merge",
