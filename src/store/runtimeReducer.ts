@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
 import type { GameState } from "./game/state";
 import { freshPacingLog, tickPacing, type PacingLog } from "@/lib/pacingLog";
+import type { HintKind } from "@/lib/firstHints";
 
 // Label on a POI's action button: town POIs (#771), biome chests (#1097).
 export type PoiActionLabel = "Enter" | "Travel" | "Open";
@@ -41,6 +42,10 @@ export interface RuntimeState {
     playtest: GameState | null;
     // Its pacing log (#1152): play time, levels reached, deaths.
     pacing: PacingLog | null;
+    // First-time hints waiting to show (#1163), oldest first; the head is on
+    // screen. Session-only: a hint lost to a reload is already marked seen.
+    hintQueue: { id: number; kind: HintKind }[];
+    nextHintId: number;
 }
 
 const initialState: RuntimeState = {
@@ -53,6 +58,8 @@ const initialState: RuntimeState = {
     dashRequest: 0,
     playtest: null,
     pacing: null,
+    hintQueue: [],
+    nextHintId: 1,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -120,6 +127,13 @@ const runtime = createSlice({
         ) {
             state.pacing?.deaths.push({ ...payload, playMs: state.pacing.playMs });
         },
+        queueHints(state, { payload }: PayloadAction<HintKind[]>) {
+            for (const kind of payload) state.hintQueue.push({ id: state.nextHintId++, kind });
+        },
+        // Drops the hint on screen (by id, so a stale timer can't drop the next).
+        hintDone(state, { payload }: PayloadAction<number>) {
+            state.hintQueue = state.hintQueue.filter((hint) => hint.id !== payload);
+        },
     },
 });
 
@@ -140,5 +154,7 @@ export const {
     tickPlaytest,
     recordPlaytestLevel,
     recordPlaytestDeath,
+    queueHints,
+    hintDone,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

@@ -5,6 +5,7 @@ import { clampXp } from "@/lib/playerLevel";
 import { migrateArmoryRestock } from "@/lib/armoryRestock";
 import { migrateBestiary } from "@/lib/bestiary";
 import { migrateBossKills, migrateFoundArenas, migrateUnlockedBiomes } from "@/lib/biomeUnlocks";
+import { migrateHintsSeen, seenFromHoldings } from "@/lib/firstHints";
 import {
     freshMerchant,
     migrateSchematics,
@@ -108,6 +109,9 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
                     loaded as unknown as Record<string, unknown>
                 ),
             } as GameState;
+            // Saves written before first-time hints (#1163) count what they
+            // already hold as seen.
+            next.hintsSeen = migrateHintsSeen(loaded.hintsSeen) ?? seenFromHoldings(next);
             syncAscendedStats(next);
             // Saved stats may predate the loaded passives (or carry a boon).
             deriveStats(next);

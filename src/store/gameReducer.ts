@@ -103,6 +103,7 @@ export {
     setExplored,
     setCurrentArea,
     setPlayerPosition,
+    markHintsSeen,
 } from "./game/session";
 export {
     readScroll,

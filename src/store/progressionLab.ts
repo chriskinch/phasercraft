@@ -7,6 +7,7 @@ import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
 import { BIOMES } from "@/scenes/biomes/biomes";
 import { switchUi, toggleUi } from "./game/session";
+import { dropsApi, type DropsApi } from "./dropLab";
 import { bossHost } from "@/lib/bossPresence";
 import { entryName } from "@/lib/bestiary";
 import { PLAYER_CREDIT } from "@entities/Enemy/death";
@@ -39,6 +40,8 @@ export interface ProgressionLabApi {
     saveGame(): void;
     /** The running playtest's pacing log as copied text; null without one. */
     pacingLog(): string | null;
+    /** Drops chosen loot at the player's feet (first-time hints, #1163). */
+    drops: DropsApi;
     // Biome bosses (#1156): the boss fight happens on the canvas, so these
     // report it and act on it the way the fight would.
     /** The current biome's boss while alive, or null. */
@@ -123,6 +126,7 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             const pacing = store.getState().runtime?.pacing;
             return pacing ? pacingLogText(pacing) : null;
         },
+        drops: dropsApi,
         boss: () => {
             const boss = bossHost()?.arena.boss;
             if (!boss) return null;
