@@ -1,5 +1,5 @@
 import Enemy from "./Enemy";
-import { kiteCircling } from "./kite";
+import { roleOf } from "./roles/roles";
 import type { EnemyOptions } from "@/types/game";
 
 // Ranged enemies back off once the player is inside their circling radius, so
@@ -12,17 +12,15 @@ export function rangedCirclingRadius(range: number): number {
     return range * RANGED_CIRCLING_RATIO;
 }
 
+// A ranged archetype. How it moves is its role's (#1174): ranged unless its
+// species names another.
 class Ranged extends Enemy {
     constructor(config: EnemyOptions) {
-        super({ ...config, circling_radius: rangedCirclingRadius(config.attributes.range) });
-    }
-
-    update(time?: number, delta?: number): void {
-        super.update(time ?? 0, delta ?? 0);
-
-        if (this.isInCirclingDistance()) {
-            if (!this.circling) this.setCircling(kiteCircling());
-        }
+        super({
+            ...config,
+            circling_radius: rangedCirclingRadius(config.attributes.range),
+            role: roleOf({ type: "Ranged", role: config.role }),
+        });
     }
 }
 

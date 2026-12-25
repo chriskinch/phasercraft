@@ -5,6 +5,7 @@ import type { AnySchool, SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies";
 import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
 import type { EpicAugmentId, LegendaryAugmentId } from "./augments";
+import type { Role } from "@entities/Enemy/roles/roles";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -751,6 +752,8 @@ export interface EnemyConfig extends EnemyAttributes {
     // stay the mob rates; a miniboss already pins one of each.
     treasure?: LootDropRate["name"][];
     aggro_radius?: number;
+    // How it fights (#1174): brute, skirmisher, ranged or support.
+    role?: Role;
     // Draws the whole creature — body, hitbox, HUD — this many times over
     // (default 1). Not for creature size: no species may set it
     // (creatureSize.test.ts). A miniboss is
@@ -777,6 +780,8 @@ export interface EnemyOptions {
     loot_table: LootTable;
     aggro_radius?: number;
     circling_radius?: number;
+    // Its fighting role (#1174); Melee/Ranged/Healer default one from the archetype.
+    role?: Role;
     coin_multiplier: number;
     // The species' tier (EnemyConfig): weights which recipe a schematic teaches.
     // Defaults to 1.
