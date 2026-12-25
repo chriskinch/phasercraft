@@ -17,13 +17,13 @@ export const BOSS_ARENA_POI = "boss-arena";
 export const BOSS_LEVEL: Record<BiomeId, number> = { forest: 20, desert: 35, tundra: 50 };
 
 /** The arena's radius, in map tiles. Sealed, the player can't leave it. */
-export const ARENA_RADIUS_TILES = 6;
+export const ARENA_RADIUS_TILES = 9;
 
 /**
  * Half the side, in tiles, of the open square an arena needs around its
  * centre: every tile in it spawnable, so the sealed ring holds no tree or wall.
  */
-export const ARENA_CLEARANCE_TILES = 7;
+export const ARENA_CLEARANCE_TILES = 10;
 
 /** Phase thresholds (goals spec D9): 100–66% is phase 1, 66–33% phase 2, below 33% phase 3. */
 export const PHASE_THRESHOLDS = [2 / 3, 1 / 3] as const;
