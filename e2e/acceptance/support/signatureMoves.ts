@@ -67,12 +67,18 @@ declare module "./combat" {
         playerEffects(): PlayerEffect[];
         /** The player's gold. */
         playerGold(): number;
+        /** Sets the player's gold, so steals have something to take. */
+        setGold(amount: number): void;
     }
 }
 
-/** God mode, in a fight, AI frozen, player in open ground. */
+/** Gold the player carries into every duel, so a steal can be seen. */
+export const DUEL_GOLD = 500;
+
+/** God mode, in a fight, AI frozen, player in open ground with DUEL_GOLD. */
 export async function setUpDuel(page: Page): Promise<Point> {
     await page.evaluate(() => window.__combatLab!.freezeAI(true));
+    await page.evaluate((g) => window.__combatLab!.setGold(g), DUEL_GOLD);
     return page.evaluate(() => window.__combatLab!.placeInOpen(500));
 }
 
@@ -194,6 +200,7 @@ export function moveScenarios(
             const info = (await movesOf(page, foe))[0]!;
             const health = (await player(page)).health;
             const coins = await gold(page);
+            expect(coins).toBeGreaterThan(0);
             // When the move fills with the player still in its zone
             await triggerMove(page, foe);
             await waitForTelegraph(page, foe);
@@ -226,6 +233,7 @@ export function moveScenarios(
             const foe = await spawnFoe(page, species, at);
             const health = (await player(page)).health;
             const coins = await gold(page);
+            expect(coins).toBeGreaterThan(0);
             await triggerMove(page, foe);
             // When the player dashes away just before the zone fills
             await dashOutOf(page, foe);

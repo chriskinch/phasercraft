@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 import { enterCombatLab, expect, player } from "./support/combat";
-import { moveScenarios, spawnFoe, type MoveRow } from "./support/signatureMoves";
+import { DUEL_GOLD, moveScenarios, spawnFoe, type MoveRow } from "./support/signatureMoves";
 
 // Forest POI signature moves (#1172, epic #1167), on the telegraph framework
 // (#1170). Values are the combat spec's starting points; Chris retunes them
@@ -69,6 +69,8 @@ test.describe("Thief steals only with its backstab", () => {
         // Given a thief fighting the player for 10s (Chris, 2026-12-24: steal only on backstab)
         await enterCombatLab(page);
         await page.evaluate(() => window.__combatLab!.placeInOpen(500));
+        await page.evaluate((g) => window.__combatLab!.setGold(g), DUEL_GOLD);
+        expect(await page.evaluate(() => window.__combatLab!.playerGold())).toBe(DUEL_GOLD);
         const id = await spawnFoe(page, "thief", 40);
         const startHealth = (await player(page)).health;
         // When we watch its gold and its finished backstabs every frame
