@@ -51,6 +51,10 @@ export interface ProgressionLabApi {
     arenaDepth(): number;
     /** True when the minimap shows the current biome's arena. */
     minimapShowsArena(): boolean;
+    /** The tile under the current biome's arena centre, or null outside a biome (#1157). */
+    arenaTile(): { x: number; y: number } | null;
+    /** Share (0–1) of tiles inside the arena's seal a player can stand on (#1157). */
+    arenaOpenGround(): number;
     /** Sets the boss's health (0–1), as the Combat lab's phase tools do. */
     setBossHealth(fraction: number): void;
     /** Kills the boss as if the player landed the killing blow. */
@@ -137,6 +141,8 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
         arenaSealed: () => bossHost()?.arena.sealed ?? false,
         arenaDepth: () => bossHost()?.arenaDepth() ?? 0,
         minimapShowsArena: () => bossHost()?.arena.minimapShows() ?? false,
+        arenaTile: () => bossHost()?.arenaTile() ?? null,
+        arenaOpenGround: () => bossHost()?.arenaOpenGround() ?? 0,
         setBossHealth: (fraction) => bossHost()?.arena.boss?.setHealthFraction(fraction),
         killBoss: () => {
             const boss = bossHost()?.arena.boss;

@@ -14,6 +14,7 @@ import {
     BOSS_LEVEL,
     bossDifficulty,
     findArena,
+    openGroundShare,
     type Point,
 } from "@/lib/biomeBoss";
 import { setBossHost } from "@/lib/bossPresence";
@@ -987,6 +988,11 @@ export default class BiomeScene extends Scene implements MinionHost {
                           arena.centre.y - this.player_start.y
                       ) / this.max_spawn_distance
                     : 0,
+            arenaTile: () => ({
+                x: Math.floor(arena.centre.x / this.spawn_grid.tileWidth),
+                y: Math.floor(arena.centre.y / this.spawn_grid.tileHeight),
+            }),
+            arenaOpenGround: () => openGroundShare(this.spawn_grid, arena.centre, arena.radius),
             returnToTown: () => this.returnToTown(),
         });
     }
