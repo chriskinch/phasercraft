@@ -1,4 +1,4 @@
-import { Math as PhaserMath, GameObjects, Geom, Scene, Physics, Display, Input } from "phaser";
+import { Math as PhaserMath, GameObjects, Geom, Scene, Physics, Display } from "phaser";
 import { v4 as uuid } from "uuid";
 import Hero from "./Hero";
 import PlayerStateHistory from "./PlayerStateHistory";
@@ -18,6 +18,7 @@ import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
+import { dashUnlocked } from "@/config/dash";
 import { addXP, setBaseStats, setLevel, setPlayerStacks, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
 import mapStateToData from "@helpers/mapStateToData";
@@ -146,6 +147,9 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
     public body!: Physics.Arcade.Body;
     // Owns the cast flow (priming, approach, wind-ups, interrupts).
     public casting!: CastingController;
+    // Space's down time at the last dash press handled (see update); undefined
+    // until the first frame, so a press from before this player never dashes.
+    private lastDashPressAt?: number;
     // The dash (#1168): Space toward the pointer, or the HUD button along the move.
     public dash!: PlayerDash;
     // The base class's sheet/resource and the stats its resource bar is built
@@ -472,7 +476,14 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         if (keys.shift?.isDown && this.casting.isPrimed()) {
             this.scene.events.emit("pointerdown:player", this);
         }
-        if (Input.Keyboard.JustDown(keys.space)) {
+        // A press is read from the key's last down time, not JustDown: a tap
+        // whose down and up both land within one slow frame clears JustDown
+        // before update() sees it, and the dash was lost.
+        const pressedAt = keys.space.timeDown;
+        if (this.lastDashPressAt === undefined) {
+            this.lastDashPressAt = pressedAt;
+        } else if (pressedAt > this.lastDashPressAt) {
+            this.lastDashPressAt = pressedAt;
             this.dashTowardPointer();
         }
 
@@ -483,6 +494,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
 
     /** Desktop dash: toward the pointer's world position. */
     dashTowardPointer(): boolean {
+        if (!dashUnlocked()) return false;
         const pointer = this.mouse ?? this.scene?.input.activePointer;
         if (!pointer) return false;
         return this.dash.dashToward(this.getWorldPointer(pointer));
@@ -490,7 +502,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
 
     /** Touch dash: along the current move, else the way the player faces. */
     dashAlongMove(): boolean {
-        if (!this.scene) return false;
+        if (!this.scene || !dashUnlocked()) return false;
         const goal = this.movement?.target ?? this.destination;
         if (goal.x !== null && goal.y !== null && (goal.x !== this.x || goal.y !== this.y)) {
             return this.dash.dashToward({ x: goal.x, y: goal.y });

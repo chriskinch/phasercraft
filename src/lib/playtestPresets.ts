@@ -1,12 +1,13 @@
 import { v4 as uuid } from "uuid";
+import type { BiomeId } from "@/scenes/biomes/biomes";
 import { colorForQuality } from "@/lib/armoryClient";
 import { GEAR_POOL, type GearTier } from "@/lib/progressionSim";
 import { EQUIPMENT_SLOTS, ITEM_CATEGORIES, STAT_NAMES, type LootItem } from "@/types/game";
 
 // God-mode playtest presets (#1152): jump to a point in progression in the
 // sandbox slot. Level and gear follow the goals spec's bands; coins are
-// placeholders for tuning. Biome unlocks and quest progress join the presets
-// when those systems land (#1155, #1165).
+// placeholders for tuning. Biome unlocks follow the spec's preset table;
+// quest progress joins when that system lands (#1165).
 
 export interface PlaytestPreset {
     id: string;
@@ -14,15 +15,56 @@ export interface PlaytestPreset {
     level: number;
     gear: GearTier;
     coins: number;
+    /** Biomes open (#1155); every boss before the last of them counts as killed. */
+    unlocked: readonly BiomeId[];
 }
 
+const FOREST: readonly BiomeId[] = ["forest"];
+const TO_DESERT: readonly BiomeId[] = ["forest", "desert"];
+const ALL: readonly BiomeId[] = ["forest", "desert", "tundra"];
+
 export const PLAYTEST_PRESETS: readonly PlaytestPreset[] = [
-    { id: "new-player", label: "New player", level: 1, gear: "none", coins: 0 },
-    { id: "forest-boss", label: "Forest boss", level: 20, gear: "fine", coins: 2000 },
-    { id: "desert-start", label: "Desert start", level: 15, gear: "fine", coins: 1500 },
-    { id: "desert-boss", label: "Desert boss", level: 35, gear: "epic", coins: 8000 },
-    { id: "tundra-start", label: "Tundra start", level: 30, gear: "rare", coins: 6000 },
-    { id: "tundra-boss", label: "Tundra boss", level: 50, gear: "legendary", coins: 20000 },
+    { id: "new-player", label: "New player", level: 1, gear: "none", coins: 0, unlocked: FOREST },
+    {
+        id: "forest-boss",
+        label: "Forest boss",
+        level: 20,
+        gear: "fine",
+        coins: 2000,
+        unlocked: FOREST,
+    },
+    {
+        id: "desert-start",
+        label: "Desert start",
+        level: 15,
+        gear: "fine",
+        coins: 1500,
+        unlocked: TO_DESERT,
+    },
+    {
+        id: "desert-boss",
+        label: "Desert boss",
+        level: 35,
+        gear: "epic",
+        coins: 8000,
+        unlocked: TO_DESERT,
+    },
+    {
+        id: "tundra-start",
+        label: "Tundra start",
+        level: 30,
+        gear: "rare",
+        coins: 6000,
+        unlocked: ALL,
+    },
+    {
+        id: "tundra-boss",
+        label: "Tundra boss",
+        level: 50,
+        gear: "legendary",
+        coins: 20000,
+        unlocked: ALL,
+    },
 ];
 
 // One piece per slot. Each splits its tier's stat pool (GEAR_POOL, the

@@ -1,6 +1,8 @@
 import { PLAYTEST_SLOT } from "@services/saveStorage";
-import { beginPlaytest, finishPlaytest } from "./runtimeReducer";
+import { beginPlaytest, finishPlaytest, resetPacing } from "./runtimeReducer";
 import {
+    setBiomeUnlocked,
+    setBossKilled,
     equipLoot,
     godModeSetLevel,
     restoreGame,
@@ -11,6 +13,8 @@ import {
 } from "./gameReducer";
 import { presetGear, type PlaytestPreset } from "@/lib/playtestPresets";
 import type { LootItem } from "@/types/game";
+import { opensNext } from "@/lib/biomeUnlocks";
+import { BIOME_IDS } from "@/scenes/biomes/biomes";
 import type { RootState } from "./index";
 
 // God-mode playtest sandbox (#1151). Starting one keeps the real game in
@@ -59,4 +63,13 @@ export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
     }
     for (const item of presetGear(preset.gear)) store.dispatch(equipLoot(item));
     store.dispatch(setCoins(preset.coins));
+    // A biome is open exactly when the preset says, and the bosses that open
+    // its biomes count as killed once.
+    for (const id of BIOME_IDS) {
+        store.dispatch(setBiomeUnlocked(id, preset.unlocked.includes(id)));
+        const next = opensNext(id);
+        store.dispatch(setBossKilled(id, next !== null && preset.unlocked.includes(next)));
+    }
+    // Pacing is measured from the preset's starting point, not from level 1.
+    store.dispatch(resetPacing(Date.now()));
 }

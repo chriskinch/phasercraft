@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { configureStore, type Store } from "@reduxjs/toolkit";
 import { gameReducer, toggleUi } from "@store/gameReducer";
@@ -13,6 +13,10 @@ const makeStore = () =>
     }) as unknown as Store<RootState>;
 
 describe("DashButton", () => {
+    // The dash is God-mode only until its redesign lands.
+    beforeEach(() => localStorage.setItem("settings", JSON.stringify({ godMode: true })));
+    afterEach(() => localStorage.removeItem("settings"));
+
     it("tapping asks the player to dash", () => {
         const store = makeStore();
         renderWithProviders(<DashButton />, { store });
@@ -25,6 +29,12 @@ describe("DashButton", () => {
         store.dispatch(setDashCooldown({ readyAt: Date.now() + 2500, cooldownMs: 4000 }));
         renderWithProviders(<DashButton />, { store });
         expect(screen.getByRole("button", { name: "Dash" }).textContent).toBe("3");
+    });
+
+    it("is hidden outside God mode, until the dash redesign lands", () => {
+        localStorage.removeItem("settings");
+        renderWithProviders(<DashButton />, { store: makeStore() });
+        expect(screen.queryByRole("button", { name: "Dash" })).toBeNull();
     });
 
     it("is hidden while a menu is open", () => {

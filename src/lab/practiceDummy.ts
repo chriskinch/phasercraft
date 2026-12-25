@@ -64,6 +64,8 @@ export class PracticeDummy {
     // Scene-clock ms when the next slam lands.
     private landsAt: number;
     private released = false;
+    // The zone filled this frame; the slam resolves on the next one.
+    private landing = false;
     // performance.now() at the last frame, for nextSlam between frames.
     private frameAt = performance.now();
     // The player's health regen, paused while the dummy is out so the health
@@ -104,9 +106,14 @@ export class PracticeDummy {
     update(): void {
         if (this.released) return;
         this.frameAt = performance.now();
-        if (this.now() >= this.landsAt) {
+        if (this.landing) {
+            // The frame after the zone filled: input that reached the game by
+            // then (a dash pressed just before the fill, on a slow frame) counts.
+            this.landing = false;
             this.slam();
             this.landsAt = this.now() + (DUMMY_DEFAULTS.rest + dummyWindup()) * 1000;
+        } else if (this.now() >= this.landsAt) {
+            this.landing = true;
         }
         this.drawZone();
     }

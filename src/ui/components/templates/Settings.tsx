@@ -10,6 +10,8 @@ import {
     godModeAscend,
     godModeLearnAllPassives,
     godModeSetLevel,
+    setBiomeUnlocked,
+    setBossKilled,
     requestDebugSpawn,
 } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
@@ -18,6 +20,9 @@ import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/class
 import type { RootState } from "@store";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { isUnlocked } from "@/lib/biomeUnlocks";
+import { BIOME_IDS, BIOMES, DEFAULT_BIOME } from "@/scenes/biomes/biomes";
+import { pacingLogText } from "@/lib/pacingLog";
 import { installProgressionLab } from "@store/progressionLab";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -350,6 +355,79 @@ const PresetRow: React.FC = () => {
     );
 };
 
+// Biome unlocks (#1155): during a playtest only, so a real save can't change.
+// Each biome after the Forest can be locked or unlocked, and each boss marked
+// killed or not; the two are independent, unlike a real first kill.
+const BiomeProgressRows: React.FC = () => {
+    const dispatch = useDispatch();
+    const active = useSelector(isPlaytesting);
+    const unlocked = useSelector((state: RootState) => state.game.unlockedBiomes);
+    const kills = useSelector((state: RootState) => state.game.bossKills);
+    if (!active) return null;
+
+    const checkbox = (
+        id: string,
+        label: string,
+        checked: boolean,
+        onChange: (on: boolean) => void
+    ) => (
+        <div key={id} className={styles.row}>
+            <label htmlFor={id} className={styles.label}>
+                {label}
+            </label>
+            <input
+                id={id}
+                type="checkbox"
+                checked={checked}
+                onChange={(event) => onChange(event.target.checked)}
+            />
+        </div>
+    );
+
+    return (
+        <>
+            {BIOME_IDS.filter((id) => id !== DEFAULT_BIOME).map((id) =>
+                checkbox(
+                    `unlock-${id}`,
+                    `${BIOMES[id].name} unlocked`,
+                    isUnlocked(unlocked, id),
+                    (on) => dispatch(setBiomeUnlocked(id, on))
+                )
+            )}
+            {BIOME_IDS.map((id) =>
+                checkbox(
+                    `boss-${id}`,
+                    `${BIOMES[id].name} boss killed`,
+                    (kills[id] ?? 0) > 0,
+                    (on) => dispatch(setBossKilled(id, on))
+                )
+            )}
+        </>
+    );
+};
+
+// Playtest pacing log (#1152): play time, levels reached and deaths since the
+// playtest (or its last preset) began, to check against the spec's targets.
+const PacingRow: React.FC = () => {
+    const pacing = useSelector((state: RootState) => state.runtime?.pacing ?? null);
+    if (!pacing) return null;
+    const text = pacingLogText(pacing);
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Pacing log</span>
+            <pre className={`${styles.hint} ${styles.wide}`} aria-label="Pacing log">
+                {text}
+            </pre>
+            <Button
+                text="Copy"
+                size={1}
+                onClick={() => void navigator.clipboard?.writeText(text)}
+            />
+        </div>
+    );
+};
+
 // God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
 // character with a chosen second class, skipping the level gate. Shown only with
 // a character; once ascended it shows the result instead.
@@ -532,6 +610,8 @@ const Settings: React.FC = () => {
                         <h3 className={styles.heading}>Progression</h3>
                         <PlaytestRow />
                         <PresetRow />
+                        <BiomeProgressRows />
+                        <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
                         <h3 className={styles.heading}>Debug</h3>
