@@ -20,7 +20,11 @@ describe("BiomeSelect template", () => {
 
     it("dispatches requestTravel for the clicked biome and closes the overlay", () => {
         const { store } = renderWithProviders(<BiomeSelect />, {
-            preloadedGame: { showUi: true, menu: "biomeSelect" },
+            preloadedGame: {
+                showUi: true,
+                menu: "biomeSelect",
+                unlockedBiomes: ["forest", "desert", "tundra"],
+            },
         });
 
         const desertItem = screen.getByText(BIOMES.desert.name).closest("li");
@@ -29,5 +33,23 @@ describe("BiomeSelect template", () => {
 
         expect(store.getState().game.travelRequest).toBe("desert");
         expect(store.getState().game.showUi).toBe(false);
+    });
+
+    it("shows a locked biome as locked, with how to open it and no Travel (#1155)", () => {
+        renderWithProviders(<BiomeSelect />, {
+            preloadedGame: { unlockedBiomes: ["forest"] },
+        });
+
+        const item = (id: "forest" | "desert" | "tundra") =>
+            screen.getByText(BIOMES[id].name).closest("li") as HTMLLIElement;
+        expect(item("forest").querySelector("button")).not.toBeNull();
+        for (const [id, by] of [
+            ["desert", "Forest"],
+            ["tundra", "Desert"],
+        ] as const) {
+            expect(item(id).querySelector("button")).toBeNull();
+            expect(item(id).textContent).toContain("Locked");
+            expect(item(id).textContent).toContain(`Defeat the ${by} boss in the ${by}`);
+        }
     });
 });

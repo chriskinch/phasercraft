@@ -461,6 +461,69 @@ describe("Settings template", () => {
             expect(store.getState().game.coins).toBe(50);
         });
 
+        it("applies a preset in a new playtest (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Jump to"), {
+                target: { value: "desert-boss" },
+            });
+            expect(screen.getByText(/Lv 35, epic gear, 8000 coins/)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+            expect(store.getState().runtime?.playtest).not.toBeNull();
+            expect(store.getState().game.level.currentLevel).toBe(35);
+            expect(store.getState().game.coins).toBe(8000);
+        });
+
+        it("shows biome and boss controls only in a playtest (#1155)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            expect(screen.queryByRole("checkbox", { name: "Desert unlocked" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+
+            expect(screen.queryByRole("checkbox", { name: "Forest unlocked" })).toBeNull();
+            fireEvent.click(screen.getByRole("checkbox", { name: "Desert unlocked" }));
+            fireEvent.click(screen.getByRole("checkbox", { name: "Forest boss killed" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest", "desert"]);
+            expect(store.getState().game.bossKills).toEqual({ forest: 1 });
+            expect(screen.getByRole("checkbox", { name: "Desert unlocked" })).toBeChecked();
+            expect(screen.getByRole("checkbox", { name: "Tundra boss killed" })).not.toBeChecked();
+
+            fireEvent.click(screen.getByRole("button", { name: "End playtest" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest"]);
+            expect(store.getState().game.bossKills).toEqual({});
+        });
+
+        it("a preset sets which biomes are open and which bosses fell (#1155)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Jump to"), {
+                target: { value: "tundra-start" },
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest", "desert", "tundra"]);
+            expect(store.getState().game.bossKills).toEqual({ forest: 1, desert: 1 });
+
+            fireEvent.change(screen.getByLabelText("Jump to"), {
+                target: { value: "forest-boss" },
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+            expect(store.getState().game.unlockedBiomes).toEqual(["forest"]);
+            expect(store.getState().game.bossKills).toEqual({});
+        });
+
+        it("shows the pacing log only while a playtest runs (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            renderWithProviders(<Settings />, { store: playtestStore() });
+            expect(screen.queryByLabelText("Pacing log")).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+            expect(screen.getByLabelText("Pacing log")).toHaveTextContent("Play time: 0h 00m");
+            expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
+        });
+
         it("ends a running playtest when God mode is switched off", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             const store = playtestStore();
@@ -573,5 +636,54 @@ describe("Settings template", () => {
             expect(slider()).toHaveValue("0");
             expect(screen.getByText("Muted")).toBeInTheDocument();
         });
+    });
+});
+
+describe("Combat lab (#1169)", () => {
+    const lab = () => screen.queryByRole("group", { name: "Combat lab" });
+    const godMode = () => writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+
+    it("is hidden without God mode", () => {
+        renderWithProviders(<Settings />);
+        expect(lab()).toBeNull();
+    });
+
+    it("stores a dash slider change, as a change from the default only", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const slider = within(lab()!).getByRole("slider", { name: /dash cooldown/i });
+        fireEvent.change(slider, { target: { value: "2" } });
+        expect(readSettings().dashOverrides).toEqual({ cooldown: 2 });
+        fireEvent.change(slider, { target: { value: "4" } });
+        expect(readSettings().dashOverrides).toEqual({});
+    });
+
+    it("toggles Freeze AI and persists it", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const freeze = within(lab()!).getByRole("button", { name: "Freeze AI" });
+        expect(freeze).toHaveAttribute("aria-pressed", "false");
+        fireEvent.click(freeze);
+        expect(readSettings().freezeAI).toBe(true);
+        expect(freeze).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("can't spawn the practice dummy outside a fight", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        expect(within(lab()!).getByRole("button", { name: /practice dummy/i })).toBeDisabled();
+    });
+
+    it("Reset clears the dash tuning and the dummy's windup", () => {
+        writeSettings({
+            ...DEFAULT_SETTINGS,
+            godMode: true,
+            dashOverrides: { distance: 200 },
+            dummyWindup: 0.8,
+        });
+        renderWithProviders(<Settings />);
+        fireEvent.click(within(lab()!).getByRole("button", { name: "Reset" }));
+        expect(readSettings().dashOverrides).toEqual({});
+        expect(readSettings().dummyWindup).toBe(0);
     });
 });

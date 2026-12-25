@@ -6,6 +6,8 @@
 //
 // Settings live under their own key, distinct from the `slot_a/b/c` save slots.
 
+import type { DashTuning } from "@config/dash";
+
 // Where a new game drops the player. "default" is the game's normal entry
 // (currently Town, but that may change); "combat" jumps straight into the
 // default biome, which speeds up manual testing of combat; "cave" drops the
@@ -48,6 +50,16 @@ export interface Settings {
     // Sound effect volume, 0–100; 0 mutes them. Read on every play, so a change
     // applies straight away (see services/sfx.ts).
     sfxVolume: number;
+    // Combat lab (#1169, behind God mode). The dash sliders' values that differ
+    // from the defaults in config/dash.ts; empty when nothing is tuned. Applied
+    // live and each time a biome starts (lab/combatLab.ts).
+    dashOverrides: Partial<DashTuning>;
+    // Pauses every enemy's decisions (Freeze AI).
+    // Combat lab (#1174): draws each enemy's role and state over its head.
+    telegraphOverlay: boolean;
+    freezeAI: boolean;
+    // The practice dummy's slam windup in seconds; 0 for its default.
+    dummyWindup: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -66,6 +78,10 @@ export const DEFAULT_SETTINGS: Settings = {
     despawnDelaySeconds: 0,
     minibossChancePerCellOverride: 0,
     sfxVolume: 70,
+    dashOverrides: {},
+    freezeAI: false,
+    telegraphOverlay: false,
+    dummyWindup: 0,
 };
 
 export const SETTINGS_KEY = "settings";
@@ -88,6 +104,10 @@ export function withGodModeGate(settings: Settings): Settings {
         liveCapOverride: DEFAULT_SETTINGS.liveCapOverride,
         despawnDelaySeconds: DEFAULT_SETTINGS.despawnDelaySeconds,
         minibossChancePerCellOverride: DEFAULT_SETTINGS.minibossChancePerCellOverride,
+        dashOverrides: {},
+        freezeAI: DEFAULT_SETTINGS.freezeAI,
+        telegraphOverlay: DEFAULT_SETTINGS.telegraphOverlay,
+        dummyWindup: DEFAULT_SETTINGS.dummyWindup,
     };
 }
 

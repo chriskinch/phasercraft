@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
 import type { GameState } from "./game/state";
+import { freshPacingLog, tickPacing, type PacingLog } from "@/lib/pacingLog";
 
 // Label on a POI's action button: town POIs (#771), biome chests (#1097).
 export type PoiActionLabel = "Enter" | "Travel" | "Open";
@@ -30,9 +31,16 @@ export interface RuntimeState {
     // Passive picker "Show all": also lists in-school passives not yet
     // learned. Session-only like newPassives: a reload resets it.
     passiveShowAll: boolean;
+    // The dash's cooldown for the HUD (#1168): wall-clock ms when it is ready
+    // again, and the cooldown's length. Null before the first dash.
+    dashCooldown: { readyAt: number; cooldownMs: number } | null;
+    // Bumped by the HUD's dash button; the player dashes along its move.
+    dashRequest: number;
     // God-mode playtest (#1151): the real game, held while the player tests in
     // the sandbox slot, restored as-is when the playtest ends. Never saved.
     playtest: GameState | null;
+    // Its pacing log (#1152): play time, levels reached, deaths.
+    pacing: PacingLog | null;
 }
 
 const initialState: RuntimeState = {
@@ -41,7 +49,10 @@ const initialState: RuntimeState = {
     poiRequest: null,
     newPassives: [],
     passiveShowAll: false,
+    dashCooldown: null,
+    dashRequest: 0,
     playtest: null,
+    pacing: null,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -60,6 +71,15 @@ const runtime = createSlice({
         clearPoiRequest(state) {
             state.poiRequest = null;
         },
+        setDashCooldown(
+            state,
+            { payload }: PayloadAction<{ readyAt: number; cooldownMs: number } | null>
+        ) {
+            state.dashCooldown = payload;
+        },
+        requestDash(state) {
+            state.dashRequest += 1;
+        },
         markPassivesNew(state, { payload }: PayloadAction<PassiveType[]>) {
             for (const id of payload) {
                 if (!state.newPassives.includes(id)) state.newPassives.push(id);
@@ -74,11 +94,31 @@ const runtime = createSlice({
         setPassiveShowAll(state, { payload }: PayloadAction<boolean>) {
             state.passiveShowAll = payload;
         },
-        beginPlaytest(state, { payload }: PayloadAction<GameState>) {
-            state.playtest = payload;
+        beginPlaytest: {
+            reducer(state, { payload }: PayloadAction<{ game: GameState; now: number }>) {
+                state.playtest = payload.game;
+                state.pacing = freshPacingLog(payload.now);
+            },
+            prepare: (game: GameState, now = Date.now()) => ({ payload: { game, now } }),
         },
         finishPlaytest(state) {
             state.playtest = null;
+            state.pacing = null;
+        },
+        resetPacing(state, { payload }: PayloadAction<number>) {
+            if (state.pacing) state.pacing = freshPacingLog(payload);
+        },
+        tickPlaytest(state, { payload }: PayloadAction<number>) {
+            if (state.pacing) state.pacing = tickPacing(state.pacing, payload);
+        },
+        recordPlaytestLevel(state, { payload }: PayloadAction<number>) {
+            state.pacing?.levels.push({ level: payload, playMs: state.pacing.playMs });
+        },
+        recordPlaytestDeath(
+            state,
+            { payload }: PayloadAction<{ biome: string; areaLevel: number }>
+        ) {
+            state.pacing?.deaths.push({ ...payload, playMs: state.pacing.playMs });
         },
     },
 });
@@ -87,6 +127,8 @@ export const {
     setAbilityState,
     setPoiPrompt,
     requestPoi,
+    setDashCooldown,
+    requestDash,
     clearPoiRequest,
     markPassivesNew,
     markPassiveSeen,
@@ -94,5 +136,9 @@ export const {
     setPassiveShowAll,
     beginPlaytest,
     finishPlaytest,
+    resetPacing,
+    tickPlaytest,
+    recordPlaytestLevel,
+    recordPlaytestDeath,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

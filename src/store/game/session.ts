@@ -2,6 +2,7 @@ import { createAction, PayloadAction } from "@reduxjs/toolkit";
 import pull from "lodash/pull";
 import type { EnemyType } from "@/types/game";
 import { isKnownClass } from "@/lib/classKits";
+import { isUnlocked } from "@/lib/biomeUnlocks";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
@@ -95,7 +96,15 @@ export const addSessionCases = (builder: ActionReducerMapBuilder<GameState>): vo
         .addCase(
             requestTravel,
             (state, action: PayloadAction<{ destination: TravelDestination }>) => {
-                state.travelRequest = action.payload.destination;
+                const { destination } = action.payload;
+                // A locked biome is refused (#1155): the request never reaches the town.
+                if (
+                    destination !== "town" &&
+                    !isUnlocked(state.unlockedBiomes ?? [], destination)
+                ) {
+                    return;
+                }
+                state.travelRequest = destination;
             }
         )
         .addCase(clearTravelRequest, (state) => {

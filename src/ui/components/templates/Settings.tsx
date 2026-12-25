@@ -10,13 +10,20 @@ import {
     godModeAscend,
     godModeLearnAllPassives,
     godModeSetLevel,
+    setBiomeUnlocked,
+    setBossKilled,
     requestDebugSpawn,
 } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
-import { endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
+import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
+import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { isUnlocked } from "@/lib/biomeUnlocks";
+import { BIOME_IDS, BIOMES, DEFAULT_BIOME } from "@/scenes/biomes/biomes";
+import { pacingLogText } from "@/lib/pacingLog";
+import { installProgressionLab } from "@store/progressionLab";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
@@ -26,6 +33,9 @@ import {
     type Settings as SettingsData,
     type StartLocation,
 } from "@services/settingsStorage";
+
+import CombatLabSettings from "@components/CombatLabSettings";
+import { applyLabSettings } from "@/lab/combatLab";
 
 import styles from "./Settings.module.css";
 
@@ -310,6 +320,114 @@ const PlaytestRow: React.FC = () => {
     );
 };
 
+// Playtest presets (#1152): jump the sandbox character to a point in
+// progression. Applying one starts a playtest if none is running.
+const PresetRow: React.FC = () => {
+    const store = useStore<RootState>();
+    const character = useSelector((state: RootState) => state.game.character);
+    const [id, setId] = useState(PLAYTEST_PRESETS[0]!.id);
+    if (!character) return null;
+    const preset = PLAYTEST_PRESETS.find((p) => p.id === id)!;
+
+    return (
+        <div className={styles.row}>
+            <label htmlFor="playtest-preset" className={styles.label}>
+                Jump to
+            </label>
+            <select
+                id="playtest-preset"
+                className={styles.input}
+                value={id}
+                onChange={(event) => setId(event.target.value)}
+            >
+                {PLAYTEST_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                        {p.label}
+                    </option>
+                ))}
+            </select>
+            <span className={styles.hint}>
+                Lv {preset.level}, {preset.gear === "none" ? "no" : preset.gear} gear,{" "}
+                {preset.coins} coins. Starts a playtest.
+            </span>
+            <Button text="Apply" size={1} onClick={() => applyPreset(store, preset)} />
+        </div>
+    );
+};
+
+// Biome unlocks (#1155): during a playtest only, so a real save can't change.
+// Each biome after the Forest can be locked or unlocked, and each boss marked
+// killed or not; the two are independent, unlike a real first kill.
+const BiomeProgressRows: React.FC = () => {
+    const dispatch = useDispatch();
+    const active = useSelector(isPlaytesting);
+    const unlocked = useSelector((state: RootState) => state.game.unlockedBiomes);
+    const kills = useSelector((state: RootState) => state.game.bossKills);
+    if (!active) return null;
+
+    const checkbox = (
+        id: string,
+        label: string,
+        checked: boolean,
+        onChange: (on: boolean) => void
+    ) => (
+        <div key={id} className={styles.row}>
+            <label htmlFor={id} className={styles.label}>
+                {label}
+            </label>
+            <input
+                id={id}
+                type="checkbox"
+                checked={checked}
+                onChange={(event) => onChange(event.target.checked)}
+            />
+        </div>
+    );
+
+    return (
+        <>
+            {BIOME_IDS.filter((id) => id !== DEFAULT_BIOME).map((id) =>
+                checkbox(
+                    `unlock-${id}`,
+                    `${BIOMES[id].name} unlocked`,
+                    isUnlocked(unlocked, id),
+                    (on) => dispatch(setBiomeUnlocked(id, on))
+                )
+            )}
+            {BIOME_IDS.map((id) =>
+                checkbox(
+                    `boss-${id}`,
+                    `${BIOMES[id].name} boss killed`,
+                    (kills[id] ?? 0) > 0,
+                    (on) => dispatch(setBossKilled(id, on))
+                )
+            )}
+        </>
+    );
+};
+
+// Playtest pacing log (#1152): play time, levels reached and deaths since the
+// playtest (or its last preset) began, to check against the spec's targets.
+const PacingRow: React.FC = () => {
+    const pacing = useSelector((state: RootState) => state.runtime?.pacing ?? null);
+    if (!pacing) return null;
+    const text = pacingLogText(pacing);
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Pacing log</span>
+            <pre className={`${styles.hint} ${styles.wide}`} aria-label="Pacing log">
+                {text}
+            </pre>
+            <Button
+                text="Copy"
+                size={1}
+                onClick={() => void navigator.clipboard?.writeText(text)}
+            />
+        </div>
+    );
+};
+
 // God-mode ascension (docs/specs/ascension.md, step 5): ascend the current
 // character with a chosen second class, skipping the level gate. Shown only with
 // a character; once ascended it shows the result instead.
@@ -369,6 +487,8 @@ const Settings: React.FC = () => {
         const next: SettingsData = { ...settings, ...patch };
         writeSettings(next);
         setSettings(next);
+        // Combat lab values (dash tuning, Freeze AI) apply live, in a fight too.
+        applyLabSettings(next);
     };
 
     const toggle =
@@ -391,6 +511,7 @@ const Settings: React.FC = () => {
     const toggleGodMode = () => {
         if (settings.godMode) endPlaytest(store);
         update(withGodModeGate({ ...settings, godMode: !settings.godMode }));
+        installProgressionLab(store);
     };
 
     // Switching it on learns every passive in the current game straight away;
@@ -488,6 +609,9 @@ const Settings: React.FC = () => {
                     <div role="group" aria-label="Progression" className={styles.section}>
                         <h3 className={styles.heading}>Progression</h3>
                         <PlaytestRow />
+                        <PresetRow />
+                        <BiomeProgressRows />
+                        <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
                         <h3 className={styles.heading}>Debug</h3>
@@ -542,6 +666,7 @@ const Settings: React.FC = () => {
                         <CharacterLevelRow />
                         <AscendRow />
                     </div>
+                    <CombatLabSettings settings={settings} update={update} />
                 </div>
             )}
         </div>
