@@ -42,7 +42,6 @@ export interface SignatureLabApi {
     windups(): WindupTuning;
     tuneWindups(change: Partial<WindupTuning>): void;
     windupOf(species: string): number;
-    playerStunned(): boolean;
 }
 
 /** What these tools need from the biome scene. BiomeScene provides it. */
@@ -66,6 +65,13 @@ export function labId(enemy: Enemy): number {
         ids.set(enemy, id);
     }
     return id;
+}
+
+/** Every species with a signature move, in config order. */
+export function signatureSpecies(): string[] {
+    return Object.entries(enemyTypes as Record<string, { abilities?: { kind: string }[] }>)
+        .filter(([, config]) => config.abilities?.some((a) => a.kind === "signature"))
+        .map(([id]) => id);
 }
 
 /** The base windup of a species' signature move, or null if it has none. */
@@ -159,6 +165,5 @@ export function createSignatureLab(scene: SignatureLabScene): SignatureLabApi {
             const base = baseWindup(species);
             return base === null ? 0 : effectiveWindup(base, species);
         },
-        playerStunned: () => scene.player?.isStunned?.() ?? false,
     };
 }

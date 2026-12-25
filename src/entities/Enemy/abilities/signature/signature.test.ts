@@ -31,7 +31,7 @@ function setup(def: SignatureAbilityDef = charge) {
         x: 100,
         y: 0,
         alive: true,
-        banes: { applyControl: vi.fn(), apply: vi.fn() },
+        banes: { applyControl: vi.fn(), releaseControl: vi.fn(), apply: vi.fn() },
         dash: { isDodging: () => dodging },
     };
     const tweens: { config: Record<string, unknown>; remove: ReturnType<typeof vi.fn> }[] = [];
@@ -70,8 +70,12 @@ function setup(def: SignatureAbilityDef = charge) {
         },
     };
     const handle = attachSignature(enemy as unknown as Enemy, def);
+    let clock = 1000;
     const step = (ms: number, frame = 16) => {
-        for (let t = 0; t < ms; t += frame) events.emit("update", 0, frame);
+        for (let t = 0; t < ms; t += frame) {
+            clock += frame;
+            events.emit("update", clock, frame);
+        }
     };
     return {
         handle,
@@ -101,6 +105,26 @@ describe("signature move", () => {
         expect(player.banes.applyControl).toHaveBeenCalledWith("stun", expect.anything(), 500);
         expect(handle.phase()).toBe("cooldown");
         expect(handle.cooldownLeft()).toBeGreaterThanOrEqual(6);
+    });
+
+    it("ends its stun on the loop clock, not the effect's own timer", () => {
+        const { handle, player, step } = setup();
+        handle.makeReady();
+        step(16);
+        step(820);
+        expect(player.banes.releaseControl).not.toHaveBeenCalled();
+        step(520);
+        expect(player.banes.releaseControl).toHaveBeenCalledWith("stun", expect.anything());
+    });
+
+    it("a trigger mid-charge ends the run at its end point and starts again", () => {
+        const { handle, enemy, step } = setup({ ...charge, charge: true });
+        handle.makeReady();
+        step(850);
+        expect(handle.phase()).toBe("charging");
+        expect(handle.trigger()).toBe(true);
+        expect(enemy.x).toBeCloseTo(200);
+        expect(handle.phase()).toBe("windup");
     });
 
     it("misses a player who left the zone during the windup", () => {

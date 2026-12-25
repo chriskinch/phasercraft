@@ -1,7 +1,9 @@
 // Windup tuning for signature moves (#1170): the Combat lab's global and
 // per-species multipliers, applied live, and the floor every windup keeps so
 // the dash can always answer it (spec: never below dodge window + 0.3s).
-// Session-only: nothing here is saved.
+// Applied from the Combat lab settings (lab/combatLab.ts applyLabSettings).
+
+import { dashTuning } from "@config/dash";
 
 export interface WindupTuning {
     global: number;
@@ -10,11 +12,8 @@ export interface WindupTuning {
 
 /** Reaction time a windup keeps on top of the dash's dodge window, in seconds. */
 export const WINDUP_REACTION = 0.3;
-// The dash's dodge window until the dash's own tuning is wired in (#1168).
-const FALLBACK_DODGE_WINDOW = 0.2;
-
 let tuning: WindupTuning = { global: 1, species: {} };
-let dodgeWindow: () => number = () => FALLBACK_DODGE_WINDOW;
+let dodgeWindow: () => number = () => dashTuning().dodgeWindow;
 
 export const windupTuning = (): WindupTuning => ({
     global: tuning.global,
@@ -40,7 +39,7 @@ export function windupChanges(): Partial<WindupTuning> {
     return out;
 }
 
-/** Where the floor reads the dash's dodge window, in seconds. */
+/** Where the floor reads the dash's dodge window, in seconds (tests swap it). */
 export function setDodgeWindowSource(source: () => number): void {
     dodgeWindow = source;
 }

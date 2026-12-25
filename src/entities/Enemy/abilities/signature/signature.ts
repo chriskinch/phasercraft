@@ -4,6 +4,7 @@ import { ENEMY_HIT_MINION } from "@entities/Minion/events";
 import { BANE_DEFS, type BaneRequest } from "@entities/UI/baneDefs";
 import type { OnHitAbilityDef, SignatureAbilityDef, SignatureEffect } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
+import { isAIFrozen } from "@/lab/freeze";
 import { onHitBaneRequest } from "../onHit";
 import type { AbilityHandle } from "../types";
 import { claimTelegraph, releaseTelegraph } from "./coordinator";
@@ -16,7 +17,9 @@ import { anyZoneContains, reachOf, zonesFor, type Point, type Zone } from "./zon
 // windup; then everything inside the zone takes the hit, except a player in
 // their dash's dodge window. A stun, freeze or knockback during the windup
 // cancels the move and starts its cooldown. Driven by the scene's update
-// event, so it pauses with the scene.
+// event, so it pauses with the scene; windups and cooldowns are timed on that
+// event's clock (the game loop's own time), not on summed frame deltas, which
+// Phaser smooths and so fall behind on slow frames.
 
 const CHARGE_MS = 220;
 // How far behind its target a blinking enemy lands, in px.
@@ -24,8 +27,6 @@ const BLINK_BEHIND = 40;
 // A cooldown drawn for an enemy's first move, as a share of the range: enemies
 // spawned together do not all fire on sight.
 const FIRST_COOLDOWN_SHARE = 0.5;
-// Control source for the move's stun/root on the player.
-const MOVE_SOURCE = { id: "signature-move" };
 
 export type MovePhase = "ready" | "windup" | "charging" | "cooldown";
 
@@ -61,14 +62,13 @@ function drawCooldown([min, max]: [number, number], share = 1): number {
     return (min + Math.random() * (max - min)) * share * 1000;
 }
 
-/** The player-side effect of a move that lands. */
-function applyEffect(scene: GameSceneLike, effect: SignatureEffect): void {
+/**
+ * The player-side bane of a move that lands. A stun or root is applied by the
+ * handle itself (it ends it on the loop clock).
+ */
+function applyBane(scene: GameSceneLike, effect: SignatureEffect): void {
     const banes = scene.player?.banes;
-    if (!banes) return;
-    if (effect.kind === "stun" || effect.kind === "root") {
-        banes.applyControl(effect.kind, MOVE_SOURCE, effect.seconds * 1000);
-        return;
-    }
+    if (!banes || effect.kind === "stun" || effect.kind === "root") return;
     if (!("magnitude" in effect) && !(effect.kind in BANE_DEFS)) return;
     const bane = effect as Extract<SignatureEffect, { magnitude?: number }>;
     const onHit: OnHitAbilityDef = {
@@ -87,14 +87,28 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
     const scene = enemy.scene as GameSceneLike;
     const species = enemy.key;
     let phase: MovePhase = "cooldown";
-    let cooldownMs = drawCooldown(def.cooldown, FIRST_COOLDOWN_SHARE);
-    let elapsedMs = 0;
+    // The game loop time of the latest update; windups and cooldowns read it.
+    let now = 0;
+    let readyAt: number | null = null;
+    let firstCooldownMs: number | null = drawCooldown(def.cooldown, FIRST_COOLDOWN_SHARE);
+    let windupStart = 0;
     let windupMs = 0;
     let zones: Zone[] = [];
     let view: TelegraphView | null = null;
     let released = false;
     let interrupted = false;
     let chargeTween: { remove(): void } | null = null;
+    let chargeEnd: Point | null = null;
+    // A stun or root this move put on the player, ended at `until` on the loop
+    // clock (the effect's own timer runs on the smoothed scene clock and is
+    // kept only as a backstop). The handle is its control source.
+    let control: { kind: "stun" | "root"; until: number } | null = null;
+
+    const endControl = (): void => {
+        if (!control) return;
+        scene.player?.banes?.releaseControl(control.kind, handleSource);
+        control = null;
+    };
 
     const target = (): Hittable | null => {
         const t = (enemy.foe ?? enemy.target) as Hittable | null;
@@ -108,15 +122,21 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         releaseTelegraph(scene, handle);
     };
 
+    const drawReadyAt = (): void => {
+        readyAt = now + drawCooldown(def.cooldown);
+    };
+
     const startCooldown = (): void => {
         phase = "cooldown";
-        cooldownMs = drawCooldown(def.cooldown);
+        if (readyAt === null || readyAt <= now) drawReadyAt();
     };
+
+    const elapsedMs = (): number => now - windupStart;
 
     const begin = (aim: Hittable): void => {
         phase = "windup";
         interrupted = false;
-        elapsedMs = 0;
+        windupStart = now;
         windupMs = effectiveWindup(def.windup, species) * 1000;
         if (def.blink) blinkBehind(aim);
         zones = zonesFor(def, enemy, aim);
@@ -140,7 +160,12 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         const player = scene.player;
         if (player?.alive && anyZoneContains(zones, player) && !isDodging(player)) {
             scene.events.emit("enemy:attack", power, "melee", enemy);
-            if (def.effect) applyEffect(scene, def.effect);
+            const effect = def.effect;
+            if (effect?.kind === "stun" || effect?.kind === "root") {
+                endControl();
+                player.banes.applyControl(effect.kind, handleSource, effect.seconds * 1000);
+                control = { kind: effect.kind, until: now + effect.seconds * 1000 };
+            } else if (effect) applyBane(scene, effect);
         }
         // Player minions (#731) caught in the zone take the hit too.
         const reach = Math.max(...zones.map((z) => z.size + z.width));
@@ -174,6 +199,7 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
             y: enemy.y + (want.y - enemy.y) * fraction,
         };
         phase = "charging";
+        chargeEnd = end;
         chargeTween = scene.tweens.add({
             targets: enemy,
             x: end.x,
@@ -181,20 +207,37 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
             duration: CHARGE_MS * fraction || 1,
             onComplete: () => {
                 chargeTween = null;
+                chargeEnd = null;
                 if (!released) startCooldown();
             },
         });
     };
 
-    const update = (_time: number, delta: number): void => {
-        if (released || !enemy.alive || enemy.state !== "spawned") return;
-        if (phase === "cooldown") {
-            cooldownMs -= delta;
-            if (cooldownMs <= 0) phase = "ready";
+    // Ends a charge at once, at its end point (a Combat lab trigger mid-run).
+    const finishCharge = (): void => {
+        chargeTween?.remove();
+        chargeTween = null;
+        if (chargeEnd) {
+            enemy.setPosition(chargeEnd.x, chargeEnd.y);
+            enemy.body?.updateFromGameObject();
         }
+        chargeEnd = null;
+        startCooldown();
+    };
+
+    const update = (time: number): void => {
+        now = time;
+        if (control && now >= control.until) endControl();
+        if (firstCooldownMs !== null) {
+            readyAt = now + firstCooldownMs;
+            firstCooldownMs = null;
+        }
+        if (released || !enemy.alive || enemy.state !== "spawned") return;
+        if (phase === "cooldown" && readyAt !== null && now >= readyAt) phase = "ready";
         if (phase === "ready") {
             const aim = target();
-            if (!aim || enemy.isStunned() || enemy.isDisplaced?.()) return;
+            // Freeze AI (Combat lab) holds natural moves; trigger() still works.
+            if (!aim || isAIFrozen() || enemy.isStunned() || enemy.isDisplaced?.()) return;
             if (enemy.distanceToTarget() > reachOf(def, enemy.attack_radius ?? 0)) return;
             if (!claimTelegraph(scene, aim, handle)) return;
             begin(aim);
@@ -203,19 +246,22 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         if (phase !== "windup") return;
         if (interrupted || enemy.isStunned() || enemy.isDisplaced?.()) {
             endWindup();
+            drawReadyAt();
             startCooldown();
             return;
         }
-        elapsedMs += delta;
-        view?.draw(Math.min(1, elapsedMs / windupMs));
-        if (elapsedMs < windupMs) return;
+        view?.draw(Math.min(1, elapsedMs() / windupMs));
+        if (elapsedMs() < windupMs) return;
         const line = zones[0];
         strike();
+        // The cooldown starts at the hit, also for a charge still running.
+        drawReadyAt();
         endWindup();
         if (def.charge && line) charge(line);
         else startCooldown();
     };
 
+    const handleSource = { id: `signature-${def.name}` };
     const handle: SignatureHandle = {
         kind: "signature",
         def,
@@ -226,19 +272,25 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         },
         trigger: () => {
             const aim = target() ?? scene.player;
-            if (released || !aim || phase === "windup" || phase === "charging") return false;
+            if (released || !aim || phase === "windup") return false;
+            if (phase === "charging") finishCharge();
             if (!claimTelegraph(scene, aim, handle)) return false;
             begin(aim);
             return true;
         },
         makeReady: () => {
             if (phase === "cooldown") phase = "ready";
-            cooldownMs = 0;
+            firstCooldownMs = null;
+            readyAt = null;
         },
-        cooldownLeft: () => (phase === "cooldown" ? Math.max(0, cooldownMs) / 1000 : 0),
+        cooldownLeft: () => {
+            if (phase === "ready") return 0;
+            if (firstCooldownMs !== null) return firstCooldownMs / 1000;
+            return readyAt === null ? 0 : Math.max(0, readyAt - now) / 1000;
+        },
         telegraph: () =>
             phase === "windup"
-                ? { zones, fill: Math.min(1, elapsedMs / windupMs), windup: windupMs / 1000 }
+                ? { zones, fill: Math.min(1, elapsedMs() / windupMs), windup: windupMs / 1000 }
                 : null,
         cleanup: () => {
             if (released) return;
@@ -246,6 +298,7 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
             scene.events?.off("update", update);
             chargeTween?.remove();
             chargeTween = null;
+            endControl();
             endWindup();
         },
     };

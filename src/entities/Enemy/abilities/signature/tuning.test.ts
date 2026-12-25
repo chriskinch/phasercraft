@@ -7,10 +7,11 @@ import {
     windupChanges,
     windupFloor,
 } from "./tuning";
+import { dashTuning } from "@config/dash";
 
 afterEach(() => {
     resetWindups();
-    setDodgeWindowSource(() => 0.2);
+    setDodgeWindowSource(() => dashTuning().dodgeWindow);
 });
 
 describe("windup tuning", () => {

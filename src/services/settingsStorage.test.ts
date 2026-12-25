@@ -55,6 +55,7 @@ describe("readSettings", () => {
             dashOverrides: { cooldown: 2 },
             freezeAI: true,
             dummyWindup: 0.8,
+            windupOverrides: { global: 1.5 },
         };
         expect(writeSettings(settings)).toBe(true);
         expect(readSettings()).toEqual(settings);

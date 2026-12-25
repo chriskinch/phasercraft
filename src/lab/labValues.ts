@@ -1,4 +1,5 @@
 import { DASH_DEFAULTS, type DashTuning } from "@config/dash";
+import type { WindupTuning } from "@entities/Enemy/abilities/signature/tuning";
 
 // The Combat lab's tunable values (#1169): slider ranges for the Settings
 // screen, and the "Copy values" payload of what differs from the defaults.
@@ -9,7 +10,7 @@ export interface SliderSpec<K extends string> {
     min: number;
     max: number;
     step: number;
-    unit: "px" | "s";
+    unit: "px" | "s" | "x";
 }
 
 export const DASH_SLIDERS: SliderSpec<keyof DashTuning>[] = [
@@ -28,6 +29,36 @@ export const DUMMY_WINDUP_SLIDER: SliderSpec<"windup"> = {
     step: 0.05,
     unit: "s",
 };
+
+/** Signature-move windup multipliers (#1170): every species, then one species. */
+export const WINDUP_GLOBAL_SLIDER: SliderSpec<"global"> = {
+    key: "global",
+    label: "Windup (all)",
+    min: 0.1,
+    max: 3,
+    step: 0.05,
+    unit: "x",
+};
+export const WINDUP_SPECIES_SLIDER: SliderSpec<"species"> = {
+    key: "species",
+    label: "Species windup",
+    min: 0.1,
+    max: 3,
+    step: 0.05,
+    unit: "x",
+};
+
+/** Drops multipliers of 1, so only real changes are kept. */
+export function changedWindups(overrides: Partial<WindupTuning>): Partial<WindupTuning> {
+    const out: Partial<WindupTuning> = {};
+    if (typeof overrides.global === "number" && Math.abs(overrides.global - 1) > 1e-9)
+        out.global = overrides.global;
+    const species = Object.fromEntries(
+        Object.entries(overrides.species ?? {}).filter(([, m]) => Math.abs(m - 1) > 1e-9)
+    );
+    if (Object.keys(species).length) out.species = species;
+    return out;
+}
 
 /** Rounds `value` to the slider's step (range inputs report e.g. "0.15000000000000002"). */
 export function snap(value: number, step: number): number {
@@ -52,7 +83,14 @@ export function changedDash(overrides: Partial<DashTuning>): Partial<DashTuning>
  * tunes (`{ dash: { cooldown: 2 } }`), or `{}` when nothing changed. Ready to
  * paste into a PR or the combat spec.
  */
-export function copyPayload(overrides: Partial<DashTuning>): Record<string, unknown> {
+export function copyPayload(
+    overrides: Partial<DashTuning>,
+    windupOverrides: Partial<WindupTuning> = {}
+): Record<string, unknown> {
     const dash = changedDash(overrides);
-    return Object.keys(dash).length ? { dash } : {};
+    const windup = changedWindups(windupOverrides);
+    return {
+        ...(Object.keys(dash).length && { dash }),
+        ...(Object.keys(windup).length && { windup }),
+    };
 }

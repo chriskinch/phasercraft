@@ -5,13 +5,17 @@ import { runningCombatLab } from "@/lab/combatLab";
 import {
     DASH_SLIDERS,
     DUMMY_WINDUP_SLIDER,
+    WINDUP_GLOBAL_SLIDER,
+    WINDUP_SPECIES_SLIDER,
     changedDash,
+    changedWindups,
     copyPayload,
     snap,
     type SliderSpec,
 } from "@/lab/labValues";
 import { DUMMY_DEFAULTS } from "@/lab/practiceDummy";
 import type { Settings } from "@services/settingsStorage";
+import { signatureSpecies } from "@/lab/signatureLab";
 
 import styles from "../templates/Settings.module.css";
 
@@ -61,8 +65,24 @@ const SliderRow: React.FC<{
     </div>
 );
 
+// Species with a signature move, for the per-species windup picker (#1170).
+const MOVE_SPECIES = signatureSpecies();
+
 const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
     const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+    const [moveSpecies, setMoveSpecies] = useState(MOVE_SPECIES[0] ?? "");
+    const windups = settings.windupOverrides ?? {};
+    const speciesMult = windups.species?.[moveSpecies] ?? 1;
+
+    const tuneWindups = (change: { global?: number; species?: Record<string, number> }) => {
+        setCopied("idle");
+        update({
+            windupOverrides: changedWindups({
+                global: change.global ?? windups.global,
+                species: { ...windups.species, ...change.species },
+            }),
+        });
+    };
     const lab = runningCombatLab();
     const overrides = settings.dashOverrides ?? {};
     const windup = settings.dummyWindup > 0 ? settings.dummyWindup : DUMMY_DEFAULTS.windup;
@@ -79,7 +99,9 @@ const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
 
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(JSON.stringify(copyPayload(overrides), null, 2));
+            await navigator.clipboard.writeText(
+                JSON.stringify(copyPayload(overrides, windups), null, 2)
+            );
             setCopied("copied");
         } catch {
             setCopied("failed");
@@ -88,7 +110,7 @@ const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
 
     const reset = () => {
         setCopied("idle");
-        update({ dashOverrides: {}, dummyWindup: 0 });
+        update({ dashOverrides: {}, dummyWindup: 0, windupOverrides: {} });
     };
 
     return (
@@ -124,6 +146,39 @@ const CombatLabSettings: React.FC<Props> = ({ settings, update }) => {
                 value={windup}
                 changed={settings.dummyWindup > 0}
                 onChange={tuneWindup}
+            />
+            <span className={styles.hint}>
+                Signature move windups. In a fight, T makes the nearest enemy use its move.
+            </span>
+            <SliderRow
+                spec={WINDUP_GLOBAL_SLIDER}
+                id="lab-windup-global"
+                value={windups.global ?? 1}
+                changed={windups.global !== undefined}
+                onChange={(value) => tuneWindups({ global: value })}
+            />
+            <div className={styles.row}>
+                <label htmlFor="lab-windup-species-pick" className={styles.label}>
+                    Windup species
+                </label>
+                <select
+                    id="lab-windup-species-pick"
+                    value={moveSpecies}
+                    onChange={(event) => setMoveSpecies(event.target.value)}
+                >
+                    {MOVE_SPECIES.map((id) => (
+                        <option key={id} value={id}>
+                            {id}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <SliderRow
+                spec={WINDUP_SPECIES_SLIDER}
+                id="lab-windup-species"
+                value={speciesMult}
+                changed={windups.species?.[moveSpecies] !== undefined}
+                onChange={(value) => tuneWindups({ species: { [moveSpecies]: value } })}
             />
             <div className={styles.row}>
                 <span className={styles.label}>Freeze AI</span>

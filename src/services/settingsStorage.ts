@@ -6,6 +6,7 @@
 //
 // Settings live under their own key, distinct from the `slot_a/b/c` save slots.
 
+import type { WindupTuning } from "@entities/Enemy/abilities/signature/tuning";
 import type { DashTuning } from "@config/dash";
 
 // Where a new game drops the player. "default" is the game's normal entry
@@ -56,6 +57,8 @@ export interface Settings {
     dashOverrides: Partial<DashTuning>;
     // Pauses every enemy's decisions (Freeze AI).
     freezeAI: boolean;
+    // Signature-move windup multipliers that differ from 1 (#1170).
+    windupOverrides: Partial<WindupTuning>;
     // The practice dummy's slam windup in seconds; 0 for its default.
     dummyWindup: number;
 }
@@ -79,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
     dashOverrides: {},
     freezeAI: false,
     dummyWindup: 0,
+    windupOverrides: {},
 };
 
 export const SETTINGS_KEY = "settings";
@@ -104,6 +108,7 @@ export function withGodModeGate(settings: Settings): Settings {
         dashOverrides: {},
         freezeAI: DEFAULT_SETTINGS.freezeAI,
         dummyWindup: DEFAULT_SETTINGS.dummyWindup,
+        windupOverrides: {},
     };
 }
 
