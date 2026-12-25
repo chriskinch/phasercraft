@@ -6,6 +6,7 @@ import { addBestiaryCases } from "./game/bestiary";
 import { addCharacterCases } from "./game/character";
 import { addSaveCases } from "./game/save";
 import { addSessionCases } from "./game/session";
+import { addProgressCases } from "./game/progress";
 import { addScrollsCases } from "./game/scrolls";
 import { addPassivesCases } from "./game/passives";
 
@@ -77,6 +78,7 @@ export {
     updateStats,
 } from "./game/character";
 export { loadGame, restoreGame, setSaveSlot } from "./game/save";
+export { recordBossKill, setBiomeUnlocked, setBossKilled } from "./game/progress";
 export {
     switchUi,
     toggleFilter,
@@ -126,6 +128,7 @@ export const gameReducer = createReducer(initState, (builder) => {
     addCharacterCases(builder);
     addSaveCases(builder);
     addSessionCases(builder);
+    addProgressCases(builder);
     addScrollsCases(builder);
     addPassivesCases(builder);
 });

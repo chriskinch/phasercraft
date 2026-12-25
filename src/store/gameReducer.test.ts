@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
+import type { BiomeId } from "@/scenes/biomes/biomes";
 import {
     gameReducer,
     addCoins,
@@ -222,11 +223,19 @@ describe("gameReducer", () => {
     describe("travel requests", () => {
         it("requestTravel records the destination", () => {
             const initial = gameReducer(undefined, { type: "@@INIT" });
-            const toBiome = gameReducer(initial, requestTravel("desert"));
-            expect(toBiome.travelRequest).toBe("desert");
+            const toBiome = gameReducer(initial, requestTravel("forest"));
+            expect(toBiome.travelRequest).toBe("forest");
 
             const toTown = gameReducer(initial, requestTravel("town"));
             expect(toTown.travelRequest).toBe("town");
+        });
+
+        it("requestTravel refuses a locked biome and keeps an open one (#1155)", () => {
+            const initial = gameReducer(undefined, { type: "@@INIT" });
+            expect(gameReducer(initial, requestTravel("desert")).travelRequest).toBeNull();
+            const opened = { ...initial, unlockedBiomes: ["forest", "desert"] as BiomeId[] };
+            expect(gameReducer(opened, requestTravel("desert")).travelRequest).toBe("desert");
+            expect(gameReducer(opened, requestTravel("tundra")).travelRequest).toBeNull();
         });
 
         it("clearTravelRequest nulls it back out", () => {
