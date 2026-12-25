@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { statMultiplierForLevel } from "@helpers/levelBands";
 import { Events } from "phaser";
 import BiomeScene from "./BiomeScene";
 import type { SpawnHost, default as SpawnDirector } from "./SpawnDirector";
@@ -612,17 +613,20 @@ describe("BiomeScene.difficultyAt", () => {
     };
 
     it.each([
-        ["forest", 1, 3],
-        ["desert", 1.5, 4.5],
-        ["tundra", 2, 6],
-    ] as const)("%s runs from %s at the start to %s at the far edge", (biome, start, edge) => {
-        expect(at(biome, { x: 0, y: 0 })).toBeCloseTo(start);
-        expect(at(biome, { x: 600, y: 800 })).toBeCloseTo(edge);
-        expect(at(biome, { x: 3000, y: 0 })).toBeCloseTo(edge);
-    });
+        ["forest", 1, 20],
+        ["desert", 15, 35],
+        ["tundra", 30, 50],
+    ] as const)(
+        "%s runs from area Lv %s at the start to Lv %s at the far edge (#1153)",
+        (biome, start, edge) => {
+            expect(at(biome, { x: 0, y: 0 })).toBeCloseTo(statMultiplierForLevel(start));
+            expect(at(biome, { x: 600, y: 800 })).toBeCloseTo(statMultiplierForLevel(edge));
+            expect(at(biome, { x: 3000, y: 0 })).toBeCloseTo(statMultiplierForLevel(edge));
+        }
+    );
 
     it("rises linearly with straight-line distance", () => {
-        expect(at("forest", { x: 0, y: 500 })).toBeCloseTo(2);
+        expect(at("forest", { x: 0, y: 500 })).toBeCloseTo(statMultiplierForLevel(10.5));
     });
 
     it("is what the spawn host hands the director", () => {
@@ -630,7 +634,9 @@ describe("BiomeScene.difficultyAt", () => {
         scene.player_start = { x: 0, y: 0 };
         scene.max_spawn_distance = 1000;
 
-        expect(scene.spawnHost().difficultyAt({ x: 1000, y: 0 })).toBeCloseTo(3);
+        expect(scene.spawnHost().difficultyAt({ x: 1000, y: 0 })).toBeCloseTo(
+            statMultiplierForLevel(20)
+        );
     });
 
     it("passes the director's difficulty on to the enemy and miniboss it spawns", () => {

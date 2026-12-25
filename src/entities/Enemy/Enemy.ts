@@ -25,6 +25,7 @@ import { attachAbilities, releaseAbilities } from "./abilities/registry";
 import { isAIFrozen } from "@/lab/freeze";
 import type { AbilityHandle } from "./abilities/types";
 import { applyDifficulty, difficultyLevel } from "@helpers/difficulty";
+import { killXp, lootDifficulty } from "@helpers/levelBands";
 import { FONTS, pixelFontSize } from "@config/fonts";
 import { hudLift } from "@config/creatureSize";
 import { dropLoot } from "@entities/Loot/dropLoot";
@@ -767,18 +768,19 @@ class Enemy extends GameObjects.Container {
 
     /**
      * Sets this enemy's stats from its creature's `stats` at `difficulty`
-     * (#596): health and damage scale, and with them the XP it is worth (a
-     * tenth of max health); coins and gems it drops are worth `difficulty` ×
-     * more. Healing is a fraction of max health, so it scales on its own.
+     * (#596): health and damage scale, and with them the XP it is worth
+     * (killXp of its max health at its level, #1153); coins and gems it drops
+     * are worth `difficulty` × more. Healing is a fraction of max health, so it
+     * scales on its own.
      */
     scaleToDifficulty(stats: EnemyStats, coin_multiplier: number, difficulty: number): void {
         this.difficulty = difficulty;
-        this.level = difficultyLevel(difficulty, stats);
+        this.level = difficultyLevel(difficulty);
         this.coin_multiplier = coin_multiplier * difficulty;
         this.base_stats = applyDifficulty(stats, difficulty);
         this.stats = { ...this.base_stats };
         this.stats.health_value = this.stats.health_max;
-        this.xp = this.stats.health_max / 10;
+        this.xp = Math.round(killXp(this.stats.health_max, this.level));
     }
 
     /**
@@ -1039,7 +1041,8 @@ class Enemy extends GameObjects.Container {
             entry: this.bestiaryId(),
             species: this.key,
             boss: this.boss,
-            difficulty: this.difficulty ?? 1,
+            // Passive tiers roll on the loot-boost scale, not the stat multiplier (#1153).
+            difficulty: lootDifficulty(this.difficulty ?? 1),
             tier: this.tier,
             coin_multiplier: this.coin_multiplier ?? 1,
         });
