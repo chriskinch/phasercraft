@@ -1,5 +1,6 @@
 import { readSettings } from "@services/settingsStorage";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
+import { pacingLogText } from "@/lib/pacingLog";
 import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
 import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
@@ -30,6 +31,8 @@ export interface ProgressionLabApi {
     openSettings(): void;
     /** Saves to the current slot, as the System menu's Save does. */
     saveGame(): void;
+    /** The running playtest's pacing log as copied text; null without one. */
+    pacingLog(): string | null;
 }
 
 declare global {
@@ -73,6 +76,10 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
         saveGame: () => {
             const state = store.getState();
             if (state.game.saveSlot) writeSave(state.game.saveSlot, state);
+        },
+        pacingLog: () => {
+            const pacing = store.getState().runtime?.pacing;
+            return pacing ? pacingLogText(pacing) : null;
         },
     };
 }

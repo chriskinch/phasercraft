@@ -1,5 +1,5 @@
 import { PLAYTEST_SLOT } from "@services/saveStorage";
-import { beginPlaytest, finishPlaytest } from "./runtimeReducer";
+import { beginPlaytest, finishPlaytest, resetPacing } from "./runtimeReducer";
 import {
     setBiomeUnlocked,
     setBossKilled,
@@ -70,4 +70,6 @@ export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
         const next = opensNext(id);
         store.dispatch(setBossKilled(id, next !== null && preset.unlocked.includes(next)));
     }
+    // Pacing is measured from the preset's starting point, not from level 1.
+    store.dispatch(resetPacing(Date.now()));
 }

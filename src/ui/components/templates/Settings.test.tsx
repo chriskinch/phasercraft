@@ -515,6 +515,15 @@ describe("Settings template", () => {
             expect(store.getState().game.bossKills).toEqual({});
         });
 
+        it("shows the pacing log only while a playtest runs (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            renderWithProviders(<Settings />, { store: playtestStore() });
+            expect(screen.queryByLabelText("Pacing log")).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+            expect(screen.getByLabelText("Pacing log")).toHaveTextContent("Play time: 0h 00m");
+            expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
+        });
+
         it("ends a running playtest when God mode is switched off", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             const store = playtestStore();
