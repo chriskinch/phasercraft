@@ -1,19 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Enemy from "./Enemy";
-import { LEASH_IDLE_MS } from "./packs";
+import { LEASH_IDLE_MS, LEASH_SETTLE_MS } from "./packs";
 
 // Pack alert and leash on the enemy (#1175). Constructor-free enemies on a
-// hand-run clock; delayed calls run when the clock passes them.
+// hand-run clock; each advance lets every enemy act on alerts that fell due.
 
 vi.mock("@entities/Weapons/Projectile", () => ({ default: vi.fn() }));
 vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 
 function world() {
-    const delayed: { at: number; fn: () => void }[] = [];
-    const time = {
-        now: 0,
-        delayedCall: vi.fn((ms: number, fn: () => void) => delayed.push({ at: time.now + ms, fn })),
-    };
+    const time = { now: 0 };
     const enemies: Enemy[] = [];
     const scene = {
         time,
@@ -21,10 +17,10 @@ function world() {
         events: { emit: vi.fn() },
     };
     const advance = (ms: number) => {
-        time.now += ms;
-        for (const call of delayed.filter((d) => d.at <= time.now)) {
-            delayed.splice(delayed.indexOf(call), 1);
-            call.fn();
+        // In 10ms frames, as update() would.
+        for (let t = 0; t < ms; t += 10) {
+            time.now += Math.min(10, ms - t);
+            for (const enemy of enemies) enemy.wakeIfDue();
         }
     };
     const spawn = (x: number, pack: string | null, boss = false): Enemy => {
@@ -35,6 +31,8 @@ function world() {
             y: 0,
             home: { x, y: 0 },
             pack,
+            alert_due: null,
+            engaged_at: null,
             alive: true,
             active: true,
             state: "spawned",
@@ -155,6 +153,10 @@ describe("Enemy leash", () => {
 
         enemy.walkHome(16);
         expect(setValue).toHaveBeenCalledWith(60);
+        // Healed, it stands a moment, still untouchable, then can be pulled again.
+        expect(enemy.isLeashing()).toBe(true);
+        w.advance(LEASH_SETTLE_MS);
+        enemy.walkHome(16);
         expect(enemy.isLeashing()).toBe(false);
     });
 });

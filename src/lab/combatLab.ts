@@ -165,7 +165,7 @@ export function createCombatLab(scene: LabScene): CombatLab {
 
     return {
         // Pack tools (#1175): Spawn pack, alert and leash.
-        ...createPackLab(scene, { moveTo, standable }),
+        ...createPackLab(scene, { moveTo, standable, clearLine }),
 
         ready: () => scene.sys.isActive() && !!scene.player && player().alive,
 

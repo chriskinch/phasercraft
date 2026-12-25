@@ -11,8 +11,10 @@ export const ALERT_STAGGER_MS: readonly [number, number] = [200, 600];
 export const LEASH_DISTANCE = 700;
 /** This long without hitting or being hit, an enemy gives up, in ms. */
 export const LEASH_IDLE_MS = 8000;
-/** Within this of its spawn, a leashing enemy is home. */
-export const HOME_RADIUS = 16;
+/** Within this of its spawn (its wander area and a step), a leashing enemy is home. */
+export const HOME_RADIUS = 60;
+/** Home, it heals and stands this long (ms), still untouchable, before it can be pulled again. */
+export const LEASH_SETTLE_MS = 1000;
 
 let next_pack = 0;
 

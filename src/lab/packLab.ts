@@ -48,12 +48,15 @@ export interface PackLabApi {
 export interface PackLabHelpers {
     moveTo(p: Point): Point;
     standable(p: Point): boolean;
+    /** A straight sweep from `a` to `b` meets no terrain. */
+    clearLine(a: Point, b: Point): boolean;
 }
 
 /** The "Mixed pack" choice in the Spawn pack tool. */
 export const MIXED = "mixed";
 
 const ANGLES = 16;
+const DRAG_ANGLES = 64;
 const MEMBER_ATTEMPTS = 30;
 
 export function moodOf(enemy: Enemy): EnemyMood {
@@ -84,7 +87,10 @@ export function packSpecies(
     return picks;
 }
 
-export function createPackLab(scene: LabScene, { moveTo, standable }: PackLabHelpers): PackLabApi {
+export function createPackLab(
+    scene: LabScene,
+    { moveTo, standable, clearLine }: PackLabHelpers
+): PackLabApi {
     const known = new Map<number, Enemy>();
     let next = 0;
 
@@ -195,17 +201,21 @@ export function createPackLab(scene: LabScene, { moveTo, standable }: PackLabHel
             const enemy = get(id);
             const { home } = enemy;
             const away = Math.atan2(enemy.y - home.y, enemy.x - home.x);
-            // Its own heading first, then round the clock, for open ground.
-            for (let a = 0; a < ANGLES; a++) {
-                const angle = away + (a / ANGLES) * Math.PI * 2;
-                const dx = Math.cos(angle);
-                const dy = Math.sin(angle);
-                const at = { x: home.x + dx * distance, y: home.y + dy * distance };
-                const ahead = { x: at.x + dx * 100, y: at.y + dy * 100 };
-                if (!standable(at) || !standable(ahead)) continue;
-                place(enemy, at);
-                moveTo(ahead);
-                return;
+            // Its own heading first, then round the clock, for open ground;
+            // a straight way home if there is one, so the walk back is direct.
+            for (const straight of [true, false]) {
+                for (let a = 0; a < DRAG_ANGLES; a++) {
+                    const angle = away + (a / DRAG_ANGLES) * Math.PI * 2;
+                    const dx = Math.cos(angle);
+                    const dy = Math.sin(angle);
+                    const at = { x: home.x + dx * distance, y: home.y + dy * distance };
+                    const ahead = { x: at.x + dx * 100, y: at.y + dy * 100 };
+                    if (!standable(at) || !standable(ahead)) continue;
+                    if (straight && !clearLine(at, home)) continue;
+                    place(enemy, at);
+                    moveTo(ahead);
+                    return;
+                }
             }
             throw new Error(`Combat lab: no open ground ${distance}px from enemy ${id}'s spawn`);
         },

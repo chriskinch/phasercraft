@@ -52,7 +52,7 @@ import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
 import type { DeathContext, KillCredit } from "./death";
 import { ENEMY_DOT_TICK, PLAYER_DAMAGE_DEALT } from "./events";
-import { HOME_RADIUS, alertDelay, alertReach, shouldLeash } from "./packs";
+import { HOME_RADIUS, LEASH_SETTLE_MS, alertDelay, alertReach, shouldLeash } from "./packs";
 import type { DamageSource, DotTickEvent, PlayerDamageEvent } from "./events";
 import type { DotKind, DotSource } from "@entities/UI/baneDefs";
 
@@ -201,6 +201,12 @@ class Enemy extends GameObjects.Container {
     public engaged_at: number | null = null;
     // Scene time (ms) it last landed a hit or took one, for the leash clock.
     public last_exchange_at = 0;
+    // Scene time (ms) a pack alert wakes it; null with none pending. Read off
+    // scene.time.now each frame (not a timer event, whose clock lags when
+    // frames are slow), so the stagger and the leash share one clock.
+    public alert_due: number | null = null;
+    // Scene time (ms) a leashed enemy, healed at home, may be pulled again.
+    private settle_until: number | null = null;
 
     constructor(config: EnemyOptions) {
         // Live where it stands: no drop-in from above and nothing to land on.
@@ -341,6 +347,7 @@ class Enemy extends GameObjects.Container {
 
             this.monster.unfreeze();
 
+            this.wakeIfDue();
             if (this.leashing) {
                 this.walkHome(delta);
                 if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
@@ -733,7 +740,9 @@ class Enemy extends GameObjects.Container {
 
     setChasing(): void {
         const now = this.scene?.time?.now;
-        if (this.states.movement !== "chasing" && now !== undefined) {
+        // A chase that pauses (its path ends, it idles a frame) keeps its target,
+        // so only a fresh one stamps the engage time.
+        if (!this.target && now !== undefined) {
             this.engaged_at = now;
             this.last_exchange_at = now;
         }
@@ -1040,7 +1049,7 @@ class Enemy extends GameObjects.Container {
 
     /** Fighting: chasing, circling or attacking, and not walking home. */
     isEngaged(): boolean {
-        return this.states?.movement === "chasing" && !this.leashing && Boolean(this.target);
+        return Boolean(this.target) && !this.leashing && this.state === "spawned";
     }
 
     isLeashing(): boolean {
@@ -1083,17 +1092,27 @@ class Enemy extends GameObjects.Container {
      * woken pass nothing on.
      */
     alertPack(hit: boolean): void {
+        const now = this.scene?.time?.now;
+        if (now === undefined) return;
         const others = (this.active_group?.getChildren() ?? []) as unknown as Enemy[];
         for (const other of alertReach<Enemy>(this, others, hit)) {
-            this.scene.time.delayedCall(alertDelay(), () => {
-                if (other.alive && other.active && !other.isEngaged()) other.provoke();
-            });
+            const due = now + alertDelay();
+            other.alert_due = other.alert_due === null ? due : Math.min(other.alert_due, due);
         }
+    }
+
+    /** Joins the fight once a pending pack alert falls due. */
+    wakeIfDue(): void {
+        const due = this.alert_due;
+        if (due == null || this.scene.time.now < due) return;
+        this.alert_due = null;
+        if (!this.isEngaged()) this.provoke();
     }
 
     /** Gives up the chase and walks back to its spawn (#1175). */
     startLeash(): void {
         this.leashing = true;
+        this.alert_due = null;
         this.provoked = false;
         this.foe = null;
         this.distance_to_foe = Infinity;
@@ -1104,26 +1123,41 @@ class Enemy extends GameObjects.Container {
         this.states.movement = "leashing";
         this.movementBias = 1;
         this.movement ??= new MovementPath(this);
-        this.movement.request(this.home, HOME_RADIUS / 2);
+        this.movement.request(this.home, HOME_RADIUS / 4);
     }
 
     /** One frame of the walk home; home, it heals to full and settles. */
     walkHome(delta: number): void {
+        if (this.settle_until != null) {
+            if (this.scene.time.now >= this.settle_until) this.endLeash();
+            return;
+        }
         if (PhaserMath.Distance.BetweenPoints(this, this.home) <= HOME_RADIUS) {
             this.arriveHome();
             return;
         }
         const movement = (this.movement ??= new MovementPath(this));
-        if (!movement.target) movement.request(this.home, HOME_RADIUS / 2);
+        if (!movement.target) movement.request(this.home, HOME_RADIUS / 4);
         const speed = Math.min(this.body.maxVelocity.x, this.stats.speed);
         this.body.setAcceleration(0);
-        if (!movement.follow(speed, delta)) this.arriveHome();
+        const moving = movement.follow(speed, delta);
+        if (!moving || PhaserMath.Distance.BetweenPoints(this, this.home) <= HOME_RADIUS) {
+            this.arriveHome();
+            return;
+        }
         this.movementAnimationHandler();
     }
 
+    /** Home: full health, then a short stand before it can be pulled again. */
     arriveHome(): void {
-        this.leashing = false;
         this.health.setValue(this.stats.health_max);
+        this.setIdle();
+        this.settle_until = this.scene.time.now + LEASH_SETTLE_MS;
+    }
+
+    endLeash(): void {
+        this.leashing = false;
+        this.settle_until = null;
         this.setIdle();
         this.setWandering();
     }
