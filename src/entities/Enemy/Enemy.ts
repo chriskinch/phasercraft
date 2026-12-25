@@ -58,6 +58,7 @@ import {
     type RoleState,
 } from "./roles/roles";
 import { newRoleMemory, planRole, type RoleFighter, type RoleMemory } from "./roles/plan";
+import { roleTime } from "./roles/clock";
 import { slotsFor } from "./roles/surround";
 import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
@@ -342,6 +343,8 @@ class Enemy extends GameObjects.Container {
         // enemy's depth (on its feet) after this runs, before the frame renders;
         // death() pins the corpse's.
         if (this.state === "spawned") {
+            // Role timing runs on the scene's role clock, not the loop's absolute time.
+            const now = roleTime(this.scene, time, delta);
             this.health.update(this);
 
             if (this.isDisplaced()) {
@@ -406,7 +409,7 @@ class Enemy extends GameObjects.Container {
                     this.setChasing();
                     if (saw) this.alertPack(false);
                 }
-                this.steer(time);
+                this.steer(now);
             } else {
                 this.releaseSlot();
                 this.role_state = "idle";

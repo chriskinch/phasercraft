@@ -166,6 +166,23 @@ describe("POST /api/armory/store/create", () => {
             400
         );
     });
+
+    it("caps item quality at the given ceiling (#1153)", async () => {
+        const res = await run(storeCreateHandler, "POST", {
+            body: { amount: 200, ceiling: "rare" },
+        });
+        expect(res.statusCode).toBe(200);
+        const qualities = new Set((res.json as StoredItem[]).map((i) => i.quality));
+        expect(qualities.has("epic")).toBe(false);
+        expect(qualities.has("legendary")).toBe(false);
+    });
+
+    it("rejects an unknown ceiling with 400", async () => {
+        const res = await run(storeCreateHandler, "POST", {
+            body: { amount: 1, ceiling: "mythic" },
+        });
+        expect(res.statusCode).toBe(400);
+    });
 });
 
 describe("POST /api/armory/store/clear", () => {
