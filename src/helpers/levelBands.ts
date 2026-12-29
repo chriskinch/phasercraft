@@ -21,6 +21,12 @@ export function areaLevel(biome: BiomeId, fraction: number): number {
     return start + (end - start) * f;
 }
 
+/** Where (0 entrance → 1 far edge) `level` falls in `biome`'s band, clamped. */
+export function fractionForLevel(biome: BiomeId, level: number): number {
+    const [start, end] = LEVEL_BANDS[biome];
+    return Math.min(1, Math.max(0, (level - start) / (end - start)));
+}
+
 // Stat multiplier gained per area level past 1. A Lv 1 creature has its
 // species' base stats; each level adds this share of them.
 export const STAT_GROWTH_PER_LEVEL = 0.4;
