@@ -1,6 +1,6 @@
 import { test } from "@playwright/test";
 import { distance, enterCombatLab, expect, player } from "./support/combat";
-import { movesOf, setUpDuel, spawnFoe, triggerMove } from "./support/signatureMoves";
+import { movesOf, setUpDuel, spawnFoe, triggerMove, type Connects } from "./support/signatureMoves";
 import { enemy, waitForTelegraph, waitForTelegraphGone } from "./support/telegraph";
 
 // Miniboss extra moves (#1176, epic #1167). A miniboss keeps its species'
@@ -38,6 +38,16 @@ const EXTRA: Record<string, PoolMove> = {
     egbert: "Thorn ring",
     fairy: "Thorn ring",
 };
+// How each pool move connects (see Connects in support/signatureMoves.ts);
+// Call 2 adds puts down no zone.
+const POOL_CONNECTS: Record<PoolMove, Connects | null> = {
+    "Ground slam": "weapon",
+    Charge: "body",
+    "Thorn ring": "area",
+    Blink: "weapon",
+    "Call 2 adds": null,
+};
+
 const PLAIN = ["skeleton", "slime", "baby-ghoul", "gel-slime", "bonecaller", "egbert", "fairy"];
 
 test.describe("Miniboss extra moves", () => {
@@ -54,6 +64,10 @@ test.describe("Miniboss extra moves", () => {
                 moves.filter((m) => m.pool).map((m) => m.name),
                 species
             ).toEqual([extra]);
+            // And it connects the agreed way
+            const extraMove = moves.find((m) => m.pool);
+            const way = POOL_CONNECTS[extra];
+            if (way) expect(extraMove?.connects, species).toBe(way);
             expect(moves.length, species).toBe(PLAIN.includes(species) ? 1 : 2);
             await page.evaluate((i) => window.__combatLab!.killEnemy(i), id);
         }

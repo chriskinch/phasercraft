@@ -29,11 +29,22 @@ export type MoveEffect =
     | "steal"
     | "none";
 
+/**
+ * How a move reaches the player (agreed with #1170, Chris 2026-12-29: a move
+ * must connect to hurt). body: the enemy's own collision as it moves, stopped
+ * by obstacles. weapon: reach from where it stands, blocked by walls.
+ * projectile: travels from it and hits the first target, stopped by
+ * obstacles. lob: arcs over obstacles and lands on the drawn spot after a
+ * visible flight. area: lands where drawn, no line or flight.
+ */
+export type Connects = "body" | "weapon" | "projectile" | "lob" | "area";
+
 /** One of an enemy's telegraphed moves, as configured (after miniboss scaling). */
 export interface MoveInfo {
     /** The move's name as players see it, e.g. "Fire lance". */
     name: string;
     shape: ZoneShape;
+    connects: Connects;
     /** How many zones it puts down at once (Fire rain: 3). */
     zones: number;
     /** Base windup in seconds, before Combat lab windup multipliers. */
@@ -134,6 +145,7 @@ export interface MoveRow {
     species: string;
     move: string;
     shape: ZoneShape;
+    connects: Connects;
     windup: number;
     effect: MoveEffect;
     effectSeconds?: number;
@@ -155,7 +167,7 @@ export function moveScenarios(
     enter: (page: Page) => Promise<void>
 ): void {
     const tag = `@${issue}`;
-    const { species, move, shape, windup, effect, at } = row;
+    const { species, move, shape, connects, windup, effect, at } = row;
     const zones = row.zones ?? 1;
 
     test(
@@ -168,7 +180,7 @@ export function moveScenarios(
             const foe = await spawnFoe(page, species, at);
             // Then its move is the one in the table
             const info = (await movesOf(page, foe))[0]!;
-            expect(info).toMatchObject({ name: move, shape, zones, windup, effect });
+            expect(info).toMatchObject({ name: move, shape, connects, zones, windup, effect });
             if (row.effectSeconds !== undefined) expect(info.effectSeconds).toBe(row.effectSeconds);
             // When the move starts
             await triggerMove(page, foe);
@@ -205,6 +217,8 @@ export function moveScenarios(
             await triggerMove(page, foe);
             await waitForTelegraph(page, foe);
             await waitForTelegraphGone(page, foe);
+            // (a lob lands after a short flight)
+            if (connects === "lob") await settle(page, 1);
             // Then it deals about 2.5x the species' auto-attack
             expect(info.damage).toBeGreaterThanOrEqual(Math.floor(auto * 2.5) - 1);
             expect(info.damage).toBeLessThanOrEqual(Math.ceil(auto * 2.5) + 1);
@@ -238,7 +252,7 @@ export function moveScenarios(
             // When the player dashes away just before the zone fills
             await dashOutOf(page, foe);
             await waitForTelegraphGone(page, foe);
-            await settle(page, 0.3);
+            await settle(page, connects === "lob" ? 1 : 0.3);
             // Then they take no damage, no effect, and keep their gold
             expect((await player(page)).health).toBe(health);
             expect(await playerEffects(page)).toEqual([]);

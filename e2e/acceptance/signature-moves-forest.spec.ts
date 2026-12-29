@@ -3,6 +3,7 @@ import { enterCombatLab, expect, player, settle } from "./support/combat";
 import {
     dashOutOf,
     moveScenarios,
+    movesOf,
     setUpDuel,
     spawnFoe,
     type MoveRow,
@@ -14,20 +15,38 @@ import { waitForTelegraph, waitForTelegraphGone } from "./support/telegraph";
 // with the windup sliders and updates this table with the numbers he locks.
 
 const FOREST: MoveRow[] = [
-    { species: "imp", move: "Fire lance", shape: "line", windup: 0.7, effect: "burn", at: 120 },
+    {
+        species: "imp",
+        move: "Fire lance",
+        shape: "line",
+        connects: "projectile",
+        windup: 0.7,
+        effect: "burn",
+        at: 120,
+    },
     {
         species: "gnome",
         move: "Bomb toss",
         shape: "circle",
+        connects: "lob",
         windup: 0.9,
         effect: "knockback",
         at: 140,
     },
-    { species: "ghoul", move: "Leap", shape: "circle", windup: 0.7, effect: "none", at: 100 },
+    {
+        species: "ghoul",
+        move: "Leap",
+        shape: "circle",
+        connects: "body",
+        windup: 0.7,
+        effect: "none",
+        at: 100,
+    },
     {
         species: "fungiant",
         move: "Spore stomp",
         shape: "circle",
+        connects: "area",
         windup: 1.0,
         effect: "slow",
         at: 60,
@@ -45,6 +64,11 @@ test.describe("Forest signature moves", () => {
             await enterCombatLab(page);
             await setUpDuel(page);
             const foe = await spawnFoe(page, "fungant", 40);
+            // Its Swell lands where it is drawn
+            expect((await movesOf(page, foe))[0]).toMatchObject({
+                name: "Swell",
+                connects: "area",
+            });
             const health = (await player(page)).health;
             // When it dies
             await page.evaluate((id) => window.__combatLab!.killEnemy(id), foe);
