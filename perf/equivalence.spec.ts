@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { compareExact, compareTolerance } from "../src/perf/equivalence";
@@ -65,6 +65,23 @@ const read = (): EquivalenceGoldens =>
     existsSync(GOLDENS) ? (JSON.parse(readFileSync(GOLDENS, "utf8")) as EquivalenceGoldens) : {};
 const updated: EquivalenceGoldens = {};
 
+// Records a checkpoint the way toHaveScreenshot checks it: CSS animations
+// finished, caret hidden, CSS-pixel scale, and only once two shots in a row
+// agree. A bare screenshot caught the DOM HUD over the canvas mid-update or
+// mid-animation on a slow CI runner, so the recorded base differed from a
+// compare run of the very same build.
+async function stableShot(canvas: Locator): Promise<Buffer> {
+    const take = () => canvas.screenshot({ animations: "disabled", caret: "hide", scale: "css" });
+    let last = await take();
+    for (let i = 0; i < 10; i++) {
+        await canvas.page().waitForTimeout(100);
+        const next = await take();
+        if (next.equals(last)) return next;
+        last = next;
+    }
+    throw Error("perf: checkpoint screenshot never settled");
+}
+
 test.describe("perf: gameplay equivalence", () => {
     test.afterAll(() => {
         if (MODE !== "update") return;
@@ -84,7 +101,9 @@ test.describe("perf: gameplay equivalence", () => {
                 checkpoints.push(await page.evaluate((n) => window.__perf!.advance(n), every));
                 const shot = `${name}-${tick}.png`;
                 if (SNAPSHOTS === "record") {
-                    await canvas.screenshot({ path: test.info().snapshotPath(shot) });
+                    const file = test.info().snapshotPath(shot);
+                    mkdirSync(path.dirname(file), { recursive: true });
+                    writeFileSync(file, await stableShot(canvas));
                 } else if (SNAPSHOTS === "compare") {
                     await expect(canvas).toHaveScreenshot(shot, { maxDiffPixels: 0 });
                 }
