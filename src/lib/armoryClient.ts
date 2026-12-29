@@ -7,6 +7,7 @@
 // treated as unavailable (mirrors the pre-Phase-8 "no gateway configured" state).
 
 import type { LootItem, LootStat } from "@/types/game";
+import type { ArmoryCeiling } from "./armoryTier";
 
 // Quality → border colour. Ported verbatim from the old Apollo cache field policy
 // (`src/lib/cache.ts`); the other derived stat fields there (adjusted/formatted/
@@ -88,18 +89,18 @@ export async function removeItem(id: string): Promise<void> {
 }
 
 /**
- * Restock the store with `amount` fresh items. The REST API has no single restock
- * endpoint, so this mirrors the old GraphQL `restockStore` resolver: clear, then
- * batch-create.
+ * Restock the store with `amount` fresh items, none better than `ceiling`
+ * (armoryTier). The REST API has no single restock endpoint, so this mirrors
+ * the old GraphQL `restockStore` resolver: clear, then batch-create.
  */
-export async function restock(amount: number): Promise<void> {
+export async function restock(amount: number, ceiling?: ArmoryCeiling): Promise<void> {
     const cleared = await fetch(`${baseUrl()}/store/clear`, { method: "POST" });
     if (!cleared.ok) throw new Error(`Failed to clear store (${cleared.status}).`);
 
     const created = await fetch(`${baseUrl()}/store/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify(ceiling ? { amount, ceiling } : { amount }),
     });
     if (!created.ok) throw new Error(`Failed to restock store (${created.status}).`);
 }

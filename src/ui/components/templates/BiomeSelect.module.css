@@ -43,3 +43,19 @@
     font-size: 0.75em;
     text-align: center;
 }
+
+/* The biome's boss has died at least once (#1162). */
+.bossDefeated {
+    font-size: 0.75em;
+    color: #3a7d2c;
+    font-weight: bold;
+}
+
+/* Every Travel button on one line: entries stretch to the tallest, and the
+   button sits at the bottom of each. */
+.travel {
+    margin-top: auto;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+}

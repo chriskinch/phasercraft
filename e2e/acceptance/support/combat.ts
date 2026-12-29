@@ -42,7 +42,7 @@ export interface CombatLabApi {
     freezeAI(frozen: boolean): void;
     /** World point → page (CSS px) point, for aiming with the mouse. */
     toScreen(point: Point): Point;
-    /** Moves the player to open ground with nothing within `clear` px. */
+    /** Moves the player to open ground: `clear` px free to the east (the dash lane), and at least 100px free all round. */
     placeInOpen(clear: number): Point;
     /** Moves the player `gap` px from a wall; returns a point beyond the wall. */
     placeFacingWall(gap: number): { player: Point; beyond: Point };
