@@ -137,4 +137,19 @@ describe("Armory restock cost", () => {
         expect(store.getState().game.coins).toBe(120);
         expect(screen.getByText(`Cost ${ARMORY_RESTOCK_BASE_COST}`)).toBeInTheDocument();
     });
+
+    it("restocks at the ceiling the player's unlocked biomes allow", async () => {
+        renderWithProviders(<Armory />, {
+            preloadedGame: { coins: 120, filters: [], unlockedBiomes: ["forest", "desert"] },
+        });
+        await screen.findByText(`Cost ${ARMORY_RESTOCK_BASE_COST}`);
+        fireEvent.click(screen.getByText("Restock"));
+        await waitFor(() => {
+            const create = vi
+                .mocked(fetch)
+                .mock.calls.find(([url]) => String(url).endsWith("/store/create"));
+            expect(create).toBeDefined();
+            expect(JSON.parse(String(create![1]?.body))).toEqual({ amount: 45, ceiling: "epic" });
+        });
+    });
 });

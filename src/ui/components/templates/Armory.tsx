@@ -7,6 +7,7 @@ import { PagerSlotContext } from "@components/PaginationControls";
 import theme from "@ui/themes.module.css";
 import { buyLoot, payArmoryRestock, toggleFilter } from "@store/gameReducer";
 import { freshArmoryRestock, restockCost, restockResetIn } from "@/lib/armoryRestock";
+import { armoryCeiling } from "@/lib/armoryTier";
 import { sortBy } from "@ui/operations/helpers";
 import { useArmory } from "@ui/hooks/useArmory";
 import { matchesAll } from "@/lib/filter";
@@ -20,6 +21,7 @@ const Armory: React.FC = () => {
     const coins = useSelector((state: RootState) => state.game.coins);
     const filters = useSelector((state: RootState) => state.game.filters);
     const selected = useSelector((state: RootState) => state.game.selected);
+    const unlockedBiomes = useSelector((state: RootState) => state.game.unlockedBiomes);
     const restockState = useSelector(
         (state: RootState) => state.game.armoryRestock ?? freshArmoryRestock()
     );
@@ -141,7 +143,7 @@ const Armory: React.FC = () => {
                                 if (restocking || coins < restockPrice) return;
                                 const now = Date.now();
                                 setRestocking(true);
-                                restockStore(45)
+                                restockStore(45, armoryCeiling(unlockedBiomes ?? []))
                                     .then(() => dispatch(payArmoryRestock(now)))
                                     .catch(() => undefined) // failed restock: nothing charged
                                     .finally(() => setRestocking(false));
