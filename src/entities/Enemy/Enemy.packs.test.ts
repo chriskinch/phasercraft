@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Enemy from "./Enemy";
-import { LEASH_IDLE_MS, LEASH_SETTLE_MS } from "./packs";
+import { LEASH_CLOSE, LEASH_IDLE_MS, LEASH_SETTLE_MS } from "./packs";
 
 // Pack alert and leash on the enemy (#1175). Constructor-free enemies on a
 // hand-run clock; each advance lets every enemy act on alerts that fell due.
@@ -131,6 +131,23 @@ describe("Enemy leash", () => {
         expect(idle.shouldGiveUp()).toBe(false);
         w.advance(200);
         expect(idle.shouldGiveUp()).toBe(true);
+    });
+
+    it("within 150px of the player it keeps fighting past 8s with no hit; further out it still gives up", () => {
+        const near = w.spawn(LEASH_CLOSE - 10, null);
+        const far = w.spawn(LEASH_CLOSE + 50, null);
+        near.onPulled();
+        far.onPulled();
+        // As update() measures it each frame.
+        Object.assign(near, { distance_to_player: near.x });
+        Object.assign(far, { distance_to_player: far.x });
+        for (let t = 0; t < LEASH_IDLE_MS + 1000; t += 100) {
+            w.advance(100);
+            near.keepFightClock();
+            far.keepFightClock();
+        }
+        expect(near.shouldGiveUp()).toBe(false);
+        expect(far.shouldGiveUp()).toBe(true);
     });
 
     it("a miniboss never gives up", () => {

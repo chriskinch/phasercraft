@@ -393,10 +393,7 @@ class Enemy extends GameObjects.Container {
                 if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
                 return;
             }
-            // Close by its target it is still fighting (waiting on a slot, or
-            // backing off), even without a hit either way.
-            if (this.isEngaged() && this.distanceToTarget() <= LEASH_CLOSE)
-                this.last_exchange_at = this.scene.time?.now ?? this.last_exchange_at;
+            this.keepFightClock();
             if (this.isEngaged() && this.shouldGiveUp()) {
                 this.startLeash();
                 return;
@@ -1158,6 +1155,16 @@ class Enemy extends GameObjects.Container {
     }
 
     /** Too far from its spawn, or too long without a hit either way. */
+    /**
+     * Close by its target it is still fighting (waiting on a surround slot, or
+     * backing off behind its pack), even with no hit either way, so the 8s
+     * no-exchange clock restarts and it doesn't leash mid-fight.
+     */
+    keepFightClock(): void {
+        if (this.isEngaged() && this.distanceToTarget() <= LEASH_CLOSE)
+            this.last_exchange_at = this.scene?.time?.now ?? this.last_exchange_at;
+    }
+
     shouldGiveUp(): boolean {
         const now = this.scene?.time?.now;
         if (!this.home || now === undefined) return false;
