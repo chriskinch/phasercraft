@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { configureStore } from "@reduxjs/toolkit";
 import { gameReducer, setCoins, setSaveSlot, requestTravel } from "./gameReducer";
 import { runtimeReducer } from "./runtimeReducer";
-import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
+import { applyPreset, endPlaytest, goToAreaLevel, isPlaytesting, startPlaytest } from "./playtest";
+import { setBiomeUnlocked } from "./gameReducer";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { selectCharacter, setLevel } from "./gameReducer";
 import { recordPlaytestDeath } from "./runtimeReducer";
@@ -166,5 +167,33 @@ describe("playtest pacing log (#1152)", () => {
         expect(store.getState().runtime.pacing?.deaths).toEqual([
             { biome: "Forest", areaLevel: 9, playMs: expect.any(Number) },
         ]);
+    });
+});
+
+describe("Go to Area Lv (#1152)", () => {
+    afterEach(() => localStorage.clear());
+
+    it("starts a playtest, books the spot and asks to travel there", () => {
+        const store = makeStore();
+        store.dispatch(setSaveSlot("slot_a"));
+        expect(goToAreaLevel(store, "forest", 12)).toBe(true);
+        expect(isPlaytesting(store.getState())).toBe(true);
+        expect(store.getState().runtime.goTo).toEqual({ biome: "forest", areaLevel: 12 });
+        expect(store.getState().game.travelRequest).toBe("forest");
+    });
+
+    it("clamps the level to the biome's band", () => {
+        const store = makeStore();
+        goToAreaLevel(store, "forest", 99);
+        expect(store.getState().runtime.goTo).toEqual({ biome: "forest", areaLevel: 20 });
+    });
+
+    it("refuses a locked biome and changes nothing", () => {
+        const store = makeStore();
+        store.dispatch(setBiomeUnlocked("desert", false));
+        expect(goToAreaLevel(store, "desert", 20)).toBe(false);
+        expect(isPlaytesting(store.getState())).toBe(false);
+        expect(store.getState().runtime.goTo).toBeNull();
+        expect(store.getState().game.travelRequest).toBeNull();
     });
 });
