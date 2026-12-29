@@ -165,6 +165,7 @@ test.describe("Telegraphed moves connect", () => {
             const caster = await spawnCaster(page, "projectile", 220);
             const before = (await player(page)).health;
             await trigger(page, caster);
+            await waitForTelegraph(page, caster);
             await waitForShot(page, caster);
             // When the player steps off the line
             await movePlayerTo(page, { x: start.x, y: start.y - 80 });
