@@ -169,3 +169,53 @@ describe("Enemy leash", () => {
         expect(enemy.isLeashing()).toBe(false);
     });
 });
+
+describe("Enemy break off", () => {
+    let w: ReturnType<typeof world>;
+    beforeEach(() => {
+        w = world();
+    });
+
+    const fighter = (x: number, role: string, share: number) => {
+        const enemy = w.spawn(x, "a");
+        const max = 100;
+        Object.assign(enemy, {
+            role,
+            target: w.scene.player,
+            leashing: false,
+            health: { getValue: () => max * share, stats: { max } },
+            aggro_radius: 250,
+        });
+        vi.spyOn(enemy, "releaseSlot").mockImplementation(() => {});
+        vi.spyOn(enemy, "move").mockImplementation(() => {});
+        return enemy;
+    };
+
+    it("a hurt skirmisher with a fighting packmate backs off for 3s, once", () => {
+        const hurt = fighter(50, "skirmisher", 0.2);
+        fighter(80, "brute", 1);
+        expect(hurt.breakOff(1000)).toBe(true);
+        expect(hurt.isBreakingOff()).toBe(true);
+        expect(hurt.role_state).toBe("fleeing");
+        // Backs away from the player (at 0,0), beyond its cover.
+        const goal = vi.mocked(hurt.move).mock.calls[0]![0]!.target!;
+        expect((goal as { x: number }).x).toBeGreaterThan(80);
+        expect(hurt.breakOff(3900)).toBe(true);
+        expect(hurt.breakOff(4000)).toBe(false);
+        expect(hurt.isBreakingOff()).toBe(false);
+        // Once per fight.
+        expect(hurt.breakOff(5000)).toBe(false);
+    });
+
+    it("a hurt skirmisher with no packmate fighting keeps fighting", () => {
+        const hurt = fighter(50, "skirmisher", 0.2);
+        w.spawn(80, "a"); // asleep: no target
+        expect(hurt.breakOff(1000)).toBe(false);
+    });
+
+    it("a hurt brute keeps fighting", () => {
+        const hurt = fighter(50, "brute", 0.2);
+        fighter(80, "brute", 1);
+        expect(hurt.breakOff(1000)).toBe(false);
+    });
+});

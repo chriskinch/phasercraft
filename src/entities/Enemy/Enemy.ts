@@ -63,7 +63,19 @@ import type { Corpse } from "./Corpses";
 import { ENEMY_KILLED, KillLedger, snapshotBane } from "./death";
 import type { DeathContext, KillCredit } from "./death";
 import { ENEMY_DOT_TICK, PLAYER_DAMAGE_DEALT } from "./events";
-import { HOME_RADIUS, LEASH_SETTLE_MS, alertDelay, alertReach, shouldLeash } from "./packs";
+import {
+    BREAK_OFF_ANGLES,
+    BREAK_OFF_BEHIND,
+    BREAK_OFF_COVER_RADIUS,
+    BREAK_OFF_MS,
+    HOME_RADIUS,
+    LEASH_CLOSE,
+    LEASH_SETTLE_MS,
+    alertDelay,
+    alertReach,
+    shouldBreakOff,
+    shouldLeash,
+} from "./packs";
 import type { DamageSource, DotTickEvent, PlayerDamageEvent } from "./events";
 import type { DotKind, DotSource } from "@entities/UI/baneDefs";
 
@@ -220,6 +232,12 @@ class Enemy extends GameObjects.Container {
     public engaged_at: number | null = null;
     // Scene time (ms) it last landed a hit or took one, for the leash clock.
     public last_exchange_at = 0;
+    // Break off (#1175): whether it has broken off this fight, and until when
+    // (update's loop time, ms) it is backing off now.
+    public broke_off = false;
+    public break_until: number | null = null;
+    // Where it backs off to, set when the break off starts.
+    public break_goal: Point | null = null;
     // Scene time (ms) a pack alert wakes it; null with none pending. Read off
     // scene.time.now each frame (not a timer event, whose clock lags when
     // frames are slow), so the stagger and the leash share one clock.
@@ -375,13 +393,19 @@ class Enemy extends GameObjects.Container {
                 if (this.health.getValue() <= 0) this.emit("enemy:dead", this);
                 return;
             }
+            // Close by its target it is still fighting (waiting on a slot, or
+            // backing off), even without a hit either way.
+            if (this.isEngaged() && this.distanceToTarget() <= LEASH_CLOSE)
+                this.last_exchange_at = this.scene.time?.now ?? this.last_exchange_at;
             if (this.isEngaged() && this.shouldGiveUp()) {
                 this.startLeash();
                 return;
             }
 
             const retreat = this.retreat_distance ?? null;
-            if (retreat !== null) {
+            if (this.breakOff(time)) {
+                // breakOff() above moves it behind its cover; it doesn't attack.
+            } else if (retreat !== null) {
                 this.retreat(retreat);
             } else if (
                 this.distanceToTarget() < this.attack_radius &&
@@ -389,7 +413,9 @@ class Enemy extends GameObjects.Container {
             )
                 this.attack();
 
-            if (retreat !== null) {
+            if (this.break_until != null) {
+                // Backing off behind its pack.
+            } else if (retreat !== null) {
                 // retreat() above moves it; it neither chases nor wanders.
             } else if (this.isInAggroDistance()) {
                 if (this.states.movement !== "chasing") {
@@ -404,6 +430,7 @@ class Enemy extends GameObjects.Container {
                 this.role_state = "idle";
                 if (this.target === (this.scene as GameSceneLike).player) {
                     this.target = null;
+                    this.broke_off = false;
                     this.setIdle();
                     this.setWandering();
                 }
@@ -1178,10 +1205,126 @@ class Enemy extends GameObjects.Container {
         if (!this.isEngaged()) this.provoke();
     }
 
+    isBreakingOff(): boolean {
+        return this.break_until != null;
+    }
+
+    /**
+     * Break off (#1175): a support or skirmisher below 25% health backs off
+     * behind a fighting packmate for a few seconds, once per fight. Returns
+     * true while it is breaking off (it moved this frame).
+     */
+    breakOff(now: number): boolean {
+        const target = this.target as (Point & object) | null;
+        if (!target) {
+            this.break_until = null;
+            return false;
+        }
+        if (this.break_until == null) {
+            // Cheap checks first: the cover search walks the whole group.
+            if (this.broke_off || !this.pack) return false;
+            const share = this.health.getValue() / this.health.stats.max;
+            const ready = {
+                role: this.role ?? null,
+                share,
+                alreadyBrokeOff: false,
+                hasCover: true,
+            };
+            if (!shouldBreakOff(ready)) return false;
+            if (!shouldBreakOff({ ...ready, hasCover: this.breakOffCover() !== null }))
+                return false;
+            this.broke_off = true;
+            this.break_until = now + BREAK_OFF_MS;
+            // It means to come back: backing off past its sight doesn't end the
+            // fight (it chases from any distance, as a pulled enemy does).
+            this.provoked = true;
+            this.releaseSlot();
+            // Straight back from its target, to beyond its cover (never toward
+            // the target, even when its cover stands further forward).
+            const cover = this.breakOffCover();
+            const angle = this.breakOffAngle(target);
+            const behind =
+                Math.max(
+                    PhaserMath.Distance.BetweenPoints(target, this),
+                    cover ? PhaserMath.Distance.BetweenPoints(target, cover) : 0
+                ) + BREAK_OFF_BEHIND;
+            this.break_goal = {
+                x: target.x + Math.cos(angle) * behind,
+                y: target.y + Math.sin(angle) * behind,
+            };
+        }
+        if (now >= this.break_until) {
+            this.break_until = null;
+            this.break_goal = null;
+            // A fresh route back into the fight, not the finished one.
+            this.movement?.cancel();
+            return false;
+        }
+        // Blocked a moment (a packmate in the way): a finished route to the same
+        // goal is never re-requested, so clear it to plan again.
+        if (this.movement && !this.movement.target) this.movement.cancel();
+        this.role_state = "fleeing";
+        const goal = this.break_goal ?? { x: this.x, y: this.y };
+        this.move({ target: goal, bias: FLEE_BURST_BIAS });
+        // No route (the planner found none from here): step straight for it;
+        // the map's colliders still stop it at walls.
+        if (this.movement && !this.movement.target && !this.isStunned() && !this.isDisplaced())
+            this.scene.physics?.moveTo(this, goal.x, goal.y, this.stats.speed);
+        return true;
+    }
+
+    /**
+     * Which way to back off: straight away from the target, or up to 60° off
+     * it, whichever passes furthest from the other enemies (so it doesn't walk
+     * into its own pack and get stuck).
+     */
+    breakOffAngle(target: Point): number {
+        const straight = PhaserMath.Angle.BetweenPoints(target, this);
+        const others = ((this.active_group?.getChildren() ?? []) as unknown as Enemy[]).filter(
+            (o) => o !== this && o.alive
+        );
+        if (others.length === 0) return straight;
+        let best = straight;
+        let bestClear = -1;
+        for (const offset of BREAK_OFF_ANGLES) {
+            const angle = straight + offset;
+            let clear = Infinity;
+            for (const step of [30, 60, 90]) {
+                const x = this.x + Math.cos(angle) * step;
+                const y = this.y + Math.sin(angle) * step;
+                for (const o of others) clear = Math.min(clear, Math.hypot(o.x - x, o.y - y));
+            }
+            // Ties (and anything clear enough) favour the straighter way.
+            if (clear > bestClear + 8) {
+                best = angle;
+                bestClear = clear;
+            }
+        }
+        return best;
+    }
+
+    /** The nearest packmate fighting within BREAK_OFF_COVER_RADIUS, or null. */
+    breakOffCover(): Enemy | null {
+        if (!this.pack) return null;
+        let best: Enemy | null = null;
+        let nearest = BREAK_OFF_COVER_RADIUS;
+        for (const other of (this.active_group?.getChildren() ?? []) as unknown as Enemy[]) {
+            if (other === this || other.pack !== this.pack || !other.alive) continue;
+            if (!other.isEngaged?.()) continue;
+            const d = PhaserMath.Distance.BetweenPoints(this, other);
+            if (d <= nearest) {
+                best = other;
+                nearest = d;
+            }
+        }
+        return best;
+    }
+
     /** Gives up the chase and walks back to its spawn (#1175). */
     startLeash(): void {
         this.leashing = true;
         this.engaged_at = null;
+        this.break_until = null;
         this.alert_due = null;
         this.provoked = false;
         this.foe = null;
@@ -1227,6 +1370,7 @@ class Enemy extends GameObjects.Container {
 
     endLeash(): void {
         this.leashing = false;
+        this.broke_off = false;
         this.settle_until = null;
         this.setIdle();
         this.setWandering();
