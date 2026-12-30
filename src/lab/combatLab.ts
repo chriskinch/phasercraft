@@ -7,6 +7,7 @@ import { clearDashOverrides, dashTuning, setDashOverrides, type DashTuning } fro
 import { createRolesLab, setRoleOverlay, type RolesLabApi } from "./rolesLab";
 import { readSettings, type Settings } from "@services/settingsStorage";
 import { setAIFrozen } from "./freeze";
+import { clearDustLog, dustLog, type DustPuff } from "@entities/Player/dashDust";
 import { PracticeDummy, setDummyWindup, type DummyTarget } from "./practiceDummy";
 import { createPackLab, type PackLabApi } from "./packLab";
 
@@ -42,6 +43,16 @@ export interface CombatLabApi extends PackLabApi, RolesLabApi {
     spawnDummy(distance: number): Point;
     dummyNextSlam(): number;
     enemies(): Point[];
+    /** The dash look (#1207): what the hero sprite shows now. */
+    heroPose(): HeroPose;
+    /** Every dash dust puff since the last clearDust(), oldest first. */
+    dust(): DustPuff[];
+    clearDust(): void;
+}
+
+export interface HeroPose {
+    frame: "dash" | "idle" | "walk" | "other";
+    facingLeft: boolean;
 }
 
 /** What the lab needs from the biome scene. BiomeScene provides it. */
@@ -186,6 +197,23 @@ export function createCombatLab(scene: LabScene): CombatLab {
         },
 
         dash: () => dashTuning(),
+
+        heroPose: () => {
+            const hero = player().hero;
+            if (hero.isLeaning()) return { frame: "dash", facingLeft: hero.flipX };
+            const anim = hero.anims.currentAnim?.key;
+            const frame =
+                anim === "player-idle"
+                    ? "idle"
+                    : anim === "player-right-up" || anim === "player-left-down"
+                      ? "walk"
+                      : "other";
+            return { frame, facingLeft: anim === "player-left-down" };
+        },
+
+        dust: () => dustLog(),
+
+        clearDust: () => clearDustLog(),
 
         tuneDash: (tuning) => setDashOverrides(tuning),
 
