@@ -17,7 +17,7 @@ vi.mock("@entities/Loot/dropLoot", async () => {
     return { rollLoot };
 });
 
-const { BOSS_LEVEL, bossDifficulty, bossPhase, findArena, rollBossLoot } =
+const { BOSS_LEVEL, bossDifficulty, bossPhase, findArena, openGroundShare, rollBossLoot } =
     await import("./biomeBoss");
 
 // A width × height grid, spawnable except where `blocked` says.
@@ -92,4 +92,31 @@ describe("biome bosses (#1156)", () => {
             expect(drops.length).toBeGreaterThanOrEqual(10);
         }
     );
+});
+
+describe("arena open ground (#1157)", () => {
+    const centre = { x: 10.5 * 32, y: 10.5 * 32 };
+
+    it("is 1 when every tile inside the radius is open", () => {
+        const g = grid(21, 21, (x, y) => x === 0 && y === 0);
+        expect(openGroundShare(g, centre, 9 * 32)).toBe(1);
+    });
+
+    it("counts a blocked tile inside the radius against the floor", () => {
+        const g = grid(21, 21, (x, y) => x === 10 && y === 10);
+        const share = openGroundShare(g, centre, 9 * 32);
+        expect(share).toBeLessThan(1);
+        expect(share).toBeGreaterThan(0.99);
+    });
+
+    it("ignores tiles just outside the radius", () => {
+        // Tile 10,0's centre is 10 tiles from the centre: outside a 9-tile ring.
+        const g = grid(21, 21, (x, y) => x === 10 && y === 0);
+        expect(openGroundShare(g, centre, 9 * 32)).toBe(1);
+    });
+
+    it("is 0 off the map", () => {
+        const g = grid(5, 5, () => false);
+        expect(openGroundShare(g, { x: -1000, y: -1000 }, 32)).toBe(0);
+    });
 });
