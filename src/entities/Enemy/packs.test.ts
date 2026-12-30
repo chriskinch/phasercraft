@@ -6,6 +6,8 @@ import {
     LEASH_IDLE_MS,
     newPackId,
     shouldLeash,
+    shouldBreakOff,
+    BREAK_OFF_HEALTH,
     type PackAlertee,
 } from "./packs";
 
@@ -71,5 +73,31 @@ describe("shouldLeash", () => {
 describe("newPackId", () => {
     it("is new every time", () => {
         expect(newPackId()).not.toBe(newPackId());
+    });
+});
+
+describe("shouldBreakOff", () => {
+    const base = { role: "skirmisher", share: 0.2, alreadyBrokeOff: false, hasCover: true };
+
+    it("breaks off a hurt skirmisher or support with cover", () => {
+        expect(shouldBreakOff(base)).toBe(true);
+        expect(shouldBreakOff({ ...base, role: "support" })).toBe(true);
+    });
+
+    it("never breaks off a brute or a ranged enemy", () => {
+        expect(shouldBreakOff({ ...base, role: "brute" })).toBe(false);
+        expect(shouldBreakOff({ ...base, role: "ranged" })).toBe(false);
+    });
+
+    it("needs a pack to hide behind", () => {
+        expect(shouldBreakOff({ ...base, hasCover: false })).toBe(false);
+    });
+
+    it("only below 25% health", () => {
+        expect(shouldBreakOff({ ...base, share: BREAK_OFF_HEALTH })).toBe(false);
+    });
+
+    it("only once per fight", () => {
+        expect(shouldBreakOff({ ...base, alreadyBrokeOff: true })).toBe(false);
     });
 });
