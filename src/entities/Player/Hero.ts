@@ -1,4 +1,5 @@
 import { GameObjects, Scene, Physics } from "phaser";
+import { DASH_LEAN_TEXTURE, dashLeanFrame } from "@/config/dashLean";
 
 interface HeroConfig {
     scene: Scene;
@@ -50,20 +51,43 @@ class Hero extends GameObjects.Sprite {
         return this.colliderTop() + this.height / 2;
     }
 
+    /**
+     * Shows the dash's static lean frame for `sheet` (#1207), mirrored for a dash
+     * to the left. Returns false (and changes nothing) when the sheet has none.
+     */
+    lean(sheet: string, left: boolean): boolean {
+        const frame = dashLeanFrame(sheet);
+        if (frame === undefined || !this.scene.textures.exists(DASH_LEAN_TEXTURE)) return false;
+        this.anims.stop();
+        this.setTexture(DASH_LEAN_TEXTURE, frame);
+        this.setFlipX(left);
+        return true;
+    }
+
+    isLeaning(): boolean {
+        return this.texture.key === DASH_LEAN_TEXTURE;
+    }
+
+    // Every animation drops the lean's mirror; playing one swaps the texture back.
+    private playUnleaned(anim: string, ignoreIfPlaying: boolean): void {
+        this.setFlipX(false);
+        this.anims.play(anim, ignoreIfPlaying && !this.isLeaning());
+    }
+
     walk(anim: string): void {
-        this.anims.play(anim, true);
+        this.playUnleaned(anim, true);
     }
 
     death(): void {
-        this.anims.play("player-death");
+        this.playUnleaned("player-death", false);
     }
 
     idle(): void {
-        this.anims.play("player-idle", true);
+        this.playUnleaned("player-idle", true);
     }
 
     root(): void {
-        this.anims.play("player-idle", true);
+        this.playUnleaned("player-idle", true);
         this.anims.stop();
     }
 }

@@ -20,7 +20,14 @@ import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
-import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
+import {
+    applyPreset,
+    endPlaytest,
+    goToAreaLevel,
+    isPlaytesting,
+    startPlaytest,
+} from "@store/playtest";
+import { LEVEL_BANDS } from "@helpers/levelBands";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { isUnlocked } from "@/lib/biomeUnlocks";
 import { BIOME_IDS, BIOMES, DEFAULT_BIOME, type BiomeId } from "@/scenes/biomes/biomes";
@@ -441,6 +448,66 @@ const GoToBossRows: React.FC = () => {
     );
 };
 
+// Go to Area Lv (#1152): travel to a biome and stand where it reaches a
+// chosen area level. God mode only; players never see the area level.
+// Starts a playtest if none is running. Lists only unlocked biomes.
+const GoToRow: React.FC = () => {
+    const store = useStore<RootState>();
+    const character = useSelector((state: RootState) => state.game.character);
+    const unlocked = useSelector((state: RootState) => state.game.unlockedBiomes);
+    const biomes = BIOME_IDS.filter((id) => isUnlocked(unlocked ?? [], id));
+    const [picked, setPicked] = useState<BiomeId>(DEFAULT_BIOME);
+    const [draft, setDraft] = useState("1");
+    if (!character || biomes.length === 0) return null;
+    const biome = biomes.includes(picked) ? picked : biomes[0]!;
+    const [start, end] = LEVEL_BANDS[biome];
+    const level = Number(draft);
+    const valid = Number.isInteger(level) && level >= start && level <= end;
+
+    return (
+        <div className={styles.row}>
+            <label htmlFor="goto-biome" className={styles.label}>
+                Go to
+            </label>
+            <select
+                id="goto-biome"
+                className={styles.input}
+                value={biome}
+                onChange={(event) => setPicked(event.target.value as BiomeId)}
+            >
+                {biomes.map((id) => (
+                    <option key={id} value={id}>
+                        {BIOMES[id].name}
+                    </option>
+                ))}
+            </select>
+            <input
+                aria-label="Area level"
+                className={styles.input}
+                type="number"
+                min={start}
+                max={end}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+            />
+            <span className={styles.hint}>
+                Area Lv {start}–{end}. Starts a playtest.
+            </span>
+            <Button
+                text="Go"
+                size={1}
+                disabled={!valid}
+                onClick={() => {
+                    // Close the overlay so the player lands in the biome,
+                    // as the biome picker does on travel.
+                    if (valid && goToAreaLevel(store, biome, level) && store.getState().game.showUi)
+                        store.dispatch(toggleUi("settings"));
+                }}
+            />
+        </div>
+    );
+};
+
 // Playtest pacing log (#1152): play time, levels reached and deaths since the
 // playtest (or its last preset) began, to check against the spec's targets.
 const PacingRow: React.FC = () => {
@@ -646,6 +713,7 @@ const Settings: React.FC = () => {
                         <PlaytestRow />
                         <PresetRow />
                         <BiomeProgressRows />
+                        <GoToRow />
                         <GoToBossRows />
                         <PacingRow />
                     </div>
