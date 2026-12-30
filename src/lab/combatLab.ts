@@ -1,3 +1,5 @@
+import { resetWindups, tuneWindups } from "@entities/Enemy/abilities/signature/tuning";
+import { createSignatureLab, type SignatureLabApi, type SignatureLabScene } from "./signatureLab";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Player from "@entities/Player/Player";
 import type { EnemyType } from "@/types/game";
@@ -26,6 +28,7 @@ export interface LabPlayerState extends Point {
     health: number;
     casting: boolean;
     channelling: boolean;
+    stunned: boolean;
 }
 
 export interface CombatLabApi extends PackLabApi, RolesLabApi {
@@ -56,7 +59,7 @@ export interface HeroPose {
 }
 
 /** What the lab needs from the biome scene. BiomeScene provides it. */
-export interface LabScene extends GameSceneLike {
+export interface LabScene extends GameSceneLike, SignatureLabScene {
     spawnEnemy(id: EnemyType, at: Point, difficulty?: number): Enemy;
     spawnMiniboss(id: EnemyType, at: Point, difficulty?: number): Enemy;
     /** The biome's species, for a mixed pack (#1175). */
@@ -82,6 +85,8 @@ export function applyLabSettings(settings: Settings): void {
     if (settings.godMode) setDashOverrides(settings.dashOverrides ?? {});
     setAIFrozen(settings.godMode && !!settings.freezeAI);
     setDummyWindup(settings.godMode ? settings.dummyWindup : 0);
+    resetWindups();
+    if (settings.godMode) tuneWindups(settings.windupOverrides ?? {});
     setRoleOverlay(settings.godMode && settings.telegraphOverlay);
 }
 
@@ -115,7 +120,7 @@ function* rings(centre: Point, step: number, max: number): Generator<Point> {
     }
 }
 
-export interface CombatLab extends CombatLabApi {
+export interface CombatLab extends CombatLabApi, SignatureLabApi {
     /** Removes anything the lab put in the scene (the dummy). Idempotent. */
     release(): void;
 }
@@ -131,8 +136,15 @@ export function createCombatLab(scene: LabScene): CombatLab {
     };
 
     // 1 = a straight sweep from `a` to `b` meets no terrain.
-    const clearLine = (a: Point, b: Point): boolean =>
-        !scene.navigation || scene.navigation.firstHit(a, b, body()) === 1;
+    const clearLine = (a: Point, b: Point, rect: Rect = body()): boolean =>
+        !scene.navigation || scene.navigation.firstHit(a, b, rect) === 1;
+    // An enemy-sized footprint (a boar's is 24x32, the player's own is only its
+    // feet): open ground must fit the enemies the specs spawn around the spot.
+    const ENEMY_BODY = { x: -20, y: -20, width: 40, height: 40 };
+
+    // Room above and below the spot for a dash aimed 300px away: past the map's
+    // edge the aim point is off screen, where the mouse can't reach it.
+    const AIM_ROOM = 310;
 
     const inBounds = (p: Point, margin: number): boolean => {
         const bounds = scene.physics.world.bounds;
@@ -179,6 +191,7 @@ export function createCombatLab(scene: LabScene): CombatLab {
     const roles = createRolesLab(scene, liveEnemies);
 
     return {
+        ...createSignatureLab(scene),
         // Pack tools (#1175): Spawn pack, alert and leash.
         ...createPackLab(scene, { moveTo, standable, clearLine }),
 
@@ -193,6 +206,7 @@ export function createCombatLab(scene: LabScene): CombatLab {
                 health: hero.health.stats.value,
                 casting: phase === "windup",
                 channelling: phase === "channel",
+                stunned: hero.isStunned(),
             };
         },
 
@@ -232,20 +246,30 @@ export function createCombatLab(scene: LabScene): CombatLab {
         placeInOpen: (clear) => {
             const bounds = scene.physics.world.bounds;
             const across = Math.hypot(bounds.width, bounds.height);
-            for (const p of rings(player(), Math.max(32, clear / 6), across)) {
-                if (
-                    !standable(p) ||
-                    !inBounds(p, 100) ||
-                    p.x + clear > scene.physics.world.bounds.right - 24
-                )
-                    continue;
-                const east = clearLine(p, { x: p.x + clear, y: p.y });
-                const around = DIRECTIONS.every((d) =>
-                    clearLine(p, { x: p.x + d.x * 100, y: p.y + d.y * 100 })
-                );
-                if (!east || !around) continue;
-                clearEnemiesNear(p, clear + 300);
-                return moveTo(p);
+            // The nearest spot with a clear lane east and `reach` clear all
+            // round it, for a body the size of `rect`.
+            const nearest = (reach: number, rect: Rect): Point | undefined => {
+                for (const p of rings(player(), Math.max(32, clear / 6), across)) {
+                    if (
+                        inBounds(p, 100) &&
+                        p.y - AIM_ROOM >= bounds.top &&
+                        p.y + AIM_ROOM <= bounds.bottom &&
+                        p.x + clear <= bounds.right - 24 &&
+                        standable(p) &&
+                        clearLine(p, { x: p.x + clear, y: p.y }) &&
+                        DIRECTIONS.every((d) =>
+                            clearLine(p, { x: p.x + d.x * reach, y: p.y + d.y * reach }, rect)
+                        )
+                    )
+                        return p;
+                }
+                return undefined;
+            };
+            // Room for enemies to spawn all round, else at least for the player.
+            const spot = nearest(200, ENEMY_BODY) ?? nearest(100, body());
+            if (spot) {
+                clearEnemiesNear(spot, clear + 300);
+                return moveTo(spot);
             }
             throw new Error(`Combat lab: no open ground with ${clear}px clear`);
         },
@@ -345,7 +369,12 @@ export function installCombatLab(scene: LabScene): () => void {
     if (!settings.godMode) return () => {};
     const api = createCombatLab(scene);
     labWindow().__combatLab = api;
+    // Trigger move (#1170): T makes the nearest enemy start its move now.
+    const keyboard = scene.input?.keyboard;
+    const trigger = (): void => api.triggerMove();
+    keyboard?.on("keydown-T", trigger);
     return () => {
+        keyboard?.off("keydown-T", trigger);
         api.release();
         if (labWindow().__combatLab === api) delete labWindow().__combatLab;
     };
