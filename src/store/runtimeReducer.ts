@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
 import type { GameState } from "./game/state";
+import type { BiomeId } from "@/scenes/biomes/biomes";
 import { freshPacingLog, tickPacing, type PacingLog } from "@/lib/pacingLog";
 import type { HintKind } from "@/lib/firstHints";
 
@@ -46,6 +47,9 @@ export interface RuntimeState {
     // screen. Session-only: a hint lost to a reload is already marked seen.
     hintQueue: { id: number; kind: HintKind }[];
     nextHintId: number;
+    // God-mode "Go to Area Lv" (#1152): where the next entry into `biome`
+    // places the player. BiomeScene reads and clears it on create.
+    goTo: { biome: BiomeId; areaLevel: number } | null;
 }
 
 const initialState: RuntimeState = {
@@ -60,6 +64,7 @@ const initialState: RuntimeState = {
     pacing: null,
     hintQueue: [],
     nextHintId: 1,
+    goTo: null,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -121,6 +126,9 @@ const runtime = createSlice({
         recordPlaytestLevel(state, { payload }: PayloadAction<number>) {
             state.pacing?.levels.push({ level: payload, playMs: state.pacing.playMs });
         },
+        setGoTo(state, { payload }: PayloadAction<{ biome: BiomeId; areaLevel: number } | null>) {
+            state.goTo = payload;
+        },
         recordPlaytestDeath(
             state,
             { payload }: PayloadAction<{ biome: string; areaLevel: number }>
@@ -156,5 +164,6 @@ export const {
     recordPlaytestDeath,
     queueHints,
     hintDone,
+    setGoTo,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

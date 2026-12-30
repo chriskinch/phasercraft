@@ -1,11 +1,11 @@
 import { readSettings } from "@services/settingsStorage";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { pacingLogText } from "@/lib/pacingLog";
-import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
-import { retuneLab, type RetuneLabApi } from "./retuneLab";
+import { applyPreset, endPlaytest, goToAreaLevel, isPlaytesting, startPlaytest } from "./playtest";
+import { areaLevelHere, retuneLab, type RetuneLabApi } from "./retuneLab";
 import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
-import { BIOMES } from "@/scenes/biomes/biomes";
+import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import { switchUi, toggleUi } from "./game/session";
 import { dropsApi, type DropsApi } from "./dropLab";
 import { bossHost } from "@/lib/bossPresence";
@@ -42,6 +42,13 @@ export interface ProgressionLabApi {
     pacingLog(): string | null;
     /** Drops chosen loot at the player's feet (first-time hints, #1163). */
     drops: DropsApi;
+    /**
+     * Go to Area Lv (#1152): travel to `biome` at `level` (clamped to its
+     * band), starting a playtest. False for a locked biome.
+     */
+    goToAreaLevel(biome: BiomeId, level: number): boolean;
+    /** The area level where the player stands, rounded; null outside a biome. */
+    areaLevelHere(): number | null;
     // Biome bosses (#1156): the boss fight happens on the canvas, so these
     // report it and act on it the way the fight would.
     /** The current biome's boss while alive, or null. */
@@ -54,6 +61,10 @@ export interface ProgressionLabApi {
     arenaDepth(): number;
     /** True when the minimap shows the current biome's arena. */
     minimapShowsArena(): boolean;
+    /** The tile under the current biome's arena centre, or null outside a biome (#1157). */
+    arenaTile(): { x: number; y: number } | null;
+    /** Share (0–1) of tiles inside the arena's seal a player can stand on (#1157). */
+    arenaOpenGround(): number;
     /** Sets the boss's health (0–1), as the Combat lab's phase tools do. */
     setBossHealth(fraction: number): void;
     /** Kills the boss as if the player landed the killing blow. */
@@ -127,6 +138,8 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             return pacing ? pacingLogText(pacing) : null;
         },
         drops: dropsApi,
+        goToAreaLevel: (biome, level) => goToAreaLevel(store, biome, level),
+        areaLevelHere: () => areaLevelHere(),
         boss: () => {
             const boss = bossHost()?.arena.boss;
             if (!boss) return null;
@@ -141,6 +154,8 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
         arenaSealed: () => bossHost()?.arena.sealed ?? false,
         arenaDepth: () => bossHost()?.arenaDepth() ?? 0,
         minimapShowsArena: () => bossHost()?.arena.minimapShows() ?? false,
+        arenaTile: () => bossHost()?.arenaTile() ?? null,
+        arenaOpenGround: () => bossHost()?.arenaOpenGround() ?? 0,
         setBossHealth: (fraction) => bossHost()?.arena.boss?.setHealthFraction(fraction),
         killBoss: () => {
             const boss = bossHost()?.arena.boss;

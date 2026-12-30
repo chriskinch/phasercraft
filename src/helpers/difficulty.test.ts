@@ -5,6 +5,7 @@ import {
     difficultyLevel,
     distanceFraction,
     maxSpawnableDistance,
+    nearestAtDistance,
 } from "./difficulty";
 import { statMultiplierForLevel } from "./levelBands";
 import type { WalkabilityGrid } from "./walkability";
@@ -88,5 +89,25 @@ describe("applyDifficulty", () => {
 
     it("leaves stats unchanged at 1", () => {
         expect(applyDifficulty(stats, 1)).toEqual(stats);
+    });
+});
+
+describe("nearestAtDistance (#1152 Go to Area Lv)", () => {
+    const start = { x: 5, y: 5 };
+
+    it("picks the spawnable tile centre closest to the wanted distance", () => {
+        // Centres (15, 5) at 10, (35, 5) at 30, (35, 25) at ~36.
+        const g = grid([
+            [1, 0],
+            [3, 0],
+            [3, 2],
+        ]);
+        expect(nearestAtDistance(g, start, 28)).toEqual({ x: 35, y: 5 });
+        expect(nearestAtDistance(g, start, 12)).toEqual({ x: 15, y: 5 });
+    });
+
+    it("skips tiles that are not spawnable, and is null with none", () => {
+        expect(nearestAtDistance(grid([[1, 0]]), start, 30)).toEqual({ x: 15, y: 5 });
+        expect(nearestAtDistance(grid([]), start, 30)).toBeNull();
     });
 });

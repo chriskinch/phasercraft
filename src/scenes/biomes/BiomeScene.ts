@@ -16,6 +16,7 @@ import {
     BOSS_LEVEL,
     bossDifficulty,
     findArena,
+    openGroundShare,
     type Point,
 } from "@/lib/biomeBoss";
 import { setBossHost } from "@/lib/bossPresence";
@@ -38,10 +39,15 @@ import {
     withTreasure,
 } from "@config/area";
 import { boostLootTable } from "@/lib/lootRarity";
-import { distanceFraction, maxSpawnableDistance } from "@helpers/difficulty";
-import { areaLevel, lootDifficulty, statMultiplierForLevel } from "@helpers/levelBands";
+import { distanceFraction, maxSpawnableDistance, nearestAtDistance } from "@helpers/difficulty";
+import {
+    areaLevel,
+    fractionForLevel,
+    lootDifficulty,
+    statMultiplierForLevel,
+} from "@helpers/levelBands";
 import { registerRetuneScene, type RetuneScene } from "@store/retuneLab";
-import { recordPlaytestDeath } from "@store/runtimeReducer";
+import { recordPlaytestDeath, setGoTo } from "@store/runtimeReducer";
 import { speciesWeights, weightedPick } from "@helpers/speciesWeighting";
 import { readSettings } from "@services/settingsStorage";
 import { resolveBiome, type BiomeDefinition, type BiomeId } from "./biomes";
@@ -264,9 +270,19 @@ export default class BiomeScene extends Scene implements MinionHost {
         // The confirmation dialog writes a travel request into the store; act on
         // it once and clear it so a stale request cannot fire on re-entry.
         this.travel_subscription = mapStateToData("travelRequest", (destination) => {
-            if (destination !== "town") return;
-            store.dispatch(clearTravelRequest());
-            this.returnToTown();
+            if (destination === "town") {
+                store.dispatch(clearTravelRequest());
+                this.returnToTown();
+                return;
+            }
+            // God-mode Go to Area Lv (#1152) from inside a biome: re-enter
+            // the chosen biome, where create() reads the pending goTo.
+            const goTo = store.getState().runtime?.goTo;
+            if (goTo && destination === goTo.biome) {
+                store.dispatch(clearTravelRequest());
+                store.dispatch(setCurrentArea(goTo.biome));
+                this.scene.start("BiomeScene", { ...this.config, biome: goTo.biome });
+            }
         });
 
         this.input.on(
@@ -293,17 +309,18 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.createBiomeEnvironment();
 
         const spawn = this.findPlayerStart() ?? this.findOpenSpawn();
-        // A God-mode POI start only moves the player: difficulty, spawning and
-        // exploration still measure from the map's own start.
-        const arrival = this.findPoiStart(this.config.poi) ?? spawn;
+        this.spawn_grid = this.buildSpawnGrid(spawn);
+        this.player_start = { x: spawn.x, y: spawn.y };
+        this.max_spawn_distance = maxSpawnableDistance(this.spawn_grid, spawn);
+        // A God-mode start (Go to Area Lv, or a POI) only moves the player:
+        // difficulty, spawning and exploration still measure from the map's
+        // own start.
+        const arrival = this.findLevelStart() ?? this.findPoiStart(this.config.poi) ?? spawn;
         this.player = new AssignClass(this.config.type, {
             scene: this,
             x: arrival.x,
             y: arrival.y,
         }) as PlayerType;
-        this.spawn_grid = this.buildSpawnGrid(spawn);
-        this.player_start = { x: spawn.x, y: spawn.y };
-        this.max_spawn_distance = maxSpawnableDistance(this.spawn_grid, spawn);
         this.exit_zones = this.readExitZones();
         this.in_exit = false;
 
@@ -878,6 +895,21 @@ export default class BiomeScene extends Scene implements MinionHost {
     }
 
     /**
+     * God-mode Go to Area Lv (#1152): the walkable spot nearest the distance
+     * where this biome reaches the requested area level. Consumes the request;
+     * null when there is none for this biome or nowhere to stand.
+     */
+    private findLevelStart(): { x: number; y: number } | null {
+        const goTo = store.getState().runtime?.goTo;
+        if (!goTo) return null;
+        store.dispatch(setGoTo(null));
+        if (goTo.biome !== this.biome.id) return null;
+        const distance = fractionForLevel(this.biome.id, goTo.areaLevel) * this.max_spawn_distance;
+        if (distance <= 0) return null;
+        return nearestAtDistance(this.spawn_grid, this.player_start, distance);
+    }
+
+    /**
      * God-mode start beside a POI: the centre of the named zone on the map's
      * `POI` layer, one tile below it so the player faces it. Null when there is
      * no such zone or that spot is solid.
@@ -993,6 +1025,11 @@ export default class BiomeScene extends Scene implements MinionHost {
                           arena.centre.y - this.player_start.y
                       ) / this.max_spawn_distance
                     : 0,
+            arenaTile: () => ({
+                x: Math.floor(arena.centre.x / this.spawn_grid.tileWidth),
+                y: Math.floor(arena.centre.y / this.spawn_grid.tileHeight),
+            }),
+            arenaOpenGround: () => openGroundShare(this.spawn_grid, arena.centre, arena.radius),
             returnToTown: () => this.returnToTown(),
         });
     }
@@ -1276,6 +1313,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         return {
             biomeId: this.biome.id,
             hasPlayer: () => this.player?.active === true,
+            areaLevelHere: () => this.difficultyContextAt(this.player).level,
             spawnNearPlayer: (species, multiplier) =>
                 this.spawnEnemy(species, { x: this.player.x + 48, y: this.player.y }, multiplier),
             // The real kill path: death() tells the player, who takes the XP.

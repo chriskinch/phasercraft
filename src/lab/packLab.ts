@@ -42,6 +42,7 @@ export interface PackLabApi {
     moveSleeper(id: number, to: Point): void;
     dragEnemy(id: number, distance: number): void;
     hitEnemy(id: number, share: number): number;
+    breakingOff(enemyId: number): boolean;
 }
 
 /** What the pack tools borrow from the rest of the lab. */
@@ -225,5 +226,7 @@ export function createPackLab(
             enemy.hit({ power: enemy.health.stats.max * share });
             return scene.time.now / 1000;
         },
+
+        breakingOff: (enemyId) => get(enemyId).isBreakingOff(),
     };
 }
