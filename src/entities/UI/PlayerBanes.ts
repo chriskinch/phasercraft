@@ -19,13 +19,14 @@ class PlayerBanes extends TimedBanes<Player> {
     // left to refresh is the Redux mirror.
     calculate(): void {
         const now = this.scene.time.now;
-        const banes: ActiveBane[] = this.mirroredEffects(this.entity.stats.speed ?? 0).map(
-            ({ kind, durationMs, remainingMs }) => ({
+        const banes: ActiveBane[] = this.mirroredEffects(this.entity.stats.speed ?? 0)
+            // Bleed has no HUD icon: its overlay (#1226) alone shows it.
+            .filter(({ kind }) => (kind as string) !== "bleed")
+            .map(({ kind, durationMs, remainingMs }) => ({
                 kind,
                 durationMs,
                 expiresAt: now + remainingMs,
-            })
-        );
+            }));
         publishPlayerBaneModifiers(this.statModifiers());
         store.dispatch(setPlayerBanes(banes));
     }
@@ -60,6 +61,7 @@ class PlayerBanes extends TimedBanes<Player> {
     protected changed(): void {
         this.calculate();
         this.entity.syncControl?.();
+        this.entity.syncStatusOverlays?.();
         // Velocity is set when a move starts; re-issue it at the new speed.
         const speed = this.modify(this.entity.stats).speed;
         if (speed === (this.lastSpeed ?? this.entity.stats.speed)) return;

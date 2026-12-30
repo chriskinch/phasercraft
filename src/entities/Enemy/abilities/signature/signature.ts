@@ -5,6 +5,7 @@ import { BANE_DEFS, type BaneRequest } from "@entities/UI/baneDefs";
 import type { OnHitAbilityDef, SignatureAbilityDef, SignatureEffect } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 import { isAIFrozen } from "@/lab/freeze";
+import { PLAYER_STRUCK } from "@entities/Player/events";
 import { onHitBaneRequest } from "../onHit";
 import type { AbilityHandle } from "../types";
 import {
@@ -178,6 +179,7 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         const player = scene.player;
         if (!player?.alive || isDodging(player)) return;
         scene.events.emit("enemy:attack", power(), "melee", enemy);
+        scene.events.emit(PLAYER_STRUCK, enemy);
         const effect = def.effect;
         if (effect?.kind === "stun" || effect?.kind === "root") {
             endControl();

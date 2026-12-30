@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { PLAYER_STRUCK } from "@entities/Player/events";
 import { Events } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
 import type { SignatureAbilityDef } from "@/types/game";
@@ -52,6 +53,8 @@ function setup(def: SignatureAbilityDef = charge, blockedAt = 1) {
     };
     const attack = vi.fn();
     events.on("enemy:attack", attack);
+    const struck = vi.fn();
+    events.on(PLAYER_STRUCK, struck);
     let stunned = false;
     const enemy = {
         scene,
@@ -96,6 +99,7 @@ function setup(def: SignatureAbilityDef = charge, blockedAt = 1) {
         player,
         enemy,
         attack,
+        struck,
         tweens,
         step,
         setDodging: (v: boolean) => (dodging = v),
@@ -252,6 +256,17 @@ describe("signature move", () => {
 
     describe("connecting (#1223)", () => {
         const body = { ...charge, charge: true };
+
+        it("a move that connects plays the hit feedback; one that misses doesn't (#1226)", () => {
+            const hit = setup(body);
+            hit.handle.makeReady();
+            hit.step(850);
+            expect(hit.struck).toHaveBeenCalledTimes(1);
+            const miss = setup(body, 0.2);
+            miss.handle.makeReady();
+            miss.step(850);
+            expect(miss.struck).not.toHaveBeenCalled();
+        });
 
         it("a body move hits a player on its run, as the charge starts", () => {
             const { handle, attack, tweens, step } = setup(body);
