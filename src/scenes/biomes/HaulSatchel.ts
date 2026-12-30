@@ -29,28 +29,16 @@ export function satchelSpot(
         y: Math.round(arrival.y + uy * SATCHEL_ARRIVAL_OFFSET),
     };
 }
-const TEXTURE = "haul-satchel";
-// Placeholder pixel art until the satchel gets its own sprite.
-const SACK = 0x8b5a2b;
-const SACK_DARK = 0x5c3a1a;
-const TIE = 0xe8c36a;
-
-function ensureTexture(scene: Scene): void {
-    if (scene.textures.exists(TEXTURE)) return;
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0x000000, 1).fillRect(3, 5, 12, 11).fillRect(5, 3, 8, 3).fillRect(4, 15, 10, 2);
-    g.fillStyle(SACK, 1).fillRect(4, 6, 10, 9).fillRect(6, 4, 6, 2);
-    g.fillStyle(SACK_DARK, 1).fillRect(4, 12, 10, 3);
-    g.fillStyle(TIE, 1).fillRect(5, 6, 8, 1);
-    g.generateTexture(TEXTURE, 18, 18);
-    g.destroy();
-}
+// The biome's wide chest in grave green with a red-eyed skull clasp, one
+// frame per biome so its ground shadow matches (spritesheets/haul-chest.png,
+// cut from the biome [resources] sheets' large chest).
+export const HAUL_CHEST_TEXTURE = "haul-chest";
+export const HAUL_CHEST_FRAMES: Record<BiomeId, number> = { forest: 0, desert: 1, tundra: 2 };
 
 export default class HaulSatchel {
     private scene: Scene;
     private biome: BiomeId;
     private sprite?: GameObjects.Image;
-    private bob?: Phaser.Tweens.Tween;
     private at = "";
     // A satchel that appears under the player (a test haul dropped at their
     // feet) waits until they step off it, so it isn't picked up at once.
@@ -62,7 +50,6 @@ export default class HaulSatchel {
         this.scene = scene;
         this.biome = biome;
         this.depth = depth;
-        ensureTexture(scene);
     }
 
     /** Syncs with the store and collects the satchel when the player is on it. */
@@ -85,20 +72,13 @@ export default class HaulSatchel {
     }
 
     private addSprite(x: number, y: number): void {
-        this.sprite = this.scene.add.image(x, y, TEXTURE).setScale(2).setDepth(this.depth);
-        this.bob = this.scene.tweens.add({
-            targets: this.sprite,
-            y: y - 3,
-            duration: 700,
-            yoyo: true,
-            repeat: -1,
-            ease: "Sine.easeInOut",
-        });
+        this.sprite = this.scene.add
+            .image(x, y, HAUL_CHEST_TEXTURE, HAUL_CHEST_FRAMES[this.biome] ?? 0)
+            .setScale(2)
+            .setDepth(this.depth);
     }
 
     private removeSprite(): void {
-        this.bob?.remove();
-        this.bob = undefined;
         this.sprite?.destroy();
         this.sprite = undefined;
     }
