@@ -121,3 +121,28 @@ export function findArena(
     }
     return edge.point;
 }
+
+/**
+ * The share (0–1) of tiles whose centres lie within `radius` px of `centre`
+ * that are open ground on `grid` (spawnable: dry, unblocked, reachable). An
+ * arena's floor should be all open ground (#1157), so the fight has room.
+ */
+export function openGroundShare(grid: WalkabilityGrid, centre: Point, radius: number): number {
+    const { width, height, tileWidth, tileHeight, spawnable } = grid;
+    let tiles = 0;
+    let open = 0;
+    const x0 = Math.max(0, Math.floor((centre.x - radius) / tileWidth));
+    const x1 = Math.min(width - 1, Math.floor((centre.x + radius) / tileWidth));
+    const y0 = Math.max(0, Math.floor((centre.y - radius) / tileHeight));
+    const y1 = Math.min(height - 1, Math.floor((centre.y + radius) / tileHeight));
+    for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+            const cx = (x + 0.5) * tileWidth;
+            const cy = (y + 0.5) * tileHeight;
+            if (Math.hypot(cx - centre.x, cy - centre.y) > radius) continue;
+            tiles++;
+            if (spawnable[y * width + x]) open++;
+        }
+    }
+    return tiles ? open / tiles : 0;
+}
