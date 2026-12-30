@@ -25,7 +25,7 @@ const charge: SignatureAbilityDef = {
 
 // A fake scene with a hand-driven update event, and a plain-object enemy 100px
 // west of the player, already after it.
-function setup(def: SignatureAbilityDef = charge) {
+function setup(def: SignatureAbilityDef = charge, blockedAt = 1) {
     const events = new Events.EventEmitter();
     let dodging = false;
     const player = {
@@ -36,8 +36,11 @@ function setup(def: SignatureAbilityDef = charge) {
         dash: { isDodging: () => dodging },
     };
     const tweens: { config: Record<string, unknown>; remove: ReturnType<typeof vi.fn> }[] = [];
+    // Terrain: everything past `blockedAt` of any line is solid.
+    const navigation = { firstHit: vi.fn(() => blockedAt) };
     const scene = {
         events,
+        navigation,
         player,
         tweens: {
             add: vi.fn((config: Record<string, unknown>) => {
@@ -62,7 +65,15 @@ function setup(def: SignatureAbilityDef = charge) {
         target: player,
         attack_radius: 40,
         stats: { damage: 60 },
-        body: { setVelocity: vi.fn(), setAcceleration: vi.fn(), updateFromGameObject: vi.fn() },
+        body: {
+            x: -10,
+            y: -10,
+            width: 20,
+            height: 20,
+            setVelocity: vi.fn(),
+            setAcceleration: vi.fn(),
+            updateFromGameObject: vi.fn(),
+        },
         isStunned: () => stunned,
         isDisplaced: () => false,
         distanceToTarget: () => Math.hypot(player.x - enemy.x, player.y - enemy.y),
@@ -237,5 +248,101 @@ describe("signature move", () => {
         step(900);
         expect(attack).not.toHaveBeenCalled();
         expect(handle.busy()).toBe(false);
+    });
+
+    describe("connecting (#1223)", () => {
+        const body = { ...charge, charge: true };
+
+        it("a body move hits a player on its run, as the charge starts", () => {
+            const { handle, attack, tweens, step } = setup(body);
+            handle.makeReady();
+            step(850);
+            expect(attack).toHaveBeenCalledTimes(1);
+            (tweens[0]!.config.onComplete as () => void)();
+            expect(attack).toHaveBeenCalledTimes(1);
+            expect(handle.phase()).toBe("cooldown");
+        });
+
+        it("a body move misses a player beside its run", () => {
+            const { handle, attack, step, player } = setup(body);
+            handle.makeReady();
+            step(400);
+            player.y = 60;
+            step(450);
+            expect(attack).not.toHaveBeenCalled();
+        });
+
+        it("a charge stopped by an obstacle short of the player does nothing", () => {
+            const { handle, attack, tweens, step, player } = setup(body, 0.2);
+            handle.makeReady();
+            step(850);
+            expect(tweens[0]!.config.x).toBeCloseTo(40);
+            (tweens[0]!.config.onComplete as () => void)();
+            expect(attack).not.toHaveBeenCalled();
+            expect(player.banes.applyControl).not.toHaveBeenCalled();
+        });
+
+        it("a weapon move hits a player in reach with nothing between", () => {
+            const { handle, attack, step } = setup({ ...charge, connects: "weapon" });
+            handle.makeReady();
+            step(850);
+            expect(attack).toHaveBeenCalledTimes(1);
+        });
+
+        it("a wall between stops a weapon move", () => {
+            const { handle, attack, step } = setup({ ...charge, connects: "weapon" }, 0.5);
+            handle.makeReady();
+            step(850);
+            expect(attack).not.toHaveBeenCalled();
+        });
+
+        it("a projectile flies down its line and hits the player it meets", () => {
+            const { handle, attack, step } = setup({ ...charge, connects: "projectile" });
+            handle.makeReady();
+            step(850);
+            expect(attack).not.toHaveBeenCalled();
+            step(300);
+            expect(attack).toHaveBeenCalledTimes(1);
+        });
+
+        it("an obstacle on its line stops a projectile", () => {
+            const { handle, attack, step } = setup({ ...charge, connects: "projectile" }, 0.3);
+            handle.makeReady();
+            step(1200);
+            expect(attack).not.toHaveBeenCalled();
+        });
+
+        it("a projectile misses a player who stepped off its line", () => {
+            const { handle, attack, step, player } = setup({ ...charge, connects: "projectile" });
+            handle.makeReady();
+            step(850);
+            player.y = 80;
+            step(400);
+            expect(attack).not.toHaveBeenCalled();
+        });
+
+        it("a lob lands over an obstacle and hits a player in its zone", () => {
+            const lob: SignatureAbilityDef = {
+                ...charge,
+                shape: "circle",
+                size: 60,
+                at: "target",
+                reach: 200,
+                connects: "lob",
+            };
+            const { handle, attack, step } = setup(lob, 0.2);
+            handle.makeReady();
+            step(850);
+            expect(attack).not.toHaveBeenCalled();
+            step(500);
+            expect(attack).toHaveBeenCalledTimes(1);
+        });
+
+        it("an area move hits through obstacles", () => {
+            const { handle, attack, step } = setup(charge, 0.2);
+            handle.makeReady();
+            step(850);
+            expect(attack).toHaveBeenCalledTimes(1);
+        });
     });
 });

@@ -125,8 +125,11 @@ export function createCombatLab(scene: LabScene): CombatLab {
     };
 
     // 1 = a straight sweep from `a` to `b` meets no terrain.
-    const clearLine = (a: Point, b: Point): boolean =>
-        !scene.navigation || scene.navigation.firstHit(a, b, body()) === 1;
+    const clearLine = (a: Point, b: Point, rect: Rect = body()): boolean =>
+        !scene.navigation || scene.navigation.firstHit(a, b, rect) === 1;
+    // An enemy-sized footprint (a boar's is 24x32): the open lane must fit the
+    // creatures the specs spawn in it and the charges they run there (#1223).
+    const ENEMY_LANE = { x: -20, y: -20, width: 40, height: 40 };
 
     const inBounds = (p: Point, margin: number): boolean => {
         const bounds = scene.physics.world.bounds;
@@ -218,7 +221,9 @@ export function createCombatLab(scene: LabScene): CombatLab {
                     p.x + clear > scene.physics.world.bounds.right - 24
                 )
                     continue;
-                const east = clearLine(p, { x: p.x + clear, y: p.y });
+                const east =
+                    clearLine(p, { x: p.x + clear, y: p.y }) &&
+                    clearLine({ x: p.x + 40, y: p.y }, { x: p.x + clear, y: p.y }, ENEMY_LANE);
                 const around = DIRECTIONS.every((d) =>
                     clearLine(p, { x: p.x + d.x * 100, y: p.y + d.y * 100 })
                 );

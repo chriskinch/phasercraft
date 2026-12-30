@@ -7,6 +7,14 @@ import type { GameSceneLike } from "@/types/scene";
 import { isAIFrozen } from "@/lab/freeze";
 import { onHitBaneRequest } from "../onHit";
 import type { AbilityHandle } from "../types";
+import {
+    connectsOf,
+    launchShot,
+    lineClear,
+    PROJECTILE_REACH,
+    runDistance,
+    segmentDistance,
+} from "./connect";
 import { claimTelegraph, releaseTelegraph } from "./coordinator";
 import { TelegraphView } from "./telegraph";
 import { effectiveWindup } from "./tuning";
@@ -24,6 +32,10 @@ import { anyZoneContains, reachOf, zonesFor, type Point, type Zone } from "./zon
 const CHARGE_MS = 220;
 // How far behind its target a blinking enemy lands, in px.
 const BLINK_BEHIND = 40;
+// How close to a charge's run a target's centre must be to be touched, in px
+// past half the line's drawn width: a player who keeps out of the red line is
+// never touched.
+const CONTACT_REACH = 8;
 // A cooldown drawn for an enemy's first move, as a share of the range: enemies
 // spawned together do not all fire on sight.
 const FIRST_COOLDOWN_SHARE = 0.5;
@@ -159,25 +171,115 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         enemy.body?.updateFromGameObject();
     };
 
-    const strike = (): void => {
-        const power = Math.round((enemy.stats.damage ?? 0) * def.damage);
+    const power = (): number => Math.round((enemy.stats.damage ?? 0) * def.damage);
+
+    // The move lands on the player: damage, then its effect.
+    const hitPlayer = (): void => {
         const player = scene.player;
-        if (player?.alive && anyZoneContains(zones, player) && !isDodging(player)) {
-            scene.events.emit("enemy:attack", power, "melee", enemy);
-            const effect = def.effect;
-            if (effect?.kind === "stun" || effect?.kind === "root") {
-                endControl();
-                player.banes.applyControl(effect.kind, handleSource, effect.seconds * 1000);
-                control = { kind: effect.kind, until: now + effect.seconds * 1000 };
-            } else if (effect) applyBane(scene, effect);
-        }
-        // Player minions (#731) caught in the zone take the hit too.
-        const reach = Math.max(...zones.map((z) => z.size + z.width));
-        scene.allies?.within(enemy, reach * 2).forEach((minion) => {
-            if (!minion.alive || !anyZoneContains(zones, minion)) return;
-            minion.hit(power, enemy);
-            scene.events.emit(ENEMY_HIT_MINION, power, "melee", enemy, minion);
+        if (!player?.alive || isDodging(player)) return;
+        scene.events.emit("enemy:attack", power(), "melee", enemy);
+        const effect = def.effect;
+        if (effect?.kind === "stun" || effect?.kind === "root") {
+            endControl();
+            player.banes.applyControl(effect.kind, handleSource, effect.seconds * 1000);
+            control = { kind: effect.kind, until: now + effect.seconds * 1000 };
+        } else if (effect) applyBane(scene, effect);
+    };
+
+    const hitMinion = (minion: { hit(power: number, by: Enemy): void }): void => {
+        minion.hit(power(), enemy);
+        scene.events.emit(ENEMY_HIT_MINION, power(), "melee", enemy, minion);
+    };
+
+    // Player minions (#731) near the move, alive.
+    const minionsNear = (reach: number) =>
+        (scene.allies?.within(enemy, reach) ?? []).filter((minion) => minion.alive);
+
+    const zoneReach = (...only: Zone[]): number =>
+        Math.max(...(only.length ? only : zones).map((z) => z.size + z.width));
+
+    // Hits everyone inside the zone, as long as `reaches` lets the move get
+    // to them (a weapon's line of sight; nothing for an area or a lob).
+    const strikeZone = (reaches: (p: Point) => boolean): void => {
+        const player = scene.player;
+        if (player?.alive && anyZoneContains(zones, player) && reaches(player)) hitPlayer();
+        minionsNear(zoneReach() * 2).forEach((minion) => {
+            if (anyZoneContains(zones, minion) && reaches(minion)) hitMinion(minion);
         });
+    };
+
+    // Fires one projectile down each line zone (a fan has several), or at the
+    // centre of any other zone; it hits the first target it meets.
+    const fire = (): void => {
+        for (const zone of zones) {
+            const to =
+                zone.shape === "line"
+                    ? {
+                          x: zone.origin.x + Math.cos(zone.angle) * zone.size,
+                          y: zone.origin.y + Math.sin(zone.angle) * zone.size,
+                      }
+                    : zone.origin;
+            const from = { x: enemy.x, y: enemy.y };
+            launchShot(scene, {
+                kind: "projectile",
+                owner: enemy,
+                from,
+                to,
+                meet: (a, b) => {
+                    const player = scene.player;
+                    if (player?.alive && !isDodging(player)) {
+                        if (segmentDistance(player, a, b) <= PROJECTILE_REACH) {
+                            hitPlayer();
+                            return true;
+                        }
+                    }
+                    const minion = minionsNear(zoneReach() * 2).find(
+                        (m) => segmentDistance(m, a, b) <= PROJECTILE_REACH
+                    );
+                    if (minion) hitMinion(minion);
+                    return !!minion;
+                },
+            });
+        }
+    };
+
+    // Throws over whatever stands between, to the centre of its first zone;
+    // where it lands it hits everyone inside the zones it drew.
+    const lob = (): void => {
+        const landed = zones;
+        const centre = landed[0]?.origin;
+        if (!centre) return;
+        launchShot(scene, {
+            kind: "lob",
+            owner: enemy,
+            from: { x: enemy.x, y: enemy.y },
+            to: centre,
+            land: () => {
+                if (released) return;
+                const player = scene.player;
+                if (player?.alive && anyZoneContains(landed, player)) hitPlayer();
+                const reach = Math.max(...landed.map((z) => z.size + z.width)) * 2;
+                (scene.allies?.within(centre, reach) ?? []).forEach((minion) => {
+                    if (minion.alive && anyZoneContains(landed, minion)) hitMinion(minion);
+                });
+            },
+        });
+    };
+
+    const strike = (): void => {
+        switch (connectsOf(def)) {
+            case "area":
+                return strikeZone(() => true);
+            case "weapon":
+                return strikeZone((p) => lineClear(scene, enemy, p));
+            case "projectile":
+                return fire();
+            case "lob":
+                return lob();
+            case "body":
+                // A body move hits by contact while it charges (charge()).
+                return;
+        }
     };
 
     const charge = (zone: Zone): void => {
@@ -204,6 +306,18 @@ export function attachSignature(enemy: Enemy, def: SignatureAbilityDef): Signatu
         };
         phase = "charging";
         chargeEnd = end;
+        // A body move hits whoever stands on the run it will make: the line
+        // from here to where the charge stops, so an obstacle short of the
+        // target saves them. Decided as the run starts, as the zone fills.
+        if (connectsOf(def) === "body") {
+            const reach = zone.width / 2 + CONTACT_REACH;
+            const from = { x: enemy.x, y: enemy.y };
+            const player = scene.player;
+            if (player?.alive && runDistance(player, from, end) <= reach) hitPlayer();
+            minionsNear(zoneReach(zone) * 2).forEach((minion) => {
+                if (runDistance(minion, from, end) <= reach) hitMinion(minion);
+            });
+        }
         chargeTween = scene.tweens.add({
             targets: enemy,
             x: end.x,
