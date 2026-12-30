@@ -23,6 +23,33 @@ export function maxSpawnableDistance(grid: WalkabilityGrid, start: Point): numbe
     return max;
 }
 
+/**
+ * The centre of the spawnable tile whose distance from `start` is closest to
+ * `distance` (God-mode "Go to Area Lv", #1152). Null with no spawnable tile.
+ */
+export function nearestAtDistance(
+    grid: WalkabilityGrid,
+    start: Point,
+    distance: number
+): Point | null {
+    const { width, height, tileWidth, tileHeight, spawnable } = grid;
+    let best: Point | null = null;
+    let bestGap = Infinity;
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if (!spawnable[y * width + x]) continue;
+            const cx = (x + 0.5) * tileWidth;
+            const cy = (y + 0.5) * tileHeight;
+            const gap = Math.abs(Math.hypot(cx - start.x, cy - start.y) - distance);
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = { x: cx, y: cy };
+            }
+        }
+    }
+    return best;
+}
+
 /** How far out `point` is, from 0 at `start` to 1 at `maxDistance` (clamped). */
 export function distanceFraction(point: Point, start: Point, maxDistance: number): number {
     if (maxDistance <= 0) return 0;
