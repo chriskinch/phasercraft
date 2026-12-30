@@ -11,6 +11,11 @@ export const ALERT_STAGGER_MS: readonly [number, number] = [200, 600];
 export const LEASH_DISTANCE = 700;
 /** This long without hitting or being hit, an enemy gives up, in ms. */
 export const LEASH_IDLE_MS = 8000;
+/**
+ * An engaged enemy this close (px) to whoever it fights is still in the fight,
+ * waiting on a surround slot or backing off, so the 8s clock waits too.
+ */
+export const LEASH_CLOSE = 150;
 /** Within this of its spawn (its wander area and a step), a leashing enemy is home. */
 export const HOME_RADIUS = 60;
 /** Home, it heals and stands this long (ms), still untouchable, before it can be pulled again. */
@@ -70,4 +75,30 @@ export function shouldLeash(
 ): boolean {
     if (!leashes) return false;
     return distanceFromHome > LEASH_DISTANCE || sinceExchangeMs > LEASH_IDLE_MS;
+}
+
+// Break off (#1175): a hurt support or skirmisher backs off behind its pack.
+
+/** Health share below which a support or skirmisher breaks off. */
+export const BREAK_OFF_HEALTH = 0.25;
+/** How long a break off lasts (ms). */
+export const BREAK_OFF_MS = 3000;
+/** A packmate fighting within this (px) is a pack to hide behind. */
+export const BREAK_OFF_COVER_RADIUS = PACK_ALERT_RADIUS;
+/** How far behind its cover (px, away from the target) it waits. */
+export const BREAK_OFF_BEHIND = 90;
+/** Ways it may back off, off straight back (radians), straightest first. */
+export const BREAK_OFF_ANGLES: readonly number[] = [0, 0.52, -0.52, 1.05, -1.05];
+
+/** Whether an enemy should break off now. Once per fight. */
+export function shouldBreakOff(options: {
+    role: string | null;
+    share: number;
+    alreadyBrokeOff: boolean;
+    hasCover: boolean;
+}): boolean {
+    const { role, share, alreadyBrokeOff, hasCover } = options;
+    if (alreadyBrokeOff || !hasCover) return false;
+    if (role !== "support" && role !== "skirmisher") return false;
+    return share > 0 && share < BREAK_OFF_HEALTH;
 }
