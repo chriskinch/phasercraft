@@ -32,9 +32,15 @@ const SHARD_REACH = { x: 23, y: 17 };
 const SHARD_MS = 420;
 const RING_RADIUS = 14;
 const RING_MS = 300;
+// The view's jolt, in px, over SHAKE_MS. Fixed steps rather than Phaser's camera
+// shake: that one draws from Math.random, so a hit would change later rolls in a
+// seeded run (the perf replays).
 const SHAKE_MS = 100;
-// A share of the view's size: about 2px.
-const SHAKE_INTENSITY = 0.002;
+const SHAKE_STEPS = [
+    [-2, 1],
+    [2, -1],
+    [-1, 1],
+] as const;
 // How far from the body's centre toward the attacker the burst sits, in px.
 const CONTACT_OFFSET = 8;
 
@@ -59,7 +65,7 @@ export function playHitFx(
         holder.y + sprite.y + Math.sin(angle) * CONTACT_OFFSET,
         holder.depth + 1
     );
-    scene.cameras?.main?.shake(SHAKE_MS, SHAKE_INTENSITY);
+    shake(scene);
 }
 
 // A white copy of the sprite laid over it, so the sprite's own tint (Enrage,
@@ -85,6 +91,22 @@ function flash(scene: Scene, holder: GameObjects.Container, sprite: GameObjects.
         duration: end,
         onUpdate: (tween) => show(tween.getValue() ?? end),
         onComplete: () => white.destroy(),
+    });
+}
+
+// Nudges what the camera follows; the view goes with it, and comes back.
+function shake(scene: Scene): void {
+    const camera = scene.cameras?.main;
+    if (!camera) return;
+    scene.tweens.addCounter({
+        from: 0,
+        to: SHAKE_STEPS.length,
+        duration: SHAKE_MS,
+        onUpdate: (tween) => {
+            const [x, y] = SHAKE_STEPS[Math.floor(tween.getValue() ?? 0)] ?? [0, 0];
+            camera.setFollowOffset(x, y);
+        },
+        onComplete: () => camera.setFollowOffset(0, 0),
     });
 }
 

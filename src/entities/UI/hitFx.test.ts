@@ -20,7 +20,7 @@ function setup() {
     };
     const white = shape();
     const counter = vi.fn();
-    const shake = vi.fn();
+    const setFollowOffset = vi.fn();
     const add = {
         sprite: vi.fn(() => white),
         rectangle: vi.fn((..._at: number[]) => shape()),
@@ -29,7 +29,7 @@ function setup() {
     const scene = {
         add,
         tweens: { add: vi.fn(), addCounter: counter },
-        cameras: { main: { shake } },
+        cameras: { main: { setFollowOffset } },
     };
     const holder = { x: 100, y: 100, depth: 5, addAt: vi.fn(), getIndex: () => 0 };
     const sprite = {
@@ -49,7 +49,7 @@ function setup() {
             sprite as unknown as GameObjects.Sprite,
             { x: 200, y: 100 }
         );
-    return { play, white, counter, shake, add };
+    return { play, white, counter, setFollowOffset, add };
 }
 
 describe("playHitFx", () => {
@@ -86,11 +86,27 @@ describe("playHitFx", () => {
         expect(white.destroy).toHaveBeenCalledOnce();
     });
 
-    it("bursts on the attacker's side and shakes the view", () => {
-        const { play, add, shake } = setup();
+    it("bursts on the attacker's side", () => {
+        const { play, add } = setup();
         play();
         expect(add.rectangle).toHaveBeenCalledTimes(10);
         expect(add.circle.mock.calls[0]!.slice(0, 2)).toEqual([108, 100]);
-        expect(shake).toHaveBeenCalledOnce();
+    });
+
+    it("jolts the view and puts it back, without touching Math.random", () => {
+        const random = vi.spyOn(Math, "random");
+        const { play, counter, setFollowOffset } = setup();
+        play();
+        const { onUpdate, onComplete } = counter.mock.calls[1]![0];
+        for (const step of [0, 1.5, 2.9]) onUpdate({ getValue: () => step });
+        expect(setFollowOffset.mock.calls).toEqual([
+            [-2, 1],
+            [2, -1],
+            [-1, 1],
+        ]);
+        onComplete();
+        expect(setFollowOffset).toHaveBeenLastCalledWith(0, 0);
+        expect(random).not.toHaveBeenCalled();
+        random.mockRestore();
     });
 });
