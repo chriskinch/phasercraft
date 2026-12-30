@@ -235,14 +235,20 @@ describe("UI.setButtonsEnabled", () => {
 describe("UI.layout", () => {
     it("anchors the spell bar bottom-right and buttons bottom-left of the zone, then notifies", () => {
         const hud = Object.create(UI.prototype) as UI;
-        const frames = [0, 1].map(() => ({ setPosition: vi.fn() }));
+        const frames = [0, 1].map(() => ({
+            setPosition: vi.fn(),
+            getBounds: () => ({ width: 48, right: 801, top: 305 }),
+        }));
         const buttons = [0, 1].map(() => ({ setPosition: vi.fn() }));
         Object.assign(hud, {
             spells: 5,
             spacing: 60,
             frames,
             buttons,
-            scene: { zone: { x: 87, y: 40, width: 670, height: 289, originX: 0, originY: 0 } },
+            scene: {
+                zone: { x: 87, y: 40, width: 670, height: 289, originX: 0, originY: 0 },
+                scale: { width: 844, height: 369 },
+            },
             emit: vi.fn(),
         });
 
@@ -254,6 +260,11 @@ describe("UI.layout", () => {
         expect(buttons[0]!.setPosition).toHaveBeenCalledWith(87, 329);
         expect(buttons[1]!.setPosition).toHaveBeenCalledWith(122, 329);
         expect(hud.emit).toHaveBeenCalledWith(HUD_LAYOUT);
+        // The rightmost slot's page bounds, for the Dash button above it (#1207).
+        const root = document.documentElement.style;
+        expect(root.getPropertyValue("--spell-slot-size")).toBe("48px");
+        expect(root.getPropertyValue("--spell-slot-right")).toBe("43px");
+        expect(root.getPropertyValue("--spell-slot-top")).toBe("64px");
     });
 });
 
