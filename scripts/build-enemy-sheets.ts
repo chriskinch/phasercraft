@@ -71,7 +71,20 @@ interface Creature {
     spawn?: Row;
     attack?: Row;
     cast?: Row;
+    /**
+     * Exact colour swaps, applied in order: a recoloured creature (the biome
+     * bosses, #1156) shares its source sheet's small palette, so each swap
+     * is one [from, to] RGB pair.
+     */
+    palette?: [Rgb, Rgb][];
 }
+
+type Rgb = [number, number, number];
+
+// Shared colours of the fantasy_ and camelot_ packs, as the boss concept
+// board (2026-12-24) named them.
+const GOLD: Rgb = [238, 181, 81];
+const SKIN: Rgb = [210, 193, 177];
 
 // Row numbers are 0-indexed. The fantasy_ readmes list each sheet's rows (the
 // forest and dungeon packs ship none; theirs were read off the v1.4 per-frame
@@ -163,6 +176,46 @@ const CREATURES: Creature[] = [
     { ...creature("ogre", "forestSprites_ v1.2/ogre_.png", 28), ...plain(0, 1, 5) },
     // Fairy Ring leader (#1100): idle, walk, an attack row, hit, death.
     { ...creature("fairy-queen", "forestSprites_ v1.2/fairyQueen_.png", 24), ...plain(0, 1, 4) },
+    // Biome bosses (#1156), recoloured as on the concept board Chris picked from.
+    {
+        ...creature("thornmane", "forestSprites_ v1.2/centaur_.png", 28),
+        ...plain(0, 1, 5),
+        palette: [
+            [GOLD, [112, 150, 72]],
+            [
+                [237, 228, 218],
+                [190, 220, 150],
+            ],
+        ],
+    },
+    {
+        ...creature("dune-wyrm", "dungeonSprites_ v1.5/dragon_.png", 24),
+        ...plain(0, 1, 6),
+        palette: [
+            [
+                [85, 125, 85],
+                [196, 150, 92],
+            ],
+            [SKIN, [238, 218, 172]],
+            [GOLD, [237, 228, 218]],
+        ],
+    },
+    {
+        ...creature("winter-king", "camelot_ [version 1.0]/fisherKing_.png", 32),
+        ...plain(0, 1, 6),
+        palette: [
+            [SKIN, [182, 202, 218]],
+            [
+                [118, 159, 166],
+                [70, 95, 150],
+            ],
+            [GOLD, [180, 225, 250]],
+            [
+                [189, 170, 151],
+                [150, 170, 190],
+            ],
+        ],
+    },
 ];
 
 function creature(id: string, sheet: string, cell: number | [number, number]) {
@@ -190,11 +243,20 @@ interface Raster {
     data: Buffer;
 }
 
-async function load(sheet: string): Promise<Raster> {
+async function load(sheet: string, palette: [Rgb, Rgb][] = []): Promise<Raster> {
     const { data, info } = await sharp(path.join(SOURCE, sheet))
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
+    for (const [from, to] of palette) {
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] === 0) continue;
+            if (data[i] !== from[0] || data[i + 1] !== from[1] || data[i + 2] !== from[2]) continue;
+            data[i] = to[0];
+            data[i + 1] = to[1];
+            data[i + 2] = to[2];
+        }
+    }
     return { width: info.width, height: info.height, data };
 }
 
@@ -229,7 +291,7 @@ function contentBounds(img: Raster, creature: Creature, rows: Row[]) {
 
 /** One creature's 8 × 7 sheet of 24×32 cells. */
 async function buildSheet(creature: Creature): Promise<Raster> {
-    const img = await load(creature.sheet);
+    const img = await load(creature.sheet, creature.palette);
     const bounds = contentBounds(img, creature, [creature.idle, creature.walk]);
     // Shift from source cell to output cell: centred, feet on the floor.
     const dx = Math.round(CELL_W / 2 - (bounds.x0 + bounds.x1) / 2);

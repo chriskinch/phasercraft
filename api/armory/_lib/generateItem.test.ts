@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { generateItem } from "./generateItem";
+import { generateItem, getQuality } from "./generateItem";
 import { createStoredItem } from "./item";
 import { Categories, Stats } from "./constants";
 import { validate, itemContract } from "../../../test/contract/armoryContract";
@@ -82,5 +82,24 @@ describe("createStoredItem", () => {
         expect(a.id).not.toBe(b.id);
         expect(typeof a.id).toBe("string");
         expect(typeof a.createdAt).toBe("number");
+    });
+});
+
+describe("getQuality", () => {
+    it("rolls today's odds with no ceiling", () => {
+        expect(getQuality(0.005)).toBe("legendary");
+        expect(getQuality(0.05)).toBe("epic");
+        expect(getQuality(0.2)).toBe("rare");
+        expect(getQuality(0.5)).toBe("fine");
+        expect(getQuality(0.9)).toBe("common");
+    });
+
+    it("folds rolls above the ceiling down to it (#1153)", () => {
+        expect(getQuality(0.005, "epic")).toBe("epic");
+        expect(getQuality(0.005, "rare")).toBe("rare");
+        expect(getQuality(0.05, "rare")).toBe("rare");
+        // Below the ceiling, the odds are unchanged.
+        expect(getQuality(0.5, "rare")).toBe("fine");
+        expect(getQuality(0.9, "rare")).toBe("common");
     });
 });

@@ -1,6 +1,7 @@
 import type { Scene } from "phaser";
 import Enemy from "@entities/Enemy/Enemy";
 import { TRIAL_BOSS } from "@config/trialBoss";
+import { ASCENSION_LEVEL } from "@/config/classes";
 import type { EnemyOptions } from "@/types/game";
 import { attachTrialNuke, type TrialNukeHandle } from "./trialNuke";
 
@@ -59,6 +60,9 @@ class AscensionBoss extends Enemy {
         });
         this.setScale(TRIAL_BOSS.scale);
         this.xp = 0;
+        // Its stats keep their own tuning; its label reads the ascension level (#1153).
+        this.level = ASCENSION_LEVEL;
+        this.level_label.setText(`Lv ${this.level}`);
         // After the scale: the telegraph sizes itself in world px.
         this.nuke = attachTrialNuke(this);
     }

@@ -1,5 +1,6 @@
 {
     "type": "Melee",
+    "role": "skirmisher",
     "tier": 2,
     "damage": 50,
     "speed": 40,

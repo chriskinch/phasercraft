@@ -11,6 +11,11 @@ interface ButtonProps {
     onClick?: () => void;
     size?: number;
     on?: boolean;
+    // Accessible name when the visible text alone (e.g. "On") doesn't say what
+    // the button does.
+    ariaLabel?: string;
+    // A toggle's state for assistive tech (aria-pressed); unset for plain buttons.
+    pressed?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = (props) => {
@@ -23,6 +28,8 @@ const Button: React.FC<ButtonProps> = (props) => {
         onClick,
         size = 1.5,
         on,
+        ariaLabel,
+        pressed,
     } = props;
 
     const state_color = on ? "lime" : bg_color;
@@ -40,7 +47,14 @@ const Button: React.FC<ButtonProps> = (props) => {
     } as React.CSSProperties;
 
     return (
-        <button className={styles.button} style={style} disabled={disabled} onClick={onClick}>
+        <button
+            className={styles.button}
+            style={style}
+            disabled={disabled}
+            onClick={onClick}
+            aria-label={ariaLabel}
+            aria-pressed={pressed}
+        >
             {text}
         </button>
     );

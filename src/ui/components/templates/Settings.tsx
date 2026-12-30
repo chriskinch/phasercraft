@@ -12,16 +12,25 @@ import {
     godModeSetLevel,
     setBiomeUnlocked,
     setBossKilled,
+    requestBossTrip,
     requestDebugSpawn,
+    toggleUi,
 } from "@store/gameReducer";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
 import { CLASS_KITS } from "@/lib/classKits";
 import { ASCENSION_LEVEL, ascendedClassFor, ascendedTitle } from "@/config/classes";
 import type { RootState } from "@store";
-import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "@store/playtest";
+import {
+    applyPreset,
+    endPlaytest,
+    goToAreaLevel,
+    isPlaytesting,
+    startPlaytest,
+} from "@store/playtest";
+import { LEVEL_BANDS } from "@helpers/levelBands";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { isUnlocked } from "@/lib/biomeUnlocks";
-import { BIOME_IDS, BIOMES, DEFAULT_BIOME } from "@/scenes/biomes/biomes";
+import { BIOME_IDS, BIOMES, DEFAULT_BIOME, type BiomeId } from "@/scenes/biomes/biomes";
 import { pacingLogText } from "@/lib/pacingLog";
 import { installProgressionLab } from "@store/progressionLab";
 import { clearTestHaul, dropTestHaulAtPlayer } from "@store/haulLab";
@@ -35,6 +44,9 @@ import {
     type Settings as SettingsData,
     type StartLocation,
 } from "@services/settingsStorage";
+
+import CombatLabSettings from "@components/CombatLabSettings";
+import { applyLabSettings } from "@/lab/combatLab";
 
 import styles from "./Settings.module.css";
 
@@ -405,8 +417,99 @@ const BiomeProgressRows: React.FC = () => {
     );
 };
 
-// Playtest pacing log (#1152): play time, levels reached and deaths since the
-// playtest (or its last preset) began, to check against the spec's targets.
+// Biome bosses (#1156): during a playtest, travel straight into any biome's
+// boss arena, locked or not, as that biome's boss preset character (its level
+// and gear; unlocks and kills stay as they are).
+const GoToBossRows: React.FC = () => {
+    const store = useStore<RootState>();
+    const dispatch = useDispatch();
+    const active = useSelector(isPlaytesting);
+    if (!active) return null;
+
+    const go = (id: BiomeId) => {
+        const preset = PLAYTEST_PRESETS.find((p) => p.id === `${id}-boss`);
+        if (preset) applyPreset(store, preset, { keepProgress: true });
+        // Close the overlay first, as the biome picker does before travelling.
+        dispatch(toggleUi("settings"));
+        dispatch(requestBossTrip(id));
+    };
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Boss arenas</span>
+            {BIOME_IDS.map((id) => (
+                <Button
+                    key={id}
+                    text={`Go to ${BIOMES[id].name} boss`}
+                    size={1}
+                    onClick={() => go(id)}
+                />
+            ))}
+            <span className={styles.hint}>As the biome&apos;s boss preset character.</span>
+        </div>
+    );
+};
+
+// Go to Area Lv (#1152): travel to a biome and stand where it reaches a
+// chosen area level. God mode only; players never see the area level.
+// Starts a playtest if none is running. Lists only unlocked biomes.
+const GoToRow: React.FC = () => {
+    const store = useStore<RootState>();
+    const character = useSelector((state: RootState) => state.game.character);
+    const unlocked = useSelector((state: RootState) => state.game.unlockedBiomes);
+    const biomes = BIOME_IDS.filter((id) => isUnlocked(unlocked ?? [], id));
+    const [picked, setPicked] = useState<BiomeId>(DEFAULT_BIOME);
+    const [draft, setDraft] = useState("1");
+    if (!character || biomes.length === 0) return null;
+    const biome = biomes.includes(picked) ? picked : biomes[0]!;
+    const [start, end] = LEVEL_BANDS[biome];
+    const level = Number(draft);
+    const valid = Number.isInteger(level) && level >= start && level <= end;
+
+    return (
+        <div className={styles.row}>
+            <label htmlFor="goto-biome" className={styles.label}>
+                Go to
+            </label>
+            <select
+                id="goto-biome"
+                className={styles.input}
+                value={biome}
+                onChange={(event) => setPicked(event.target.value as BiomeId)}
+            >
+                {biomes.map((id) => (
+                    <option key={id} value={id}>
+                        {BIOMES[id].name}
+                    </option>
+                ))}
+            </select>
+            <input
+                aria-label="Area level"
+                className={styles.input}
+                type="number"
+                min={start}
+                max={end}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+            />
+            <span className={styles.hint}>
+                Area Lv {start}–{end}. Starts a playtest.
+            </span>
+            <Button
+                text="Go"
+                size={1}
+                disabled={!valid}
+                onClick={() => {
+                    // Close the overlay so the player lands in the biome,
+                    // as the biome picker does on travel.
+                    if (valid && goToAreaLevel(store, biome, level) && store.getState().game.showUi)
+                        store.dispatch(toggleUi("settings"));
+                }}
+            />
+        </div>
+    );
+};
+
 // Death haul tools (#1164): a satchel at the player's feet in the current
 // biome, or clear the waiting one.
 const HaulRow: React.FC = () => {
@@ -453,6 +556,8 @@ const HaulRow: React.FC = () => {
     );
 };
 
+// Playtest pacing log (#1152): play time, levels reached and deaths since the
+// playtest (or its last preset) began, to check against the spec's targets.
 const PacingRow: React.FC = () => {
     const pacing = useSelector((state: RootState) => state.runtime?.pacing ?? null);
     if (!pacing) return null;
@@ -532,6 +637,8 @@ const Settings: React.FC = () => {
         const next: SettingsData = { ...settings, ...patch };
         writeSettings(next);
         setSettings(next);
+        // Combat lab values (dash tuning, Freeze AI) apply live, in a fight too.
+        applyLabSettings(next);
     };
 
     const toggle =
@@ -655,6 +762,8 @@ const Settings: React.FC = () => {
                         <PresetRow />
                         <BiomeProgressRows />
                         <HaulRow />
+                        <GoToRow />
+                        <GoToBossRows />
                         <PacingRow />
                     </div>
                     <div role="group" aria-label="Debug settings" className={styles.section}>
@@ -710,6 +819,7 @@ const Settings: React.FC = () => {
                         <CharacterLevelRow />
                         <AscendRow />
                     </div>
+                    <CombatLabSettings settings={settings} update={update} />
                 </div>
             )}
         </div>

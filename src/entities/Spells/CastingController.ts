@@ -165,6 +165,28 @@ class CastingController {
         return this.casting !== null;
     }
 
+    /**
+     * Combat lab only: holds a practice wind-up or channel for `seconds`, with
+     * no spell behind it, so a dash (or anything else) can be seen breaking it.
+     */
+    holdForLab(phase: "windup" | "channel", seconds: number): void {
+        this.cancelAll();
+        const practice = { name: "Practice", castTime: seconds } as unknown as CastableSpell;
+        this.casting = {
+            spell: practice,
+            target: this.player as unknown as CastTarget,
+            phase,
+            timer: this.scene.time.delayedCall(seconds * 1000, () => {
+                if (this.casting?.spell === practice) this.casting = null;
+            }),
+        };
+    }
+
+    /** The cast in progress: a wind-up, a channel, or none. */
+    castPhase(): "windup" | "channel" | null {
+        return this.casting?.phase ?? null;
+    }
+
     // A manual secondary cast can approach a different enemy while keeping the
     // old attack selection. Its approach must win over the auto-attack chase.
     isControllingMovement(): boolean {

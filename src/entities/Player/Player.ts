@@ -18,6 +18,7 @@ import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
+import { puffDust } from "./dashDust";
 import { addXP, setBaseStats, setLevel, setPlayerStacks, setStats } from "@store/gameReducer";
 import isEmpty from "lodash/isEmpty";
 import mapStateToData from "@helpers/mapStateToData";
@@ -26,6 +27,7 @@ import CastBar from "@entities/UI/CastBar";
 import Projectile from "@entities/Weapons/Projectile";
 import { ABILITY_SLOTS } from "@/types/game";
 import { MAX_PLAYER_LEVEL, xpForLevel } from "@/lib/playerLevel";
+import { xpFalloff } from "@helpers/levelBands";
 import { ccDurationMultFor } from "@/lib/passives";
 import {
     ASCENDED_CLASS_DEFS,
@@ -48,6 +50,8 @@ import { applySpellHitAugments } from "@entities/Spells/spellHitAugments";
 import { applySpellCastAugments } from "@entities/Spells/spellCastAugments";
 import type { SpellCaster } from "@entities/Spells/spellCastAugments";
 import DamageReductionStacks from "./DamageReductionStacks";
+import { PlayerDash, dashBehaviourFor, type DashOwner } from "./Dash";
+import { setDashCooldown } from "@store/runtimeReducer";
 import type { DamageReductionStack } from "./DamageReductionStacks";
 import type { SpellHitTarget } from "@entities/Spells/spellHitAugments";
 import { playerAugments, playerSourceLifesteal } from "@helpers/playerAugments";
@@ -87,6 +91,14 @@ interface DrawBarOptions {
  * bar (6px tall) clears the tallest art in any frame (weapon tips, the cleric's
  * hat) by 2px.
  */
+/** How long the lean frame stays up after a dash lands (ms). */
+const DASH_LANDING_HOLD_MS = 60;
+
+const unit = (x: number, y: number): { x: number; y: number } => {
+    const length = Math.hypot(x, y);
+    return length ? { x: x / length, y: y / length } : { x: 0, y: 0 };
+};
+
 export const PLAYER_OVERHEAD_Y = {
     shield: -32,
     health: -27,
@@ -100,7 +112,7 @@ export interface IncomingDamage {
     attacker?: Enemy;
 }
 
-class Player extends GameObjects.Container implements SpellCaster {
+class Player extends GameObjects.Container implements SpellCaster, DashOwner {
     public classification: string;
     public name: string;
     public uuid: string;
@@ -139,11 +151,22 @@ class Player extends GameObjects.Container implements SpellCaster {
     public dragging!: boolean;
     // Set while a Charge dash owns the player's position; pauses the auto-attack chase.
     public dashing = false;
+    /** Texture key of the class sheet in use (the dash lean is looked up by it). */
+    private sheet = "player";
+    /** Which way the player last walked; a touch dash with no move goes this way. */
+    private facingLeft = false;
+    /** Where the current dash started, for its kick-off dust direction. */
+    private dashFrom?: { x: number; y: number };
     public attack_delay!: Phaser.Time.TimerEvent | null;
     public swing: Phaser.Time.TimerEvent | null = null;
     public body!: Physics.Arcade.Body;
     // Owns the cast flow (priming, approach, wind-ups, interrupts).
     public casting!: CastingController;
+    // Space's down time at the last dash press handled (see update); undefined
+    // until the first frame, so a press from before this player never dashes.
+    private lastDashPressAt?: number;
+    // The dash (#1168): Space toward the pointer, or the HUD button along the move.
+    public dash!: PlayerDash;
     // The base class's sheet/resource and the stats its resource bar is built
     // from, kept so an ascension change can rebuild the look live.
     private base_resource_type?: string;
@@ -296,6 +319,25 @@ class Player extends GameObjects.Container implements SpellCaster {
             player: this,
         });
         this.castBar = new CastBar(scene, this);
+        this.dash = new PlayerDash(
+            scene,
+            this,
+            dashBehaviourFor(classification),
+            (readyAt, cooldownMs) =>
+                store.dispatch(
+                    setDashCooldown({
+                        readyAt: Date.now() + (readyAt - scene.time.now),
+                        cooldownMs,
+                    })
+                )
+        );
+        // The HUD's dash button (touch) bumps this counter; dash along the move.
+        this.subscriptions.push(
+            mapStateToData("dashRequest", () => this.dashAlongMove(), {
+                init: false,
+                slice: "runtime",
+            })
+        );
 
         if (abilities) {
             // Fixed list (the town passes []): levels still come from the store.
@@ -444,14 +486,85 @@ class Player extends GameObjects.Container implements SpellCaster {
         )
             this.goToRange();
 
-        // Self cast key
-        if (keys.space.isDown) {
+        // Shift self-casts a primed spell (held); Space dashes toward the
+        // pointer (#1168, Chris 2026-12-24).
+        if (keys.shift?.isDown && this.casting.isPrimed()) {
             this.scene.events.emit("pointerdown:player", this);
+        }
+        // A press is read from the key's last down time, not JustDown: a tap
+        // whose down and up both land within one slow frame clears JustDown
+        // before update() sees it, and the dash was lost.
+        const pressedAt = keys.space.timeDown;
+        if (this.lastDashPressAt === undefined) {
+            this.lastDashPressAt = pressedAt;
+        } else if (pressedAt > this.lastDashPressAt) {
+            this.lastDashPressAt = pressedAt;
+            this.dashTowardPointer();
         }
 
         if (keys.esc?.isDown) {
             this.scene.events.emit("keypress:esc");
         }
+    }
+
+    /** Desktop dash: toward the pointer's world position. */
+    dashTowardPointer(): boolean {
+        const pointer = this.mouse ?? this.scene?.input.activePointer;
+        if (!pointer) return false;
+        return this.dash.dashToward(this.getWorldPointer(pointer));
+    }
+
+    /** Touch dash: along the current move, else the way the player faces. */
+    dashAlongMove(): boolean {
+        if (!this.scene) return false;
+        const goal = this.movement?.target ?? this.destination;
+        if (goal.x !== null && goal.y !== null && (goal.x !== this.x || goal.y !== this.y)) {
+            return this.dash.dashToward({ x: goal.x, y: goal.y });
+        }
+        const facing = this.facingLeft ? -1 : 1;
+        return this.dash.dashToward({ x: this.x + facing, y: this.y });
+    }
+
+    // DashOwner (#1168): a dash cancels whatever the player is doing (C7).
+    cancelForDash(): void {
+        this.casting.interruptForMove();
+        this.movement?.cancel();
+    }
+
+    // The dash shows the class's static lean frame (#1207), mirrored to the
+    // left, with dust at the feet where it starts and where it lands.
+    faceDash(point: { x: number; y: number }): void {
+        this.destination = { x: point.x, y: point.y };
+        const left = point.x < this.x;
+        this.facingLeft = left;
+        if (!this.hero.lean(this.sheet, left)) this.walk();
+        this.dashFrom = { x: this.x, y: this.y };
+        const away = unit(point.x - this.x, point.y - this.y);
+        this.dust("start", { x: -away.x, y: -away.y });
+    }
+
+    endDash(): void {
+        this.destination = { x: null, y: null };
+        const from = this.dashFrom ?? { x: this.x, y: this.y };
+        this.dashFrom = undefined;
+        this.dust("end", unit(from.x - this.x, from.y - this.y));
+        this.movement?.cancel();
+        this.body.setVelocity(0);
+        if (!this.hero.isLeaning()) return this.idle();
+        // Hold the lean a beat on landing, unless something else plays first.
+        this.scene.time.delayedCall(DASH_LANDING_HOLD_MS, () => {
+            if (this.hero.isLeaning() && !this.dashing && this.alive) this.idle();
+        });
+    }
+
+    private dust(kind: "start" | "end", back: { x: number; y: number }): void {
+        if (!this.scene) return;
+        puffDust(this.scene, kind, this.x, this.feetY(), back, this.depth - 1);
+    }
+
+    /** World y of the sprite's feet (the bottom of the scaled frame). */
+    private feetY(): number {
+        return this.y + this.hero.displayHeight / 2;
     }
 
     gameDownHandler(scene: Scene, pointer: Phaser.Input.Pointer): void {
@@ -524,6 +637,7 @@ class Player extends GameObjects.Container implements SpellCaster {
             this.x - (this.movement?.target?.x ?? this.destination.x!) > 0
                 ? "player-left-down"
                 : "player-right-up";
+        this.facingLeft = walk_animation === "player-left-down";
         this.hero.walk(walk_animation);
     }
 
@@ -869,19 +983,25 @@ class Player extends GameObjects.Container implements SpellCaster {
         const knockback = { x: vector.delta.x / vector.range, y: vector.delta.y / vector.range };
         const angle = (Math.atan2(vector.delta.y, vector.delta.x) * 180) / Math.PI;
 
-        // A petrified enemy is immovable: no knockback either.
-        if (target.body && this.stats.knockback && !target.isFrozen?.())
+        // A petrified enemy is immovable: no knockback either. Brutes take less (#1174).
+        if (target.body && this.stats.knockback && !target.isFrozen?.()) {
             target.body.setVelocity(
-                knockback.x * this.stats.knockback,
-                knockback.y * this.stats.knockback
+                knockback.x * this.stats.knockback * (target.knockback_mult ?? 1),
+                knockback.y * this.stats.knockback * (target.knockback_mult ?? 1)
             );
+            // Knockback interrupts a signature move's windup (#1170).
+            target.signatureMove?.()?.interrupt();
+        }
         this.weapon.setAngle(angle);
     }
 
-    targetDead(enemy: { xp: number; minion?: boolean }): void {
-        // Summoned minions and split children (#628) are worth no XP.
+    targetDead(enemy: { xp: number; minion?: boolean; level?: number }): void {
+        // Summoned minions and split children (#628) are worth no XP; kills
+        // below the player's level pay less, none at 10+ below (#1153).
         if (!enemy.minion) {
-            store.dispatch(addXP(enemy.xp));
+            const level = store.getState().game.level.currentLevel;
+            const xp = Math.round(enemy.xp * xpFalloff(level, enemy.level ?? level));
+            if (xp > 0) store.dispatch(addXP(xp));
             this.setExperience();
         }
         // this.add(new CombatText(this.scene, {
@@ -995,6 +1115,7 @@ class Player extends GameObjects.Container implements SpellCaster {
     }
 
     createAnimations(type: string): void {
+        this.sheet = type;
         // Four frames per row, matching the sheets baked by
         // scripts/build-player-sheets.ts (walk-right, walk-left, idle, death).
         // 8fps keeps each loop at the 500ms the old 6-frame rows ran at 12fps.
@@ -1129,6 +1250,10 @@ class Player extends GameObjects.Container implements SpellCaster {
         // (idempotent — it also self-cleans on scene SHUTDOWN).
         this.casting.cleanup();
         this.castBar.cleanup();
+        this.dash?.cleanup();
+        // The runtime slice outlives this player: a fresh one starts ready, so
+        // the HUD button must not carry this dash's cooldown into the next run.
+        store.dispatch(setDashCooldown(null));
 
         // On scene SHUTDOWN the player container is not destroyed, so its child
         // resources' DESTROY handlers never fire — clean them up explicitly here

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { statMultiplierForLevel } from "@helpers/levelBands";
 import { Events } from "phaser";
 import BiomeScene from "./BiomeScene";
 import type { SpawnHost, default as SpawnDirector } from "./SpawnDirector";
@@ -612,17 +613,20 @@ describe("BiomeScene.difficultyAt", () => {
     };
 
     it.each([
-        ["forest", 1, 3],
-        ["desert", 1.5, 4.5],
-        ["tundra", 2, 6],
-    ] as const)("%s runs from %s at the start to %s at the far edge", (biome, start, edge) => {
-        expect(at(biome, { x: 0, y: 0 })).toBeCloseTo(start);
-        expect(at(biome, { x: 600, y: 800 })).toBeCloseTo(edge);
-        expect(at(biome, { x: 3000, y: 0 })).toBeCloseTo(edge);
-    });
+        ["forest", 1, 20],
+        ["desert", 15, 35],
+        ["tundra", 30, 50],
+    ] as const)(
+        "%s runs from area Lv %s at the start to Lv %s at the far edge (#1153)",
+        (biome, start, edge) => {
+            expect(at(biome, { x: 0, y: 0 })).toBeCloseTo(statMultiplierForLevel(start));
+            expect(at(biome, { x: 600, y: 800 })).toBeCloseTo(statMultiplierForLevel(edge));
+            expect(at(biome, { x: 3000, y: 0 })).toBeCloseTo(statMultiplierForLevel(edge));
+        }
+    );
 
     it("rises linearly with straight-line distance", () => {
-        expect(at("forest", { x: 0, y: 500 })).toBeCloseTo(2);
+        expect(at("forest", { x: 0, y: 500 })).toBeCloseTo(statMultiplierForLevel(10.5));
     });
 
     it("is what the spawn host hands the director", () => {
@@ -630,17 +634,23 @@ describe("BiomeScene.difficultyAt", () => {
         scene.player_start = { x: 0, y: 0 };
         scene.max_spawn_distance = 1000;
 
-        expect(scene.spawnHost().difficultyAt({ x: 1000, y: 0 })).toBeCloseTo(3);
+        expect(scene.spawnHost().difficultyAt({ x: 1000, y: 0 })).toBeCloseTo(
+            statMultiplierForLevel(20)
+        );
     });
 
     it("passes the director's difficulty on to the enemy and miniboss it spawns", () => {
         const { scene } = makeScene();
         const host = scene.spawnHost();
 
-        host.spawnRegular("imp", { x: 1, y: 2 }, 2.5);
+        const imp = { pack: null as string | null };
+        vi.mocked(scene.spawnEnemy).mockReturnValueOnce(imp as never);
+        host.spawnRegular("imp", { x: 1, y: 2 }, 2.5, "pack-7");
         host.spawnMiniboss("ghoul", { x: 3, y: 4 }, 4);
 
         expect(scene.spawnEnemy).toHaveBeenCalledWith("imp", { x: 1, y: 2 }, 2.5);
+        // Its pack (#1175), so packmates wake together.
+        expect(imp.pack).toBe("pack-7");
         expect(scene.spawnMiniboss).toHaveBeenCalledWith("ghoul", { x: 3, y: 4 }, 4);
     });
 });
@@ -1525,5 +1535,57 @@ describe("BiomeScene anchor packs (#1096)", () => {
         scene.gameOver();
         scene.anchor_packs!.update();
         expect(scene.spawnEnemy).not.toHaveBeenCalled();
+    });
+});
+
+describe("BiomeScene.findLevelStart (God-mode Go to Area Lv, #1152)", () => {
+    interface LevelStartScene {
+        biome: (typeof BIOMES)["forest"];
+        spawn_grid: WalkabilityGrid;
+        player_start: { x: number; y: number };
+        max_spawn_distance: number;
+        findLevelStart(): { x: number; y: number } | null;
+    }
+    // A 10x1 row of 10 px tiles, all spawnable; start at the first centre.
+    const makeLevelScene = () => {
+        const scene = Object.create(BiomeScene.prototype) as LevelStartScene;
+        scene.biome = BIOMES.forest;
+        scene.spawn_grid = {
+            width: 10,
+            height: 1,
+            tileWidth: 10,
+            tileHeight: 10,
+            spawnable: new Uint8Array(10).fill(1),
+        };
+        scene.player_start = { x: 5, y: 5 };
+        scene.max_spawn_distance = 90;
+        return scene;
+    };
+    // The file stubs dispatch, so the pending request is served by getState.
+    const pending = (goTo: { biome: string; areaLevel: number } | null) => {
+        const real = store.getState();
+        vi.spyOn(store, "getState").mockReturnValue({
+            ...real,
+            runtime: { ...real.runtime!, goTo: goTo as never },
+        });
+    };
+
+    it("stands the player where the band reaches the level, and consumes the request", () => {
+        // Forest Lv 1-20: Lv 1 + 19 × (60/90) ≈ Lv 13.7 sits at 60 px, the tile centred at 65.
+        pending({ biome: "forest", areaLevel: 14 });
+        const start = makeLevelScene().findLevelStart();
+        expect(start).toEqual({ x: 65, y: 5 });
+        expect(store.dispatch).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "runtime/setGoTo", payload: null })
+        );
+    });
+
+    it("is null with no request, at the entrance, or for another biome", () => {
+        pending(null);
+        expect(makeLevelScene().findLevelStart()).toBeNull();
+        pending({ biome: "forest", areaLevel: 1 });
+        expect(makeLevelScene().findLevelStart()).toBeNull();
+        pending({ biome: "desert", areaLevel: 20 });
+        expect(makeLevelScene().findLevelStart()).toBeNull();
     });
 });

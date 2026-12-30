@@ -5,6 +5,7 @@ import type { AnySchool, SchoolType } from "@/config/classes";
 import type enemySpecies from "@config/enemies";
 import type { BaneKind, BaneRequest } from "@entities/UI/baneDefs";
 import type { EpicAugmentId, LegendaryAugmentId } from "./augments";
+import type { Role } from "@entities/Enemy/roles/roles";
 
 // The object Arcade physics passes to collide/overlap callbacks. Mirrors the
 // union in `Phaser.Types.Physics.Arcade.ArcadePhysicsCallback`; callbacks accept
@@ -674,6 +675,41 @@ export interface StealAbilityDef {
     cooldown: number;
     distance: number;
 }
+//
+// signature (#1170, combat epic #1167): a telegraphed move. When its target is
+// within `reach` (default `size`) and it is off cooldown, the enemy holds still
+// and a red ground zone fills over `windup` seconds; anything inside when it
+// fills (and not dodging with the dash) takes `damage` × the enemy's own
+// damage stat plus `effect`. A stun, freeze or knockback during the windup
+// cancels it and starts the cooldown (seconds, drawn from `cooldown`).
+// Zones: circle (radius `size`, on the enemy or `at: "target"`), line
+// (`size` long, `width` wide), cone/halfCircle (radius `size`, `spread`
+// degrees), ring (outer radius `size`, `width` thick, a `gap`-degree opening),
+// fan (`count` lines `spread` degrees apart). `count` circles at the target
+// scatter around it. `charge` runs the enemy along a line zone as it hits;
+// `blink` teleports it behind its target before the windup starts.
+export type ZoneShape = "circle" | "line" | "cone" | "halfCircle" | "ring" | "fan";
+export type SignatureEffect =
+    | { kind: "stun" | "root"; seconds: number }
+    | { kind: BaneKind; seconds?: number; magnitude?: number };
+export interface SignatureAbilityDef {
+    kind: "signature";
+    name: string;
+    shape: ZoneShape;
+    size: number;
+    width?: number;
+    spread?: number;
+    gap?: number;
+    count?: number;
+    at?: "self" | "target";
+    reach?: number;
+    windup: number;
+    damage: number;
+    effect?: SignatureEffect;
+    cooldown: [number, number];
+    charge?: boolean;
+    blink?: boolean;
+}
 export type AbilityDef =
     | EnrageAbilityDef
     | HasteAbilityDef
@@ -684,7 +720,8 @@ export type AbilityDef =
     | AuraAbilityDef
     | DeathBlastAbilityDef
     | OnHitAbilityDef
-    | StealAbilityDef;
+    | StealAbilityDef
+    | SignatureAbilityDef;
 export type AbilityKind = AbilityDef["kind"];
 export type AbilityOf<K extends AbilityKind> = Extract<AbilityDef, { kind: K }>;
 export type CombatType = "melee" | "ranged" | "healer";
@@ -715,6 +752,8 @@ export interface EnemyConfig extends EnemyAttributes {
     // stay the mob rates; a miniboss already pins one of each.
     treasure?: LootDropRate["name"][];
     aggro_radius?: number;
+    // How it fights (#1174): brute, skirmisher, ranged or support.
+    role?: Role;
     // Draws the whole creature — body, hitbox, HUD — this many times over
     // (default 1). Not for creature size: no species may set it
     // (creatureSize.test.ts). A miniboss is
@@ -741,6 +780,8 @@ export interface EnemyOptions {
     loot_table: LootTable;
     aggro_radius?: number;
     circling_radius?: number;
+    // Its fighting role (#1174); Melee/Ranged/Healer default one from the archetype.
+    role?: Role;
     coin_multiplier: number;
     // The species' tier (EnemyConfig): weights which recipe a schematic teaches.
     // Defaults to 1.

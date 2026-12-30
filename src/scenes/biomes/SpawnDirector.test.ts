@@ -244,6 +244,38 @@ describe("SpawnDirector configurations", () => {
         expect(spawnRegular).toHaveBeenCalledTimes(6);
     });
 
+    it("gives every member of a pack one shared pack id, new per pack (#1175)", () => {
+        const { director, spawnRegular } = makeDirector({
+            configWeights: { group: 0, pair: 0, pack: 1 },
+            packSize: [4, 4],
+            clusterBaseRadius: BASE,
+            liveCap: 50,
+        });
+
+        director.tick();
+        director.tick();
+
+        const packs = spawnRegular.mock.calls.map((call) => call[3]);
+        expect(packs).toHaveLength(8);
+        expect(new Set(packs.slice(0, 4)).size).toBe(1);
+        expect(new Set(packs.slice(4)).size).toBe(1);
+        expect(packs[0]).not.toBeNull();
+        expect(packs[0]).not.toBe(packs[4]);
+    });
+
+    it("spawns groups and pairs in no pack (#1175)", () => {
+        const { director, spawnRegular } = makeDirector({
+            configWeights: { group: 0, pair: 1, pack: 0 },
+            clusterBaseRadius: BASE,
+            liveCap: 50,
+        });
+
+        director.tick();
+
+        expect(spawnRegular.mock.calls.length).toBeGreaterThan(0);
+        for (const call of spawnRegular.mock.calls) expect(call[3]).toBeNull();
+    });
+
     it("may take the count past the live cap, but rolls nothing once it is reached", () => {
         const { director, spawnRegular } = makeDirector({
             configWeights: { group: 0, pair: 0, pack: 1 },

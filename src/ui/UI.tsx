@@ -24,6 +24,7 @@ import InstallBanner from "@components/InstallBanner";
 import MainMenu from "@components/MainMenu";
 import Merchant from "@components/Merchant";
 import PoiActionButton, { POI_ACTION_COLOR } from "@components/PoiActionButton";
+import DashButton from "@components/DashButton";
 import MerchantModeToggle from "@components/MerchantModeToggle";
 import Save from "@components/Save";
 import Settings from "@components/Settings";
@@ -237,6 +238,7 @@ const UI: React.FC = () => {
     return (
         <div className={styles.uiContainer}>
             {showHUD && <HUD />}
+            {showHUD && <DashButton />}
             <PoiActionButton />
             <ErrorOverlay />
             <div className={styles.bannerStack}>

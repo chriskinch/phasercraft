@@ -75,7 +75,8 @@ Each class offers distinct playstyles, resource management, and combat approache
 
 - **Mouse**: Click to move, target spells, interact with UI
 - **Number Keys (1-5)**: Cast spells in your spell bar
-- **Spacebar**: Self-cast (target yourself with spells)
+- **Spacebar**: Dash toward the pointer
+- **Shift**: Self-cast (target yourself with a primed spell)
 - **Escape**: Clear spell targeting/open menu
 - **S/L/D**: Quick-save to slots A/B/C
 

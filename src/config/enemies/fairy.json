@@ -1,5 +1,6 @@
 {
     "type": "Ranged",
+    "role": "support",
     "tier": 2,
     "damage": 15,
     "speed": 70,

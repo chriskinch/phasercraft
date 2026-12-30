@@ -6,7 +6,7 @@ import Settings from "@components/Settings";
 import { DEFAULT_AREA_TUNING } from "@config/area";
 import enemyTypes from "@config/enemies";
 import { xpToReachLevel } from "@/lib/playerLevel";
-import { gameReducer, selectCharacter, setCoins } from "@store/gameReducer";
+import { gameReducer, selectCharacter, setCoins, toggleUi } from "@store/gameReducer";
 import { runtimeReducer } from "@store/runtimeReducer";
 import { configureStore, type Store } from "@reduxjs/toolkit";
 import type { RootState } from "@store";
@@ -516,6 +516,53 @@ describe("Settings template", () => {
             expect(store.getState().game.bossKills).toEqual({});
         });
 
+        it("goes to a boss as its preset character, keeping unlocks and kills (#1156)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            expect(screen.queryByRole("button", { name: "Go to Forest boss" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Start playtest" }));
+            fireEvent.click(screen.getByRole("checkbox", { name: "Desert unlocked" }));
+            for (const name of ["Forest", "Desert", "Tundra"]) {
+                expect(screen.getByRole("button", { name: `Go to ${name} boss` })).toBeVisible();
+            }
+
+            fireEvent.click(screen.getByRole("button", { name: "Go to Tundra boss" }));
+            const game = store.getState().game;
+            expect(game.bossTripRequest).toBe("tundra");
+            expect(game.level.currentLevel).toBe(50);
+            expect(game.unlockedBiomes).toEqual(["forest", "desert"]);
+        });
+
+        it("goes to a chosen area level in an unlocked biome (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Area level"), { target: { value: "14" } });
+            fireEvent.click(screen.getByRole("button", { name: "Go" }));
+            expect(store.getState().game.saveSlot).toBe("playtest");
+            expect(store.getState().runtime?.goTo).toEqual({ biome: "forest", areaLevel: 14 });
+            expect(store.getState().game.travelRequest).toBe("forest");
+        });
+
+        it("closes the open menu after Go, so the player lands in the biome (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            const store = playtestStore();
+            store.dispatch(toggleUi("settings"));
+            expect(store.getState().game.showUi).toBe(true);
+            renderWithProviders(<Settings />, { store });
+            fireEvent.change(screen.getByLabelText("Area level"), { target: { value: "8" } });
+            fireEvent.click(screen.getByRole("button", { name: "Go" }));
+            expect(store.getState().game.showUi).toBe(false);
+        });
+
+        it("won't go to an area level outside the biome's band (#1152)", () => {
+            writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+            renderWithProviders(<Settings />, { store: playtestStore() });
+            fireEvent.change(screen.getByLabelText("Area level"), { target: { value: "30" } });
+            expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
+        });
+
         it("shows the pacing log only while a playtest runs (#1152)", () => {
             writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
             renderWithProviders(<Settings />, { store: playtestStore() });
@@ -637,5 +684,64 @@ describe("Settings template", () => {
             expect(slider()).toHaveValue("0");
             expect(screen.getByText("Muted")).toBeInTheDocument();
         });
+    });
+});
+
+describe("Combat lab (#1169)", () => {
+    const lab = () => screen.queryByRole("group", { name: "Combat lab" });
+    const godMode = () => writeSettings({ ...DEFAULT_SETTINGS, godMode: true });
+
+    it("is hidden without God mode", () => {
+        renderWithProviders(<Settings />);
+        expect(lab()).toBeNull();
+    });
+
+    it("stores a dash slider change, as a change from the default only", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const slider = within(lab()!).getByRole("slider", { name: /dash cooldown/i });
+        fireEvent.change(slider, { target: { value: "2" } });
+        expect(readSettings().dashOverrides).toEqual({ cooldown: 2 });
+        fireEvent.change(slider, { target: { value: "4" } });
+        expect(readSettings().dashOverrides).toEqual({});
+    });
+
+    it("toggles Freeze AI and persists it", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const freeze = within(lab()!).getByRole("button", { name: "Freeze AI" });
+        expect(freeze).toHaveAttribute("aria-pressed", "false");
+        fireEvent.click(freeze);
+        expect(readSettings().freezeAI).toBe(true);
+        expect(freeze).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("can't spawn the practice dummy outside a fight", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        expect(within(lab()!).getByRole("button", { name: /practice dummy/i })).toBeDisabled();
+    });
+
+    it("offers Spawn pack (#1175): Mixed pack or any species, off outside a fight", () => {
+        godMode();
+        renderWithProviders(<Settings />);
+        const tool = within(lab()!).getByRole("group", { name: "Spawn pack" });
+        const choice = within(tool).getByRole("combobox");
+        expect(within(choice).getByRole("option", { name: "Mixed pack" })).toBeInTheDocument();
+        expect(within(choice).getByRole("option", { name: "skeleton" })).toBeInTheDocument();
+        expect(within(tool).getByRole("button", { name: "Spawn pack" })).toBeDisabled();
+    });
+
+    it("Reset clears the dash tuning and the dummy's windup", () => {
+        writeSettings({
+            ...DEFAULT_SETTINGS,
+            godMode: true,
+            dashOverrides: { distance: 200 },
+            dummyWindup: 0.8,
+        });
+        renderWithProviders(<Settings />);
+        fireEvent.click(within(lab()!).getByRole("button", { name: "Reset" }));
+        expect(readSettings().dashOverrides).toEqual({});
+        expect(readSettings().dummyWindup).toBe(0);
     });
 });

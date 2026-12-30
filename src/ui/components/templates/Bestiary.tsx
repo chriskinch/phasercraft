@@ -17,6 +17,7 @@ import {
     entryName,
     entryScrollSchools,
     entrySpecies,
+    isBoss,
     isMiniboss,
     sealedSchool,
 } from "@/lib/bestiary";
@@ -105,14 +106,16 @@ const Bestiary: React.FC = () => {
                                         <li key={id}>
                                             <button
                                                 type="button"
-                                                className={`${styles.tile} ${isMiniboss(id) ? styles.boss : ""} ${id === picked ? styles.picked : ""}`}
+                                                className={`${styles.tile} ${isMiniboss(id) || isBoss(id) ? styles.boss : ""} ${id === picked ? styles.picked : ""}`}
                                                 aria-pressed={id === picked}
                                                 aria-label={
                                                     unlocked(id)
                                                         ? entryName(id)
                                                         : isMiniboss(id)
                                                           ? "Unknown miniboss"
-                                                          : "Unknown creature"
+                                                          : isBoss(id)
+                                                            ? "Unknown boss"
+                                                            : "Unknown creature"
                                                 }
                                                 onClick={() => setPicked(id)}
                                             >

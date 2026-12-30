@@ -1,5 +1,6 @@
 {
     "type": "Melee",
+    "role": "skirmisher",
     "tier": 2,
     "damage": 60,
     "speed": 65,
@@ -66,6 +67,17 @@
             "kind": "enrage",
             "threshold": 0.5,
             "speed": 1.5
+        },
+        {
+            "kind": "signature",
+            "name": "Charge",
+            "shape": "line",
+            "size": 200,
+            "windup": 0.8,
+            "damage": 2.5,
+            "effect": { "kind": "stun", "seconds": 0.5 },
+            "cooldown": [6, 10],
+            "charge": true
         }
     ]
 }

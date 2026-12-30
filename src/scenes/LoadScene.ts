@@ -17,6 +17,7 @@ import { DROP_IMAGE } from "@helpers/scrollSprites";
 import { CHARTER_TIERS, passiveDropImage } from "@helpers/passiveScrollSprites";
 import { passiveDropTexture } from "@entities/Loot/PassiveScroll";
 import { SEAL_SCHOOLS, sealedDropImage } from "@helpers/sealedScrollSprites";
+import { DASH_LEAN_TEXTURE } from "@/config/dashLean";
 import { sealedDropTexture } from "@entities/Loot/SealedScroll";
 
 /** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
@@ -80,6 +81,11 @@ export default class LoadScene extends Scene {
 
         this.load.setPath("graphics");
         this.load.image("resource-frame", "images/resource-frame.png");
+        // The dash's lean frames (#1207), one per sheet: scripts/build-dash-leans.ts.
+        this.load.spritesheet(DASH_LEAN_TEXTURE, "spritesheets/player/dash-lean.png", {
+            frameWidth: 24,
+            frameHeight: 32,
+        });
         this.load.spritesheet("player", "spritesheets/player/noob.gif", {
             frameWidth: 24,
             frameHeight: 32,

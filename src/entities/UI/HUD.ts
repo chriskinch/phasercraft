@@ -146,7 +146,28 @@ class UI extends GameObjects.Container {
         // corner; the spell bar owns the bottom-right.
         this.buttons.forEach((button, i) => button.setPosition(left + 35 * i, bottom));
 
+        this.publishLastSlot();
         this.emit(HUD_LAYOUT);
+    }
+
+    // The React Dash button sits right above the rightmost spell slot, at the
+    // same size (#1207). Under Scale.RESIZE canvas px are CSS px and the canvas
+    // fills the page from its top-left, so the slot's canvas bounds are its
+    // page bounds; they go to :root as --spell-slot-* for DashButton's CSS.
+    publishLastSlot(): void {
+        const last = this.frames[this.frames.length - 1];
+        if (!last || typeof document === "undefined") return;
+        const bounds = last.getBounds();
+        const root = document.documentElement.style;
+        root.setProperty("--spell-slot-size", `${Math.round(bounds.width)}px`);
+        root.setProperty(
+            "--spell-slot-right",
+            `${Math.round(this.scene.scale.width - bounds.right)}px`
+        );
+        root.setProperty(
+            "--spell-slot-top",
+            `${Math.round(this.scene.scale.height - bounds.top)}px`
+        );
     }
 
     setSpellFrames(): void {

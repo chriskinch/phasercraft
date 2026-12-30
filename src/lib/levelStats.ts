@@ -1,14 +1,15 @@
 import type { PlayerStats } from "@/types/game";
 
-// Flat stats gained per level past 1 (maintainer, 2026-12-07): the same for
-// every class, so each level is a smaller share of a growing total. Sized with
-// the progression model (docs/progression.md) so that at Lv 50, in mostly epic
-// gear, the forest clears comfortably and the tundra is safe ~30% of the way in.
+// Flat stats gained per level past 1: the same for every class, so each level
+// is a smaller share of a growing total. Sized with the progression model
+// (docs/progression.md) against the level bands (#1153): a player at level N
+// in their band's gear clears Lv N ground. First numbers; final values from
+// the maintainer's playtest.
 export const LEVEL_STAT_GAINS = {
-    attack_power: 1,
-    magic_power: 1,
-    health_max: 25,
-    defence: 1,
+    attack_power: 10,
+    magic_power: 10,
+    health_max: 250,
+    defence: 6,
 } as const satisfies Partial<Record<keyof PlayerStats, number>>;
 
 /**

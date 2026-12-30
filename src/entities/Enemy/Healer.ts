@@ -1,6 +1,7 @@
 import Enemy from "./Enemy";
 import CastBar from "@entities/UI/CastBar";
 import type { EnemyOptions } from "@/types/game";
+import { roleOf } from "./roles/roles";
 
 // Cast time, cooldown after a heal lands (ms), and heal size as a fraction of
 // the target's max health.
@@ -38,7 +39,7 @@ class Healer extends Enemy {
             circling_radius: 70,
             aggro_radius: HEALER_AGGRO_RADIUS,
         };
-        super({ ...defaults, ...config });
+        super({ ...defaults, ...config, role: roleOf({ type: "Healer", role: config.role }) });
 
         this.castBar = new CastBar(this.scene, this, { y: -36, listen: false });
         this.once("enemy:last", this.lastStanding, this);
@@ -70,18 +71,6 @@ class Healer extends Enemy {
             const support =
                 (this.heal_timer || (target && !this.heal_cooldown)) && !this.last_standing;
             this.aggro_radius = support ? HEALER_AGGRO_RADIUS : this.chase_aggro_radius;
-        }
-
-        if (this.isInCirclingDistance()) {
-            if (!this.circling)
-                this.setCircling({
-                    from: 1,
-                    to: -0.5,
-                    delay: Math.random() * 1000,
-                    duration: 1000,
-                    repeat: Math.floor(Math.random() * 5),
-                    completeDelay: 2000 + Math.random() * 5000,
-                });
         }
     }
 

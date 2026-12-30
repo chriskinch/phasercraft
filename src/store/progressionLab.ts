@@ -1,11 +1,15 @@
 import { readSettings } from "@services/settingsStorage";
 import { PLAYTEST_PRESETS } from "@/lib/playtestPresets";
 import { pacingLogText } from "@/lib/pacingLog";
-import { applyPreset, endPlaytest, isPlaytesting, startPlaytest } from "./playtest";
+import { applyPreset, endPlaytest, goToAreaLevel, isPlaytesting, startPlaytest } from "./playtest";
+import { areaLevelHere, retuneLab, type RetuneLabApi } from "./retuneLab";
 import { writeSave } from "@services/saveStorage";
 import { isTownReady } from "@/lib/townPresence";
-import { BIOMES } from "@/scenes/biomes/biomes";
+import { BIOMES, type BiomeId } from "@/scenes/biomes/biomes";
 import { switchUi, toggleUi } from "./game/session";
+import { bossHost } from "@/lib/bossPresence";
+import { entryName } from "@/lib/bestiary";
+import { PLAYER_CREDIT } from "@entities/Enemy/death";
 import type { RootState } from "./index";
 import { haulLab, type HaulLabApi } from "./haulLab";
 
@@ -21,6 +25,8 @@ export interface ProgressionLabApi extends HaulLabApi {
     /** Applies a preset by id (see PLAYTEST_PRESETS); throws on an unknown id. */
     applyPreset(id: string): void;
     presetIds(): string[];
+    /** Difficulty retune (#1153): area levels, creature numbers, XP. */
+    retune: RetuneLabApi;
     // Biome unlocks (#1155): the town's canvas-only steps, done as a player would.
     /** True once TownScene is running with the player in it. */
     inTown(): boolean;
@@ -34,6 +40,52 @@ export interface ProgressionLabApi extends HaulLabApi {
     saveGame(): void;
     /** The running playtest's pacing log as copied text; null without one. */
     pacingLog(): string | null;
+    /**
+     * Go to Area Lv (#1152): travel to `biome` at `level` (clamped to its
+     * band), starting a playtest. False for a locked biome.
+     */
+    goToAreaLevel(biome: BiomeId, level: number): boolean;
+    /** The area level where the player stands, rounded; null outside a biome. */
+    areaLevelHere(): number | null;
+    // Biome bosses (#1156): the boss fight happens on the canvas, so these
+    // report it and act on it the way the fight would.
+    /** The current biome's boss while alive, or null. */
+    boss(): BossState | null;
+    /** True while the player stands inside the current biome's boss arena. */
+    inArena(): boolean;
+    /** True while the arena's entrance is closed. */
+    arenaSealed(): boolean;
+    /** The arena's distance from the biome's entry, over the farthest walkable distance. */
+    arenaDepth(): number;
+    /** True when the minimap shows the current biome's arena. */
+    minimapShowsArena(): boolean;
+    /** The tile under the current biome's arena centre, or null outside a biome (#1157). */
+    arenaTile(): { x: number; y: number } | null;
+    /** Share (0–1) of tiles inside the arena's seal a player can stand on (#1157). */
+    arenaOpenGround(): number;
+    /** Sets the boss's health (0–1), as the Combat lab's phase tools do. */
+    setBossHealth(fraction: number): void;
+    /** Kills the boss as if the player landed the killing blow. */
+    killBoss(): void;
+    /** Names of everything the last boss kill dropped, one per drop. */
+    lastBossDrops(): string[];
+    /** Every banner shown since the biome was entered, oldest first. */
+    banners(): string[];
+    /** Walks the player towards the arena's way out for `seconds`. */
+    walkToArenaExit(seconds: number): Promise<void>;
+    /** Sends the player back to town, as Esc in a biome does. */
+    returnToTown(): void;
+    /** Opens the character menu (Equipment, Bestiary…), as the HUD's bag button does. */
+    openCharacterMenu(): void;
+}
+
+/** A biome boss as the player sees it (#1156). */
+export interface BossState {
+    name: string;
+    level: number;
+    /** Health left, 0–1. */
+    health: number;
+    phase: number;
 }
 
 declare global {
@@ -65,6 +117,7 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             applyPreset(store, preset);
         },
         presetIds: () => PLAYTEST_PRESETS.map((p) => p.id),
+        retune: retuneLab(store),
         inTown: () => isTownReady(),
         currentBiome: () => {
             const area = store.getState().game.currentArea;
@@ -86,6 +139,37 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             const pacing = store.getState().runtime?.pacing;
             return pacing ? pacingLogText(pacing) : null;
         },
+        goToAreaLevel: (biome, level) => goToAreaLevel(store, biome, level),
+        areaLevelHere: () => areaLevelHere(),
+        boss: () => {
+            const boss = bossHost()?.arena.boss;
+            if (!boss) return null;
+            return {
+                name: entryName(boss.key),
+                level: boss.level,
+                health: boss.healthFraction,
+                phase: boss.phase,
+            };
+        },
+        inArena: () => bossHost()?.arena.playerInside() ?? false,
+        arenaSealed: () => bossHost()?.arena.sealed ?? false,
+        arenaDepth: () => bossHost()?.arenaDepth() ?? 0,
+        minimapShowsArena: () => bossHost()?.arena.minimapShows() ?? false,
+        arenaTile: () => bossHost()?.arenaTile() ?? null,
+        arenaOpenGround: () => bossHost()?.arenaOpenGround() ?? 0,
+        setBossHealth: (fraction) => bossHost()?.arena.boss?.setHealthFraction(fraction),
+        killBoss: () => {
+            const boss = bossHost()?.arena.boss;
+            if (!boss) return;
+            boss.hit({ power: boss.health.getValue(), by: PLAYER_CREDIT });
+            // Whatever the hit left (a defence, a phase hold) goes too.
+            if (boss.health.getValue() > 0) boss.setHealthFraction(0);
+        },
+        lastBossDrops: () => bossHost()?.arena.lastDrops() ?? [],
+        banners: () => bossHost()?.arena.banners() ?? [],
+        walkToArenaExit: (seconds) => bossHost()?.arena.walkToExit(seconds) ?? Promise.resolve(),
+        returnToTown: () => bossHost()?.returnToTown(),
+        openCharacterMenu: () => openMenu(store, "equipment"),
     };
 }
 

@@ -1,4 +1,5 @@
 import { CLUSTER_MEMBER_ATTEMPTS, type AreaTuning } from "@config/area";
+import { newPackId } from "@entities/Enemy/packs";
 import { clusterRadius, configWeightsAt, rollConfig, sampleInDisc } from "@helpers/spawnConfig";
 import {
     isBeyondRadius,
@@ -44,7 +45,8 @@ export interface SpawnHost<E extends SpawnedEnemy, Id extends string = string> {
     // and the safe start pocket read (#599).
     distanceFromStart(point: Point): { distance: number; fraction: number };
     // Every member of a configuration shares its centre's difficulty.
-    spawnRegular(id: Id, at: Point, difficulty: number): E;
+    // `pack` (#1175): the id members of one pack share; null for a lone enemy.
+    spawnRegular(id: Id, at: Point, difficulty: number, pack: string | null): E;
     spawnMiniboss(id: Id, at: Point, difficulty: number): E;
     // Clears the area. Dormant: nothing calls it since the miniboss stopped
     // clearing areas (#594); the boss epic's boss death will.
@@ -352,8 +354,14 @@ export default class SpawnDirector<E extends SpawnedEnemy, Id extends string = s
         const { centre, members } = this.placeCluster(ids, kind === "pack");
         if (!centre || members.length === 0) return;
         const difficulty = this.host.difficultyAt(centre);
+        const pack = kind === "pack" ? newPackId() : null;
         for (const { id, point, size } of members) {
-            this.track(this.host.spawnRegular(id, point, difficulty), false, size, difficulty);
+            this.track(
+                this.host.spawnRegular(id, point, difficulty, pack),
+                false,
+                size,
+                difficulty
+            );
         }
         const radius = clusterRadius(ids.length, this.tuning.clusterBaseRadius);
         this.recent_clusters = [...this.recent_clusters, { centre, radius }].slice(

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Events } from "phaser";
+import { clearDustLog, dustLog } from "./dashDust";
 import Player from "./Player";
 import Enemy from "@entities/Enemy/Enemy";
 import Retaliation from "@entities/Spells/Retaliation";
@@ -8,6 +9,7 @@ import { PLAYER_DAMAGE_DEALT, WEAPON_SOURCE, spellSource } from "@entities/Enemy
 import type { DamageSourceKind } from "@entities/Enemy/events";
 import { SPELL_VALUES } from "@/lib/spellValues";
 import store from "@store";
+import { setDashCooldown } from "@store/runtimeReducer";
 import { loadGame } from "@store/gameReducer";
 import type { PassiveType, SpellType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
@@ -276,6 +278,25 @@ describe("lifesteal (Vampiric Edge)", () => {
         player.cleanup();
         expect(off).toHaveBeenCalledWith(PLAYER_DAMAGE_DEALT, player.lifesteal, player);
     });
+
+    it("cleanup clears the HUD dash cooldown, so the next run starts ready", () => {
+        store.dispatch(setDashCooldown({ readyAt: Date.now() + 4000, cooldownMs: 4000 }));
+        const player = Object.create(Player.prototype) as Player;
+        const stub = { cleanup: vi.fn() };
+        Object.assign(player, {
+            subscriptions: [],
+            scene_events: { off: vi.fn() },
+            casting: stub,
+            castBar: stub,
+            health: stub,
+            resource: stub,
+            shield: stub,
+            boons: stub,
+            banes: stub,
+        });
+        player.cleanup();
+        expect(store.getState().runtime.dashCooldown).toBeNull();
+    });
 });
 
 describe("damage reduction and thorns (Spite)", () => {
@@ -448,5 +469,96 @@ describe("cast-granted damage reduction (Devotion)", () => {
         const { castSpell, hitFor } = makeCaster();
         for (let i = 0; i < 3; i++) castSpell("Heal");
         expect(hitFor()).toBe(86);
+    });
+});
+
+describe("dash for everyone (#1207)", () => {
+    it("Space dashes without God mode", () => {
+        localStorage.removeItem("settings");
+        const player = Object.create(Player.prototype) as Player;
+        const dashToward = vi.fn(() => true);
+        Object.assign(player, {
+            dash: { dashToward },
+            mouse: { x: 10, y: 0 },
+            getWorldPointer: () => ({ x: 10, y: 0 }),
+        });
+        expect(player.dashTowardPointer()).toBe(true);
+        expect(dashToward).toHaveBeenCalledOnce();
+    });
+});
+
+describe("dash look (#1207)", () => {
+    afterEach(() => clearDustLog());
+    const leaner = (sheet = "warrior", leans = true) => {
+        const player = Object.create(Player.prototype) as Player;
+        let leaning = false;
+        const delayed: (() => void)[] = [];
+        const hero = {
+            displayHeight: 64,
+            lean: vi.fn(() => (leaning = leans)),
+            isLeaning: () => leaning,
+            idle: vi.fn(() => (leaning = false)),
+            walk: vi.fn(),
+        };
+        Object.assign(player, {
+            x: 100,
+            y: 50,
+            depth: 5,
+            alive: true,
+            dashing: false,
+            sheet,
+            hero,
+            destination: { x: null, y: null },
+            body: { setVelocity: vi.fn() },
+            scene: {
+                time: { delayedCall: (_ms: number, fn: () => void) => delayed.push(fn) },
+            },
+        });
+        return { player, hero, delayed, move: (x: number) => Object.assign(player, { x }) };
+    };
+
+    it("shows the class's lean, mirrored for a dash to the left", () => {
+        const { player, hero } = leaner("mage");
+        player.faceDash({ x: 0, y: 50 });
+        expect(hero.lean).toHaveBeenCalledWith("mage", true);
+        expect(hero.walk).not.toHaveBeenCalled();
+        player.faceDash({ x: 200, y: 50 });
+        expect(hero.lean).toHaveBeenLastCalledWith("mage", false);
+    });
+
+    it("falls back to the walk cycle for a sheet with no lean", () => {
+        const { player, hero } = leaner("mystery", false);
+        player.faceDash({ x: 200, y: 50 });
+        expect(hero.walk).toHaveBeenCalledOnce();
+    });
+
+    it("puffs dust at the feet where it starts and where it lands", () => {
+        const { player, move } = leaner();
+        player.faceDash({ x: 196, y: 50 });
+        move(196);
+        player.endDash();
+        expect(dustLog()).toEqual([
+            { kind: "start", x: 100, y: 82 },
+            { kind: "end", x: 196, y: 82 },
+        ]);
+    });
+
+    it("holds the lean a beat on landing, then idles", () => {
+        const { player, hero, delayed } = leaner();
+        player.faceDash({ x: 196, y: 50 });
+        player.endDash();
+        expect(hero.idle).not.toHaveBeenCalled();
+        expect(delayed).toHaveLength(1);
+        delayed[0]!();
+        expect(hero.idle).toHaveBeenCalledOnce();
+    });
+
+    it("leaves a walk that started during the hold alone", () => {
+        const { player, hero, delayed } = leaner();
+        player.faceDash({ x: 196, y: 50 });
+        player.endDash();
+        hero.isLeaning = () => false;
+        delayed[0]!();
+        expect(hero.idle).not.toHaveBeenCalled();
     });
 });

@@ -3,8 +3,10 @@ import {
     isUnlocked,
     lockHint,
     migrateBossKills,
+    migrateFoundArenas,
     migrateUnlockedBiomes,
     opensNext,
+    unlockBanner,
     unlockedBy,
     withUnlocked,
 } from "./biomeUnlocks";
@@ -37,8 +39,19 @@ describe("biome unlocks", () => {
     });
 
     it("names the boss of the biome before in the lock line", () => {
-        expect(lockHint("desert")).toBe("Defeat the Forest boss in the Forest");
-        expect(lockHint("tundra")).toBe("Defeat the Desert boss in the Desert");
+        expect(lockHint("desert")).toBe("Defeat the Thornmane in the Forest");
+        expect(lockHint("tundra")).toBe("Defeat the Dune Wyrm in the Desert");
+    });
+
+    it("banners a first kill with the biome it opens, and none after the last (#1156)", () => {
+        expect(unlockBanner("forest")).toBe("The way to the Desert is open");
+        expect(unlockBanner("desert")).toBe("The way to the Tundra is open");
+        expect(unlockBanner("tundra")).toBeNull();
+    });
+
+    it("loads saved found arenas, dropping unknown ids (#1156)", () => {
+        expect(migrateFoundArenas(undefined)).toEqual([]);
+        expect(migrateFoundArenas(["tundra", "nowhere", "forest"])).toEqual(["forest", "tundra"]);
     });
 
     it("loads a save from before locks with every biome open", () => {

@@ -26,7 +26,9 @@ describe("withLevelStats", () => {
 
     it("leaves stats the player lacks alone and does not mutate", () => {
         const partial = { attack_power: 5 } as unknown as PlayerStats;
-        expect(withLevelStats(partial, 3)).toEqual({ attack_power: 7 });
+        expect(withLevelStats(partial, 3)).toEqual({
+            attack_power: 5 + 2 * LEVEL_STAT_GAINS.attack_power,
+        });
         expect(partial.attack_power).toBe(5);
     });
 });

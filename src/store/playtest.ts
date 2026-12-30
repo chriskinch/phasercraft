@@ -1,5 +1,5 @@
 import { PLAYTEST_SLOT } from "@services/saveStorage";
-import { beginPlaytest, finishPlaytest, resetPacing } from "./runtimeReducer";
+import { beginPlaytest, finishPlaytest, resetPacing, setGoTo } from "./runtimeReducer";
 import {
     setBiomeUnlocked,
     setBossKilled,
@@ -13,8 +13,10 @@ import {
 } from "./gameReducer";
 import { presetGear, type PlaytestPreset } from "@/lib/playtestPresets";
 import type { LootItem } from "@/types/game";
-import { opensNext } from "@/lib/biomeUnlocks";
-import { BIOME_IDS } from "@/scenes/biomes/biomes";
+import { isUnlocked, opensNext } from "@/lib/biomeUnlocks";
+import { LEVEL_BANDS } from "@helpers/levelBands";
+import { requestTravel } from "./game/session";
+import { BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
 import type { RootState } from "./index";
 
 // God-mode playtest sandbox (#1151). Starting one keeps the real game in
@@ -49,8 +51,14 @@ export function endPlaytest(store: StoreLike): void {
  * Jumps the sandbox character to a preset (#1152): its level, a full gear set
  * of its tier in place of whatever was equipped, and its coins. Starts a
  * playtest first if none is running, so a preset never touches a real save.
+ * With `keepProgress` (the "Go to boss" tools, #1156) biome unlocks, boss
+ * kills and the pacing clock are left as they are: only the character changes.
  */
-export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
+export function applyPreset(
+    store: StoreLike,
+    preset: PlaytestPreset,
+    { keepProgress = false }: { keepProgress?: boolean } = {}
+): void {
     startPlaytest(store);
     store.dispatch(godModeSetLevel(preset.level));
     const equipped = Object.values(store.getState().game.equipment).filter(
@@ -63,6 +71,7 @@ export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
     }
     for (const item of presetGear(preset.gear)) store.dispatch(equipLoot(item));
     store.dispatch(setCoins(preset.coins));
+    if (keepProgress) return;
     // A biome is open exactly when the preset says, and the bosses that open
     // its biomes count as killed once.
     for (const id of BIOME_IDS) {
@@ -72,4 +81,19 @@ export function applyPreset(store: StoreLike, preset: PlaytestPreset): void {
     }
     // Pacing is measured from the preset's starting point, not from level 1.
     store.dispatch(resetPacing(Date.now()));
+}
+
+/**
+ * Go to Area Lv (#1152): travel to `biome` and stand where it reaches `level`
+ * (clamped to its band). Starts a playtest if none is running. Refused (false)
+ * for a locked biome, as the picker refuses it.
+ */
+export function goToAreaLevel(store: StoreLike, biome: BiomeId, level: number): boolean {
+    if (!isUnlocked(store.getState().game.unlockedBiomes ?? [], biome)) return false;
+    startPlaytest(store);
+    const [start, end] = LEVEL_BANDS[biome];
+    const areaLevel = Math.min(end, Math.max(start, Math.round(level)));
+    store.dispatch(setGoTo({ biome, areaLevel }));
+    store.dispatch(requestTravel(biome));
+    return true;
 }

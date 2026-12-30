@@ -7,14 +7,8 @@
 // `DEFAULT_SIM_OPTIONS` to calibrate against real play.
 
 import enemies from "@config/enemies";
-import {
-    DISTANCE_MAX_MULTIPLIER,
-    GROUP_SIZE,
-    PACK_SIZE,
-    PACK_WEIGHT_AT_EDGE,
-    SPAWN_CONFIG_WEIGHTS,
-} from "@config/area";
-import { difficultyLevel, difficultyMultiplier, speciesLevelFactor } from "@helpers/difficulty";
+import { GROUP_SIZE, PACK_SIZE, PACK_WEIGHT_AT_EDGE, SPAWN_CONFIG_WEIGHTS } from "@config/area";
+import { killXp, LEVEL_BANDS, statMultiplierForLevel, xpFalloff } from "@helpers/levelBands";
 import { LEVEL_STAT_GAINS } from "@/lib/levelStats";
 import { speciesWeights } from "@helpers/speciesWeighting";
 import { BIOMES, BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
@@ -67,10 +61,13 @@ export interface SimOptions {
     playerClass: PlayerClass;
     /** XP to go from `level` to `level + 1`. Defaults to the game's curve. */
     xpForLevel: (level: number) => number;
-    /** Distance multiplier at a map's far edge (DISTANCE_MAX_MULTIPLIER). */
-    maxMultiplier: number;
-    /** Biome order and difficulty factors (BIOMES). */
-    biomes: { id: string; factor: number; species: string[] }[];
+    /** Biome order, level bands (LEVEL_BANDS) and species (BIOMES). */
+    biomes: { id: string; band: readonly [number, number]; species: string[] }[];
+    /**
+     * ASSUMPTION: share of enemy damage the player avoids by moving and
+     * dashing (every class has a dash, combat epic #1167).
+     */
+    avoidance: number;
     /**
      * ASSUMPTION: spell damage as a share of auto-attack damage (1 = spells
      * double the player's DPS). Spells scale with magic power, which gear adds
@@ -102,12 +99,12 @@ export interface SimOptions {
 export const DEFAULT_SIM_OPTIONS: SimOptions = {
     playerClass: "warrior",
     xpForLevel,
-    maxMultiplier: DISTANCE_MAX_MULTIPLIER,
     biomes: BIOME_IDS.map((id: BiomeId) => ({
         id,
-        factor: BIOMES[id].difficulty,
+        band: LEVEL_BANDS[id],
         species: [...BIOMES[id].enemies],
     })),
+    avoidance: 0.2,
     spellShare: 1,
     gearSplit: { offence: 0.5, defence: 0.25, health: 0.25 },
     travelSeconds: 6,
@@ -164,7 +161,9 @@ const avg = (range: readonly [number, number]) => (range[0] + range[1]) / 2;
 
 /** Expected enemy and encounter numbers at `fraction` of the way across a biome. */
 export function zoneAt(biome: SimOptions["biomes"][number], fraction: number, o: SimOptions): Zone {
-    const multiplier = difficultyMultiplier(biome.factor, fraction, o.maxMultiplier);
+    const [start, end] = biome.band;
+    const level = start + (end - start) * fraction;
+    const multiplier = statMultiplierForLevel(level);
     const rows = biome.species.map((id) => SPECIES[id]!);
     const weights = speciesWeights(
         rows.map((r) => r.tier),
@@ -190,10 +189,10 @@ export function zoneAt(biome: SimOptions["biomes"][number], fraction: number, o:
         biome: biome.id,
         fraction,
         multiplier,
-        enemyLevel: difficultyLevel(multiplier, mean(speciesLevelFactor)),
+        enemyLevel: Math.round(level),
         health,
-        dps: mean((r) => r.damage / r.attack_speed) * multiplier,
-        xp: health / 10,
+        dps: mean((r) => r.damage / r.attack_speed) * multiplier * (1 - o.avoidance),
+        xp: killXp(health, level),
         coins,
         groupSize,
     };
@@ -240,28 +239,27 @@ export function allZones(o: SimOptions): Zone[] {
     );
 }
 
-/** The safe zone with the best XP/hour for this player, or the easiest if none is safe. */
-export function bestFarm(p: PlayerPower, zones: Zone[], o: SimOptions): FarmSpot {
-    let best: FarmSpot | undefined;
-    for (const zone of zones) {
-        const e = encounter(zone, p, o);
-        if (!e.safe) continue;
-        const perHour = 3600 / e.seconds;
-        const spot = {
+/**
+ * The safe zone with the best XP/hour for a `level` player (after XP falloff),
+ * or the easiest if none is safe.
+ */
+export function bestFarm(p: PlayerPower, zones: Zone[], o: SimOptions, level = 1): FarmSpot {
+    const spotAt = (zone: Zone): FarmSpot => {
+        const perHour = 3600 / encounter(zone, p, o).seconds;
+        const xp = zone.xp * xpFalloff(level, zone.enemyLevel);
+        return {
             zone,
-            xpPerHour: zone.xp * zone.groupSize * perHour,
+            xpPerHour: xp * zone.groupSize * perHour,
             coinsPerHour: zone.coins * zone.groupSize * perHour,
         };
+    };
+    let best: FarmSpot | undefined;
+    for (const zone of zones) {
+        if (!encounter(zone, p, o).safe) continue;
+        const spot = spotAt(zone);
         if (!best || spot.xpPerHour > best.xpPerHour) best = spot;
     }
-    if (best) return best;
-    const zone = zones[0]!;
-    const perHour = 3600 / encounter(zone, p, o).seconds;
-    return {
-        zone,
-        xpPerHour: zone.xp * zone.groupSize * perHour,
-        coinsPerHour: zone.coins * zone.groupSize * perHour,
-    };
+    return best ?? spotAt(zones[0]!);
 }
 
 /** The furthest-out (highest multiplier) zone this player can fight safely. */
@@ -297,14 +295,17 @@ export function simulate(o: SimOptions = DEFAULT_SIM_OPTIONS): LevelRow[] {
         let xpLeft = o.xpForLevel(level);
         let minutes = 0;
         let kills = 0;
-        let spot = bestFarm(playerPower(level, GEAR_TIERS[gearIndex]!, o), zones, o);
+        let spot = bestFarm(playerPower(level, GEAR_TIERS[gearIndex]!, o), zones, o, level);
         // Step through the level a slice at a time, so a gear upgrade mid-level
         // moves the farm spot.
-        while (xpLeft > 1e-9) {
+        // A player with nothing left that pays XP stalls: stop counting.
+        while (xpLeft > 1e-9 && spot.xpPerHour > 0) {
             const sliceHours = Math.min(xpLeft / spot.xpPerHour, 0.05);
             xpLeft -= spot.xpPerHour * sliceHours;
             coins += spot.coinsPerHour * sliceHours;
-            kills += (spot.xpPerHour * sliceHours) / spot.zone.xp;
+            kills +=
+                (spot.xpPerHour * sliceHours) /
+                Math.max(spot.zone.xp * xpFalloff(level, spot.zone.enemyLevel), 1e-9);
             minutes += sliceHours * 60;
             const next = GEAR_TIERS[gearIndex + 1];
             if (next) {
@@ -312,7 +313,7 @@ export function simulate(o: SimOptions = DEFAULT_SIM_OPTIONS): LevelRow[] {
                 if (coins >= price) {
                     coins -= price;
                     gearIndex++;
-                    spot = bestFarm(playerPower(level, next, o), zones, o);
+                    spot = bestFarm(playerPower(level, next, o), zones, o, level);
                 }
             }
         }
@@ -349,6 +350,40 @@ export function reachByGear(o: SimOptions = DEFAULT_SIM_OPTIONS, level = 1): Rea
             gear,
             furthest: furthestSafe(p, zones, o),
             clearsHardest: encounter(hardest, p, o).safe,
+        };
+    });
+}
+
+/** Pacing targets (maintainer, 2026-12-23): level and hours at each biome boss. */
+export const PACING_TARGETS = [
+    { milestone: "Forest boss", level: 20, hours: 2 },
+    { milestone: "Desert boss", level: 35, hours: 6 },
+    { milestone: "Tundra boss / Ascension", level: 50, hours: 12 },
+] as const;
+
+/** How far simulated hours may miss a pacing target, either way, and still pass. */
+export const PACING_TOLERANCE = 0.25;
+
+export interface PacingRow {
+    milestone: string;
+    level: number;
+    target: number;
+    hours: number;
+    pass: boolean;
+}
+
+/** Simulated hours to reach each pacing target's level, against the target. */
+export function pacing(o: SimOptions = DEFAULT_SIM_OPTIONS): PacingRow[] {
+    const rows = simulate(o);
+    return PACING_TARGETS.map(({ milestone, level, hours: target }) => {
+        // Row `level - 1` is the level-up into `level`.
+        const hours = rows.find((r) => r.level === level - 1)?.cumulativeHours ?? Infinity;
+        return {
+            milestone,
+            level,
+            target,
+            hours,
+            pass: Math.abs(hours - target) <= target * PACING_TOLERANCE,
         };
     });
 }

@@ -23,6 +23,18 @@ export const setBossKilled = createAction("SET_BOSS_KILLED", (biome: BiomeId, ki
     payload: { biome, killed },
 }));
 
+/** The player reached `biome`'s boss arena (#1156): the picker names its boss from now on. */
+export const markArenaFound = createAction("MARK_ARENA_FOUND", (biome: BiomeId) => ({
+    payload: { biome },
+}));
+
+/** Progression tool: travel to `biome`'s boss arena (#1156). */
+export const requestBossTrip = createAction("REQUEST_BOSS_TRIP", (biome: BiomeId) => ({
+    payload: { biome },
+}));
+
+export const clearBossTripRequest = createAction("CLEAR_BOSS_TRIP_REQUEST");
+
 export const addProgressCases = (builder: ActionReducerMapBuilder<GameState>): void => {
     builder
         .addCase(recordBossKill, (state, action: PayloadAction<{ biome: BiomeId }>) => {
@@ -30,6 +42,18 @@ export const addProgressCases = (builder: ActionReducerMapBuilder<GameState>): v
             state.bossKills[biome] = (state.bossKills[biome] ?? 0) + 1;
             const next = opensNext(biome);
             if (next) state.unlockedBiomes = withUnlocked(state.unlockedBiomes, next, true);
+        })
+        .addCase(markArenaFound, (state, action: PayloadAction<{ biome: BiomeId }>) => {
+            const found = state.foundArenas ?? [];
+            if (!found.includes(action.payload.biome)) {
+                state.foundArenas = [...found, action.payload.biome];
+            }
+        })
+        .addCase(requestBossTrip, (state, action: PayloadAction<{ biome: BiomeId }>) => {
+            state.bossTripRequest = action.payload.biome;
+        })
+        .addCase(clearBossTripRequest, (state) => {
+            state.bossTripRequest = null;
         })
         .addCase(
             setBiomeUnlocked,

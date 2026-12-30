@@ -1,3 +1,4 @@
+import { lootDifficulty } from "@helpers/levelBands";
 import enemyTypes from "@config/enemies";
 import {
     MINIBOSS_PINNED_LOOT,
@@ -86,7 +87,7 @@ export function chestLoot(
             };
         });
         return {
-            loot_table: boostLootTable(miniboss, difficulty, MINIBOSS_PINNED_LOOT),
+            loot_table: boostLootTable(miniboss, lootDifficulty(difficulty), MINIBOSS_PINNED_LOOT),
             coin_multiplier: MINIBOSS_SCALING.coin_multiplier * coin * difficulty,
             tier,
             boss: true,
@@ -96,7 +97,7 @@ export function chestLoot(
     const { loot, coin } = CHEST_LOOT.small;
     return {
         loot_table: [
-            ...boostLootTable(scaleLootTable(base.loot_table, loot), difficulty),
+            ...boostLootTable(scaleLootTable(base.loot_table, loot), lootDifficulty(difficulty)),
             { name: chestTreasure(random), rate: 100, bonus: 0 },
         ],
         coin_multiplier: base.coin_multiplier * coin * difficulty,
