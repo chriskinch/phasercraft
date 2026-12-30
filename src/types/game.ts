@@ -709,7 +709,14 @@ export interface SignatureAbilityDef {
     cooldown: [number, number];
     charge?: boolean;
     blink?: boolean;
+    // How the move reaches its target (#1223): its body while it charges, a
+    // weapon's reach from where it stands, a projectile on its line, a lob over
+    // obstacles, or the ground zone itself. Defaults to body for a charge and
+    // area otherwise.
+    connects?: Connects;
 }
+/** How a signature move reaches its target (#1223). */
+export type Connects = "body" | "weapon" | "projectile" | "lob" | "area";
 export type AbilityDef =
     | EnrageAbilityDef
     | HasteAbilityDef
