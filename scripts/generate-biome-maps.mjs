@@ -281,6 +281,10 @@ export const BIOMES = {
             { file: "assets/maps/poi/forest-fairy-ring.tmj", x: 73, y: 43, pad: false },
             { file: "assets/maps/poi/forest-ogre-midden.tmj", x: 149, y: 154, pad: false },
             { file: "assets/maps/poi/forest-forgotten-hoard.tmj", x: 120, y: 130, pad: false },
+            // Thornmane's arena (#1157): dry land between the big lake and the
+            // east edge, the far side from the start. Its `boss-arena` zone is
+            // the whole footprint; the ring of trees leaves a way in to the NW.
+            { file: "assets/maps/poi/forest-thornmane-arena.tmj", x: 178, y: 149, pad: false },
         ],
         // Resource-sheet tiles only POIs place (the generator never scatters
         // them), so they still need their depth roles: the pink tree's
