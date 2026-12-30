@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
 import type { GameState } from "./game/state";
+import type { BiomeId } from "@/scenes/biomes/biomes";
 import { freshPacingLog, tickPacing, type PacingLog } from "@/lib/pacingLog";
 
 // Label on a POI's action button: town POIs (#771), biome chests (#1097).
@@ -41,6 +42,9 @@ export interface RuntimeState {
     playtest: GameState | null;
     // Its pacing log (#1152): play time, levels reached, deaths.
     pacing: PacingLog | null;
+    // God-mode "Go to Area Lv" (#1152): where the next entry into `biome`
+    // places the player. BiomeScene reads and clears it on create.
+    goTo: { biome: BiomeId; areaLevel: number } | null;
 }
 
 const initialState: RuntimeState = {
@@ -53,6 +57,7 @@ const initialState: RuntimeState = {
     dashRequest: 0,
     playtest: null,
     pacing: null,
+    goTo: null,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -114,6 +119,9 @@ const runtime = createSlice({
         recordPlaytestLevel(state, { payload }: PayloadAction<number>) {
             state.pacing?.levels.push({ level: payload, playMs: state.pacing.playMs });
         },
+        setGoTo(state, { payload }: PayloadAction<{ biome: BiomeId; areaLevel: number } | null>) {
+            state.goTo = payload;
+        },
         recordPlaytestDeath(
             state,
             { payload }: PayloadAction<{ biome: string; areaLevel: number }>
@@ -140,5 +148,6 @@ export const {
     tickPlaytest,
     recordPlaytestLevel,
     recordPlaytestDeath,
+    setGoTo,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Enemy from "./Enemy";
-import { LEASH_IDLE_MS, LEASH_SETTLE_MS } from "./packs";
+import { LEASH_CLOSE, LEASH_IDLE_MS, LEASH_SETTLE_MS } from "./packs";
 
 // Pack alert and leash on the enemy (#1175). Constructor-free enemies on a
 // hand-run clock; each advance lets every enemy act on alerts that fell due.
@@ -133,6 +133,23 @@ describe("Enemy leash", () => {
         expect(idle.shouldGiveUp()).toBe(true);
     });
 
+    it("within 150px of the player it keeps fighting past 8s with no hit; further out it still gives up", () => {
+        const near = w.spawn(LEASH_CLOSE - 10, null);
+        const far = w.spawn(LEASH_CLOSE + 50, null);
+        near.onPulled();
+        far.onPulled();
+        // As update() measures it each frame.
+        Object.assign(near, { distance_to_player: near.x });
+        Object.assign(far, { distance_to_player: far.x });
+        for (let t = 0; t < LEASH_IDLE_MS + 1000; t += 100) {
+            w.advance(100);
+            near.keepFightClock();
+            far.keepFightClock();
+        }
+        expect(near.shouldGiveUp()).toBe(false);
+        expect(far.shouldGiveUp()).toBe(true);
+    });
+
     it("a miniboss never gives up", () => {
         const boss = w.spawn(0, null, true);
         boss.onPulled();
@@ -167,5 +184,55 @@ describe("Enemy leash", () => {
         w.advance(LEASH_SETTLE_MS);
         enemy.walkHome(16);
         expect(enemy.isLeashing()).toBe(false);
+    });
+});
+
+describe("Enemy break off", () => {
+    let w: ReturnType<typeof world>;
+    beforeEach(() => {
+        w = world();
+    });
+
+    const fighter = (x: number, role: string, share: number) => {
+        const enemy = w.spawn(x, "a");
+        const max = 100;
+        Object.assign(enemy, {
+            role,
+            target: w.scene.player,
+            leashing: false,
+            health: { getValue: () => max * share, stats: { max } },
+            aggro_radius: 250,
+        });
+        vi.spyOn(enemy, "releaseSlot").mockImplementation(() => {});
+        vi.spyOn(enemy, "move").mockImplementation(() => {});
+        return enemy;
+    };
+
+    it("a hurt skirmisher with a fighting packmate backs off for 3s, once", () => {
+        const hurt = fighter(50, "skirmisher", 0.2);
+        fighter(80, "brute", 1);
+        expect(hurt.breakOff(1000)).toBe(true);
+        expect(hurt.isBreakingOff()).toBe(true);
+        expect(hurt.role_state).toBe("fleeing");
+        // Backs away from the player (at 0,0), beyond its cover.
+        const goal = vi.mocked(hurt.move).mock.calls[0]![0]!.target!;
+        expect((goal as { x: number }).x).toBeGreaterThan(80);
+        expect(hurt.breakOff(3900)).toBe(true);
+        expect(hurt.breakOff(4000)).toBe(false);
+        expect(hurt.isBreakingOff()).toBe(false);
+        // Once per fight.
+        expect(hurt.breakOff(5000)).toBe(false);
+    });
+
+    it("a hurt skirmisher with no packmate fighting keeps fighting", () => {
+        const hurt = fighter(50, "skirmisher", 0.2);
+        w.spawn(80, "a"); // asleep: no target
+        expect(hurt.breakOff(1000)).toBe(false);
+    });
+
+    it("a hurt brute keeps fighting", () => {
+        const hurt = fighter(50, "brute", 0.2);
+        fighter(80, "brute", 1);
+        expect(hurt.breakOff(1000)).toBe(false);
     });
 });
