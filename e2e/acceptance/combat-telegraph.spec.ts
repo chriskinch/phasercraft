@@ -14,7 +14,6 @@ import {
 import {
     enemy,
     spawnEnemy,
-    telegraphs,
     waitForTelegraph,
     waitForTelegraphGone,
     watch,
@@ -92,14 +91,20 @@ test.describe("Telegraphed moves", () => {
         async ({ page }) => {
             // Given a boar winding up its Charge at the player
             const { start, boar } = await boarInReach(page);
-            await waitForTelegraph(page, boar);
+            // (Read up front: the 0.8s windup is short next to a slow CI
+            // runner's round trips.)
+            const { duration } = await dashTuning(page);
             const before = (await player(page)).health;
+            await waitForTelegraph(page, boar);
             // When the player dashes sideways out of the line
             await dashToward(page, { x: start.x, y: start.y - 300 });
-            const { duration } = await dashTuning(page);
-            await settle(page, duration);
-            expect((await telegraphs(page)).find((t) => t.enemy === boar)?.coversPlayer).toBe(
-                false
+            // The zone is still filling when the player is out of it
+            await page.waitForFunction(
+                (i) =>
+                    window.__combatLab!.telegraphs().find((t) => t.enemy === i)?.coversPlayer ===
+                    false,
+                boar,
+                { polling: 16, timeout: duration * 1000 + 500 }
             );
             await waitForTelegraphGone(page, boar);
             // Then they take no damage and are not stunned
