@@ -54,7 +54,7 @@ export default class GameOverScene extends Scene {
         if (this.haul_line) {
             this.game_over.add(
                 this.add
-                    .bitmapText(0, -36, FONTS.outline, this.haul_line, pixelFontSize(1))
+                    .bitmapText(0, -36, FONTS.outline, this.haul_line, pixelFontSize(2))
                     .setOrigin(0.5)
             );
         }
