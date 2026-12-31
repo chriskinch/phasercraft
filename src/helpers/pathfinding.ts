@@ -73,18 +73,17 @@ export default class NavigationMap {
         private bounds: Rect,
         obstacles: readonly Rect[]
     ) {
-        for (const rect of obstacles) {
-            for (let y = Math.floor(rect.y / BUCKET); y <= (rect.y + rect.height) / BUCKET; y++) {
-                for (
-                    let x = Math.floor(rect.x / BUCKET);
-                    x <= (rect.x + rect.width) / BUCKET;
-                    x++
-                ) {
-                    const key = `${x},${y}`;
-                    const bucket = this.buckets.get(key) ?? [];
-                    bucket.push(rect);
-                    this.buckets.set(key, bucket);
-                }
+        for (const rect of obstacles) this.addObstacle(rect);
+    }
+
+    /** Adds a solid rectangle after the fact (a Combat lab obstacle, #1223). */
+    addObstacle(rect: Rect): void {
+        for (let y = Math.floor(rect.y / BUCKET); y <= (rect.y + rect.height) / BUCKET; y++) {
+            for (let x = Math.floor(rect.x / BUCKET); x <= (rect.x + rect.width) / BUCKET; x++) {
+                const key = `${x},${y}`;
+                const bucket = this.buckets.get(key) ?? [];
+                bucket.push(rect);
+                this.buckets.set(key, bucket);
             }
         }
     }
