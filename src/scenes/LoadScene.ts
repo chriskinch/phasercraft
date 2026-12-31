@@ -18,6 +18,7 @@ import { CHARTER_TIERS, passiveDropImage } from "@helpers/passiveScrollSprites";
 import { passiveDropTexture } from "@entities/Loot/PassiveScroll";
 import { SEAL_SCHOOLS, sealedDropImage } from "@helpers/sealedScrollSprites";
 import { DASH_LEAN_TEXTURE } from "@/config/dashLean";
+import { STATUS_FX_CELL, STATUS_FX_TEXTURE } from "@/config/statusFx";
 import { sealedDropTexture } from "@entities/Loot/SealedScroll";
 
 /** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
@@ -85,6 +86,11 @@ export default class LoadScene extends Scene {
         this.load.spritesheet(DASH_LEAN_TEXTURE, "spritesheets/player/dash-lean.png", {
             frameWidth: 24,
             frameHeight: 32,
+        });
+        // Lingering status effects' overlays (#1226): scripts/build-status-fx.ts.
+        this.load.spritesheet(STATUS_FX_TEXTURE, "spritesheets/effects/status-fx.png", {
+            frameWidth: STATUS_FX_CELL,
+            frameHeight: STATUS_FX_CELL,
         });
         this.load.spritesheet("player", "spritesheets/player/noob.gif", {
             frameWidth: 24,

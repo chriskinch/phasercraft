@@ -1,6 +1,9 @@
 import type Player from "./Player";
 import type Enemy from "@entities/Enemy/Enemy";
 
+/** Scene event: a telegraphed move connected with the player (#1226); carries the enemy. */
+export const PLAYER_STRUCK = "player:struck";
+
 /** Scene event: snapshot basic-attack modifiers before calculating damage (#766). */
 export const PLAYER_WEAPON_ATTACK = "player:weapon-attack";
 

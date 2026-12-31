@@ -203,6 +203,7 @@ vi.mock("@services/sfx", () => ({ playSfx: vi.fn(() => true) }));
 const SCENE_EVENTS = [
     "player:dead",
     "enemy:attack",
+    "player:struck",
     // Two listeners: lifesteal and the spell-hit augments.
     "player:damage-dealt",
     "player:damage-dealt",

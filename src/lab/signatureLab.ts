@@ -1,5 +1,10 @@
+import type { Physics, Scene } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
-import type { SignatureHandle } from "@entities/Enemy/abilities/signature/signature";
+import { shotsIn } from "@entities/Enemy/abilities/signature/connect";
+import {
+    attachSignature,
+    type SignatureHandle,
+} from "@entities/Enemy/abilities/signature/signature";
 import {
     effectiveWindup,
     tuneWindups,
@@ -8,7 +13,7 @@ import {
 } from "@entities/Enemy/abilities/signature/tuning";
 import { anyZoneContains, type Point } from "@entities/Enemy/abilities/signature/zones";
 import enemyTypes from "@config/enemies";
-import type { EnemyType, SignatureAbilityDef, ZoneShape } from "@/types/game";
+import type { Connects, EnemyType, SignatureAbilityDef, ZoneShape } from "@/types/game";
 import type { GameSceneLike } from "@/types/scene";
 
 // Combat lab tools for signature moves (#1170): spawn an enemy with its move
@@ -33,6 +38,10 @@ export interface LabEnemy extends Point {
 
 export type LabInterrupt = "stun" | "freeze" | "knockback";
 
+export interface LabShot extends Point {
+    enemy: number;
+}
+
 export interface SignatureLabApi {
     spawnEnemy(species: string, distance: number, options?: { miniboss?: boolean }): number;
     enemy(id: number): LabEnemy | null;
@@ -42,6 +51,9 @@ export interface SignatureLabApi {
     windups(): WindupTuning;
     tuneWindups(change: Partial<WindupTuning>): void;
     windupOf(species: string): number;
+    placeObstacle(at: Point): void;
+    spawnCaster(connects: Connects, distance: number): number;
+    moveShots(): LabShot[];
 }
 
 /** What these tools need from the biome scene. BiomeScene provides it. */
@@ -54,6 +66,37 @@ export interface SignatureLabScene extends GameSceneLike {
 const LAB_SOURCE = { id: "combat-lab-signature" };
 const INTERRUPT_MS = 1500;
 const KNOCKBACK_SPEED = 300;
+// A lab obstacle's side, in px: a crate the size of a tree trunk.
+const OBSTACLE_SIZE = 32;
+// The species a lab caster borrows its body and stats from.
+const CASTER_SPECIES = "boar";
+
+/**
+ * The one move a lab caster (#1223) uses for each connection type, aimed at
+ * the player: weapon reach round itself, a line for a projectile, a circle on
+ * the player for a lob or an area. Each winds up for 0.8s.
+ */
+export function casterMove(connects: Connects): SignatureAbilityDef {
+    const base = {
+        kind: "signature" as const,
+        name: `Lab ${connects}`,
+        windup: 0.8,
+        damage: 2.5,
+        cooldown: [6, 10] as [number, number],
+        connects,
+    };
+    switch (connects) {
+        case "body":
+            return { ...base, shape: "line", size: 240, charge: true };
+        case "weapon":
+            return { ...base, shape: "circle", size: 120, at: "self" };
+        case "projectile":
+            return { ...base, shape: "line", size: 320, width: 24 };
+        case "lob":
+        case "area":
+            return { ...base, shape: "circle", size: 60, at: "target", reach: 400 };
+    }
+}
 
 // Stable ids for live enemies, so specs can name one across calls.
 const ids = new WeakMap<Enemy, number>();
@@ -99,16 +142,18 @@ export function createSignatureLab(scene: SignatureLabScene): SignatureLabApi {
         return best;
     };
 
+    const spawnEnemy: SignatureLabApi["spawnEnemy"] = (species, distance, options = {}) => {
+        const p = scene.player;
+        const at = { x: p.x + distance, y: p.y };
+        const id = species as EnemyType;
+        const enemy = options.miniboss ? scene.spawnMiniboss(id, at) : scene.spawnEnemy(id, at);
+        enemy.target = p as unknown as Enemy["target"];
+        enemy.signatureMove()?.makeReady();
+        return labId(enemy);
+    };
+
     return {
-        spawnEnemy(species, distance, options = {}) {
-            const p = scene.player;
-            const at = { x: p.x + distance, y: p.y };
-            const id = species as EnemyType;
-            const enemy = options.miniboss ? scene.spawnMiniboss(id, at) : scene.spawnEnemy(id, at);
-            enemy.target = p as unknown as Enemy["target"];
-            enemy.signatureMove()?.makeReady();
-            return labId(enemy);
-        },
+        spawnEnemy,
         enemy(id) {
             const e = byId(id);
             if (!e) return null;
@@ -164,6 +209,40 @@ export function createSignatureLab(scene: SignatureLabScene): SignatureLabApi {
         windupOf(species) {
             const base = baseWindup(species);
             return base === null ? 0 : effectiveWindup(base, species);
+        },
+        placeObstacle(at) {
+            const rect = {
+                x: at.x - OBSTACLE_SIZE / 2,
+                y: at.y - OBSTACLE_SIZE / 2,
+                width: OBSTACLE_SIZE,
+                height: OBSTACLE_SIZE,
+            };
+            scene.navigation?.addObstacle(rect);
+            const world = scene as unknown as Scene;
+            const block = world.add.rectangle(at.x, at.y, OBSTACLE_SIZE, OBSTACLE_SIZE, 0x5a3d22);
+            block.setStrokeStyle(2, 0x1d1b16).setDepth(2);
+            world.physics.add.existing(block, true);
+            const solid = block as unknown as Physics.Arcade.Body["gameObject"];
+            world.physics.add.collider(scene.player as never, solid);
+            world.physics.add.collider(scene.enemies as never, solid);
+        },
+        spawnCaster(connects, distance) {
+            const id = spawnEnemy(CASTER_SPECIES, distance);
+            const e = byId(id);
+            if (!e) return id;
+            const old = e.signatureMove();
+            old?.cleanup();
+            const move = attachSignature(e, casterMove(connects));
+            e.abilities = [...e.abilities.filter((a) => a !== old), move];
+            move.makeReady();
+            return id;
+        },
+        moveShots() {
+            return shotsIn(scene).map((shot) => ({
+                enemy: labId(shot.owner as Enemy),
+                x: shot.x,
+                y: shot.y,
+            }));
         },
     };
 }
