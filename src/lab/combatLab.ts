@@ -1,4 +1,5 @@
 import { resetWindups, tuneWindups } from "@entities/Enemy/abilities/signature/tuning";
+import { createHitFxLab, type HitFxLabApi } from "./hitFxLab";
 import { createSignatureLab, type SignatureLabApi, type SignatureLabScene } from "./signatureLab";
 import type Enemy from "@entities/Enemy/Enemy";
 import type Player from "@entities/Player/Player";
@@ -120,7 +121,7 @@ function* rings(centre: Point, step: number, max: number): Generator<Point> {
     }
 }
 
-export interface CombatLab extends CombatLabApi, SignatureLabApi {
+export interface CombatLab extends CombatLabApi, SignatureLabApi, HitFxLabApi {
     /** Removes anything the lab put in the scene (the dummy). Idempotent. */
     release(): void;
 }
@@ -142,9 +143,10 @@ export function createCombatLab(scene: LabScene): CombatLab {
     // feet): open ground must fit the enemies the specs spawn around the spot.
     const ENEMY_BODY = { x: -20, y: -20, width: 40, height: 40 };
 
-    // Room above and below the spot for a dash aimed 300px away: past the map's
-    // edge the aim point is off screen, where the mouse can't reach it.
-    const AIM_ROOM = 310;
+    // Room above and below the spot to dash or step 300px away. Past the map's
+    // edge the aim point is off screen, where the mouse can't reach it, and the
+    // town gateway fills the top 96px, where stepping in pauses the fight.
+    const AIM_ROOM = 420;
 
     const inBounds = (p: Point, margin: number): boolean => {
         const bounds = scene.physics.world.bounds;
@@ -189,9 +191,12 @@ export function createCombatLab(scene: LabScene): CombatLab {
             .filter((e) => e.active && e.state === "spawned");
 
     const roles = createRolesLab(scene, liveEnemies);
+    const hitFx = createHitFxLab(scene, player);
 
     return {
         ...createSignatureLab(scene),
+        // Hit feedback and status overlays (#1226).
+        ...hitFx,
         // Pack tools (#1175): Spawn pack, alert and leash.
         ...createPackLab(scene, { moveTo, standable, clearLine }),
 
@@ -355,6 +360,7 @@ export function createCombatLab(scene: LabScene): CombatLab {
 
         release: () => {
             roles.release();
+            hitFx.release();
             dummy?.release();
             dummy = null;
         },
