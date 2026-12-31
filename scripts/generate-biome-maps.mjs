@@ -311,6 +311,10 @@ export const BIOMES = {
         ],
         // Plus the bleached bones in the desert sheet's spare slot.
         scatter: [40, 52, 41, 53, 42, 54, 30],
+        // The Dune Wyrm's arena (#1158): a quicksand hollow ringed by broken
+        // sandstone, in the far corner from the start. Its `boss-arena` zone
+        // places the boss fight (src/lib/biomeBoss.ts).
+        pois: [{ file: "assets/maps/poi/desert-dune-wyrm-arena.tmj", x: 174, y: 164, pad: false }],
     },
     tundra: {
         seed: 0x5eed_7a,

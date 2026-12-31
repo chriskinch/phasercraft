@@ -1,0 +1,290 @@
+{
+ "columns": 22,
+ "image": "quickSand_.png",
+ "imageheight": 80,
+ "imagewidth": 352,
+ "margin": 0,
+ "name": "quickSand_",
+ "spacing": 0,
+ "tilecount": 110,
+ "tiledversion": "1.12.2",
+ "tileheight": 16,
+ "tiles": [
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 23
+    },
+    {
+     "duration": 220,
+     "tileid": 28
+    },
+    {
+     "duration": 220,
+     "tileid": 33
+    },
+    {
+     "duration": 220,
+     "tileid": 38
+    }
+   ],
+   "id": 23
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 24
+    },
+    {
+     "duration": 220,
+     "tileid": 29
+    },
+    {
+     "duration": 220,
+     "tileid": 34
+    },
+    {
+     "duration": 220,
+     "tileid": 39
+    }
+   ],
+   "id": 24
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 25
+    },
+    {
+     "duration": 220,
+     "tileid": 30
+    },
+    {
+     "duration": 220,
+     "tileid": 35
+    },
+    {
+     "duration": 220,
+     "tileid": 40
+    }
+   ],
+   "id": 25
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 45
+    },
+    {
+     "duration": 220,
+     "tileid": 50
+    },
+    {
+     "duration": 220,
+     "tileid": 55
+    },
+    {
+     "duration": 220,
+     "tileid": 60
+    }
+   ],
+   "id": 45
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 46
+    },
+    {
+     "duration": 220,
+     "tileid": 51
+    },
+    {
+     "duration": 220,
+     "tileid": 56
+    },
+    {
+     "duration": 220,
+     "tileid": 61
+    }
+   ],
+   "id": 46
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 47
+    },
+    {
+     "duration": 220,
+     "tileid": 52
+    },
+    {
+     "duration": 220,
+     "tileid": 57
+    },
+    {
+     "duration": 220,
+     "tileid": 62
+    }
+   ],
+   "id": 47
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 67
+    },
+    {
+     "duration": 220,
+     "tileid": 72
+    },
+    {
+     "duration": 220,
+     "tileid": 77
+    },
+    {
+     "duration": 220,
+     "tileid": 82
+    }
+   ],
+   "id": 67
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 68
+    },
+    {
+     "duration": 220,
+     "tileid": 73
+    },
+    {
+     "duration": 220,
+     "tileid": 78
+    },
+    {
+     "duration": 220,
+     "tileid": 83
+    }
+   ],
+   "id": 68
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 69
+    },
+    {
+     "duration": 220,
+     "tileid": 74
+    },
+    {
+     "duration": 220,
+     "tileid": 79
+    },
+    {
+     "duration": 220,
+     "tileid": 84
+    }
+   ],
+   "id": 69
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 26
+    },
+    {
+     "duration": 220,
+     "tileid": 31
+    },
+    {
+     "duration": 220,
+     "tileid": 36
+    },
+    {
+     "duration": 220,
+     "tileid": 41
+    }
+   ],
+   "id": 26
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 27
+    },
+    {
+     "duration": 220,
+     "tileid": 32
+    },
+    {
+     "duration": 220,
+     "tileid": 37
+    },
+    {
+     "duration": 220,
+     "tileid": 42
+    }
+   ],
+   "id": 27
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 48
+    },
+    {
+     "duration": 220,
+     "tileid": 53
+    },
+    {
+     "duration": 220,
+     "tileid": 58
+    },
+    {
+     "duration": 220,
+     "tileid": 63
+    }
+   ],
+   "id": 48
+  },
+  {
+   "animation": [
+    {
+     "duration": 220,
+     "tileid": 49
+    },
+    {
+     "duration": 220,
+     "tileid": 54
+    },
+    {
+     "duration": 220,
+     "tileid": 59
+    },
+    {
+     "duration": 220,
+     "tileid": 64
+    }
+   ],
+   "id": 49
+  }
+ ],
+ "tilewidth": 16,
+ "type": "tileset",
+ "version": "1.10"
+}
