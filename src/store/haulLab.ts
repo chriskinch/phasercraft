@@ -8,8 +8,8 @@ import { emptyHaul, haulItemCount, type Satchel as SavedSatchel } from "@/lib/ha
 import { gameOverScreen, haulWorld, type Point } from "@/lib/haulWorld";
 import { isTownReady } from "@/lib/townPresence";
 import { presetGear } from "@/lib/playtestPresets";
-import { addCoins, addComponent, addXP, equipLoot, requestTravel } from "./gameReducer";
-import { clearHaul, dropTestHaul, pickUpGear } from "./game/haul";
+import { addCoins, addComponent, addXP, buyLoot, equipLoot, requestTravel } from "./gameReducer";
+import { clearHaul, dropTestHaul } from "./game/haul";
 import { requestTrial } from "./game/session";
 import { godModeSetLevel } from "./game/character";
 import { ASCENSION_LEVEL } from "@/config/classes";
@@ -149,7 +149,8 @@ export function haulLab(store: StoreLike, openMenu: (menu: string) => void): Hau
             for (let i = 0; i < gear; i++) {
                 const piece = presetGear("common")[i % 4]!;
                 const id = uuid();
-                store.dispatch(pickUpGear({ ...piece, id, uuid: id }));
+                // Free, so buying it only puts it in the bag.
+                store.dispatch(buyLoot({ ...piece, cost: 0, id, uuid: id }));
                 ids.push(id);
             }
             return ids;

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import UI, { HUD_LAYOUT } from "./HUD";
 import store from "@store";
-import { loadGame, setCoins } from "@store/gameReducer";
+import { loadGame, setCoins, setCurrentArea } from "@store/gameReducer";
 import { DEFAULT_SETTINGS, writeSettings, type Settings } from "@services/settingsStorage";
 import { PLAYTEST_SLOT } from "@services/saveStorage";
 
@@ -137,6 +137,14 @@ describe("UI.saveGame", () => {
         expect(localStorage.getItem("slot_a")).toBe(
             JSON.stringify({ game: store.getState().game })
         );
+    });
+
+    it("writes nothing in a biome (#1164)", () => {
+        store.dispatch(setCurrentArea("forest"));
+        makeHud().saveGame();
+        store.dispatch(setCurrentArea("town"));
+
+        expect(localStorage.getItem("slot_a")).toBeNull();
     });
 
     it("writes only the playtest slot while a playtest runs (#1151)", () => {

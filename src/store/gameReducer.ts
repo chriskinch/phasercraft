@@ -79,7 +79,7 @@ export {
     updateStats,
 } from "./game/character";
 export { loadGame, restoreGame, setSaveSlot } from "./game/save";
-export { dropHaul, collectHaul, dropTestHaul, clearHaul, pickUpGear } from "./game/haul";
+export { dropHaul, collectHaul, dropTestHaul, clearHaul } from "./game/haul";
 export {
     clearBossTripRequest,
     markArenaFound,

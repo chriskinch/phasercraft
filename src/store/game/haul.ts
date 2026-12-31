@@ -10,7 +10,6 @@ import {
     tripGains,
     type HaulContents,
 } from "@/lib/haul";
-import type { LootItem } from "@/types/game";
 import type { GameState } from "./state";
 import type { ActionReducerMapBuilder } from "@reduxjs/toolkit";
 
@@ -49,11 +48,6 @@ export const dropTestHaul = createAction(
 /** Progression tool: removes the waiting satchel. */
 export const clearHaul = createAction("CLEAR_HAUL");
 
-/** Test seam: a gear piece picked up in the field, as a drop would add it. */
-export const pickUpGear = createAction("PICK_UP_GEAR", (loot: LootItem) => ({
-    payload: { loot },
-}));
-
 export const addHaulCases = (builder: ActionReducerMapBuilder<GameState>): void => {
     builder
         .addCase(dropHaul, (state, action: PayloadAction<{ x: number; y: number }>) => {
@@ -85,8 +79,5 @@ export const addHaulCases = (builder: ActionReducerMapBuilder<GameState>): void 
         )
         .addCase(clearHaul, (state) => {
             state.haul = null;
-        })
-        .addCase(pickUpGear, (state, action: PayloadAction<{ loot: LootItem }>) => {
-            state.inventory.push(action.payload.loot);
         });
 };

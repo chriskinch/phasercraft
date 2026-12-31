@@ -11,7 +11,7 @@ import {
     collectHaul,
     dropTestHaul,
     clearHaul,
-    pickUpGear,
+    buyLoot,
 } from "@store/gameReducer";
 import { emptyHaul, haulItemCount } from "@/lib/haul";
 import { COMPONENT_TYPES, type LootItem } from "@/types/game";
@@ -49,7 +49,7 @@ describe("death haul (#1164)", () => {
             addCoins(100),
             addComponent(PART),
             addComponent(PART),
-            pickUpGear(gear("g1")),
+            buyLoot(gear("g1")),
             dropHaul(10, 20)
         );
         expect(s.coins).toBe(start.coins);
@@ -65,7 +65,7 @@ describe("death haul (#1164)", () => {
         const s = run(
             fresh(),
             setCurrentArea("forest"),
-            pickUpGear(piece),
+            buyLoot(piece),
             equipLoot(piece),
             addXP(500),
             dropHaul(0, 0)
