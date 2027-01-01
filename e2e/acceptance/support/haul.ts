@@ -28,7 +28,7 @@ export interface Belongings {
 export interface Satchel extends Point {
     biome: BiomeId;
     coins: number;
-    /** Gear pieces plus every other unit, as the picker counts them. */
+    /** Gear pieces plus every other unit. */
     items: number;
 }
 
@@ -49,8 +49,8 @@ export interface HaulLabApi extends ProgressionLabApi {
     gainXp(xp: number): void;
     /** Kills the player where they stand. */
     killPlayer(): void;
-    /** The game-over screen's haul line, or null when it shows none. */
-    gameOverHaulLine(): string | null;
+    /** Every line of text on the game-over screen; empty while it isn't up. */
+    gameOverTexts(): string[];
     /** Opens the biome picker, as walking into the town gate does. */
     openBiomePicker(): void;
     /** Presses RESTART on the game-over screen. */
@@ -60,8 +60,8 @@ export interface HaulLabApi extends ProgressionLabApi {
     player(): Point;
     /** The waiting satchel, or null. */
     satchel(): Satchel | null;
-    /** True while the minimap shows a satchel marker. */
-    minimapShowsSatchel(): boolean;
+    /** The icon marking the satchel on the current biome's minimap, or null. */
+    minimapHaulIcon(): "skull" | null;
     /** Progression tool: drops a test satchel at the player. */
     dropTestHaul(haul: { coins: number; items: number }): void;
     /** Progression tool: removes the waiting satchel. */
