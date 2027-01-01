@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLAYER_STRUCK } from "@entities/Player/events";
 import { Events } from "phaser";
 import type Enemy from "@entities/Enemy/Enemy";
@@ -108,7 +108,11 @@ function setup(def: SignatureAbilityDef = charge, blockedAt = 1) {
 }
 
 describe("signature move", () => {
+    afterEach(() => vi.restoreAllMocks());
+
     it("winds up, fills, then hits a player in the zone for damage × auto with its effect", () => {
+        // Halfway through the 6-10s cooldown range.
+        vi.spyOn(Math, "random").mockReturnValue(0.5);
         const { handle, attack, player, step } = setup();
         handle.makeReady();
         step(16);
@@ -122,7 +126,9 @@ describe("signature move", () => {
         expect(attack).toHaveBeenCalledWith(150, "melee", expect.anything());
         expect(player.banes.applyControl).toHaveBeenCalledWith("stun", expect.anything(), 500);
         expect(handle.phase()).toBe("cooldown");
-        expect(handle.cooldownLeft()).toBeGreaterThanOrEqual(6);
+        // Read up to two frames after the hit, so just under the 8s drawn.
+        expect(handle.cooldownLeft()).toBeLessThanOrEqual(8);
+        expect(handle.cooldownLeft()).toBeGreaterThan(7.9);
     });
 
     it("ends its stun on the loop clock, not the effect's own timer", () => {
