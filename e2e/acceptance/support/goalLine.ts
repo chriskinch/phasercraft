@@ -63,18 +63,23 @@ export interface SaveProgress {
 /** XP needed to go from `level` to the next (src/lib/playerLevel.ts). */
 const xpForLevel = (level: number): number => level * level + level * 10;
 
+/** Total XP a character at the start of `level` holds. */
+function xpToReach(level: number): number {
+    let total = 0;
+    for (let l = 1; l < level; l++) total += xpForLevel(l);
+    return total;
+}
+
 function saveFor(progress: SaveProgress) {
     const level = progress.level ?? 1;
-    // The game works the level out again from total XP when the player spawns,
-    // and a save with no `xp` ends up at level 100.
-    let xp = 0;
-    for (let l = 1; l < level; l++) xp += xpForLevel(l);
     return {
         game: {
             character: "Warrior",
             saveSlot: SLOT,
             coins: 0,
-            xp,
+            // The player's level is worked out from this on spawn; a save
+            // without it ends up at level 100.
+            xp: xpToReach(level),
             level: { currentLevel: level, xpRemaining: 0, toNextLevel: xpForLevel(level) },
             unlockedBiomes: progress.unlocked ?? ["forest"],
             bossKills: progress.bossKills ?? {},
