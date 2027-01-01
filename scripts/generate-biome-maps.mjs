@@ -47,7 +47,7 @@
  */
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -993,7 +993,8 @@ function withPoiTilesets(base, pois) {
             const added = {
                 ...set,
                 firstgid: last.firstgid + last.tilecount,
-                image: relative(biomesDir, imagePath),
+                // Tiled image paths use forward slashes even when generated on Windows.
+                image: relative(biomesDir, imagePath).split(sep).join("/"),
             };
             delete added.type;
             delete added.version;
