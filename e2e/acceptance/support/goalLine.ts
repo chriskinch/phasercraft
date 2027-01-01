@@ -20,9 +20,7 @@ interface GoalLabApi {
     inTown(): boolean;
     currentBiome(): string | null;
     // Quest board (#1165)
-    quests(): Record<number, MilestoneState>;
     setQuest(milestone: number, state: MilestoneState): void;
-    carrying(): { coins: number };
     // Death haul (#1164)
     travel(to: BiomeId | "town"): void;
     pickUp(loot: { coins?: number; gear?: number; parts?: number }): string[];
@@ -141,11 +139,12 @@ export async function setMilestones(
 /** Every milestone 1 to `last`. */
 export const upTo = (last: number): number[] => Array.from({ length: last }, (_, i) => i + 1);
 
-export const milestoneStates = (page: Page) =>
-    page.evaluate(() => (window as LabWindow).__progressionLab!.quests());
-
-export const coins = (page: Page) =>
-    page.evaluate(() => (window as LabWindow).__progressionLab!.carrying().coins);
+/** Asserts the goal line is only its small tab, naming no goal. */
+export async function expectMinimised(page: Page): Promise<void> {
+    await expect(goalLine(page)).toBeVisible();
+    await expect(goalLine(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(goalLine(page)).not.toContainText(/forest|milestone|reward|defeat|recover/i);
+}
 
 /** Travels through the gate to `biome` and waits until the player stands in it. */
 export async function travelTo(page: Page, biome: BiomeId): Promise<void> {

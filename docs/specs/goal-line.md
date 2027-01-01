@@ -17,8 +17,13 @@ biomes. It updates live. The first rule that applies wins:
 4. **Next living boss** (Forest, then Desert, then Tundra), worded as above.
 5. Nothing left: the line is hidden.
 
-Tapping the line opens a read-only "Quest board" summary of the board's three
-shown milestones with progress. It pays nothing; paying still needs a visit.
+Tapping the line minimises it to a small tab; tapping the tab opens it again. It
+stays minimised between town and biomes until tapped, and starts open when the
+game loads. If a different goal comes up while minimised (a count going up is not one), the
+tab turns solid gold (label
+"Show new goal") until opened.
+
+Look: gold text on a see-through dark strip (Chris, 2027-01-01).
 
 No area level is shown anywhere (Chris, 2026-12-24).
 
@@ -27,5 +32,7 @@ No area level is shown anywhere (Chris, 2026-12-24).
 - Order changed from the goals spec (haul, milestone, boss, altar): the altar
   now leads milestones from level 45, else it would almost never show, since
   the ladder runs to the Tundra boss. Coordinator's pick, pending Chris.
-- Wording, the compass direction, the hidden line at the end and the read-only
-  summary are agent picks, easy to change.
+- Tap minimises (Chris, 2027-01-01). It replaces the goals spec's tap-to-open
+  quest summary; the milestone list is read at the board in town.
+- Wording, the compass direction, the hidden line at the end and the gold tab on
+  a changed goal are agent picks, easy to change.

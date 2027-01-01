@@ -1,12 +1,11 @@
 import { test } from "@playwright/test";
 import {
-    coins,
     COMPASS,
     dieWithCoins,
     expect,
+    expectMinimised,
     goalLine,
     loadCharacter,
-    milestoneStates,
     MILESTONES,
     newCharacterInTown,
     setMilestones,
@@ -21,8 +20,8 @@ import {
 //   3. the quest board's next unpaid milestone (a boss milestone names the
 //      boss and its direction; a met one says to claim it)
 //   4. the next boss not yet killed
-// With none left the line is hidden. Tapping it opens a read-only summary of
-// the quest board. Players are never shown an area level.
+// With none left the line is hidden. Tapping it minimises it to a small tab,
+// and tapping the tab opens it. Players are never shown an area level.
 
 test.describe("Goal line: quest milestones", () => {
     test(
@@ -234,28 +233,63 @@ test.describe("Goal line: a waiting haul", () => {
     });
 });
 
-test.describe("Goal line: tapping it", () => {
+test.describe("Goal line: minimising it", () => {
+    test("#1160 tapping the goal line minimises it", { tag: "@1160" }, async ({ page }) => {
+        // Given a new character whose goal line is open
+        await newCharacterInTown(page);
+        await expect(goalLine(page)).toHaveText(`${MILESTONES[0]} (0/10)`);
+        const open = (await goalLine(page).boundingBox())!;
+        // When they tap it
+        await goalLine(page).click();
+        // Then it shrinks to a small tab that no longer names the goal
+        await expectMinimised(page);
+        const tab = (await goalLine(page).boundingBox())!;
+        expect(tab.width).toBeLessThan(open.width / 2);
+    });
+
+    test("#1160 tapping the tab opens the goal line again", { tag: "@1160" }, async ({ page }) => {
+        // Given a minimised goal line
+        await newCharacterInTown(page);
+        await goalLine(page).click();
+        await expectMinimised(page);
+        // When they tap the tab
+        await goalLine(page).click();
+        // Then the goal shows again
+        await expect(goalLine(page)).toHaveText(`${MILESTONES[0]} (0/10)`);
+    });
+
     test(
-        "#1160 tapping the goal line shows the quest board summary",
+        "#1160 a minimised goal line stays minimised on a trip",
         { tag: "@1160" },
         async ({ page }) => {
-            // Given a character whose milestone 1 is done but unpaid
+            // Given a minimised goal line in town
             await newCharacterInTown(page);
-            await setMilestones(page, [1], "done");
-            const before = await coins(page);
-            // When they tap the goal line
             await goalLine(page).click();
-            // Then a quest board summary lists milestones 1 to 3
-            const summary = page.getByRole("dialog", { name: "Quest board" });
-            await expect(summary).toBeVisible();
-            const rows = summary.getByRole("listitem");
-            await expect(rows).toHaveCount(3);
-            for (const [i, name] of MILESTONES.slice(0, 3).entries()) {
-                await expect(rows.nth(i)).toContainText(name);
-            }
-            // And nothing is paid: that still needs a visit to the board
-            expect(await coins(page)).toBe(before);
-            expect((await milestoneStates(page))[1]).toBe("done");
+            // When they enter the Forest
+            await travelTo(page, "forest");
+            // Then it is still minimised
+            await expectMinimised(page);
+        }
+    );
+
+    test(
+        "#1160 a minimised goal line marks a changed goal until it is opened",
+        { tag: "@1160" },
+        async ({ page }) => {
+            // Given a minimised goal line with nothing new
+            await newCharacterInTown(page);
+            await goalLine(page).click();
+            await expect(goalLine(page)).toHaveAccessibleName("Show goal");
+            // When the goal changes
+            await setMilestones(page, [1], "done");
+            // Then it stays minimised and is marked as new
+            await expectMinimised(page);
+            await expect(goalLine(page)).toHaveAccessibleName("Show new goal");
+            // And opening it shows the new goal and clears the mark
+            await goalLine(page).click();
+            await expect(goalLine(page)).toHaveText("Claim your reward at the quest board");
+            await goalLine(page).click();
+            await expect(goalLine(page)).toHaveAccessibleName("Show goal");
         }
     );
 });
