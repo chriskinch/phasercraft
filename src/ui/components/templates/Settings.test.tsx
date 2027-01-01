@@ -236,7 +236,8 @@ describe("Settings template", () => {
             renderWithProviders(<Settings />);
 
             const classes = screen.getAllByRole("spinbutton").map((input) => input.className);
-            expect(classes).toHaveLength(4);
+            // Four spawn-tuning inputs plus the test haul's coins and items (#1164).
+            expect(classes).toHaveLength(6);
             expect(new Set(classes).size).toBe(1);
         });
 

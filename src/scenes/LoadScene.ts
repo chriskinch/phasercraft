@@ -131,6 +131,12 @@ export default class LoadScene extends Scene {
             frameWidth: 32,
             frameHeight: 32,
         });
+        // The death haul's chest (#1164): one 32x32 frame per biome, in
+        // HAUL_CHEST_FRAMES order (forest, desert, tundra).
+        this.load.spritesheet("haul-chest", "spritesheets/haul-chest.png", {
+            frameWidth: 32,
+            frameHeight: 32,
+        });
         this.load.spritesheet("coin-spin", "spritesheets/coin.png", {
             frameWidth: 16,
             frameHeight: 16,

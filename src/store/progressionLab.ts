@@ -11,13 +11,14 @@ import { bossHost } from "@/lib/bossPresence";
 import { entryName } from "@/lib/bestiary";
 import { PLAYER_CREDIT } from "@entities/Enemy/death";
 import type { RootState } from "./index";
+import { haulLab, type HaulLabApi } from "./haulLab";
 
 // In-page test seam for the goals epic (#1150), like the combat epic's
 // `window.__combatLab`: acceptance specs and the Progression tools drive the
 // same functions. Exists only when God mode is on at load. Each goals feature
 // adds its own methods here (haul #1164, quests #1165, ...).
 
-export interface ProgressionLabApi {
+export interface ProgressionLabApi extends HaulLabApi {
     startPlaytest(): void;
     endPlaytest(): void;
     isPlaytesting(): boolean;
@@ -106,6 +107,7 @@ function openMenu(store: StoreLike, menu: string): void {
 
 export function progressionLab(store: StoreLike): ProgressionLabApi {
     return {
+        ...haulLab(store, (menu) => openMenu(store, menu)),
         startPlaytest: () => startPlaytest(store),
         endPlaytest: () => endPlaytest(store),
         isPlaytesting: () => isPlaytesting(store.getState()),
@@ -128,7 +130,10 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
         },
         saveGame: () => {
             const state = store.getState();
-            if (state.game.saveSlot) writeSave(state.game.saveSlot, state);
+            // Saves only in town (#1164), like the System menu.
+            if (state.game.saveSlot && state.game.currentArea === "town") {
+                writeSave(state.game.saveSlot, state);
+            }
         },
         pacingLog: () => {
             const pacing = store.getState().runtime?.pacing;

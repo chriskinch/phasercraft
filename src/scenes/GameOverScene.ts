@@ -1,12 +1,14 @@
 import { Scene, Display } from "phaser";
 import { pixelFontSize } from "@config/fonts";
 import { addBanner } from "./pixelFonts";
+import { setGameOverScreen, type GameOverScreen } from "@/lib/haulWorld";
 
 export default class GameOverScene extends Scene {
     private global_game_width!: number;
     private global_game_height!: number;
     private zone!: Phaser.GameObjects.Zone;
     private game_over!: Phaser.GameObjects.Container;
+    private screen?: GameOverScreen;
 
     constructor() {
         super({
@@ -43,6 +45,17 @@ export default class GameOverScene extends Scene {
             (this.game_over as Phaser.GameObjects.Container & { button: Phaser.GameObjects.Image })
                 .button
         );
+        // No word of the dropped haul here: only the minimap's skull marks it (#1164).
+        this.screen = { texts: () => this.texts(), restart: () => this.restartGame() };
+        setGameOverScreen(this.screen);
+        this.events.once("shutdown", this.shutdown, this);
+    }
+
+    /** Every line of text on the screen, for the test seam (#1164). */
+    private texts(): string[] {
+        return [...this.children.list, ...this.game_over.list]
+            .map((child) => (child as Partial<Phaser.GameObjects.BitmapText>).text)
+            .filter((text): text is string => typeof text === "string");
     }
 
     restartGame(): void {
@@ -53,6 +66,8 @@ export default class GameOverScene extends Scene {
     }
 
     shutdown(): void {
+        if (this.screen) setGameOverScreen(null, this.screen);
+        this.screen = undefined;
         const buttonContainer = this.game_over as Phaser.GameObjects.Container & {
             button: Phaser.GameObjects.Image;
         };

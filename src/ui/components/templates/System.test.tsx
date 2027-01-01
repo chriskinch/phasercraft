@@ -1,10 +1,10 @@
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "@ui/test-utils/renderWithProviders";
 import { DIALOG_ROOT_ID } from "@components/Dialog";
 import { readSave } from "@services/saveStorage";
-import { addCoins } from "@store/gameReducer";
+import { addCoins, setCurrentArea } from "@store/gameReducer";
 import System from "@components/System";
 
 beforeEach(() => {
@@ -111,6 +111,29 @@ describe("System template", () => {
             fireEvent.click(screen.getByRole("button", { name: "Yes" }));
 
             expect(readSave("slot_a")!.game.coins).toBe(2);
+        });
+
+        it("Save is disabled in a biome (#1164)", () => {
+            renderWithProviders(<System />, {
+                preloadedGame: { saveSlot: "slot_a", currentArea: "forest" },
+            });
+
+            const save = screen.getByRole("button", { name: "Save" });
+            expect(save).toBeDisabled();
+            fireEvent.click(save);
+            expect(screen.queryByRole("button", { name: "Yes" })).not.toBeInTheDocument();
+        });
+
+        it("confirming writes nothing if the player has left town meanwhile (#1164)", () => {
+            const { store } = renderWithProviders(<System />, {
+                preloadedGame: { saveSlot: "slot_a" },
+            });
+
+            fireEvent.click(screen.getByRole("button", { name: "Save" }));
+            act(() => void store.dispatch(setCurrentArea("forest")));
+            fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+
+            expect(localStorage.getItem("slot_a")).toBeNull();
         });
 
         it("Cancel closes the dialog without writing", () => {
