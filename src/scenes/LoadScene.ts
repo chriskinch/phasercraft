@@ -277,6 +277,8 @@ export default class LoadScene extends Scene {
             "tilesets/forestVillage/props_/forestVillageObjects_bench_long.png"
         );
         this.load.image("sign_post_flipped", "tilesets/fantasy/forest_/sign_post_flipped.png");
+        // The town quest board's notice board (#1165).
+        this.load.image("quest_board", "tilesets/fantasy/forest_/quest_board.png");
         this.load.image("boulder", "tilesets/fantasy/forest_/forest_resources_boulder.png");
         this.load.image("arch", "tilesets/fantasy/forest_/forest_fencesAndWalls_arch.png");
         this.load.image("cloth_red", "tilesets/forestVillage/stalls_/cloth_red.png");

@@ -10,6 +10,9 @@ import { addProgressCases } from "./game/progress";
 import { addScrollsCases } from "./game/scrolls";
 import { addPassivesCases } from "./game/passives";
 import { addHaulCases } from "./game/haul";
+import { addQuestCases, trackQuests } from "./game/quests";
+import type { UnknownAction } from "@reduxjs/toolkit";
+import type { GameState } from "./game/state";
 
 // State, actions and case reducers live per domain in ./game/; this module
 // assembles the reducer and keeps the public exports in one place.
@@ -130,8 +133,9 @@ export {
     dispelPassiveScroll,
     attunePassiveScroll,
 } from "./game/passives";
+export { setQuest, markQuestsPaid, grantQuestItem, reachLandmark } from "./game/quests";
 
-export const gameReducer = createReducer(initState, (builder) => {
+const baseReducer = createReducer(initState, (builder) => {
     addEconomyCases(builder);
     addGearCases(builder);
     addBestiaryCases(builder);
@@ -142,4 +146,13 @@ export const gameReducer = createReducer(initState, (builder) => {
     addScrollsCases(builder);
     addPassivesCases(builder);
     addHaulCases(builder);
+    addQuestCases(builder);
 });
+
+// Every action's own case runs first; then the quest board (#1165) marks what
+// it met.
+export const gameReducer = (state: GameState | undefined, action: UnknownAction): GameState => {
+    const next = baseReducer(state, action);
+    return state ? trackQuests(state, next, action) : next;
+};
+gameReducer.getInitialState = baseReducer.getInitialState;

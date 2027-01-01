@@ -357,6 +357,18 @@
          "name":"props",
          "objects":[
                 {
+                 "gid":1073,
+                 "height":40,
+                 "id":248,
+                 "name":"quest-board",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":218,
+                 "y":466
+                }, 
+                {
                  "gid":1059,
                  "height":32,
                  "id":145,
@@ -1227,6 +1239,28 @@
          "id":18,
          "name":"collision map",
          "objects":[
+                {
+                 "height":4,
+                 "id":249,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":4,
+                 "x":224,
+                 "y":460
+                }, 
+                {
+                 "height":4,
+                 "id":250,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":4,
+                 "x":240,
+                 "y":460
+                }, 
                 {
                  "height":11.5,
                  "id":20,
@@ -2412,6 +2446,18 @@
                  "width":0,
                  "x":40,
                  "y":408
+                }, 
+                {
+                 "height":0,
+                 "id":251,
+                 "name":"questboard",
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":234,
+                 "y":474
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -2420,7 +2466,7 @@
          "y":0
         }],
  "nextlayerid":30,
- "nextobjectid":248,
+ "nextobjectid":252,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -2909,13 +2955,19 @@
          "margin":0,
          "name":"forest_resources",
          "spacing":0,
-         "tilecount":4,
+         "tilecount":5,
          "tileheight":48,
          "tiles":[
                 {
                  "id":1,
                  "image":"fantasy\/forest_\/sign_post.png",
                  "imageheight":48,
+                 "imagewidth":32
+                }, 
+                {
+                 "id":2,
+                 "image":"fantasy\/forest_\/quest_board.png",
+                 "imageheight":40,
                  "imagewidth":32
                 }, 
                 {

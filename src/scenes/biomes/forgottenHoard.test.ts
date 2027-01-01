@@ -29,6 +29,7 @@ describe("Forgotten Hoard POI", () => {
     });
 
     it("has a bonus chest spot and no ambush anchor", () => {
-        expect(objects.map((o) => o.name).sort()).toEqual(["chest", "chest-spot"]);
+        // Every POI also carries its `landmark` footprint (quest board #1165).
+        expect(objects.map((o) => o.name).sort()).toEqual(["chest", "chest-spot", "landmark"]);
     });
 });

@@ -83,6 +83,7 @@ import {
     clearDebugSpawnRequest,
     toggleUi,
     type DebugSpawnRequest,
+    reachLandmark,
 } from "@store/gameReducer";
 import mapStateToData from "@helpers/mapStateToData";
 import store from "@store";
@@ -207,6 +208,8 @@ export default class BiomeScene extends Scene implements MinionHost {
     // so cancelling the confirmation while still in the gateway does not
     // re-open it straight away. Plain geometry: nothing to release.
     private exit_zones: Geom.Rectangle[] = [];
+    // POI footprints (`landmark` zones) not yet reached this run (#1165).
+    private landmarks: { poi: string; zone: Geom.Rectangle }[] = [];
     private in_exit: boolean = false;
     // This run's chests (#1097), from the map's `POI` layer.
     private chests?: ChestField;
@@ -331,6 +334,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             y: arrival.y,
         }) as PlayerType;
         this.exit_zones = this.readExitZones();
+        this.landmarks = this.readLandmarks();
         this.in_exit = false;
 
         this.enemies = this.add.group();
@@ -909,6 +913,38 @@ export default class BiomeScene extends Scene implements MinionHost {
         if (inside) store.dispatch(toggleUi("confirmReturn"));
     }
 
+    /** The map's `landmark` zones (one per POI, named by its `poi` property), in world px. */
+    private readLandmarks(): { poi: string; zone: Geom.Rectangle }[] {
+        const scale = this.biome.map.scale;
+        return (this.map.getObjectLayer("POI")?.objects ?? [])
+            .filter((object) => object.name === "landmark")
+            .map((object) => ({
+                poi: String(
+                    (object.properties as { name: string; value: unknown }[] | undefined)?.find(
+                        (p) => p.name === "poi"
+                    )?.value ?? ""
+                ),
+                zone: new Geom.Rectangle(
+                    (object.x ?? 0) * scale,
+                    (object.y ?? 0) * scale,
+                    (object.width ?? 0) * scale,
+                    (object.height ?? 0) * scale
+                ),
+            }))
+            .filter((landmark) => landmark.poi);
+    }
+
+    /** Reaching a POI's footprint counts for the quest board, once per run. */
+    private updateLandmarks(): void {
+        if (!this.landmarks.length || !this.player.alive || this.game_over) return;
+        const feet_x = this.player.x;
+        const feet_y = this.player.y + this.player.height / 2;
+        const reached = this.landmarks.find((l) => l.zone.contains(feet_x, feet_y));
+        if (!reached) return;
+        this.landmarks = this.landmarks.filter((l) => l !== reached);
+        store.dispatch(reachLandmark(this.biome.id, reached.poi));
+    }
+
     /**
      * The map's authored start: the `player-start` point on its `spawn` object
      * layer, just inside the entrance gateway (see the generator's
@@ -1023,6 +1059,7 @@ export default class BiomeScene extends Scene implements MinionHost {
         this.sortCharactersByFeet();
         this.updatePropOverlays();
         this.updateExitZone();
+        this.updateLandmarks();
 
         if (this.cursors.esc?.isDown) {
             this.returnToTown();
