@@ -18,6 +18,7 @@ import { CHARTER_TIERS, passiveDropImage } from "@helpers/passiveScrollSprites";
 import { passiveDropTexture } from "@entities/Loot/PassiveScroll";
 import { SEAL_SCHOOLS, sealedDropImage } from "@helpers/sealedScrollSprites";
 import { DASH_LEAN_TEXTURE } from "@/config/dashLean";
+import { STATUS_FX_CELL, STATUS_FX_TEXTURE } from "@/config/statusFx";
 import { sealedDropTexture } from "@entities/Loot/SealedScroll";
 
 /** Texture keys (= file basenames) baked by scripts/build-player-sheets.ts. */
@@ -86,6 +87,11 @@ export default class LoadScene extends Scene {
             frameWidth: 24,
             frameHeight: 32,
         });
+        // Lingering status effects' overlays (#1226): scripts/build-status-fx.ts.
+        this.load.spritesheet(STATUS_FX_TEXTURE, "spritesheets/effects/status-fx.png", {
+            frameWidth: STATUS_FX_CELL,
+            frameHeight: STATUS_FX_CELL,
+        });
         this.load.spritesheet("player", "spritesheets/player/noob.gif", {
             frameWidth: 24,
             frameHeight: 32,
@@ -122,6 +128,12 @@ export default class LoadScene extends Scene {
         }
         this.load.image("blank-gif", "images/blank.gif");
         this.load.spritesheet("attack-swoosh", "spritesheets/swoosh.png", {
+            frameWidth: 32,
+            frameHeight: 32,
+        });
+        // The death haul's chest (#1164): one 32x32 frame per biome, in
+        // HAUL_CHEST_FRAMES order (forest, desert, tundra).
+        this.load.spritesheet("haul-chest", "spritesheets/haul-chest.png", {
             frameWidth: 32,
             frameHeight: 32,
         });
@@ -414,6 +426,8 @@ export default class LoadScene extends Scene {
         ] as const) {
             this.load.image(key, `tilesets/cave_/${file}`);
         }
+        // The Dune Wyrm arena's animated quicksand (desert POI).
+        this.load.image("desertQuickSand", "tilesets/fantasy/desert_/quickSand_.png");
 
         // The same resource sheets again, as spritesheets. BiomeScene draws a
         // handful of prop tiles as individual sprites so they can sort against

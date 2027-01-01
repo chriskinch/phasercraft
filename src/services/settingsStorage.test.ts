@@ -56,6 +56,7 @@ describe("readSettings", () => {
             freezeAI: true,
             telegraphOverlay: true,
             dummyWindup: 0.8,
+            windupOverrides: { global: 1.5 },
         };
         expect(writeSettings(settings)).toBe(true);
         expect(readSettings()).toEqual(settings);

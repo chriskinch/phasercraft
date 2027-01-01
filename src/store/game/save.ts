@@ -6,6 +6,8 @@ import { migrateArmoryRestock } from "@/lib/armoryRestock";
 import { migrateBestiary } from "@/lib/bestiary";
 import { migrateBossKills, migrateFoundArenas, migrateUnlockedBiomes } from "@/lib/biomeUnlocks";
 import { migrateHintsSeen, seenFromHoldings } from "@/lib/firstHints";
+import { migrateHaul, migrateTrip } from "@/lib/haul";
+import { BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
 import {
     freshMerchant,
     migrateSchematics,
@@ -16,6 +18,8 @@ import {
 } from "./state";
 import type { GameState } from "./state";
 import type { ActionReducerMapBuilder } from "@reduxjs/toolkit";
+
+const isBiome = (id: unknown): id is BiomeId => BIOME_IDS.includes(id as BiomeId);
 
 export const loadGame = createAction("LOAD_GAME", (state: Partial<GameState>) => ({
     payload: { state },
@@ -78,6 +82,9 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
                 // Saves written before biome unlocks (#1155) keep every biome.
                 unlockedBiomes: migrateUnlockedBiomes(loaded.unlockedBiomes),
                 bossKills: migrateBossKills(loaded.bossKills),
+                // Saves from before the death haul (#1164) have neither.
+                trip: migrateTrip(loaded.trip),
+                haul: migrateHaul(loaded.haul, isBiome),
                 // Saves written before biome bosses (#1156) have found no arena.
                 foundArenas: migrateFoundArenas(loaded.foundArenas),
                 // Saves written before held schematics own none; bad entries drop.

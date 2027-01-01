@@ -55,6 +55,7 @@ import type { PlayerName } from "@entities/Player/AssignClass";
 import type { SpellType } from "@entities/Spells/AssignSpell";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { STARTING_BIOMES, type BossKills } from "@/lib/biomeUnlocks";
+import type { Satchel, TripSnapshot } from "@/lib/haul";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
 import type { Bestiary } from "@/lib/bestiary";
 import type { HintKind } from "@/lib/firstHints";
@@ -165,6 +166,11 @@ export interface GameState {
     // Forest, and saves from before the epic load with every biome.
     unlockedBiomes: BiomeId[];
     bossKills: BossKills;
+    // Death haul (#1164): what the player owned when the current trip left
+    // town (null in town), and the satchel a death dropped (null if none).
+    // Both persisted (src/lib/haul.ts).
+    trip: TripSnapshot | null;
+    haul: Satchel | null;
     // Biome bosses (#1156): biomes whose boss arena the player has reached,
     // so the picker can name the boss there. Persisted; a new game has none.
     foundArenas: BiomeId[];
@@ -544,6 +550,8 @@ export const initState: GameState = {
     explored: {},
     unlockedBiomes: [...STARTING_BIOMES],
     bossKills: {},
+    trip: null,
+    haul: null,
     foundArenas: [],
     bossTripRequest: null,
     merchant: freshMerchant(),

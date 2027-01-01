@@ -16,6 +16,8 @@ import AssignResource, {
 import targetVector from "@helpers/targetVector";
 import Boons from "@entities/UI/Boons";
 import PlayerBanes from "@entities/UI/PlayerBanes";
+import StatusOverlays from "@entities/UI/StatusOverlays";
+import { playHitFx } from "@entities/UI/hitFx";
 import type Health from "@entities/Resources/Health";
 import store from "@store";
 import { puffDust } from "./dashDust";
@@ -62,7 +64,7 @@ import {
     resolveCombatExtras,
     thornsDamage,
 } from "@/lib/combatExtras";
-import { PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "./events";
+import { PLAYER_STRUCK, PLAYER_WEAPON_ATTACK, type PlayerWeaponAttack } from "./events";
 import type { GameSceneLike } from "@/types/scene";
 import * as converter from "number-to-words";
 
@@ -127,6 +129,8 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
     public boons: Boons;
     // Banes on the player (#624): `player.banes.apply({ kind: "poison" })`.
     public banes: PlayerBanes;
+    // Pixel overlays for the lingering effects on the player (#1226).
+    public statusOverlays?: StatusOverlays;
     // Short stacking DR buffs from cast augments (e.g. Devotion); scene clock.
     private damageReductionStacks?: DamageReductionStacks;
     public alive: boolean;
@@ -227,6 +231,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
 
         this.boons = new Boons(this.scene, this);
         this.banes = new PlayerBanes(this.scene, this);
+        this.statusOverlays = new StatusOverlays(this.scene, this, this.hero);
 
         this.alive = true;
         this.attack_ready = true;
@@ -308,6 +313,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
 
         scene.events.once("player:dead", this.death, this);
         scene.events.on("enemy:attack", this.hit, this);
+        scene.events.on(PLAYER_STRUCK, this.struck, this);
         scene.events.on(PLAYER_DAMAGE_DEALT, this.lifesteal, this);
         scene.events.on(PLAYER_DAMAGE_DEALT, this.spellHitAugments, this);
         scene.events.on("spell:cast", this.spellCastAugments, this);
@@ -689,6 +695,11 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         return this.isStunned() || this.isRooted();
     }
 
+    /** Shows the overlays of the effects on the player now; none once dead. */
+    syncStatusOverlays(): void {
+        this.statusOverlays?.sync(this.alive ? this.banes.effects.list() : []);
+    }
+
     /**
      * Applies control-state changes (PlayerBanes calls this on every bane
      * change): a stun or root stops the walk in progress; a stun also breaks
@@ -728,6 +739,12 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         this.resource.remove();
         this.hero.death();
         this.alive = false;
+        this.syncStatusOverlays();
+    }
+
+    /** A telegraphed move connected (#1226): flash and burst, no text. */
+    struck(attacker: { x: number; y: number }): void {
+        playHitFx(this.scene, this, this.hero, attacker);
     }
 
     hit(power: number, attackType?: CombatType, attacker?: Enemy): void {
@@ -984,11 +1001,14 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         const angle = (Math.atan2(vector.delta.y, vector.delta.x) * 180) / Math.PI;
 
         // A petrified enemy is immovable: no knockback either. Brutes take less (#1174).
-        if (target.body && this.stats.knockback && !target.isFrozen?.())
+        if (target.body && this.stats.knockback && !target.isFrozen?.()) {
             target.body.setVelocity(
                 knockback.x * this.stats.knockback * (target.knockback_mult ?? 1),
                 knockback.y * this.stats.knockback * (target.knockback_mult ?? 1)
             );
+            // Knockback interrupts a signature move's windup (#1170).
+            target.signatureMove?.()?.interrupt();
+        }
         this.weapon.setAngle(angle);
     }
 
@@ -1234,6 +1254,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         // this runs `this.scene` has already been cleared (#423).
         this.scene_events.off("player:dead", this.death, this);
         this.scene_events.off("enemy:attack", this.hit, this);
+        this.scene_events.off(PLAYER_STRUCK, this.struck, this);
         this.scene_events.off(PLAYER_DAMAGE_DEALT, this.lifesteal, this);
         this.scene_events.off(PLAYER_DAMAGE_DEALT, this.spellHitAugments, this);
         this.scene_events.off("spell:cast", this.spellCastAugments, this);
@@ -1261,6 +1282,7 @@ class Player extends GameObjects.Container implements SpellCaster, DashOwner {
         // Pending boon/bane timers live on the scene clock.
         this.boons.cleanup();
         this.banes.cleanup();
+        this.statusOverlays?.cleanup();
         this.damageReductionStacks?.cleanup();
         if (store.getState().game.playerStacks.length) store.dispatch(setPlayerStacks([]));
     }

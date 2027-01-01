@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Tilemaps } from "phaser";
 import store from "@store";
-import { setExplored } from "@store/gameReducer";
+import { clearHaul, dropTestHaul, setCurrentArea, setExplored } from "@store/gameReducer";
+import { emptyHaul } from "@/lib/haul";
 import { chunkGrid, decodeExplored, emptyExplored, isTileRevealed } from "@/lib/exploredMap";
 import Minimap, { readPois } from "./Minimap";
 
@@ -18,6 +19,7 @@ function fakeGraphics() {
         "lineStyle",
         "fillStyle",
         "strokeRect",
+        "fillRect",
         "fillCircle",
         "strokeCircle",
         "fillTriangle",
@@ -70,6 +72,28 @@ const view = (x: number, y: number) => ({
 describe("Minimap", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+    });
+
+    it("marks a haul waiting in its biome with a skull, even through fog (#1164)", () => {
+        const { minimap, markers } = makeMinimap();
+        minimap.update(view(20 * 32, 20 * 32));
+        expect(minimap.haulIcon()).toBeNull();
+        expect(markers.fillRect).not.toHaveBeenCalled();
+
+        store.dispatch(setCurrentArea("forest"));
+        store.dispatch(dropTestHaul(5 * 32, 5 * 32, { ...emptyHaul(), coins: 10 }));
+        minimap.update(view(20 * 32, 20 * 32));
+        expect(minimap.haulIcon()).toBe("skull");
+        // Centred on the haul: tile 5 at 2px a tile is (10, 10).
+        const cells = markers.fillRect!.mock.calls as [number, number][];
+        const mid = (v: number[]) => (Math.min(...v) + Math.max(...v) + 1) / 2;
+        expect(Math.abs(mid(cells.map(([x]) => x)) - 10)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(mid(cells.map(([, y]) => y)) - 10)).toBeLessThanOrEqual(0.5);
+
+        Object.assign(minimap, { biome: "desert" });
+        expect(minimap.haulIcon()).toBeNull();
+        store.dispatch(clearHaul());
+        store.dispatch(setCurrentArea("town"));
     });
 
     it("reveals around the player, repaints and marks the save dirty", () => {
