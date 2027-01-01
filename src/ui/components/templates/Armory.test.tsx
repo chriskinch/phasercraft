@@ -55,6 +55,45 @@ describe("Armory template", () => {
         expect(screen.getAllByAltText("Loot!").length).toBeGreaterThan(0);
     });
 
+    it.each([
+        { sort: "Quality", order: ["rare", "fine", "common"] },
+        { sort: "Stats", order: ["fine", "rare", "common"] },
+    ])("keeps the $sort order and both stat filters after restocking", async ({ sort, order }) => {
+        const ap = { id: "ap", name: "attack_power", value: 12 };
+        const mp = { id: "mp", name: "magic_power", value: 8 };
+        const item = { ...sampleItems[0]!, stats: [ap, mp] };
+        // Neither sort matches the server order. Each partial match must stay hidden.
+        const stock = (batch: string) => [
+            { ...item, id: batch + "common", quality: "common", qualitySort: 1, pool: 25 },
+            { ...item, id: batch + "ap", stats: [ap] },
+            { ...item, id: batch + "rare", pool: 45 },
+            { ...item, id: batch + "mp", stats: [mp] },
+            { ...item, id: batch + "fine", quality: "fine", qualitySort: 2, pool: 50 },
+        ];
+        // happy-dom measures a zero-size grid. Use Stock's fallback page size.
+        vi.stubGlobal("ResizeObserver", undefined);
+        let batch = "old-";
+        vi.stubGlobal("fetch", async (url: string) => {
+            if (url.endsWith("/store/create")) batch = "new-";
+            return Response.json(url.endsWith("/items") ? stock(batch) : {});
+        });
+
+        renderWithProviders(<Armory />, {
+            preloadedGame: { coins: ARMORY_RESTOCK_BASE_COST, filters: [] },
+        });
+        const visibleIds = () =>
+            Array.from(screen.getByTestId("armory-stock").children, (tile) =>
+                tile.getAttribute("data-tooltip-id")
+            );
+        fireEvent.click(await screen.findByText(sort));
+        fireEvent.click(screen.getByText("AP"));
+        fireEvent.click(screen.getByText("MP"));
+        expect(visibleIds()).toEqual(order.map((id) => "old-" + id));
+
+        fireEvent.click(screen.getByText("Restock"));
+        await waitFor(() => expect(visibleIds()).toEqual(order.map((id) => "new-" + id)));
+    });
+
     it("shows the merchant-unavailable state when no endpoint is configured", async () => {
         vi.stubEnv("VITE_ARMORY_URL", "");
 
