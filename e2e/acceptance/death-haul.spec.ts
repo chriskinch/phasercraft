@@ -211,35 +211,44 @@ test.describe("One chance", () => {
     );
 });
 
+// The minimap's skull is the only hint of where the haul lies: no text says it.
 test.describe("Finding the satchel", () => {
-    test("#1164 the minimap marks the satchel in its biome", { tag: "@1164" }, async ({ page }) => {
-        // Given a satchel waits in the Forest
-        await goTo(page, "forest");
-        await haul(page, "pickUp", { coins: 50 });
-        await dieAndRestart(page);
-        // When the player enters the Forest
-        await goTo(page, "forest");
-        // Then the minimap shows the satchel
-        expect(await haul(page, "minimapShowsSatchel")).toBe(true);
-    });
+    test(
+        "#1164 a skull marks the satchel on its biome's minimap",
+        { tag: "@1164" },
+        async ({ page }) => {
+            // Given no satchel waits, so the Forest minimap marks none
+            await goTo(page, "forest");
+            expect(await haul(page, "minimapHaulIcon")).toBeNull();
+            // And the player dies there with 50 coins gained
+            await haul(page, "pickUp", { coins: 50 });
+            await dieAndRestart(page);
+            // When the player enters the Forest again
+            await goTo(page, "forest");
+            // Then its minimap marks the satchel with a skull
+            expect(await haul(page, "minimapHaulIcon")).toBe("skull");
+        }
+    );
 
     test(
-        "#1164 the biome picker says what haul is waiting where",
+        "#1164 the biome picker says nothing about a waiting haul",
         { tag: "@1164" },
         async ({ page }) => {
             // Given a satchel of 340 coins and 12 items waits in the Forest
             await goTo(page, "forest");
             await haul(page, "pickUp", { coins: 340, gear: 2, parts: 10 });
             await dieAndRestart(page);
+            expect(await haul(page, "satchel")).toMatchObject({ coins: 340, items: 12 });
             // When the player opens the biome picker at the gate
             await haul(page, "openBiomePicker");
-            // Then it reads "Haul in the Forest: 340 coins, 12 items"
-            await expect(page.getByText("Haul in the Forest: 340 coins, 12 items")).toBeVisible();
+            await expect(page.getByRole("heading", { name: "Forest" })).toBeVisible();
+            // Then nothing on it mentions the haul
+            await expect(page.getByText(/haul|340 coins|12 items/i)).toHaveCount(0);
         }
     );
 
     test(
-        "#1164 the death screen says the haul was left behind",
+        "#1164 the death screen says nothing about the haul",
         { tag: "@1164" },
         async ({ page }) => {
             // Given the player gained 100 coins and 2 items on a trip
@@ -247,10 +256,8 @@ test.describe("Finding the satchel", () => {
             await haul(page, "pickUp", { coins: 100, parts: 2 });
             // When they die
             await haul(page, "killPlayer");
-            // Then the game-over screen says where the haul is
-            await expect
-                .poll(() => haul(page, "gameOverHaulLine"))
-                .toBe("Haul left in the Forest: 100 coins, 2 items");
+            // Then the game-over screen shows only its title and the restart button
+            await expect.poll(() => haul(page, "gameOverTexts")).toEqual(["GAME OVER", "RESTART"]);
         }
     );
 });
