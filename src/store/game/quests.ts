@@ -7,6 +7,7 @@ import {
     isForestPart,
     markDone,
     milestone,
+    SPELL_LEVEL_NEEDED,
     STANDING_STONES,
     type MilestoneState,
 } from "@/lib/questBoard";
@@ -70,11 +71,11 @@ function track(state: GameState, action: UnknownAction): void {
             if (!INITIAL_RECIPES.includes(recipeId)) markDone(q, 7);
             return;
         }
-        case "ATTUNE_PASSIVE_SCROLL": {
-            const { id } = payloadOf<{ id: string }>(action);
-            if (state.learnedPassives.includes(id as never)) markDone(q, 9);
-            return;
-        }
+        // Learning a passive counts as well as the Arcanum's Attune: an old save
+        // with a learned passive has met this one too (questsFromSave).
+        case "ATTUNE_PASSIVE_SCROLL":
+        case "READ_PASSIVE_SCROLL":
+            return markDone(q, 9);
         case "RECORD_BOSS_KILL":
         case "SET_BOSS_KILLED": {
             const { biome, killed } = payloadOf<{ biome: string; killed?: boolean }>(action);
@@ -90,12 +91,17 @@ function track(state: GameState, action: UnknownAction): void {
             }
             return;
         }
-        case "READ_SCROLL":
-        case "COMBINE_SCROLLS":
-        case "CRAFT_SPELL":
-            if (Object.values(state.learnedSpells).some((level) => (level ?? 0) >= 3))
-                markDone(q, 13);
+        case "COMBINE_SCROLLS": {
+            // Three scrolls of `level` became one of the next.
+            const { level } = payloadOf<{ level: number }>(action);
+            if (level + 1 >= SPELL_LEVEL_NEEDED) markDone(q, 13);
             return;
+        }
+        case "READ_SCROLL": {
+            const { level } = payloadOf<{ level: number }>(action);
+            if (level >= SPELL_LEVEL_NEEDED) markDone(q, 13);
+            return;
+        }
     }
 }
 

@@ -44,6 +44,7 @@ export interface Milestone {
 export const FOREST_KILLS_NEEDED = 10;
 export const FOREST_POIS_NEEDED = 3;
 export const FOREST_PARTS_NEEDED = 10;
+export const SPELL_LEVEL_NEEDED = 3;
 export const STANDING_STONES = "standing-stones";
 
 export const MILESTONES: readonly Milestone[] = [
@@ -236,7 +237,7 @@ export function questsFromSave(evidence: SaveEvidence): QuestState {
     if (evidence.learnedPassives > 0) met.add(9);
     if ((evidence.bossKills.forest ?? 0) > 0) met.add(10);
     if ((evidence.bossKills.desert ?? 0) > 0) met.add(12);
-    if (evidence.topSpellLevel >= 3) met.add(13);
+    if (evidence.topSpellLevel >= SPELL_LEVEL_NEEDED) met.add(13);
     if ((evidence.bossKills.tundra ?? 0) > 0) met.add(14);
     const highest = Math.max(0, ...met);
     for (const n of UNTRACEABLE) if (n < highest) met.add(n);
