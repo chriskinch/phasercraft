@@ -48,6 +48,7 @@ describe("runtime ability state", () => {
                 playtest: null,
                 pacing: null,
                 goTo: null,
+                minimisedGoal: null,
             },
             setAbilityState({ spell: "SummonBeast", state: "primary" })
         );

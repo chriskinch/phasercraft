@@ -1,5 +1,6 @@
 import React from "react";
 import { useSelector } from "react-redux";
+import GoalLine from "@components/GoalLine";
 import StatBar from "@components/StatBar";
 import type { RootState } from "@store";
 import { MAX_PLAYER_LEVEL } from "@/lib/playerLevel";
@@ -31,6 +32,7 @@ const HUD: React.FC = () => {
                     />
                 )}
             </div>
+            <GoalLine />
             {playtest && <span className={styles.playtest}>Playtest</span>}
         </div>
     );
