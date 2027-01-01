@@ -420,6 +420,8 @@ export default class LoadScene extends Scene {
         ] as const) {
             this.load.image(key, `tilesets/cave_/${file}`);
         }
+        // The Dune Wyrm arena's animated quicksand (desert POI).
+        this.load.image("desertQuickSand", "tilesets/fantasy/desert_/quickSand_.png");
 
         // The same resource sheets again, as spritesheets. BiomeScene draws a
         // handful of prop tiles as individual sprites so they can sort against

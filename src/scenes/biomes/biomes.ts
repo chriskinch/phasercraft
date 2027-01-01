@@ -68,6 +68,12 @@ export const CAVE_TILESETS = [
     { name: "skulls_", image: "poiSkulls" },
 ];
 
+// Tilesets the desert's POIs add: the Dune Wyrm arena's quicksand and bones.
+export const DESERT_TILESETS = [
+    { name: "quickSand_", image: "desertQuickSand" },
+    { name: "skulls_", image: "poiSkulls" },
+];
+
 function biomeMap(id: BiomeId, poiTilesets: BiomeMap["tilesets"] = []): BiomeMap {
     return {
         key: `${id}-map`,
@@ -116,7 +122,7 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     },
     desert: {
         id: "desert",
-        map: biomeMap("desert"),
+        map: biomeMap("desert", DESERT_TILESETS),
         name: "Desert",
         backgroundColor: "#d9c06a",
         difficulty: 1.5,
