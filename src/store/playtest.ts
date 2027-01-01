@@ -17,6 +17,8 @@ import { isUnlocked, opensNext } from "@/lib/biomeUnlocks";
 import { LEVEL_BANDS } from "@helpers/levelBands";
 import { requestTravel } from "./game/session";
 import { BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
+import { MILESTONE_COUNT } from "@/lib/questBoard";
+import { setQuest } from "./game/quests";
 import type { RootState } from "./index";
 
 // God-mode playtest sandbox (#1151). Starting one keeps the real game in
@@ -78,6 +80,10 @@ export function applyPreset(
         store.dispatch(setBiomeUnlocked(id, preset.unlocked.includes(id)));
         const next = opensNext(id);
         store.dispatch(setBossKilled(id, next !== null && preset.unlocked.includes(next)));
+    }
+    // Quest progress last, so the gear swap above doesn't count as play.
+    for (let n = 1; n <= MILESTONE_COUNT; n++) {
+        store.dispatch(setQuest(n, n <= preset.questsPaid ? "paid" : "open"));
     }
     // Pacing is measured from the preset's starting point, not from level 1.
     store.dispatch(resetPacing(Date.now()));

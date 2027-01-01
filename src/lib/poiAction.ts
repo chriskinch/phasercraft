@@ -11,6 +11,8 @@ export function poiActionLabel(type: string, altar: AltarState): PoiActionLabel 
             return "Enter";
         case "dungeon":
             return "Travel";
+        case "board":
+            return "Open";
         case "altar":
             return altar === "locked" ? null : "Enter";
         default:

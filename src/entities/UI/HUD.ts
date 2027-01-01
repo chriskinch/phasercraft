@@ -1,3 +1,4 @@
+import { clearHudButton, setHudButton } from "@/lib/hudPresence";
 import { GameObjects, Display, Scene } from "phaser";
 import { toggleHUD, toggleUi, addLoot, loadGame } from "@store/gameReducer";
 import store from "@store";
@@ -51,6 +52,8 @@ class UI extends GameObjects.Container {
     public save_slot: string;
     public key_handlers: Record<string, () => void>;
 
+    private systemAt?: () => { x: number; y: number } | null;
+
     constructor(
         scene: Scene,
         options: {
@@ -78,7 +81,18 @@ class UI extends GameObjects.Container {
         this.boons = boonIcons(scene);
         this.banes = baneIcons(scene);
         this.add([this.boons, this.banes]);
-        this.buttons = [this.setInvetoryIcon(), this.setSystemIcon()];
+        const system = this.setSystemIcon();
+        this.buttons = [this.setInvetoryIcon(), system];
+        // Page px of the system button for the goals test seam (#1165). Under
+        // Scale.RESIZE canvas px are CSS px and the canvas sits at the page's
+        // top-left, as for the POI action button.
+        this.systemAt = () => {
+            if (!system.active) return null;
+            const b = system.getBounds();
+            const canvas = this.scene.game.canvas.getBoundingClientRect();
+            return { x: canvas.left + b.centerX, y: canvas.top + b.centerY };
+        };
+        setHudButton("system", this.systemAt);
         if (showReturnToTown) this.buttons.push(this.setReturnToTownIcon());
 
         this.buttons.forEach((button) => this.add(button));
@@ -277,6 +291,7 @@ class UI extends GameObjects.Container {
     }
 
     cleanup(): void {
+        if (this.systemAt) clearHudButton("system", this.systemAt);
         this.subscriptions.forEach((unsubscribe) => unsubscribe());
         this.subscriptions = [];
         this.boons?.cleanup();

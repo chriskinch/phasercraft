@@ -22,6 +22,10 @@ const qualityColors: Record<string, string> = Object.freeze({
 
 export const colorForQuality = (quality: string): string => qualityColors[quality] ?? "#bbbbbb";
 
+/** Border colour → quality ("common" for an unknown colour). */
+export const qualityOfColor = (color: string | undefined): string =>
+    Object.keys(qualityColors).find((q) => qualityColors[q] === color?.toLowerCase()) ?? "common";
+
 /** Raw item shape returned by the armory API (`api/armory/_lib/types.ts`). */
 interface ApiItem {
     id: string;

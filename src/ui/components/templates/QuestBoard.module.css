@@ -1,0 +1,55 @@
+.board {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 1.75em 1fr auto;
+    grid-template-areas:
+        "num name progress"
+        "num reward reward";
+    column-gap: 0.6em;
+    padding: 0.5em 0.6em;
+    background: rgba(237, 228, 218, 0.12);
+    border-left: 3px solid #b04040;
+}
+
+.number {
+    grid-area: num;
+    opacity: 0.7;
+}
+
+.name {
+    grid-area: name;
+}
+
+.progress {
+    grid-area: progress;
+    color: #8a5a00;
+}
+
+.reward {
+    grid-area: reward;
+    opacity: 0.8;
+    font-size: 0.9em;
+}
+
+.paid {
+    margin: 0;
+    color: #2e7d32;
+}
+
+.complete {
+    margin: 0;
+}

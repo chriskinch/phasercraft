@@ -23,6 +23,7 @@ import ErrorOverlay from "@components/ErrorOverlay";
 import InstallBanner from "@components/InstallBanner";
 import MainMenu from "@components/MainMenu";
 import Merchant from "@components/Merchant";
+import QuestBoard from "@components/QuestBoard";
 import PoiActionButton, { POI_ACTION_COLOR } from "@components/PoiActionButton";
 import DashButton from "@components/DashButton";
 import MerchantModeToggle from "@components/MerchantModeToggle";
@@ -110,6 +111,15 @@ const UI: React.FC = () => {
             coins: true,
             // Fits the screen: long recipe/schematic lists scroll inside, so the
             // picker actions stay visible on phones.
+            scroll: true,
+        },
+        // The town quest board (#1165): opening it pays what is due.
+        questboard: {
+            component: asMenuComponent(QuestBoard),
+            title: "Quest board",
+            titleColor: POI_ACTION_COLOR,
+            close: true,
+            coins: true,
             scroll: true,
         },
         merchant: {

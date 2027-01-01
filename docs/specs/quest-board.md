@@ -19,13 +19,13 @@ Rewards are placeholders until playtest tuning.
 | 2   | Equip an item from a drop                            | Equipment         | Common chest piece           |
 | 3   | Sell something to the Merchant                       | Merchant          | 100 coins                    |
 | 4   | Reach the Standing Stones                            | Exploration       | Sealed scroll of your school |
-| 5   | Unseal a scroll at the Arcanum                       | Scroll discovery  | 1 extra unseal pick          |
-| 6   | Find 3 Forest points of interest                     | Exploration, POIs | Small chest key              |
-| 7   | Craft at the Blacksmith from a schematic             | Crafting          | Fine materials bundle        |
+| 5   | Unseal a scroll at the Arcanum                       | Scroll discovery  | Sealed scroll of your school |
+| 6   | Find 3 Forest points of interest                     | Exploration, POIs | Random special item          |
+| 7   | Craft at the Blacksmith from a schematic             | Crafting          | 5 of each basic material     |
 | 8   | Kill a miniboss                                      | Minibosses        | Passive                      |
 | 9   | Attune a passive                                     | Passives          | 300 coins                    |
 | 10  | Defeat the Forest boss                               | Chapter goal      | Rare weapon                  |
-| 11  | Collect 10 Forest monster parts after opening Desert | Material runs     | Desert-tier schematic        |
+| 11  | Collect 10 Forest monster parts after opening Desert | Material runs     | New schematic                |
 | 12  | Defeat the Desert boss                               | Chapter goal      | Epic weapon                  |
 | 13  | Merge a spell to level 3                             | Spell levels      | Sealed scroll × 3            |
 | 14  | Defeat the Tundra boss                               | Chapter goal      | Soul Prism                   |

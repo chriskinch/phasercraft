@@ -1199,7 +1199,7 @@ function tileLayer(id, name, data, firstgid) {
  * cells leave the biome's tile showing), objects into the object layer of the
  * same name.
  */
-function stampPois(map, pois) {
+function stampPois(map, pois, name) {
     const { tilesets, remap } = withPoiTilesets(map.tilesets, pois);
     map.tilesets = tilesets;
     const layers = new Map(map.layers.map((layer) => [layer.name, layer]));
@@ -1230,7 +1230,31 @@ function stampPois(map, pois) {
                 dest.data[y * WIDTH + x] = gid - id + remap(poi.map, id);
             });
         }
+        // Every POI gets a `landmark` zone over its footprint, named from its
+        // file, so the game can tell which POI the player has reached (quest
+        // board #1165).
+        layers.get("POI")?.objects.push({
+            id: map.nextobjectid++,
+            name: "landmark",
+            type: "",
+            rotation: 0,
+            visible: true,
+            x: poi.x * TILE,
+            y: poi.y * TILE,
+            width: poi.map.width * TILE,
+            height: poi.map.height * TILE,
+            properties: [{ name: "poi", type: "string", value: landmarkName(name, poi.file) }],
+        });
     }
+}
+
+// "assets/maps/poi/forest-standing-stones.tmj" → "standing-stones".
+function landmarkName(biome, file) {
+    const base = file
+        .split("/")
+        .pop()
+        .replace(/\.tmj$/, "");
+    return base.startsWith(`${biome}-`) ? base.slice(biome.length + 1) : base;
 }
 
 export function build(name, biome) {
@@ -1326,7 +1350,7 @@ export function build(name, biome) {
         version: "1.10",
         width: WIDTH,
     };
-    stampPois(map, pois);
+    stampPois(map, pois, name);
     return map;
 }
 

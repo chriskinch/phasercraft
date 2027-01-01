@@ -7,6 +7,7 @@ import { migrateBestiary } from "@/lib/bestiary";
 import { migrateBossKills, migrateFoundArenas, migrateUnlockedBiomes } from "@/lib/biomeUnlocks";
 import { migrateHaul, migrateTrip } from "@/lib/haul";
 import { BIOME_IDS, type BiomeId } from "@/scenes/biomes/biomes";
+import { migrateQuests, questsFromSave } from "@/lib/questBoard";
 import {
     freshMerchant,
     migrateSchematics,
@@ -86,6 +87,20 @@ export const addSaveCases = (builder: ActionReducerMapBuilder<GameState>): void 
                 haul: migrateHaul(loaded.haul, isBiome),
                 // Saves written before biome bosses (#1156) have found no arena.
                 foundArenas: migrateFoundArenas(loaded.foundArenas),
+                // Saves from before the quest board start with what they show
+                // they have met marked done, unpaid (#1165).
+                quests:
+                    migrateQuests(loaded.quests) ??
+                    questsFromSave({
+                        bestiary: loaded.bestiary,
+                        equipped: Object.values(loaded.equipment ?? {}).some(Boolean),
+                        learnedPassives: (loaded.learnedPassives ?? []).length,
+                        topSpellLevel: Math.max(
+                            0,
+                            ...Object.values(loaded.learnedSpells ?? {}).map((l) => Number(l) || 0)
+                        ),
+                        bossKills: loaded.bossKills ?? {},
+                    }),
                 // Saves written before held schematics own none; bad entries drop.
                 schematics: migrateSchematics(loaded.schematics),
                 // Transient: a request captured mid-save would teleport the
