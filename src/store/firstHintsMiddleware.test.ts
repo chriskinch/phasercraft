@@ -13,7 +13,7 @@ import {
 } from "./gameReducer";
 import { hintDone, runtimeReducer } from "./runtimeReducer";
 import { firstHintsMiddleware } from "./firstHintsMiddleware";
-import { PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
+import { MONSTER_PART_TYPES, PASSIVE_DEFS, SPELL_DEFS } from "@/types/game";
 import type { PassiveType, SpellType } from "@/types/game";
 
 // First-time hints (#1163): the first field pickup of each kind queues its
@@ -43,10 +43,20 @@ describe("first-time hints", () => {
         store.dispatch(addSealedScroll("fire"));
         store.dispatch(addSealedScroll("fire"));
         store.dispatch(addSpecial("soul-prism"));
-        store.dispatch(addComponent("bone"));
+        store.dispatch(addComponent(MONSTER_PART_TYPES[0]!));
         store.dispatch(addSchematic("frostfang-blade"));
         expect(queued(store)).toEqual(["sealed-scroll", "special", "monster-part", "schematic"]);
         expect(store.getState().game.hintsSeen).toEqual(queued(store));
+    });
+
+    it("gives base materials no monster part hint, and doesn't use it up", () => {
+        const store = makeStore();
+        store.dispatch(addComponent("bone"));
+        expect(queued(store)).toEqual([]);
+        const reloaded = makeStore();
+        reloaded.dispatch(loadGame({ ...store.getState().game, hintsSeen: undefined }));
+        reloaded.dispatch(addComponent(MONSTER_PART_TYPES[0]!));
+        expect(queued(reloaded)).toEqual(["monster-part"]);
     });
 
     it("gives a first epic passive both the Arcanum and the bag hint, epic first", () => {

@@ -1,4 +1,5 @@
 import type { Middleware, UnknownAction } from "@reduxjs/toolkit";
+import { isMonsterPart } from "@/types/game";
 import { passiveHintKinds, type HintKind } from "@/lib/firstHints";
 import {
     addComponent,
@@ -14,16 +15,18 @@ import {
 import type { GameState } from "./gameReducer";
 import { queueHints } from "./runtimeReducer";
 
-// First-time hints (#1163). These add actions come only from picking a drop up
-// in the field (src/entities/Loot), so starter kits, God-mode grants and shop
-// purchases never trigger a hint. Spell scrolls no longer drop in the field:
+// First-time hints (#1163). These add actions come from picking a drop up in
+// the field (src/entities/Loot) and from quest board rewards, both first
+// sights worth a hint; starter kits, God-mode presets and shop purchases use
+// others. Base materials (scrap, bone...) share addComponent but get no hint. Spell scrolls no longer drop in the field:
 // they come from the Arcanum (Unseal, Craft), so those count too, but only
 // when a scroll was actually gained.
 const hintKindsOf = (action: UnknownAction): HintKind[] => {
     if (addSealedScroll.match(action)) return ["sealed-scroll"];
     if (addSchematic.match(action)) return ["schematic"];
     if (addSpecial.match(action)) return ["special"];
-    if (addComponent.match(action)) return ["monster-part"];
+    if (addComponent.match(action))
+        return isMonsterPart(action.payload.type) ? ["monster-part"] : [];
     if (addPassiveScroll.match(action)) return passiveHintKinds(action.payload.id);
     return [];
 };

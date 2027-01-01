@@ -1,4 +1,4 @@
-import { INITIAL_RECIPES, PASSIVE_DEFS } from "@/types/game";
+import { INITIAL_RECIPES, PASSIVE_DEFS, isMonsterPart } from "@/types/game";
 import type { PassiveType } from "@/types/game";
 import type { GameState } from "@store/game/state";
 
@@ -57,7 +57,9 @@ export function seenFromHoldings(game: GameState): HintKind[] {
             nonEmpty(game.schematics) ||
             (game.recipes ?? []).some((id) => !INITIAL_RECIPES.includes(id)),
         special: nonEmpty(game.specials),
-        "monster-part": (game.components ?? []).some((stack) => stack.quantity > 0),
+        "monster-part": (game.components ?? []).some(
+            (stack) => stack.quantity > 0 && isMonsterPart(stack.type)
+        ),
         "epic-passive-scroll": passives.some(isEpicOrBetter),
         "passive-scroll": passives.length > 0,
         "spell-scroll": nonEmpty(game.scrolls) || (game.spellRecipes ?? []).length > 0,
