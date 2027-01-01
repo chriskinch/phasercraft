@@ -97,5 +97,13 @@ describe("window.__progressionLab", () => {
             const saved = JSON.parse(localStorage.getItem("slot_b")!);
             expect(saved.game.unlockedBiomes).toEqual(["forest"]);
         });
+
+        it("saves nothing in a biome (#1164)", () => {
+            const { store, lab } = labWith();
+            store.dispatch(setSaveSlot("slot_b"));
+            store.dispatch(setCurrentArea("forest"));
+            lab.saveGame();
+            expect(localStorage.getItem("slot_b")).toBeNull();
+        });
     });
 });

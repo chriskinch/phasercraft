@@ -33,6 +33,8 @@ import { isUnlocked } from "@/lib/biomeUnlocks";
 import { BIOME_IDS, BIOMES, DEFAULT_BIOME, type BiomeId } from "@/scenes/biomes/biomes";
 import { pacingLogText } from "@/lib/pacingLog";
 import { installProgressionLab } from "@store/progressionLab";
+import { clearTestHaul, dropTestHaulAtPlayer } from "@store/haulLab";
+import { haulSummary } from "@/lib/haul";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
@@ -508,6 +510,52 @@ const GoToRow: React.FC = () => {
     );
 };
 
+// Death haul tools (#1164): a satchel at the player's feet in the current
+// biome, or clear the waiting one.
+const HaulRow: React.FC = () => {
+    const store = useStore<RootState>();
+    const haul = useSelector((state: RootState) => state.game.haul);
+    const [coins, setCoins] = useState(200);
+    const [items, setItems] = useState(5);
+    const count = (value: string) => Math.max(0, Math.floor(Number(value) || 0));
+
+    return (
+        <div className={styles.row}>
+            <span className={styles.label}>Test haul</span>
+            <input
+                type="number"
+                min={0}
+                className={styles.input}
+                aria-label="Test haul coins"
+                value={coins}
+                onChange={(e) => setCoins(count(e.target.value))}
+            />
+            <input
+                type="number"
+                min={0}
+                className={styles.input}
+                aria-label="Test haul items"
+                value={items}
+                onChange={(e) => setItems(count(e.target.value))}
+            />
+            <Button
+                text="Drop test haul"
+                size={1}
+                onClick={() => dropTestHaulAtPlayer(store, coins, items)}
+            />
+            <Button
+                text="Clear haul"
+                size={1}
+                disabled={!haul}
+                onClick={() => clearTestHaul(store)}
+            />
+            <span className={styles.hint}>
+                {haul ? `Waiting: ${haulSummary(haul)}.` : "Drops at the player, in a biome."}
+            </span>
+        </div>
+    );
+};
+
 // Playtest pacing log (#1152): play time, levels reached and deaths since the
 // playtest (or its last preset) began, to check against the spec's targets.
 const PacingRow: React.FC = () => {
@@ -713,6 +761,7 @@ const Settings: React.FC = () => {
                         <PlaytestRow />
                         <PresetRow />
                         <BiomeProgressRows />
+                        <HaulRow />
                         <GoToRow />
                         <GoToBossRows />
                         <PacingRow />
