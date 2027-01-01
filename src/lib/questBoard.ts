@@ -44,6 +44,7 @@ export interface Milestone {
 export const FOREST_KILLS_NEEDED = 10;
 export const FOREST_POIS_NEEDED = 3;
 export const FOREST_PARTS_NEEDED = 10;
+export const SPELL_LEVEL_NEEDED = 3;
 export const STANDING_STONES = "standing-stones";
 
 export const MILESTONES: readonly Milestone[] = [
@@ -77,13 +78,13 @@ export const MILESTONES: readonly Milestone[] = [
         n: 5,
         name: "Unseal a scroll at the Arcanum",
         reward: { kind: "sealedScroll", count: 1 },
-        rewardText: "1 extra unseal pick",
+        rewardText: "Sealed scroll of your school",
     },
     {
         n: 6,
         name: "Find 3 Forest points of interest",
         reward: { kind: "special" },
-        rewardText: "Small chest key",
+        rewardText: "Random special item",
         target: FOREST_POIS_NEEDED,
         count: (q) => q.landmarks.length,
     },
@@ -91,7 +92,7 @@ export const MILESTONES: readonly Milestone[] = [
         n: 7,
         name: "Craft at the Blacksmith from a schematic",
         reward: { kind: "materials" },
-        rewardText: "Fine materials bundle",
+        rewardText: "5 of each basic material",
     },
     { n: 8, name: "Kill a miniboss", reward: { kind: "passive" }, rewardText: "Passive" },
     {
@@ -110,7 +111,7 @@ export const MILESTONES: readonly Milestone[] = [
         n: 11,
         name: "Collect 10 Forest monster parts after opening Desert",
         reward: { kind: "schematic" },
-        rewardText: "Desert-tier schematic",
+        rewardText: "New schematic",
         target: FOREST_PARTS_NEEDED,
         count: (q) => q.forestParts,
     },
@@ -236,7 +237,7 @@ export function questsFromSave(evidence: SaveEvidence): QuestState {
     if (evidence.learnedPassives > 0) met.add(9);
     if ((evidence.bossKills.forest ?? 0) > 0) met.add(10);
     if ((evidence.bossKills.desert ?? 0) > 0) met.add(12);
-    if (evidence.topSpellLevel >= 3) met.add(13);
+    if (evidence.topSpellLevel >= SPELL_LEVEL_NEEDED) met.add(13);
     if ((evidence.bossKills.tundra ?? 0) > 0) met.add(14);
     const highest = Math.max(0, ...met);
     for (const n of UNTRACEABLE) if (n < highest) met.add(n);

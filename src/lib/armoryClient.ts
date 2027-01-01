@@ -65,11 +65,7 @@ const toStoreItem = (item: ApiItem): StoreItem => ({
     qualitySort: item.qualitySort,
     pool: item.pool,
     stats: item.stats.map(
-        (stat): LootStat => ({
-            id: stat.id,
-            name: stat.name,
-            value: stat.value,
-        })
+        (stat): LootStat => ({ id: stat.id, name: stat.name, value: stat.value })
     ),
 });
 
