@@ -6,6 +6,7 @@
 //
 // Settings live under their own key, distinct from the `slot_a/b/c` save slots.
 
+import type { WindupTuning } from "@entities/Enemy/abilities/signature/tuning";
 import type { DashTuning } from "@config/dash";
 
 // Where a new game drops the player. "default" is the game's normal entry
@@ -58,6 +59,8 @@ export interface Settings {
     // Combat lab (#1174): draws each enemy's role and state over its head.
     telegraphOverlay: boolean;
     freezeAI: boolean;
+    // Signature-move windup multipliers that differ from 1 (#1170).
+    windupOverrides: Partial<WindupTuning>;
     // The practice dummy's slam windup in seconds; 0 for its default.
     dummyWindup: number;
 }
@@ -82,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
     freezeAI: false,
     telegraphOverlay: false,
     dummyWindup: 0,
+    windupOverrides: {},
 };
 
 export const SETTINGS_KEY = "settings";
@@ -108,6 +112,7 @@ export function withGodModeGate(settings: Settings): Settings {
         freezeAI: DEFAULT_SETTINGS.freezeAI,
         telegraphOverlay: DEFAULT_SETTINGS.telegraphOverlay,
         dummyWindup: DEFAULT_SETTINGS.dummyWindup,
+        windupOverrides: {},
     };
 }
 
