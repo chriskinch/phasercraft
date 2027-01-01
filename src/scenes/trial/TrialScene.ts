@@ -156,7 +156,7 @@ export default class TrialScene extends Scene {
             killPlayer: () => {
                 if (!this.outcome) this.events.emit("player:dead");
             },
-            minimapShowsSatchel: () => false,
+            minimapHaulIcon: () => null,
         };
         setHaulWorld(this.haul_world);
 

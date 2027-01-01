@@ -147,16 +147,6 @@ export function haulSummary(c: HaulContents): string {
     return `${c.coins} coin${c.coins === 1 ? "" : "s"}, ${items} item${items === 1 ? "" : "s"}`;
 }
 
-/** The game-over line for a satchel just dropped: "Haul left in the Forest: …". */
-export function haulLeftLine(haul: Satchel | null): string | null {
-    return haul ? `Haul left in the ${BIOMES[haul.biome].name}: ${haulSummary(haul)}` : null;
-}
-
-/** The biome picker's line: "Haul in the Forest: …". */
-export function haulWaitingLine(haul: Satchel): string {
-    return `Haul in the ${BIOMES[haul.biome].name}: ${haulSummary(haul)}`;
-}
-
 function takeCounts<K extends PropertyKey>(from: Counts<K>, take: Counts<K>): void {
     for (const [k, n] of Object.entries(take) as [K, number][]) {
         const left = (from[k] ?? 0) - n;

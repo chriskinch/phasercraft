@@ -2,9 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
     addHaul,
     haulItemCount,
-    haulLeftLine,
     haulSummary,
-    haulWaitingLine,
     isEmptyHaul,
     migrateTrip,
     removeHaul,
@@ -68,19 +66,13 @@ describe("haul helpers (#1164)", () => {
         expect(b.coins).toBe(15);
     });
 
-    it("words the picker and death lines", () => {
+    it("words a haul as its coins and items", () => {
         const haul = {
             ...tripGains(bag(), takeSnapshot(bag())),
             coins: 340,
-            biome: "forest" as const,
-            x: 0,
-            y: 0,
         };
         haul.components = { [PART]: 12 };
         expect(haulSummary(haul)).toBe("340 coins, 12 items");
-        expect(haulWaitingLine(haul)).toBe("Haul in the Forest: 340 coins, 12 items");
-        expect(haulLeftLine(haul)).toBe("Haul left in the Forest: 340 coins, 12 items");
-        expect(haulLeftLine(null)).toBeNull();
     });
 
     it("drops a malformed saved trip", () => {

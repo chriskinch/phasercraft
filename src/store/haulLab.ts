@@ -57,12 +57,12 @@ export interface HaulLabApi {
     gainXp(xp: number): void;
     killPlayer(): void;
     restart(): void;
-    gameOverHaulLine(): string | null;
+    gameOverTexts(): string[];
     openBiomePicker(): void;
     moveTo(point: Point): Point;
     player(): Point;
     satchel(): SatchelView | null;
-    minimapShowsSatchel(): boolean;
+    minimapHaulIcon(): "skull" | null;
     dropTestHaul(haul: { coins: number; items: number }): void;
     clearHaul(): void;
 }
@@ -162,12 +162,12 @@ export function haulLab(store: StoreLike, openMenu: (menu: string) => void): Hau
         gainXp: (xp) => store.dispatch(addXP(xp)),
         killPlayer: () => haulWorld()?.killPlayer(),
         restart: () => gameOverScreen()?.restart(),
-        gameOverHaulLine: () => gameOverScreen()?.haulLine() ?? null,
+        gameOverTexts: () => gameOverScreen()?.texts() ?? [],
         openBiomePicker: () => openMenu("biomeSelect"),
         moveTo: (point) => haulWorld()?.moveTo(point) ?? point,
         player: () => haulWorld()?.player() ?? { x: 0, y: 0 },
         satchel: () => view(game().haul),
-        minimapShowsSatchel: () => haulWorld()?.minimapShowsSatchel() ?? false,
+        minimapHaulIcon: () => haulWorld()?.minimapHaulIcon() ?? null,
         dropTestHaul: ({ coins, items }) => dropTestHaulAtPlayer(store, coins, items),
         clearHaul: () => clearTestHaul(store),
     };

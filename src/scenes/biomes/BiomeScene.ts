@@ -2,7 +2,6 @@ import { DEPTH_GROUP, type DepthGroup } from "@config/depth";
 import HaulSatchel, { satchelSpot } from "./HaulSatchel";
 import { setHaulWorld, type HaulWorld } from "@/lib/haulWorld";
 import { dropHaul } from "@store/game/haul";
-import { haulLeftLine } from "@/lib/haul";
 import { Scene, Input, GameObjects, Display, Scenes, Tilemaps, Geom } from "phaser";
 import AssignClass from "@entities/Player/AssignClass";
 import NavigationMap from "@helpers/pathfinding";
@@ -421,7 +420,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             killPlayer: () => {
                 if (this.player.alive && !this.game_over) this.events.emit("player:dead");
             },
-            minimapShowsSatchel: () => this.minimap?.showsSatchel() ?? false,
+            minimapHaulIcon: () => this.minimap?.haulIcon() ?? null,
         };
         setHaulWorld(this.haul_world);
     }
@@ -1294,9 +1293,7 @@ export default class BiomeScene extends Scene implements MinionHost {
             1500,
             () => {
                 store.dispatch(toggleHUD(false));
-                this.scene.start("GameOverScene", {
-                    haulLine: haulLeftLine(store.getState().game.haul),
-                });
+                this.scene.start("GameOverScene");
             },
             [],
             this

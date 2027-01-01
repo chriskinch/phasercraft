@@ -34,7 +34,7 @@ import { BIOME_IDS, BIOMES, DEFAULT_BIOME, type BiomeId } from "@/scenes/biomes/
 import { pacingLogText } from "@/lib/pacingLog";
 import { installProgressionLab } from "@store/progressionLab";
 import { clearTestHaul, dropTestHaulAtPlayer } from "@store/haulLab";
-import { haulWaitingLine } from "@/lib/haul";
+import { haulSummary } from "@/lib/haul";
 import type { EnemyType } from "@/types/game";
 import type { PlayerName } from "@entities/Player/AssignClass";
 import {
@@ -550,7 +550,7 @@ const HaulRow: React.FC = () => {
                 onClick={() => clearTestHaul(store)}
             />
             <span className={styles.hint}>
-                {haul ? haulWaitingLine(haul) : "Drops at the player, in a biome."}
+                {haul ? `Waiting: ${haulSummary(haul)}.` : "Drops at the player, in a biome."}
             </span>
         </div>
     );

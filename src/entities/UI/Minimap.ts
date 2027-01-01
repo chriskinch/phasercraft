@@ -30,8 +30,21 @@ const POI_COLOUR = 0xf5c542;
 // The biome boss's arena (#1156): red, so the next challenge stands out.
 const BOSS_COLOUR = 0xe0453a;
 const FRAME_COLOUR = 0x8a7a5a;
-// The death haul's satchel (#1164): shown even through fog, it's where you fell.
-const SATCHEL_COLOUR = 0x5ee0ff;
+// The death haul (#1164): a red-eyed skull like its chest's clasp, one screen px
+// per cell. Shown even through fog, since it's where you fell, and the only hint
+// of where the haul lies.
+const HAUL_SKULL = [
+    "..ooooo..",
+    ".obbbbbo.",
+    "obbbbbbbo",
+    "obrrbrrbo",
+    "obrrbrrbo",
+    "obbbobbbo",
+    ".obbbbbo.",
+    ".obobobo.",
+    "..ooooo..",
+];
+const HAUL_SKULL_COLOURS: Record<string, number> = { o: 0x1e1820, b: 0xece4d2, r: 0xe62828 };
 // Marker sizes in screen px: legible at a fraction of a pixel per tile.
 const DOT_RADIUS = 3;
 const ARROW_RADIUS = 4.5;
@@ -271,15 +284,8 @@ class Minimap extends GameObjects.Container {
                 .strokeCircle(poi.x * px, poi.y * px, DOT_RADIUS);
         }
 
-        const satchel = this.satchelTile();
-        if (satchel) {
-            const sx = satchel.x * px;
-            const sy = satchel.y * px;
-            g.fillStyle(SATCHEL_COLOUR, 1)
-                .lineStyle(1, 0x000000, 1)
-                .fillRect(sx - DOT_RADIUS, sy - DOT_RADIUS, DOT_RADIUS * 2, DOT_RADIUS * 2)
-                .strokeRect(sx - DOT_RADIUS, sy - DOT_RADIUS, DOT_RADIUS * 2, DOT_RADIUS * 2);
-        }
+        const haul = this.haulTile();
+        if (haul) this.drawSkull(haul.x * px, haul.y * px);
 
         // The player: an arrow along their last heading.
         const cx = tx * px;
@@ -297,16 +303,29 @@ class Minimap extends GameObjects.Container {
             .strokeTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
     }
 
-    // The waiting satchel in this biome, in map tiles, or null.
-    private satchelTile(): { x: number; y: number } | null {
+    private drawSkull(cx: number, cy: number): void {
+        const half = HAUL_SKULL.length / 2;
+        const left = Math.round(cx - half);
+        const top = Math.round(cy - half);
+        HAUL_SKULL.forEach((row, y) =>
+            [...row].forEach((cell, x) => {
+                const colour = HAUL_SKULL_COLOURS[cell];
+                if (colour === undefined) return;
+                this.markers.fillStyle(colour, 1).fillRect(left + x, top + y, 1, 1);
+            })
+        );
+    }
+
+    // The haul waiting in this biome, in map tiles, or null.
+    private haulTile(): { x: number; y: number } | null {
         const haul = store.getState().game.haul;
         if (!haul || haul.biome !== this.biome) return null;
         return { x: haul.x / this.tile_px, y: haul.y / this.tile_px };
     }
 
-    /** True while the minimap marks a satchel (#1164). */
-    showsSatchel(): boolean {
-        return !this.cleaned && this.satchelTile() !== null;
+    /** How the minimap marks the haul waiting here (#1164), or null. */
+    haulIcon(): "skull" | null {
+        return !this.cleaned && this.haulTile() ? "skull" : null;
     }
 
     /** Marks the boss arena centred on world point `x, y` (#1156); shown once explored. */

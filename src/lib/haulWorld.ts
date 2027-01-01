@@ -13,12 +13,13 @@ export interface HaulWorld {
     /** Moves the player to a point, or the nearest walkable one; returns it. */
     moveTo(point: Point): Point;
     killPlayer(): void;
-    minimapShowsSatchel(): boolean;
+    /** How the minimap marks the haul waiting in this scene, or null. */
+    minimapHaulIcon(): "skull" | null;
 }
 
 /** The game-over screen. */
 export interface GameOverScreen {
-    haulLine(): string | null;
+    texts(): string[];
     restart(): void;
 }
 
