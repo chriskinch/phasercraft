@@ -15,11 +15,11 @@ import {
 
 // Clear player goals (epic #1150): the HUD goal line (#1160). One line under
 // the level names the player's top goal. The first that applies wins:
-//   1. a haul waiting to be recovered
-//   2. from level 45 until ascended, the altar
-//   3. the quest board's next unpaid milestone (a boss milestone names the
+//   1. from level 45 until ascended, the altar
+//   2. the quest board's next unpaid milestone (a boss milestone names the
 //      boss and its direction; a met one says to claim it)
-//   4. the next boss not yet killed
+//   3. the next boss not yet killed
+// A dropped haul is never mentioned: only the minimap shows it.
 // With none left the line is hidden. Tapping it minimises it to a small tab,
 // and tapping the tab opens it. Players are never shown an area level.
 
@@ -203,34 +203,21 @@ test.describe("Goal line: bosses and the altar", () => {
 
 test.describe("Goal line: a waiting haul", () => {
     test(
-        "#1160 a haul waiting in a biome comes before everything",
+        "#1160 a dropped haul is never mentioned on the goal line",
         { tag: "@1160" },
         async ({ page }) => {
-            // Given a level 50 character, not ascended, with a met milestone
-            await loadCharacter(page, {
-                level: 50,
-                unlocked: ["forest", "desert", "tundra"],
-                bossKills: { forest: 1, desert: 1 },
-            });
-            await setMilestones(page, [1], "done");
-            // When they die in the Forest carrying coins picked up there
+            // Given a new character on milestone 1
+            await newCharacterInTown(page);
+            // When they die in the Forest, dropping a haul there
             await travelTo(page, "forest");
             await dieWithCoins(page, 100);
-            // Then, back in town, the goal line says to recover the haul
-            await expect(goalLine(page)).toHaveText("Recover your haul in the Forest");
+            // Then, back in town, the goal line still names milestone 1
+            await expect(goalLine(page)).toHaveText(`${MILESTONES[0]} (0/10)`);
+            // And it does in the Forest too
+            await travelTo(page, "forest");
+            await expect(goalLine(page)).toHaveText(`${MILESTONES[0]} (0/10)`);
         }
     );
-
-    test("#1160 the haul goal shows in the biome too", { tag: "@1160" }, async ({ page }) => {
-        // Given a new character with a Forest haul waiting
-        await newCharacterInTown(page);
-        await travelTo(page, "forest");
-        await dieWithCoins(page, 100);
-        // When they go back into the Forest
-        await travelTo(page, "forest");
-        // Then the goal line still says to recover the haul
-        await expect(goalLine(page)).toHaveText("Recover your haul in the Forest");
-    });
 });
 
 test.describe("Goal line: minimising it", () => {

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { dieAndRestart, goTo, haul } from "./haul";
 
 // Domain helpers for acceptance specs about the HUD goal line (#1160, goals
 // epic #1150).
@@ -6,7 +7,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 // The goal line is part of the React HUD, so specs read and tap it like any
 // other button. Game state is set the way the other goals specs set it: a
 // seeded save for level, bosses and ascension, the quest board's milestone
-// control (#1165) for milestones, and a real death for a waiting haul (#1164).
+// control (#1165) for milestones, and a real death for a dropped haul (#1164).
 // Those controls live on `window.__progressionLab` (God mode only) and are
 // built by their own features; this file reads them through a cast so it adds
 // nothing to their declarations. The goal line adds no seam methods.
@@ -18,14 +19,8 @@ type BiomeId = "forest" | "desert" | "tundra";
 interface GoalLabApi {
     // Biome unlocks (#1155)
     inTown(): boolean;
-    currentBiome(): string | null;
     // Quest board (#1165)
     setQuest(milestone: number, state: MilestoneState): void;
-    // Death haul (#1164)
-    travel(to: BiomeId | "town"): void;
-    pickUp(loot: { coins?: number; gear?: number; parts?: number }): string[];
-    killPlayer(): void;
-    restart(): void;
 }
 
 type LabWindow = Window & { __progressionLab?: GoalLabApi };
@@ -147,23 +142,13 @@ export async function expectMinimised(page: Page): Promise<void> {
 }
 
 /** Travels through the gate to `biome` and waits until the player stands in it. */
-export async function travelTo(page: Page, biome: BiomeId): Promise<void> {
-    await page.evaluate((b) => (window as LabWindow).__progressionLab!.travel(b), biome);
-    await page.waitForFunction(
-        (b) => (window as LabWindow).__progressionLab?.currentBiome() === b,
-        biome
-    );
-}
+export const travelTo = (page: Page, biome: BiomeId): Promise<void> => goTo(page, biome);
 
-/** In a biome: picks up `coinsGained` coins, dies, and is back in town. */
-export async function dieWithCoins(page: Page, coinsGained: number): Promise<void> {
-    await page.evaluate(
-        (c) => (window as LabWindow).__progressionLab!.pickUp({ coins: c }),
-        coinsGained
-    );
-    await page.evaluate(() => (window as LabWindow).__progressionLab!.killPlayer());
-    await page.getByRole("button", { name: /restart/i }).click();
-    await waitInTown(page);
+/** In a biome: picks up `coins`, dies, and is back in town with that haul dropped. */
+export async function dieWithCoins(page: Page, coins: number): Promise<void> {
+    await haul(page, "pickUp", { coins });
+    await dieAndRestart(page);
+    expect(await haul(page, "satchel")).not.toBeNull();
 }
 
 export { expect };
