@@ -4,6 +4,7 @@ import { loadGame } from "./game/save";
 import type { GameState } from "./game/state";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { freshPacingLog, tickPacing, type PacingLog } from "@/lib/pacingLog";
+import type { HintKind } from "@/lib/firstHints";
 
 // Label on a POI's action button: town POIs (#771), biome chests (#1097).
 export type PoiActionLabel = "Enter" | "Travel" | "Open";
@@ -43,6 +44,10 @@ export interface RuntimeState {
     playtest: GameState | null;
     // Its pacing log (#1152): play time, levels reached, deaths.
     pacing: PacingLog | null;
+    // First-time hints waiting to show (#1163), oldest first; the head is on
+    // screen. Session-only: a hint lost to a reload is already marked seen.
+    hintQueue: { id: number; kind: HintKind }[];
+    nextHintId: number;
     // God-mode "Go to Area Lv" (#1152): where the next entry into `biome`
     // places the player. BiomeScene reads and clears it on create.
     goTo: { biome: BiomeId; areaLevel: number } | null;
@@ -61,6 +66,8 @@ const initialState: RuntimeState = {
     dashRequest: 0,
     playtest: null,
     pacing: null,
+    hintQueue: [],
+    nextHintId: 1,
     goTo: null,
     minimisedGoal: null,
 };
@@ -139,6 +146,13 @@ const runtime = createSlice({
         ) {
             state.pacing?.deaths.push({ ...payload, playMs: state.pacing.playMs });
         },
+        queueHints(state, { payload }: PayloadAction<HintKind[]>) {
+            for (const kind of payload) state.hintQueue.push({ id: state.nextHintId++, kind });
+        },
+        // Drops the hint on screen (by id, so a stale timer can't drop the next).
+        hintDone(state, { payload }: PayloadAction<number>) {
+            state.hintQueue = state.hintQueue.filter((hint) => hint.id !== payload);
+        },
     },
     extraReducers: (builder) => {
         builder.addCase(loadGame, (state) => {
@@ -164,6 +178,8 @@ export const {
     tickPlaytest,
     recordPlaytestLevel,
     recordPlaytestDeath,
+    queueHints,
+    hintDone,
     setGoTo,
     minimiseGoal,
     openGoal,

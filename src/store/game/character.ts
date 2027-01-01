@@ -100,7 +100,7 @@ export const addCharacterCases = (builder: ActionReducerMapBuilder<GameState>): 
             // A new game also starts not ascended.
             const fresh =
                 state.character !== character
-                    ? { ...seedAbilities(character), ascension: null, explored: {} }
+                    ? { ...seedAbilities(character), ascension: null, explored: {}, hintsSeen: [] }
                     : {};
             return { ...state, showUi: false, ...action.payload, ...fresh };
         })

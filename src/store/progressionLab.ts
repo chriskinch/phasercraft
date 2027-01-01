@@ -11,6 +11,7 @@ import { MILESTONES, milestoneState, type MilestoneState } from "@/lib/questBoar
 import { qualityOfColor } from "@/lib/armoryClient";
 import { setQuest } from "./game/quests";
 import { switchUi, toggleUi } from "./game/session";
+import { dropsApi, type DropsApi } from "./dropLab";
 import { bossHost } from "@/lib/bossPresence";
 import { entryName } from "@/lib/bestiary";
 import { PLAYER_CREDIT } from "@entities/Enemy/death";
@@ -44,6 +45,8 @@ export interface ProgressionLabApi extends HaulLabApi {
     saveGame(): void;
     /** The running playtest's pacing log as copied text; null without one. */
     pacingLog(): string | null;
+    /** Drops chosen loot at the player's feet (first-time hints, #1163). */
+    drops: DropsApi;
     /**
      * Go to Area Lv (#1152): travel to `biome` at `level` (clamped to its
      * band), starting a playtest. False for a locked biome.
@@ -199,6 +202,7 @@ export function progressionLab(store: StoreLike): ProgressionLabApi {
             const pacing = store.getState().runtime?.pacing;
             return pacing ? pacingLogText(pacing) : null;
         },
+        drops: dropsApi,
         goToAreaLevel: (biome, level) => goToAreaLevel(store, biome, level),
         areaLevelHere: () => areaLevelHere(),
         boss: () => {

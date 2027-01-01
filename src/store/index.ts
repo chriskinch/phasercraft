@@ -4,6 +4,7 @@ import type { GameState } from "./gameReducer";
 import { runtimeReducer, type RuntimeState } from "./runtimeReducer";
 import { newPassivesMiddleware } from "./newPassivesMiddleware";
 import { pacingMiddleware } from "./pacingMiddleware";
+import { firstHintsMiddleware } from "./firstHintsMiddleware";
 
 export interface RootState {
     game: GameState;
@@ -16,6 +17,10 @@ export default configureStore({
         runtime: runtimeReducer,
     },
     middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware().concat(newPassivesMiddleware, pacingMiddleware),
+        getDefaultMiddleware().concat(
+            newPassivesMiddleware,
+            pacingMiddleware,
+            firstHintsMiddleware
+        ),
     devTools: process.env.NODE_ENV !== "production",
 });

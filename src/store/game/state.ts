@@ -58,6 +58,7 @@ import { STARTING_BIOMES, type BossKills } from "@/lib/biomeUnlocks";
 import type { Satchel, TripSnapshot } from "@/lib/haul";
 import type { ActiveBane, ActiveBoon, ActiveStack } from "@entities/UI/baneDefs";
 import type { Bestiary } from "@/lib/bestiary";
+import type { HintKind } from "@/lib/firstHints";
 import { freshQuests, type QuestState } from "@/lib/questBoard";
 
 // Where the player has asked to travel. The React overlay writes it, the active
@@ -229,6 +230,9 @@ export interface GameState {
     playerStacks: ActiveStack[];
     // Kills and picked-up drops per species and per miniboss (#636). Persisted.
     bestiary: Bestiary;
+    // First-time hints already shown to this character (#1163). Persisted;
+    // a new character has seen none.
+    hintsSeen: HintKind[];
 }
 
 export type ScrollStock = GameState["scrolls"];
@@ -561,6 +565,7 @@ export const initState: GameState = {
     playerBoons: [],
     playerStacks: [],
     bestiary: {},
+    hintsSeen: [],
     ...seedAbilities(null),
 };
 

@@ -1,0 +1,9 @@
+/* A strip under the HUD's top row that the hint toast pins to. */
+.hintArea {
+    position: absolute;
+    top: 3.5em;
+    left: 0;
+    right: 0;
+    height: 0;
+    font-size: 0.85em;
+}
