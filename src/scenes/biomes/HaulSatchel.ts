@@ -12,23 +12,33 @@ export const SATCHEL_PICKUP_RADIUS = 24;
 // trip in doesn't pick it up before the player has seen it.
 export const SATCHEL_ARRIVAL_OFFSET = 32;
 
-/** Where a death at `fell` drops the satchel, kept off the arrival spot. */
+/**
+ * Where a death at `fell` drops the satchel, kept off the arrival spot. A moved
+ * satchel goes out the way the player fell (straight down when they died right
+ * on the spot), or the nearest direction to that with open ground, so it never
+ * lands in water or a wall.
+ */
 export function satchelSpot(
     fell: { x: number; y: number },
-    arrival: { x: number; y: number }
+    arrival: { x: number; y: number },
+    isOpen: (x: number, y: number) => boolean
 ): { x: number; y: number } {
     const dx = fell.x - arrival.x;
     const dy = fell.y - arrival.y;
     const d = Math.hypot(dx, dy);
     if (d > SATCHEL_PICKUP_RADIUS) return { x: fell.x, y: fell.y };
-    // Straight down from the arrival spot when the death is right on it.
-    const ux = d > 0.5 ? dx / d : 0;
-    const uy = d > 0.5 ? dy / d : 1;
-    return {
-        x: Math.round(arrival.x + ux * SATCHEL_ARRIVAL_OFFSET),
-        y: Math.round(arrival.y + uy * SATCHEL_ARRIVAL_OFFSET),
-    };
+    const away = d > 0.5 ? Math.atan2(dy, dx) : Math.PI / 2;
+    const at = (turn: number) => ({
+        x: Math.round(arrival.x + Math.cos(away + turn) * SATCHEL_ARRIVAL_OFFSET),
+        y: Math.round(arrival.y + Math.sin(away + turn) * SATCHEL_ARRIVAL_OFFSET),
+    });
+    for (const eighths of [0, 1, -1, 2, -2, 3, -3, 4]) {
+        const spot = at((eighths * Math.PI) / 4);
+        if (isOpen(spot.x, spot.y)) return spot;
+    }
+    return at(0);
 }
+
 // The biome's wide chest in grave green with a red-eyed skull clasp, one
 // frame per biome so its ground shadow matches (spritesheets/haul-chest.png,
 // cut from the biome [resources] sheets' large chest).
