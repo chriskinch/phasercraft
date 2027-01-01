@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { PassiveType, SlotState, SpellType } from "@/types/game";
+import { loadGame } from "./game/save";
 import type { GameState } from "./game/state";
 import type { BiomeId } from "@/scenes/biomes/biomes";
 import { freshPacingLog, tickPacing, type PacingLog } from "@/lib/pacingLog";
@@ -50,6 +51,9 @@ export interface RuntimeState {
     // God-mode "Go to Area Lv" (#1152): where the next entry into `biome`
     // places the player. BiomeScene reads and clears it on create.
     goTo: { biome: BiomeId; areaLevel: number } | null;
+    // The goal (#1160, Goal.id) the HUD goal line named when the player
+    // minimised it; null while the line is open. Session-only: a load opens it.
+    minimisedGoal: string | null;
 }
 
 const initialState: RuntimeState = {
@@ -65,6 +69,7 @@ const initialState: RuntimeState = {
     hintQueue: [],
     nextHintId: 1,
     goTo: null,
+    minimisedGoal: null,
 };
 const runtime = createSlice({
     name: "runtime",
@@ -129,6 +134,12 @@ const runtime = createSlice({
         setGoTo(state, { payload }: PayloadAction<{ biome: BiomeId; areaLevel: number } | null>) {
             state.goTo = payload;
         },
+        minimiseGoal(state, { payload }: PayloadAction<string>) {
+            state.minimisedGoal = payload;
+        },
+        openGoal(state) {
+            state.minimisedGoal = null;
+        },
         recordPlaytestDeath(
             state,
             { payload }: PayloadAction<{ biome: string; areaLevel: number }>
@@ -142,6 +153,11 @@ const runtime = createSlice({
         hintDone(state, { payload }: PayloadAction<number>) {
             state.hintQueue = state.hintQueue.filter((hint) => hint.id !== payload);
         },
+    },
+    extraReducers: (builder) => {
+        builder.addCase(loadGame, (state) => {
+            state.minimisedGoal = null;
+        });
     },
 });
 
@@ -165,5 +181,7 @@ export const {
     queueHints,
     hintDone,
     setGoTo,
+    minimiseGoal,
+    openGoal,
 } = runtime.actions;
 export const runtimeReducer = runtime.reducer;

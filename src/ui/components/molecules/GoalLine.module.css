@@ -1,0 +1,35 @@
+/* Gold on a see-through dark strip (#1160). It sits below the Phaser HUD's buff
+   and debuff rows (HUD.layout in src/entities/UI/HUD.ts: two 24px rows), with
+   nothing under it, so longer text wraps and grows down. */
+.line {
+    display: block;
+    margin-top: 67px;
+    max-width: min(60vw, 420px);
+    padding: 5px 9px 5px 7px;
+    border: 0;
+    background: rgba(20, 16, 12, 0.72);
+    color: #ffe08a;
+    font: inherit;
+    text-align: left;
+    text-shadow:
+        1px 0 #000,
+        -1px 0 #000,
+        0 1px #000,
+        0 -1px #000,
+        1px 1px #000;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+/* Decoration only: the empty alt text keeps it out of the button's name. */
+.line[aria-expanded="true"]::before {
+    content: "▸ " / "";
+}
+
+/* A different goal came up while minimised. */
+.line[data-new="true"] {
+    background: #ffe08a;
+    color: #2a1c08;
+    text-shadow: none;
+}

@@ -50,6 +50,7 @@ describe("runtime ability state", () => {
                 hintQueue: [],
                 nextHintId: 1,
                 goTo: null,
+                minimisedGoal: null,
             },
             setAbilityState({ spell: "SummonBeast", state: "primary" })
         );
