@@ -64,7 +64,7 @@ test.describe("What a death drops", () => {
     });
 
     test(
-        "#1164 a death with nothing gained drops no satchel",
+        "#1164 a death with nothing gained drops no satchel and marks no skull",
         { tag: "@1164" },
         async ({ page }) => {
             // Given the player gained nothing on the trip
@@ -73,6 +73,29 @@ test.describe("What a death drops", () => {
             await dieAndRestart(page);
             // Then no satchel waits
             expect(await haul(page, "satchel")).toBeNull();
+            // And the Forest minimap has no skull on the next trip
+            await goTo(page, "forest");
+            expect(await haul(page, "minimapHaulIcon")).toBeNull();
+        }
+    );
+
+    test(
+        "#1164 a second death with nothing gained clears the old satchel and its skull",
+        { tag: "@1164" },
+        async ({ page }) => {
+            // Given a satchel of 100 coins waits in the Forest, marked with a skull
+            await goTo(page, "forest");
+            await haul(page, "pickUp", { coins: 100 });
+            await dieAndRestart(page);
+            await goTo(page, "forest");
+            expect(await haul(page, "minimapHaulIcon")).toBe("skull");
+            // When the player dies there again with nothing gained
+            await dieAndRestart(page);
+            // Then no satchel waits
+            expect(await haul(page, "satchel")).toBeNull();
+            // And the Forest minimap has no skull on the next trip
+            await goTo(page, "forest");
+            expect(await haul(page, "minimapHaulIcon")).toBeNull();
         }
     );
 
